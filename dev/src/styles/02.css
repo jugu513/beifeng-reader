@@ -108,7 +108,7 @@
   /* 浮在既有浮层栈之上的"最后一层"：右键菜单与其遮罩过去直接写 9999，
      数值不是语义，写在两处就是两处真源。值保持 9999 不变，改的是记法。 */
   --z-topmost: 9999;
-  /* 幽灵令牌物理删（全文 var() 消费者为零）——
+  /* 无用令牌物理删（全文 var() 消费者为零）——
      --z-page/--z-sticky/--ctl-h(-sm/-xs)/--panel-w-full/--bar-float/
      --cover-sat/--cover-l-dark/--cover-l-light/--toast-{ok,err,warn}-bg。
      深度审查逐条 grep 验证，非拍脑袋。 */

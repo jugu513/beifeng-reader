@@ -38,7 +38,7 @@ BF.heal = (function () {
   }
   /* 自动清理的量级上限：超过它就只统计不删（数据页确认后带 force 再来一次）。
      书架「读不到」与「真没有书」在数据上长得一样，而删正文不可逆 ——
-     宁可留一堆残留让用户看见，也不能悄悄删掉上千段正文。 */
+     宁可留一堆残留让用户看见，也不能背着用户删掉上千段正文。 */
   const ORPHAN_CAP = { books: 3, chapters: 200, titles: 50 };
   /* 最近一次按上限扣住没删的统计，供数据页展示与人工确认 */
   let _held = null;
@@ -178,7 +178,7 @@ BF.heal = (function () {
     return { books: c.orphanBooks.size, chapters: c.orphanCh.length, titles: c.orphanTs.length, opfs: c.orphanOpfs.length };
   }
   /* 回收站里的书不在书架上，但正文必须留着等恢复 ⇒ 它们不是「待恢复」，
-     也不能被重建动作悄悄放回书架。读不到回收站时返回 null，调用方按
+     也不能被重建动作自动放回书架。读不到回收站时返回 null，调用方按
      「不知道」处理：不提恢复、不重建。 */
   function _trashIds() {
     try {
@@ -197,7 +197,7 @@ BF.heal = (function () {
        ① corrupt 区留着书架的损坏副本 ⇒ 索引是被读坏的，正文还在就是可恢复；
           这时哪怕用户已经导入了新书，其余几本也一样是被吃掉的书，要提。
        ② 没有任何损坏凭据而书架有书 ⇒ 目录里多出来的那些更可能是正常删除的残留，
-          把它们放回书架就是复活用户明确删掉的东西 —— 不提。
+          把它们放回书架等于恢复了用户明确删掉的书 —— 不提恢复。
      回收站里的书不算（正文本来就该留着，恢复要从回收站那条路走）。 */
   async function shelfRestoreCandidate() {
     let books = [];
@@ -351,7 +351,7 @@ BF.heal = (function () {
     try { if (BF.store._cleanupLegacyBufferKeys) await BF.store._cleanupLegacyBufferKeys(); } catch (e) { BF.err.report('heal.legacyBufKeys', e); }
     try { await offerShelfRestore(); } catch (e) { BF.err.report('heal.offerRestore', e); }
     /* 分组归属只自检不自动删（与标注侧同一口径）：引用了不存在的组/书就告警，
-       删与不删交给用户——自动删等于「悄悄没了」。 */
+       删与不删交给用户 —— 自动删等于用户不知情时数据消失。 */
     try { BF.shelf.audit(); } catch (e) { BF.err.report('heal.shelf', e); }
     try { BF.store.quotaCheck(); } catch (e) { BF.log && BF.log.warn('storage.配额检查失败：' + (e && e.message)); }
     /* 启动即申请持久化存储，降低被浏览器自动清理的概率（失败静默，不影响启动） */

@@ -12,7 +12,7 @@
   /* 按 id 的三方合并：base=开始读时的那份，live=对端此刻的那份，mine=这次算出的新份。
      没动过的行 → 采纳 live；动过的行 → 用 mine（后写者胜）；
      live 里新增而行在 base 里没有 → 保留（那是对端新建的书）；
-     本次删掉的 → 就是删掉（删除是有意的动作，不被对端复活）。 */
+     本次删掉的 → 就是删掉（删除是有意的动作，不被对端恢复）。 */
   function _mergeMetaById(base, live, mine) {
     const key = function (x) { return x && x.id; };
     const baseById = new Map(), liveById = new Map();

@@ -174,7 +174,7 @@ BF.reader.loadChapter = async function (noFade) {
   }
   /* 图片章（CBZ）：取到的不是文本，是这一图片的 dataURL。单开一条渲染路——
      再往下走 toParas 会把几十万字符的 base64 当成一个段落，字数、进度、
-     空章判定、搜索坐标全被它带偏。收尾仍走 _settleChapter，与文本四条分支同口径。 */
+     空章判定、搜索坐标全会算错。收尾仍走 _settleChapter，与文本四条分支同口径。 */
   if (b.img) {
     BF.reader.state.paras = [];
     BF.reader.state.parasChars = 0;

@@ -34,7 +34,7 @@ BF.library.importClipboard = async function () {
       BF.err.report('import.idb', e);
       book._lsFallback = true;
       /* 与文件通道同判据：IDB 与本地兜底双双失败 ⇒ 正文一条都没落进去，
-         不能再上架一本「N 章、点开全空」的幽灵书。 */
+         不能再上架一本「N 章、点开全空」的书。 */
       if (!BF.library.__lsFallback(id, chapters)) _bodyFailed = true;
       else BF.noti.warn('IndexedDB 不可用，已回退本地存储');
     }

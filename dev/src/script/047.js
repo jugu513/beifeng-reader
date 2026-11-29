@@ -351,7 +351,7 @@ BF.library.importFile = async function (file, opts) {
       BF.err.report('import.idb', e);
       book._lsFallback = true;
       /* IDB 与本地兜底双双失败 ⇒ 正文一条都没落进去。此时仍把书加进书架，
-         用户拿到的是一本「N 章、点开全空」的幽灵书：
+         用户拿到的是一本「N 章、点开全空」的书：
          它不在回收站、不会被自愈收走，只能手动再删一次。
          与其留一本读不了的书，不如明说失败、放弃上架。 */
       if (!BF.library.__lsFallback(id, chapters)) _bodyFailed = true;

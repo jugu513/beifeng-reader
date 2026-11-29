@@ -5,7 +5,7 @@ BF.focus = (function () {
   let _stale = false;       /* 恢复时发现过期存档，延迟提示用 */
   /* —— 会话存档 ——
      番茄钟只存在内存里时，刷新就归零、联动开的白噪音静默停，所以把 deadline
-     落到 sessionStorage（会话存储）：关标签页即清，不会跨会话复活昨天没关完的
+     落到 sessionStorage（会话存储）：关标签页即清，不会跨会话恢复昨天没关完的
      番茄钟（localStorage 有这个副作用）；刷新/崩溃后按存档恢复。
      键名集中本常量一处；不进 BF.store.K——那张表管 localStorage 持久层。 */
   const SS_KEY = 'bf_focus_session';

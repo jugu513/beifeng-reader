@@ -134,7 +134,7 @@ BF.store = (function () {
   /* 损坏闭环：原值先进 corrupt 区，再把主键重置成可用默认值，最后出声一次。
      「parse 失败」与「parse 成功但形状不对」两条来路共用它。
      只备份不重置：下一次 mutate 会拿「读成空」的默认值整键覆盖，损坏原文连副本都不剩。
-     只重置不备份：承重键（书架 / 高亮）就此悄悄换成空数组，既无从恢复，也不会让残留清理
+     只重置不备份：承重键（书架 / 高亮）就此静默换成空数组，既无从恢复，也不会让残留清理
      按住自己 —— 那份 corrupt 凭据正是「书架刚被读坏、此刻的空不是真的空」的唯一证据。
      备份每次都做（副本留最新那份），日志与提示只在本次会话第一次：同一键反复读到坏值
      不该刷出多条吐司，但每一次的原文都得留下。 */
@@ -178,7 +178,7 @@ BF.store = (function () {
     if (Array.isArray(v)) return v;
     if (v == null) return d;
     /* 能解析成 JSON 却不是数组，与 parse 失败是同一件事：这一键已经不是它声称的东西。
-       直接覆盖成默认值会让坏原文当场蒸发且无人知情，所以走同一条隔离路，覆盖前先留副本。 */
+       直接覆盖成默认值会让坏原文当场丢失且无人知情，所以走同一条隔离路，覆盖前先留副本。 */
     let raw = null;
     try { raw = localStorage.getItem(PREFIX + k); } catch (e) { return d; }
     if (typeof raw !== 'string') return d;
@@ -1451,7 +1451,7 @@ BF.store = (function () {
         Object.keys(p).forEach(function (k) { if (!_isPriv(k)) c2[k] = p[k]; });
         cp[name] = c2;
       });
-      settings = Object.assign({}, settings);   /* 不改写入参：调用方传进来的常是当前设置的对象图，就地删键等于悄悄改活数据 */
+      settings = Object.assign({}, settings);   /* 不改写入参：调用方传进来的常是当前设置的对象图，就地删键等于改掉调用方正在用的数据 */
       settings.aiPresets = cp;
       return settings;
     },

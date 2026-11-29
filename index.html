@@ -2248,7 +2248,7 @@ body.reduce-motion .drawer-item:active { transform: none; }
   /* 浮在既有浮层栈之上的"最后一层"：右键菜单与其遮罩过去直接写 9999，
      数值不是语义，写在两处就是两处真源。值保持 9999 不变，改的是记法。 */
   --z-topmost: 9999;
-  /* 幽灵令牌物理删（全文 var() 消费者为零）——
+  /* 无用令牌物理删（全文 var() 消费者为零）——
      --z-page/--z-sticky/--ctl-h(-sm/-xs)/--panel-w-full/--bar-float/
      --cover-sat/--cover-l-dark/--cover-l-light/--toast-{ok,err,warn}-bg。
      深度审查逐条 grep 验证，非拍脑袋。 */
@@ -7119,7 +7119,7 @@ BF.store = (function () {
   /* 损坏闭环：原值先进 corrupt 区，再把主键重置成可用默认值，最后出声一次。
      「parse 失败」与「parse 成功但形状不对」两条来路共用它。
      只备份不重置：下一次 mutate 会拿「读成空」的默认值整键覆盖，损坏原文连副本都不剩。
-     只重置不备份：承重键（书架 / 高亮）就此悄悄换成空数组，既无从恢复，也不会让残留清理
+     只重置不备份：承重键（书架 / 高亮）就此静默换成空数组，既无从恢复，也不会让残留清理
      按住自己 —— 那份 corrupt 凭据正是「书架刚被读坏、此刻的空不是真的空」的唯一证据。
      备份每次都做（副本留最新那份），日志与提示只在本次会话第一次：同一键反复读到坏值
      不该刷出多条吐司，但每一次的原文都得留下。 */
@@ -7163,7 +7163,7 @@ BF.store = (function () {
     if (Array.isArray(v)) return v;
     if (v == null) return d;
     /* 能解析成 JSON 却不是数组，与 parse 失败是同一件事：这一键已经不是它声称的东西。
-       直接覆盖成默认值会让坏原文当场蒸发且无人知情，所以走同一条隔离路，覆盖前先留副本。 */
+       直接覆盖成默认值会让坏原文当场丢失且无人知情，所以走同一条隔离路，覆盖前先留副本。 */
     let raw = null;
     try { raw = localStorage.getItem(PREFIX + k); } catch (e) { return d; }
     if (typeof raw !== 'string') return d;
@@ -8436,7 +8436,7 @@ BF.store = (function () {
         Object.keys(p).forEach(function (k) { if (!_isPriv(k)) c2[k] = p[k]; });
         cp[name] = c2;
       });
-      settings = Object.assign({}, settings);   /* 不改写入参：调用方传进来的常是当前设置的对象图，就地删键等于悄悄改活数据 */
+      settings = Object.assign({}, settings);   /* 不改写入参：调用方传进来的常是当前设置的对象图，就地删键等于改掉调用方正在用的数据 */
       settings.aiPresets = cp;
       return settings;
     },
@@ -8684,7 +8684,7 @@ BF.store.setCritical = function (k, v, label) {
     (function (kk, vv, ll, rk) {
       BF.store.__evictChain = BF.store.__evictChain.then(function () {
         /* 入队后同一键可能已有新写入成功：用 rev 比对，避免把「入队那一刻的旧整表」盖回去
-           —— 否则删掉的书复活、新加的书消失，还弹一条「补存成功」。
+           —— 否则被删的书会重新出现、新加的书消失，还弹一条「补存成功」。
            rev 变了说明键已被更新，直接放弃补存、只记日志。 */
         if (rk !== BF.store.rev(kk)) { BF.store.wstats.bump(kk, 'stale'); return null; }
         BF.store.wstats.bump(kk, 'tries');
@@ -8746,7 +8746,7 @@ BF.store.setCritical = function (k, v, label) {
   /* 按 id 的三方合并：base=开始读时的那份，live=对端此刻的那份，mine=这次算出的新份。
      没动过的行 → 采纳 live；动过的行 → 用 mine（后写者胜）；
      live 里新增而行在 base 里没有 → 保留（那是对端新建的书）；
-     本次删掉的 → 就是删掉（删除是有意的动作，不被对端复活）。 */
+     本次删掉的 → 就是删掉（删除是有意的动作，不被对端恢复）。 */
   function _mergeMetaById(base, live, mine) {
     const key = function (x) { return x && x.id; };
     const baseById = new Map(), liveById = new Map();
@@ -11101,7 +11101,7 @@ BF.mineTab = (function () {
    而不是新增一个 body.su{} 样式块 ——
    ① 硬约束：改样式必须原地改写既有规则，不许新增一层块靠层叠顺序覆盖。
       样式块之间同权重，谁赢取决于书写先后，这正是被禁的那种脆弱约定。
-   ② 同一个 body 元素上，内联声明胜过任何选择器声明（包括 body.light）。
+   ② 同一个 body 元素上，内联声明覆盖任何选择器声明（包括 body.light）。
       所以「色板压过作用域」由机制保证，而不是由源码顺序保证。
    ③ 强调色档位本来就是 JS 表（ACCENTS）。令牌与强调色同一处解析、同一处落值，
       不会出现「CSS 里一套、JS 里另一套」的双源漂移。
@@ -11353,7 +11353,7 @@ BF.theme = {
        这里同时写两档：底色档压暗以承住 --brand-fg 文字，文字档提亮以在浅底上可读。
        四色明度接近、彩度统一（% 上限），换强调色时整屏观感稳定。
        落点必须是 body 内联：body.light 作用域自己也声明 --accent ——
-       元素自身声明胜过继承值，写在 html 上浅色档下选择器一直是死的。
+       元素自身声明覆盖继承值，写在 html 上浅色档下选择器一直是死的。
        与色板令牌同落点，外观 > 强调色的优先级由机制保证，不依赖书写顺序。 */
     const k = BF.settings.get('accent');
     const isPaletteLight = BF.skin.isFixedLight();   /* 素/霁：色板钉死浅轴，取冷瓷档 */
@@ -13505,7 +13505,7 @@ BF.app._doDelete = async function (id) {
     if (await BF.store.mutate(BF.store.K.BOOKMARKS, function (arr) { return (arr || []).filter(x => x && x.bookId !== id); }) === false) _failed++;
     if (await BF.store.mutate(BF.store.K.HIGHLIGHTS, function (arr) { return (arr || []).filter(x => x && x.bookId !== id); }) === false) _failed++;
     if (await BF.store.mutate(BF.store.K.VOCAB, function (arr) { return (arr || []).filter(x => x && x.bookId !== id); }) === false) _failed++;
-    /* 删书级联清理便签：便签残留会造成幽灵数据 */
+    /* 删书级联清理便签：不清理会留下指向已删书的便签 */
     if (await BF.store.mutate(BF.store.K.NOTES, function (arr) { return (arr || []).filter(x => x && x.bookId !== id); }) === false) _failed++;
     /* 新拓扑：同步清理 IDB 'ugc' 库里该书的所有标注（划线/书签/生词/便签）。
        不进 mutate 队列——'ugc' 是按书维度的独立索引，整书删除用 ugcDelBook 一次性清。
@@ -13546,7 +13546,7 @@ BF.app._doDelete = async function (id) {
        用得越久垃圾越多 */
     try { if (BF.prefs && BF.prefs.purgeBook) BF.prefs.purgeBook(id); } catch (e) { _failed++; BF.err.report('deleteBook.prefs', e); }
   } catch (e) { _failed++; BF.err.report('deleteBook.cleanup', e); }
-  /* 幽灵书处理（与回收站 moveMany 的归属清理同形）：
+  /* 空壳书处理（与回收站 moveMany 的归属清理同形）：
      若彻底销毁的正是当前阅读器正打开的那本书，正文销毁后阅读页仍挂着旧 DOM，
      继续划标注/进度会产生无法归属的数据。处理与 moveMany 同形：先趁还读得到落一次进度，
      再清 currentBookId、关阅读器、回书架 —— 此后 addNote/addBookmark 等以 currentBookId
@@ -13573,13 +13573,13 @@ BF.app._doDelete = async function (id) {
    （IDB chapters / chapter_titles）与随书数据（划线 / 书签 / 便签 /
    生词 / 进度 / AI 会话 / 随书偏好）原地不动。恢复因此是无损的，
    也不必给每本书另做影子副本。
-   两条代价，都不许悄悄成立：
+   两条代价，都不许放任其发生：
      · 自愈的孤儿清理（repairOrphans）凭 books_meta 认正文。回收站里的
        书不在 books_meta，不并集它的 id，下次启动就会把回收站里每本书的
        正文当孤儿删干净 —— 「删了能恢复」立刻变成「恢复出来一本空书」。
        那边有关键签名守着正文认领规则，动它等于拆承重墙。
-     · 回收站里的书仍占存储，且不做自动过期。自动过期就是「悄悄没了」
-       换了个名字，与「破坏必有回响」的设计方向相反；要减存储只剩一条路：
+     · 回收站里的书仍占存储，且不做自动过期。自动过期等于书在用户不知情时消失，
+       与「破坏必有回响」的设计方向相反；要减存储只剩一条路：
        用户在回收站里自己动手彻底删除。
    三级动作三个档位：移入 danger 2（可恢复）· 彻底删除 danger 3（要敲字）·
    清空 danger 3（要敲字）。面板 / hub / DSL 三条路径同一个标准。
@@ -13604,7 +13604,7 @@ BF.trash = (function () {
     });
   }
   /* 先入站、后摘架。顺序反了就是：摘架成功、入站失败 → 这本书哪都不在，
-     等于「悄悄没了」——不允许。最坏只会出现「两处各显示一份」，
+     等于这本书无声消失 —— 不允许。最坏只会出现「两处各显示一份」，
      移动时按 id 去重，一条数据不丢。 */
   async function moveMany(ids) {
     const uniq = Array.from(new Set((ids || []).filter(Boolean).map(String)));
@@ -13625,7 +13625,7 @@ BF.trash = (function () {
     });
     if (off === false) BF.log.warn('回收站：已入站但书架记录未摘除（写入失败），刷新后会同时出现在两处');
     if (uniq.indexOf(String(BF.store.lsGet(BF.store.K.LAST_BOOK, ''))) >= 0) BF.store.lsSet(BF.store.K.LAST_BOOK, null);
-    /* 幽灵书处理：正在读的那本被移进回收站后，如果 currentBookId 与阅读器缓存的书还留着，
+    /* 空壳书处理：正在读的那本被移进回收站后，如果 currentBookId 与阅读器缓存的书还留着，
        之后的划线、便签、进度会继续写进一本「书架上已经不存在」的书 —— 数据不可归属，
        恢复回来时才发现多出一堆不知道算谁的标注。先趁还读得到落一次进度，再关阅读器清当前书：
        此后 addNote / addBookmark 这些以 currentBookId 为门的写入口自然拒绝，不必各自再判一遍。 */
@@ -13707,7 +13707,7 @@ BF.trash = (function () {
     const gone = await dropOne(id);
     if (gone === false) { BF.noti.error('回收站记录删除失败，《' + BF.dom.esc(titleOf(it.meta)) + '》未被彻底删除'); return false; }
     /* _doDelete 返回 {ok, failed}：级联失败不许再报「已彻底删除」——
-       那是回执与事实不符，残留数据从此界面上无处可寻。 */
+       那是回执与事实不符，残留数据在界面上无处可寻。 */
     const _r = await BF.app._doDelete(String(it.meta.id));
     if (!_r || _r.ok !== true) {
       BF.noti.warn('《' + BF.dom.esc(titleOf(it.meta)) + '》删除未完成：有 ' + ((_r && _r.failed) || 1) + ' 步清理失败，残留数据会在下次启动时自动清理，原因见运维台。',
@@ -13732,7 +13732,7 @@ BF.trash = (function () {
     if (!ok) return 0;
     const ids = items.map(function (x) { return String(x.meta.id); });
     /* 先销账本再清数据：中途崩了的话，正文成了哪都不认的孤儿，
-       下次启动自愈照常收走 —— 与「彻底删除」的语义一致，不会留下幽灵书。 */
+       下次启动自愈照常收走 —— 与「彻底删除」的语义一致，不会留下空壳书。 */
     const cleared = await BF.store.mutate(BF.store.K.TRASH, function () { return []; });
     if (cleared === false) { BF.noti.error('回收站写入失败，一本都没删'); return 0; }
     let n = 0; const failed = [];
@@ -14752,7 +14752,7 @@ BF.library._listOpfsBookIds = async function () {
 /* readChapter：与 getChapterText 走同一条读路，但把「读不到」如实报出来。
    getChapterText 面向渲染 —— 宁可显示空白也不能抛给读者；
    而装配全书的两个调用方（重分章 / 重建章节）必须知道哪一章没拿到，
-   否则缺的那几章会被当成空正文重写入库，从此再也找不回来。 */
+   否则缺的那几章会被当成空正文重写入库，之后无法恢复。 */
 BF.library.readChapter = async function (book, idx) {
   /* 图片书：正文槽是空串，照实返回空——不走解压，免得把空串当「解压失败」刷警告 */
   if (book && book.img) return { ok: true, text: '' };
@@ -14855,7 +14855,7 @@ BF.library.__snapChapters = async function (b) {
       chapterWords: b.chapterWords || [], chapterBounds: b.chapterBounds || null } };
 };
 /* 撤销预算：整本正文驻留在撤销栈里，代价大于收益。>8MB 就不登记并如实写明——
-   诚实告知胜过悄悄失败。快照取不到（IDB 异常）同样降级为无撤销。 */
+   让用户知道没有撤销、不假装有。快照取不到（IDB 异常）同样降级为无撤销。 */
 BF.library.__snapUndoable = function (snap) { return !!snap && snap.bytes <= 8 * 1048576; };
 BF.library.__restoreChapters = async function (snap) {
   const id = snap.bookId;
@@ -15399,7 +15399,7 @@ BF.library.importFile = async function (file, opts) {
       BF.err.report('import.idb', e);
       book._lsFallback = true;
       /* IDB 与本地兜底双双失败 ⇒ 正文一条都没落进去。此时仍把书加进书架，
-         用户拿到的是一本「N 章、点开全空」的幽灵书：
+         用户拿到的是一本「N 章、点开全空」的书：
          它不在回收站、不会被自愈收走，只能手动再删一次。
          与其留一本读不了的书，不如明说失败、放弃上架。 */
       if (!BF.library.__lsFallback(id, chapters)) _bodyFailed = true;
@@ -15942,7 +15942,7 @@ BF.dom.ic = function (name) {
    （IDB → OPFS 分批文件 → LS 逐章），失败批次记录在回执里（可续写：腾退
    阶梯后补写一轮；可撤销：partial 失败的书照常可删）。回执报
    「已存 N 章、失败 M 章」。全批失败仍抛出——调用方的 __lsFallback
-   整书兜底与幽灵书防线上移语义不变。 */
+   整书兜底与空壳书防线上移语义不变。 */
 BF.library.CH_BATCH = 200;   /* 分批大小；readChapter 的 OPFS 第三读层按同常量取批 */
 BF.library.__putChapters = async function (id, chapters, onProgress) {
   /* BATCH=200 控制批次数量；每批压缩后立即落库并让出（防整书压缩记录全量驻留内存）；
@@ -16097,7 +16097,7 @@ BF.library.__putChapters = async function (id, chapters, onProgress) {
     receipt.written = total - failedRanges.reduce(function (s, r) { return s + (r.to - r.from + 1); }, 0);
     receipt.failed = total - receipt.written;
     /* 全批失败 → 维持旧契约：回滚（三层都无残留可清，走一遍保底删除）后抛出，
-       调用方的 __lsFallback 整书兜底 / 幽灵书防线照旧接管。 */
+       调用方的 __lsFallback 整书兜底 / 空壳书防线照旧接管。 */
     if (total > 0 && receipt.written === 0) {
       throw new Error('章节正文全部写入失败（IDB/OPFS/LS 三层皆败）');
     }
@@ -16137,7 +16137,7 @@ BF.library.__putChapters = async function (id, chapters, onProgress) {
 BF.library.__lsFallback = function (id, chapters) {
   /* 图片书没有 LS 兜底：LS 只承载可显示文本，dataURL 塞不进去。
      如实返回 false，上层据此报「正文写入失败」，
-     而不是上架一本点开全空的幽灵书。 */
+     而不是上架一本点开全空的书。 */
   if (chapters.some(function (c) { return c && c.img; })) return false;
   let ok = true;
   chapters.forEach(function (c, i) { if (!BF.store.lsSet('chap_' + id + '_' + i, c.content)) ok = false; });
@@ -16399,7 +16399,7 @@ BF.library.importClipboard = async function () {
       BF.err.report('import.idb', e);
       book._lsFallback = true;
       /* 与文件通道同判据：IDB 与本地兜底双双失败 ⇒ 正文一条都没落进去，
-         不能再上架一本「N 章、点开全空」的幽灵书。 */
+         不能再上架一本「N 章、点开全空」的书。 */
       if (!BF.library.__lsFallback(id, chapters)) _bodyFailed = true;
       else BF.noti.warn('IndexedDB 不可用，已回退本地存储');
     }
@@ -16577,7 +16577,7 @@ BF.library.importURL = async function (url) {
     } catch (e) {
       BF.err.report('import.idb', e);
       book._lsFallback = true;
-      /* 与文件通道同判据：双写皆败 ⇒ 正文一条没落进去，不上架「N 章、点开全空」的幽灵书。 */
+      /* 与文件通道同判据：双写皆败 ⇒ 正文一条没落进去，不上架「N 章、点开全空」的书。 */
       if (!BF.library.__lsFallback(id, chapters)) _bodyFailed = true;
       else BF.noti.warn('IndexedDB 不可用，已回退本地存储');
     }
@@ -17315,7 +17315,7 @@ BF.reader.loadChapter = async function (noFade) {
   }
   /* 图片章（CBZ）：取到的不是文本，是这一图片的 dataURL。单开一条渲染路——
      再往下走 toParas 会把几十万字符的 base64 当成一个段落，字数、进度、
-     空章判定、搜索坐标全被它带偏。收尾仍走 _settleChapter，与文本四条分支同口径。 */
+     空章判定、搜索坐标全会算错。收尾仍走 _settleChapter，与文本四条分支同口径。 */
   if (b.img) {
     BF.reader.state.paras = [];
     BF.reader.state.parasChars = 0;
@@ -20608,7 +20608,7 @@ BF.cfi = (function () {
        normS 用于段落与搜索——仅 NFKC、**不折叠空白、不去两端**；normF 额外
        trim 用于 loc 字段两端。切忌「内部空白折叠」：会改变长度，让
        before/after 的切片比对静默失败。
-       ⚠ 归一**不保证等长**：㈱→(株)、½→1⁄2、Ⅷ→VIII、ﬁ→fi 都会变长，
+       注意，归一**不保证等长**：㈱→(株)、½→1⁄2、Ⅷ→VIII、ﬁ→fi 都会变长，
        归一串里的下标因此比 raw 段小。②/③ 在归一串中搜到的位置必须经
        rawIndexOf 换算回 raw 下标再返回，否则 so 落到别的字上而 match 仍报
        'text'/conf 0.9 —— 属于静默错挂，界面上看不出任何异常。 */
@@ -21213,7 +21213,7 @@ BF.ann = (function () {
 BF.hlc = (function () {
   var _last = 0, _counter = 0;
   /* 会话段每次加载重新生成：设备指纹跨标签共享、counter 又每页从 0 起，
-     两个标签在同一毫秒各写第一条会算出同一个 id，合并写入按 id 去重就悄悄丢一条。 */
+     两个标签在同一毫秒各写第一条会算出同一个 id，合并写入按 id 去重就会静默丢一条。 */
   var _session = Math.random().toString(36).slice(2, 6);
   var _device = '';
   try {
@@ -24412,7 +24412,7 @@ BF.tts.CAPS = {
     canUse: function () { return BF.tts.mimo.enabled(); },
     /* 探针三问（谁来答、答什么）：
        unconfigured 没填密钥——这不是「坏了」，报 down 会把人支去查网络
-       probe 真出一次门（force 时才跑；调用方负责别让它悄悄消耗配额） */
+       probe 真出一次门（force 时才跑；调用方负责不让它消耗配额） */
     unconfigured: function () { return !BF.tts.mimo.enabled(); },
     probe: function () {
       return BF.tts.mimo.synthesize('北风健康探针。', BF.tts.mimo.voiceId(), BF.tts.mimo.format())
@@ -24965,7 +24965,7 @@ BF.tts.stab = (function () {
   }
   function _probe(eng, force) {
     /* 联网探测一律要显式 force（用户在设置里点「测一次连接」，或合成真的失败过）：
-       打开设置面板不该悄悄向微软发一次请求、也不该拿用户的 MiMo 密钥发一次合成
+       打开设置面板不该背着用户向微软发一次请求、也不该拿用户的 MiMo 密钥发一次合成
        ——既花配额，也是一次「用户没同意的出门」。
        不 force 时只回本地事实（能不能用、上次探到的结论）。 */
     const cap = CAPS[eng];
@@ -27773,7 +27773,7 @@ BF.ai.gateway = (function () {
     /* 降级不能只按数组顺序换下一家：有四家浏览器根本发不出去，
        「换一家」很可能正好换到必然不通的那家，把可用换成不可用再熔断。
        按可达性挑（没探测过的先不算不可用）；一家都不通就直说不换，
-       而不是悄悄把正文送过去。 */
+       而不是不打招呼就把正文送到下一家。 */
     let next = null;
     for (let step = 1; step < builtin.length; step++) {
       const cand = builtin[(startIdx + step) % builtin.length];
@@ -28171,7 +28171,7 @@ BF.ai.gateway = (function () {
       _jobFail((lastErr && lastErr.message) || 'AI 请求失败');
       throw lastErr || new Error('AI 请求失败');
     } finally {
-      /* 兜底：任何未清理的 job 都 end（避免幽灵任务） */
+      /* 兜底：任何未清理的 job 都 end（避免残留任务） */
       if (_jobId) { try { BF.jobs.end(_jobId); } catch (e) {} _jobId = null; }
       _releaseSlot();
     }
@@ -31630,7 +31630,7 @@ BF.focus = (function () {
   let _stale = false;       /* 恢复时发现过期存档，延迟提示用 */
   /* —— 会话存档 ——
      番茄钟只存在内存里时，刷新就归零、联动开的白噪音静默停，所以把 deadline
-     落到 sessionStorage（会话存储）：关标签页即清，不会跨会话复活昨天没关完的
+     落到 sessionStorage（会话存储）：关标签页即清，不会跨会话恢复昨天没关完的
      番茄钟（localStorage 有这个副作用）；刷新/崩溃后按存档恢复。
      键名集中本常量一处；不进 BF.store.K——那张表管 localStorage 持久层。 */
   const SS_KEY = 'bf_focus_session';
@@ -35923,7 +35923,7 @@ BF.dslUI = (function () {
      输出模型：类型化行 + 时间戳（_out/_clearOut 是对外契约，签名稳定）
      ============================================================ */
   /* 输出留痕：内存态之外再存末 200 行，重开面板（含刷新页面）还能看到
-     上一次跑过什么 —— 终端的滚动缓冲不该跟着页面一起蒸发。
+     上一次跑过什么 —— 终端的滚动缓冲不该跟着页面一起消失。
      只存 type/text：时间戳与旧会话的滚动位置都无意义，不占存储。
      200 行上限让这块读写小到可以直接在开窗时同步读，不用挂到 boot 后。
      键名不带 bf_：BF.store 自己加 PREFIX，写成 'bf_dsl_log' 会落成交叠
@@ -40259,7 +40259,7 @@ BF.workerPool = (function () {
       if (!p) return;
       delete _pending[d.id];
       /* 三处完成路径（onmessage / _rejectAll / 超时兜底）都必须 end 掉 jobId，
-         漏任何一处，运维台「进程」页就会留下一条永不消失的幽灵任务。 */
+         漏任何一处，运维台「进程」页就会留下一条永不消失的残留任务。 */
       if (p.jobId && BF.jobs && BF.jobs.end) { try { BF.jobs.end(p.jobId); } catch (e) {} }
       if (p.cancel) { try { p.cancel(); } catch (e) {} }
       if (d.ok) p.resolve(d.chapters !== undefined ? d.chapters : (d.hits !== undefined ? d.hits : d.result));
@@ -41152,7 +41152,7 @@ BF.heal = (function () {
   }
   /* 自动清理的量级上限：超过它就只统计不删（数据页确认后带 force 再来一次）。
      书架「读不到」与「真没有书」在数据上长得一样，而删正文不可逆 ——
-     宁可留一堆残留让用户看见，也不能悄悄删掉上千段正文。 */
+     宁可留一堆残留让用户看见，也不能背着用户删掉上千段正文。 */
   const ORPHAN_CAP = { books: 3, chapters: 200, titles: 50 };
   /* 最近一次按上限扣住没删的统计，供数据页展示与人工确认 */
   let _held = null;
@@ -41292,7 +41292,7 @@ BF.heal = (function () {
     return { books: c.orphanBooks.size, chapters: c.orphanCh.length, titles: c.orphanTs.length, opfs: c.orphanOpfs.length };
   }
   /* 回收站里的书不在书架上，但正文必须留着等恢复 ⇒ 它们不是「待恢复」，
-     也不能被重建动作悄悄放回书架。读不到回收站时返回 null，调用方按
+     也不能被重建动作自动放回书架。读不到回收站时返回 null，调用方按
      「不知道」处理：不提恢复、不重建。 */
   function _trashIds() {
     try {
@@ -41311,7 +41311,7 @@ BF.heal = (function () {
        ① corrupt 区留着书架的损坏副本 ⇒ 索引是被读坏的，正文还在就是可恢复；
           这时哪怕用户已经导入了新书，其余几本也一样是被吃掉的书，要提。
        ② 没有任何损坏凭据而书架有书 ⇒ 目录里多出来的那些更可能是正常删除的残留，
-          把它们放回书架就是复活用户明确删掉的东西 —— 不提。
+          把它们放回书架等于恢复了用户明确删掉的书 —— 不提恢复。
      回收站里的书不算（正文本来就该留着，恢复要从回收站那条路走）。 */
   async function shelfRestoreCandidate() {
     let books = [];
@@ -41465,7 +41465,7 @@ BF.heal = (function () {
     try { if (BF.store._cleanupLegacyBufferKeys) await BF.store._cleanupLegacyBufferKeys(); } catch (e) { BF.err.report('heal.legacyBufKeys', e); }
     try { await offerShelfRestore(); } catch (e) { BF.err.report('heal.offerRestore', e); }
     /* 分组归属只自检不自动删（与标注侧同一口径）：引用了不存在的组/书就告警，
-       删与不删交给用户——自动删等于「悄悄没了」。 */
+       删与不删交给用户 —— 自动删等于用户不知情时数据消失。 */
     try { BF.shelf.audit(); } catch (e) { BF.err.report('heal.shelf', e); }
     try { BF.store.quotaCheck(); } catch (e) { BF.log && BF.log.warn('storage.配额检查失败：' + (e && e.message)); }
     /* 启动即申请持久化存储，降低被浏览器自动清理的概率（失败静默，不影响启动） */
