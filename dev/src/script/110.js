@@ -113,7 +113,7 @@ BF.ai.gateway = (function () {
     /* 降级不能只按数组顺序换下一家：有四家浏览器根本发不出去，
        「换一家」很可能正好换到必然不通的那家，把可用换成不可用再熔断。
        按可达性挑（没探测过的先不算不可用）；一家都不通就直说不换，
-       而不是悄悄把正文送过去。 */
+       而不是不打招呼就把正文送到下一家。 */
     let next = null;
     for (let step = 1; step < builtin.length; step++) {
       const cand = builtin[(startIdx + step) % builtin.length];
@@ -511,7 +511,7 @@ BF.ai.gateway = (function () {
       _jobFail((lastErr && lastErr.message) || 'AI 请求失败');
       throw lastErr || new Error('AI 请求失败');
     } finally {
-      /* 兜底：任何未清理的 job 都 end（避免幽灵任务） */
+      /* 兜底：任何未清理的 job 都 end（避免残留任务） */
       if (_jobId) { try { BF.jobs.end(_jobId); } catch (e) {} _jobId = null; }
       _releaseSlot();
     }

@@ -147,7 +147,7 @@ BF.store.setCritical = function (k, v, label) {
     (function (kk, vv, ll, rk) {
       BF.store.__evictChain = BF.store.__evictChain.then(function () {
         /* 入队后同一键可能已有新写入成功：用 rev 比对，避免把「入队那一刻的旧整表」盖回去
-           —— 否则删掉的书复活、新加的书消失，还弹一条「补存成功」。
+           —— 否则被删的书会重新出现、新加的书消失，还弹一条「补存成功」。
            rev 变了说明键已被更新，直接放弃补存、只记日志。 */
         if (rk !== BF.store.rev(kk)) { BF.store.wstats.bump(kk, 'stale'); return null; }
         BF.store.wstats.bump(kk, 'tries');

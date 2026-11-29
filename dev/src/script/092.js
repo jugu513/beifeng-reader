@@ -82,7 +82,7 @@ BF.tts.CAPS = {
     canUse: function () { return BF.tts.mimo.enabled(); },
     /* 探针三问（谁来答、答什么）：
        unconfigured 没填密钥——这不是「坏了」，报 down 会把人支去查网络
-       probe 真出一次门（force 时才跑；调用方负责别让它悄悄消耗配额） */
+       probe 真出一次门（force 时才跑；调用方负责不让它消耗配额） */
     unconfigured: function () { return !BF.tts.mimo.enabled(); },
     probe: function () {
       return BF.tts.mimo.synthesize('北风健康探针。', BF.tts.mimo.voiceId(), BF.tts.mimo.format())
@@ -635,7 +635,7 @@ BF.tts.stab = (function () {
   }
   function _probe(eng, force) {
     /* 联网探测一律要显式 force（用户在设置里点「测一次连接」，或合成真的失败过）：
-       打开设置面板不该悄悄向微软发一次请求、也不该拿用户的 MiMo 密钥发一次合成
+       打开设置面板不该背着用户向微软发一次请求、也不该拿用户的 MiMo 密钥发一次合成
        ——既花配额，也是一次「用户没同意的出门」。
        不 force 时只回本地事实（能不能用、上次探到的结论）。 */
     const cap = CAPS[eng];

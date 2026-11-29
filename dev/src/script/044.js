@@ -556,7 +556,7 @@ BF.library._listOpfsBookIds = async function () {
 /* readChapter：与 getChapterText 走同一条读路，但把「读不到」如实报出来。
    getChapterText 面向渲染 —— 宁可显示空白也不能抛给读者；
    而装配全书的两个调用方（重分章 / 重建章节）必须知道哪一章没拿到，
-   否则缺的那几章会被当成空正文重写入库，从此再也找不回来。 */
+   否则缺的那几章会被当成空正文重写入库，之后无法恢复。 */
 BF.library.readChapter = async function (book, idx) {
   /* 图片书：正文槽是空串，照实返回空——不走解压，免得把空串当「解压失败」刷警告 */
   if (book && book.img) return { ok: true, text: '' };

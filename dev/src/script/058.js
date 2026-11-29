@@ -124,7 +124,7 @@ BF.library.importURL = async function (url) {
     } catch (e) {
       BF.err.report('import.idb', e);
       book._lsFallback = true;
-      /* 与文件通道同判据：双写皆败 ⇒ 正文一条没落进去，不上架「N 章、点开全空」的幽灵书。 */
+      /* 与文件通道同判据：双写皆败 ⇒ 正文一条没落进去，不上架「N 章、点开全空」的书。 */
       if (!BF.library.__lsFallback(id, chapters)) _bodyFailed = true;
       else BF.noti.warn('IndexedDB 不可用，已回退本地存储');
     }
