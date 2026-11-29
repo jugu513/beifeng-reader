@@ -116,6 +116,7 @@ const t = makeTally();
 t.check('流边界：按 /Length 切掉 endstream 前换行', pdf._streamData('<< /Length 3 >> stream\nabc\nendstream') === 'abc');
 t.check('流边界：/Length 缺失时回退 endstream', pdf._streamData('<< >> stream\nabc\nendstream') === 'abc\n');
 t.check('流边界：不读取后续对象的 /Length', pdf._streamData('<< >> stream\nabc\nendstream\n7 0 obj << /Length 3 >> stream\nxyz\nendstream') === 'abc\n');
+t.check('流边界：间接 /Length（N 0 R）不按对象号截断，回退 endstream', pdf._streamData('<< /Length 10 0 R >> stream\nHELLO WORLD\nendstream') === 'HELLO WORLD\n');
 
 t.check('sniff: .pdf 扩展名', pdf.sniff(fixtureA(), 'x.pdf') === true);
 t.check('sniff: %PDF 魔数', pdf.sniff(fixtureA(), 'download.bin') === true);
