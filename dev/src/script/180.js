@@ -14,6 +14,9 @@ BF.boot = {
         BF.log.info('已有本地书籍，跳过离线包导入（不清空现有数据）');
         return false;
       }
+      if ((p.books || []).some(function (b) { return b && b.img; })) {
+        throw new Error('离线包包含图片书，但当前离线包格式不保存图片，已停止恢复');
+      }
       let _lsFail = 0;
       for (const k in (p.store || {})) { if (BF.store.lsSet(k, p.store[k]) !== true) _lsFail++; }
       /* 正文走 IDB（与 library.getChapterText 的读法一致） */
@@ -44,7 +47,11 @@ BF.boot = {
       });
       BF.log.info('离线包：已写入本地存储，' + (p.books || []).length + ' 本书' + (_lsFail ? '（失败 ' + _lsFail + ' 项）' : ''));
       return true;
-    } catch (e) { BF.err.report('selfpkg.restore', e); return false; }
+    } catch (e) {
+      BF.err.report('selfpkg.restore', e);
+      try { BF.noti && BF.noti.error('离线包恢复失败：' + ((e && e.message) || '未知错误')); } catch (e2) {}
+      return false;
+    }
   },
   run() {
     BF.err.hook();

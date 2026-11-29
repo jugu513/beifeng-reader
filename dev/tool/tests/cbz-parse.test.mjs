@@ -92,6 +92,11 @@ t.check('A: img 是 dataURL 且 mime 对', A.chapters[0].img.indexOf('data:image
 t.check('A: base64 能还原原字节', Buffer.from(A.chapters[2].img.split(',')[1], 'base64').toString('utf8').includes('ten'));
 t.check('A: 书名取自首图文件名', A.title === 'p1', JSON.stringify(A.title));
 
+const BAD_PERCENT = await cbz.parse(buildZip([['100%good.png', png('bad-percent')]]));
+t.check('非法 % 文件名回退原样，整本仍可导入', BAD_PERCENT.title === '100%good' && BAD_PERCENT.chapters.length === 1, JSON.stringify(BAD_PERCENT.title));
+const ENCODED = await cbz.parse(buildZip([['%E4%B8%AD%E6%96%87.png', png('encoded')]]));
+t.check('合法百分号编码仍解码', ENCODED.title === '中文', JSON.stringify(ENCODED.title));
+
 const W = await cbz.parse(buildZip([['a.webp', png('w')]]));
 t.check('A: webp 的 mime', W.chapters[0].img.indexOf('data:image/webp;base64,') === 0);
 

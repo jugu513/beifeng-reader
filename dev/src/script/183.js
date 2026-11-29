@@ -28,7 +28,17 @@ BF.pdf = {
   },
 
   /* ── FlateDecode（zlib 包裹） ── */
+  _checkDeflate: function () {
+    if (typeof DecompressionStream !== 'function') {
+      throw new Error('当前浏览器不支持 DecompressionStream（deflate），无法读取压缩 PDF；请升级 Chrome/Edge 103+、Firefox 113+ 或 Safari 16.4+ 后重试');
+    }
+    try { new DecompressionStream('deflate'); }
+    catch (e) {
+      throw new Error('当前浏览器不支持 PDF 所需的 deflate 解压；请升级 Chrome/Edge 103+、Firefox 113+ 或 Safari 16.4+ 后重试');
+    }
+  },
   _inflate: function (bytes) {
+    this._checkDeflate();
     const ds = new DecompressionStream('deflate');
     const stream = new Blob([bytes]).stream().pipeThrough(ds);
     return new Response(stream).arrayBuffer().then(function (ab) { return new Uint8Array(ab); });
@@ -42,6 +52,11 @@ BF.pdf = {
     if (body.charCodeAt(p) === 13) p++;
     if (body.charCodeAt(p) === 10) p++;
     const e = body.indexOf('endstream', p);
+    const lm = body.slice(0, s).match(/\/Length\s+(\d+)/);
+    if (lm) {
+      const len = Number(lm[1]);
+      if (isFinite(len) && p + len <= body.length) return body.slice(p, p + len);
+    }
     return e < 0 ? '' : body.slice(p, e);
   },
 
@@ -249,6 +264,7 @@ BF.pdf = {
     if (!bytes || bytes.length < 16 || bytes[0] !== 0x25) throw new Error('不是 PDF（缺 %PDF- 头）');
     const bin = this._bin(bytes);
     const self = this;
+    if (/\/FlateDecode/.test(bin)) self._checkDeflate();
 
     /* ① 按内容扫对象；随后展开对象流（ObjStm 内层对象覆盖同号外层） */
     const objects = {};
