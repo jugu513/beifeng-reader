@@ -55,7 +55,10 @@ BF.pdf = {
     const lm = body.slice(0, s).match(/\/Length\s+(\d+)/);
     if (lm) {
       const len = Number(lm[1]);
-      if (isFinite(len) && p + len <= body.length) return body.slice(p, p + len);
+      /* /Length 可能是间接引用（/Length 10 0 R）——那里的 10 是对象号不是字节数，
+         直接按它截断会把压缩流切碎、整页文字静默丢失。只有切点后面确实紧跟
+         endstream（允许空白）才认这个长度，否则回退 endstream 定界（旧行为）。 */
+      if (isFinite(len) && p + len <= body.length && /^\s*endstream/.test(body.slice(p + len, p + len + 16))) return body.slice(p, p + len);
     }
     return e < 0 ? '' : body.slice(p, e);
   },
