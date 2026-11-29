@@ -47,7 +47,14 @@ BF.epub = {
   },
 
   _inflateRaw: function (bytes) {
-    const ds = new DecompressionStream('deflate-raw');
+    if (typeof DecompressionStream !== 'function') {
+      throw new Error('当前浏览器不支持 DecompressionStream（deflate-raw），无法导入压缩 EPUB/DOCX/CBZ；请升级 Chrome/Edge 103+、Firefox 113+ 或 Safari 16.4+ 后重试');
+    }
+    let ds;
+    try { ds = new DecompressionStream('deflate-raw'); }
+    catch (e) {
+      throw new Error('当前浏览器不支持 EPUB/DOCX/CBZ 所需的 deflate-raw 解压；请升级 Chrome/Edge 103+、Firefox 113+ 或 Safari 16.4+ 后重试');
+    }
     const stream = new Blob([bytes]).stream().pipeThrough(ds);
     return new Response(stream).arrayBuffer().then(function (ab) { return new Uint8Array(ab); });
   },

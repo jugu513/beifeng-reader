@@ -113,6 +113,10 @@ function fixtureD() {
 
 const t = makeTally();
 
+t.check('流边界：按 /Length 切掉 endstream 前换行', pdf._streamData('<< /Length 3 >> stream\nabc\nendstream') === 'abc');
+t.check('流边界：/Length 缺失时回退 endstream', pdf._streamData('<< >> stream\nabc\nendstream') === 'abc\n');
+t.check('流边界：不读取后续对象的 /Length', pdf._streamData('<< >> stream\nabc\nendstream\n7 0 obj << /Length 3 >> stream\nxyz\nendstream') === 'abc\n');
+
 t.check('sniff: .pdf 扩展名', pdf.sniff(fixtureA(), 'x.pdf') === true);
 t.check('sniff: %PDF 魔数', pdf.sniff(fixtureA(), 'download.bin') === true);
 t.check('sniff: 文本不误判', pdf.sniff(Buffer.from('hello'), 'a.txt') === false);
@@ -136,5 +140,16 @@ t.check('D: 扫描件如实报错', threw);
 threw = false;
 try { await pdf.parse(Buffer.from('not a pdf at all........')); } catch (e) { threw = true; }
 t.check('坏文件报错', threw);
+
+const savedDS = ctx.DecompressionStream;
+let unsupported = '';
+ctx.DecompressionStream = undefined;
+try { await pdf.parse(fixtureB()); } catch (e) { unsupported = e.message; }
+t.check('缺 DecompressionStream 时压缩 PDF 明确报当前浏览器不支持', /当前浏览器不支持/.test(unsupported), unsupported);
+ctx.DecompressionStream = function () { throw new TypeError('unsupported format'); };
+unsupported = '';
+try { await pdf.parse(fixtureB()); } catch (e) { unsupported = e.message; }
+t.check('不支持 deflate 时压缩 PDF 明确报当前浏览器不支持', /当前浏览器不支持/.test(unsupported), unsupported);
+ctx.DecompressionStream = savedDS;
 
 process.exit(t.report('PDF 文本抽取') ? 0 : 1);

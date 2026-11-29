@@ -156,4 +156,15 @@ let threw = false;
 try { await epub.parse(new Uint8Array([0x50, 0x4b, 3, 4, 0, 0])); } catch (e) { threw = true; }
 t.check('坏 zip 抛错', threw);
 
+const savedDS = ctx.DecompressionStream;
+ctx.DecompressionStream = undefined;
+let unsupported = '';
+try { await epub._inflateRaw(new Uint8Array([1, 2, 3])); } catch (e) { unsupported = e.message; }
+t.check('缺 DecompressionStream 时明确报当前浏览器不支持', /当前浏览器不支持/.test(unsupported) && /deflate-raw/.test(unsupported), unsupported);
+ctx.DecompressionStream = function () { throw new TypeError('unsupported format'); };
+unsupported = '';
+try { await epub._inflateRaw(new Uint8Array([1, 2, 3])); } catch (e) { unsupported = e.message; }
+t.check('不支持 deflate-raw 时明确报当前浏览器不支持', /当前浏览器不支持/.test(unsupported) && /deflate-raw/.test(unsupported), unsupported);
+ctx.DecompressionStream = savedDS;
+
 process.exit(t.report('EPUB 导入') ? 0 : 1);

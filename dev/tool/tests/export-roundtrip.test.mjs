@@ -188,4 +188,54 @@ T.check('反证：旧拼法把重复标题带进正文（前提成立）',
   naiveBad > 0,
   '被脏标题污染的章 ' + naiveBad + '/' + chapters.length);
 
+/* ── 自包含离线包：图片书必须排除，坏图片包必须在写库前报错 ── */
+ctx.document = {
+  documentElement: {
+    cloneNode() { return { querySelectorAll() { return []; }, querySelector() { return null; }, outerHTML: '<html><body></body></html>' }; },
+  },
+};
+ctx.window = {};
+BF.CONFIG = { SELFPKG_MAX_MB: 8 };
+BF.log = { warn() {}, info() {} };
+BF.err = { report() {} };
+const notices = [];
+BF.noti = { info(m) { notices.push(m); }, success(m) { notices.push(m); }, warn(m) { notices.push(m); }, error(m) { notices.push(m); } };
+BF.bk = { PRIV_KEYS: [], stripPresetSecrets(v) { return v; } };
+const selfBooks = [
+  { id: 'text', title: '文本书', totalChapters: 1 },
+  { id: 'image', title: '图片书', totalChapters: 1, img: 1 },
+];
+const ls = { books_meta: selfBooks, settings: { theme: 'dark' } };
+const lsWrites = [];
+BF.store = {
+  K: { BOOKS_META: 'books_meta', CORRUPT: 'corrupt', LOG: 'log', AUTOBACKUPS: 'autobackups', DSL_LOG: 'dsl_log', SETTINGS: 'settings', CHAPTERS: 'chapters', CHAPTER_TITLES: 'chapter_titles' },
+  lsGetArray(k, d) { return ls[k] === undefined ? d : ls[k]; },
+  lsKeys() { return Object.keys(ls); },
+  lsGet(k, d) { return ls[k] === undefined ? d : ls[k]; },
+  lsSet(k, v) { lsWrites.push(k); ls[k] = v; return true; },
+  stripPresetSecrets(v) { return v; },
+  idbPutAll() { return Promise.resolve(); },
+};
+const textReads = [];
+BF.library.getChapterTitles = async id => id === 'text' ? ['第1章'] : ['第1页'];
+BF.library.getChapterText = async (b, i) => { textReads.push(b.id + ':' + i); return b.id === 'text' ? '正文' : ''; };
+BF.lz = { compress: async v => v };
+vm.runInContext('BF.selfPackage = ' + extract(SRC, 'BF.selfPackage = ', 'BF.enh.exportBookText'), ctx, { filename: 'selfPackage:block' });
+const built = await BF.selfPackage.build();
+const payload = JSON.parse(built.html.match(/window\.__BF_SELFPKG__=(.*);<\/script>/)[1]);
+T.check('离线包排除图片书，只导出文本书', built.stats.books === 1 && payload.books.length === 1 && payload.books[0].id === 'text' && !payload.chapters.image && !payload.titles.image,
+  JSON.stringify({ stats: built.stats, books: payload.books.map(b => b.id) }));
+T.check('离线包 store 中的书目同步排除图片书', payload.store.books_meta.length === 1 && payload.store.books_meta[0].id === 'text');
+T.check('图片书不逐章读取正文', textReads.join(',') === 'text:0', textReads.join(','));
+T.check('离线包统计明确记录排除的图片书', built.stats.skippedImageBooks === 1, JSON.stringify(built.stats));
+
+vm.runInContext('BF.boot = ' + extract(SRC, 'BF.boot = ', '/* 灰阶侧栏接线'), ctx, { filename: 'boot:block' });
+ls.books_meta = [];
+ctx.window.__BF_SELFPKG__ = { version: 1, books: [{ id: 'image', title: '坏图片书', totalChapters: 1, img: 1 }], chapters: { image: [''] }, titles: { image: ['第1页'] }, store: {} };
+const writesBefore = lsWrites.length;
+const restored = BF.boot.restoreSelfPkg();
+T.check('坏图片包恢复返回失败', restored === false);
+T.check('坏图片包在写库前拒绝', lsWrites.length === writesBefore, JSON.stringify(lsWrites));
+T.check('坏图片包给出明确错误文案', notices.some(m => /图片书/.test(m) && /离线包/.test(m)), notices.join(' | '));
+
 process.exit(T.report('导出回环') ? 0 : 1);
