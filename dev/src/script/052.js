@@ -6,7 +6,7 @@
    （IDB → OPFS 分批文件 → LS 逐章），失败批次记录在回执里（可续写：腾退
    阶梯后补写一轮；可撤销：partial 失败的书照常可删）。回执报
    「已存 N 章、失败 M 章」。全批失败仍抛出——调用方的 __lsFallback
-   整书兜底与幽灵书防线上移语义不变。 */
+   整书兜底与空壳书防线上移语义不变。 */
 BF.library.CH_BATCH = 200;   /* 分批大小；readChapter 的 OPFS 第三读层按同常量取批 */
 BF.library.__putChapters = async function (id, chapters, onProgress) {
   /* BATCH=200 控制批次数量；每批压缩后立即落库并让出（防整书压缩记录全量驻留内存）；
@@ -161,7 +161,7 @@ BF.library.__putChapters = async function (id, chapters, onProgress) {
     receipt.written = total - failedRanges.reduce(function (s, r) { return s + (r.to - r.from + 1); }, 0);
     receipt.failed = total - receipt.written;
     /* 全批失败 → 维持旧契约：回滚（三层都无残留可清，走一遍保底删除）后抛出，
-       调用方的 __lsFallback 整书兜底 / 幽灵书防线照旧接管。 */
+       调用方的 __lsFallback 整书兜底 / 空壳书防线照旧接管。 */
     if (total > 0 && receipt.written === 0) {
       throw new Error('章节正文全部写入失败（IDB/OPFS/LS 三层皆败）');
     }
@@ -201,7 +201,7 @@ BF.library.__putChapters = async function (id, chapters, onProgress) {
 BF.library.__lsFallback = function (id, chapters) {
   /* 图片书没有 LS 兜底：LS 只承载可显示文本，dataURL 塞不进去。
      如实返回 false，上层据此报「正文写入失败」，
-     而不是上架一本点开全空的幽灵书。 */
+     而不是上架一本点开全空的书。 */
   if (chapters.some(function (c) { return c && c.img; })) return false;
   let ok = true;
   chapters.forEach(function (c, i) { if (!BF.store.lsSet('chap_' + id + '_' + i, c.content)) ok = false; });

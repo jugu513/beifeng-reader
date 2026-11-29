@@ -6,7 +6,7 @@
 BF.hlc = (function () {
   var _last = 0, _counter = 0;
   /* 会话段每次加载重新生成：设备指纹跨标签共享、counter 又每页从 0 起，
-     两个标签在同一毫秒各写第一条会算出同一个 id，合并写入按 id 去重就悄悄丢一条。 */
+     两个标签在同一毫秒各写第一条会算出同一个 id，合并写入按 id 去重就会静默丢一条。 */
   var _session = Math.random().toString(36).slice(2, 6);
   var _device = '';
   try {

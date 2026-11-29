@@ -84,7 +84,7 @@ BF.theme = {
        这里同时写两档：底色档压暗以承住 --brand-fg 文字，文字档提亮以在浅底上可读。
        四色明度接近、彩度统一（% 上限），换强调色时整屏观感稳定。
        落点必须是 body 内联：body.light 作用域自己也声明 --accent ——
-       元素自身声明胜过继承值，写在 html 上浅色档下选择器一直是死的。
+       元素自身声明覆盖继承值，写在 html 上浅色档下选择器一直是死的。
        与色板令牌同落点，外观 > 强调色的优先级由机制保证，不依赖书写顺序。 */
     const k = BF.settings.get('accent');
     const isPaletteLight = BF.skin.isFixedLight();   /* 素/霁：色板钉死浅轴，取冷瓷档 */

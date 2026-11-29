@@ -40,7 +40,7 @@ BF.library.__snapChapters = async function (b) {
       chapterWords: b.chapterWords || [], chapterBounds: b.chapterBounds || null } };
 };
 /* 撤销预算：整本正文驻留在撤销栈里，代价大于收益。>8MB 就不登记并如实写明——
-   诚实告知胜过悄悄失败。快照取不到（IDB 异常）同样降级为无撤销。 */
+   让用户知道没有撤销、不假装有。快照取不到（IDB 异常）同样降级为无撤销。 */
 BF.library.__snapUndoable = function (snap) { return !!snap && snap.bytes <= 8 * 1048576; };
 BF.library.__restoreChapters = async function (snap) {
   const id = snap.bookId;

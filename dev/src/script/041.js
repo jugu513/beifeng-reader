@@ -172,7 +172,7 @@ BF.app._doDelete = async function (id) {
     if (await BF.store.mutate(BF.store.K.BOOKMARKS, function (arr) { return (arr || []).filter(x => x && x.bookId !== id); }) === false) _failed++;
     if (await BF.store.mutate(BF.store.K.HIGHLIGHTS, function (arr) { return (arr || []).filter(x => x && x.bookId !== id); }) === false) _failed++;
     if (await BF.store.mutate(BF.store.K.VOCAB, function (arr) { return (arr || []).filter(x => x && x.bookId !== id); }) === false) _failed++;
-    /* 删书级联清理便签：便签残留会造成幽灵数据 */
+    /* 删书级联清理便签：不清理会留下指向已删书的便签 */
     if (await BF.store.mutate(BF.store.K.NOTES, function (arr) { return (arr || []).filter(x => x && x.bookId !== id); }) === false) _failed++;
     /* 新拓扑：同步清理 IDB 'ugc' 库里该书的所有标注（划线/书签/生词/便签）。
        不进 mutate 队列——'ugc' 是按书维度的独立索引，整书删除用 ugcDelBook 一次性清。
@@ -213,7 +213,7 @@ BF.app._doDelete = async function (id) {
        用得越久垃圾越多 */
     try { if (BF.prefs && BF.prefs.purgeBook) BF.prefs.purgeBook(id); } catch (e) { _failed++; BF.err.report('deleteBook.prefs', e); }
   } catch (e) { _failed++; BF.err.report('deleteBook.cleanup', e); }
-  /* 幽灵书处理（与回收站 moveMany 的归属清理同形）：
+  /* 空壳书处理（与回收站 moveMany 的归属清理同形）：
      若彻底销毁的正是当前阅读器正打开的那本书，正文销毁后阅读页仍挂着旧 DOM，
      继续划标注/进度会产生无法归属的数据。处理与 moveMany 同形：先趁还读得到落一次进度，
      再清 currentBookId、关阅读器、回书架 —— 此后 addNote/addBookmark 等以 currentBookId
@@ -240,13 +240,13 @@ BF.app._doDelete = async function (id) {
    （IDB chapters / chapter_titles）与随书数据（划线 / 书签 / 便签 /
    生词 / 进度 / AI 会话 / 随书偏好）原地不动。恢复因此是无损的，
    也不必给每本书另做影子副本。
-   两条代价，都不许悄悄成立：
+   两条代价，都不许放任其发生：
      · 自愈的孤儿清理（repairOrphans）凭 books_meta 认正文。回收站里的
        书不在 books_meta，不并集它的 id，下次启动就会把回收站里每本书的
        正文当孤儿删干净 —— 「删了能恢复」立刻变成「恢复出来一本空书」。
        那边有关键签名守着正文认领规则，动它等于拆承重墙。
-     · 回收站里的书仍占存储，且不做自动过期。自动过期就是「悄悄没了」
-       换了个名字，与「破坏必有回响」的设计方向相反；要减存储只剩一条路：
+     · 回收站里的书仍占存储，且不做自动过期。自动过期等于书在用户不知情时消失，
+       与「破坏必有回响」的设计方向相反；要减存储只剩一条路：
        用户在回收站里自己动手彻底删除。
    三级动作三个档位：移入 danger 2（可恢复）· 彻底删除 danger 3（要敲字）·
    清空 danger 3（要敲字）。面板 / hub / DSL 三条路径同一个标准。
@@ -271,7 +271,7 @@ BF.trash = (function () {
     });
   }
   /* 先入站、后摘架。顺序反了就是：摘架成功、入站失败 → 这本书哪都不在，
-     等于「悄悄没了」——不允许。最坏只会出现「两处各显示一份」，
+     等于这本书无声消失 —— 不允许。最坏只会出现「两处各显示一份」，
      移动时按 id 去重，一条数据不丢。 */
   async function moveMany(ids) {
     const uniq = Array.from(new Set((ids || []).filter(Boolean).map(String)));
@@ -292,7 +292,7 @@ BF.trash = (function () {
     });
     if (off === false) BF.log.warn('回收站：已入站但书架记录未摘除（写入失败），刷新后会同时出现在两处');
     if (uniq.indexOf(String(BF.store.lsGet(BF.store.K.LAST_BOOK, ''))) >= 0) BF.store.lsSet(BF.store.K.LAST_BOOK, null);
-    /* 幽灵书处理：正在读的那本被移进回收站后，如果 currentBookId 与阅读器缓存的书还留着，
+    /* 空壳书处理：正在读的那本被移进回收站后，如果 currentBookId 与阅读器缓存的书还留着，
        之后的划线、便签、进度会继续写进一本「书架上已经不存在」的书 —— 数据不可归属，
        恢复回来时才发现多出一堆不知道算谁的标注。先趁还读得到落一次进度，再关阅读器清当前书：
        此后 addNote / addBookmark 这些以 currentBookId 为门的写入口自然拒绝，不必各自再判一遍。 */
@@ -374,7 +374,7 @@ BF.trash = (function () {
     const gone = await dropOne(id);
     if (gone === false) { BF.noti.error('回收站记录删除失败，《' + BF.dom.esc(titleOf(it.meta)) + '》未被彻底删除'); return false; }
     /* _doDelete 返回 {ok, failed}：级联失败不许再报「已彻底删除」——
-       那是回执与事实不符，残留数据从此界面上无处可寻。 */
+       那是回执与事实不符，残留数据在界面上无处可寻。 */
     const _r = await BF.app._doDelete(String(it.meta.id));
     if (!_r || _r.ok !== true) {
       BF.noti.warn('《' + BF.dom.esc(titleOf(it.meta)) + '》删除未完成：有 ' + ((_r && _r.failed) || 1) + ' 步清理失败，残留数据会在下次启动时自动清理，原因见运维台。',
@@ -399,7 +399,7 @@ BF.trash = (function () {
     if (!ok) return 0;
     const ids = items.map(function (x) { return String(x.meta.id); });
     /* 先销账本再清数据：中途崩了的话，正文成了哪都不认的孤儿，
-       下次启动自愈照常收走 —— 与「彻底删除」的语义一致，不会留下幽灵书。 */
+       下次启动自愈照常收走 —— 与「彻底删除」的语义一致，不会留下空壳书。 */
     const cleared = await BF.store.mutate(BF.store.K.TRASH, function () { return []; });
     if (cleared === false) { BF.noti.error('回收站写入失败，一本都没删'); return 0; }
     let n = 0; const failed = [];

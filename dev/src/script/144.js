@@ -49,7 +49,7 @@ BF.workerPool = (function () {
       if (!p) return;
       delete _pending[d.id];
       /* 三处完成路径（onmessage / _rejectAll / 超时兜底）都必须 end 掉 jobId，
-         漏任何一处，运维台「进程」页就会留下一条永不消失的幽灵任务。 */
+         漏任何一处，运维台「进程」页就会留下一条永不消失的残留任务。 */
       if (p.jobId && BF.jobs && BF.jobs.end) { try { BF.jobs.end(p.jobId); } catch (e) {} }
       if (p.cancel) { try { p.cancel(); } catch (e) {} }
       if (d.ok) p.resolve(d.chapters !== undefined ? d.chapters : (d.hits !== undefined ? d.hits : d.result));
