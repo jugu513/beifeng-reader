@@ -61,7 +61,9 @@ BF.cbz = {
       });
     }
     const first = names[0];
-    const title = decodeURIComponent(first.slice(first.lastIndexOf('/') + 1).replace(/\.[a-z0-9]+$/i, ''));
+    const rawTitle = first.slice(first.lastIndexOf('/') + 1).replace(/\.[a-z0-9]+$/i, '');
+    let title = rawTitle;
+    try { title = decodeURIComponent(rawTitle); } catch (e) { /* 坏编码保留原文件名，不能整本拒收 */ }
     return { title: title, chapters: chapters };
   },
 };

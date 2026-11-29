@@ -42594,7 +42594,9 @@ BF.selfPackage = (function () {
        由 exportPkg 接 BF.jobs 任务中心（与导入同一套表面）。 */
     const onProg = typeof opts.onProgress === 'function' ? opts.onProgress : null;
     const signal = opts.signal || null;
-    const books = BF.store.lsGetArray(BF.store.K.BOOKS_META, []) || [];
+    const allBooks = BF.store.lsGetArray(BF.store.K.BOOKS_META, []) || [];
+    const books = allBooks.filter(function (b) { return b && b.id && !b.img; });
+    const skippedImageBooks = allBooks.filter(function (b) { return b && b.img; }).length;
     const chapters = {};
     const titles = {};
     let dropped = 0, totalChars = 0;
@@ -42634,6 +42636,7 @@ BF.selfPackage = (function () {
       if (k === BF.store.K.CORRUPT || k === BF.store.K.LOG || k === BF.store.K.AUTOBACKUPS || k === BF.store.K.DSL_LOG) continue;
       all[k] = BF.store.lsGet(k, null);
     }
+    all[BF.store.K.BOOKS_META] = books;
     /* 剥离密钥（与 exportFull 同一套规则） */
     if (all[BF.store.K.SETTINGS]) {
       try { all[BF.store.K.SETTINGS] = JSON.parse(JSON.stringify(all[BF.store.K.SETTINGS])); } catch (e) { BF.log && BF.log.warn('storage.设置深拷贝失败：' + (e && e.message)); }
@@ -42645,7 +42648,7 @@ BF.selfPackage = (function () {
       books: books, chapters: chapters, titles: titles, store: all,
       truncatedBooks: dropped,
     };
-    return { html: _injectData(_selfHtml(), payload), stats: { books: books.length, chars: totalChars, dropped: dropped } };
+    return { html: _injectData(_selfHtml(), payload), stats: { books: books.length, chars: totalChars, dropped: dropped, skippedImageBooks: skippedImageBooks } };
   }
   async function exportPkg() {
     let jobId = 0;
@@ -42683,6 +42686,7 @@ BF.selfPackage = (function () {
           '  书籍：' + r.stats.books + ' 本\n' +
           '  正文总字数：约 ' + Math.round(r.stats.chars / 1000) + ' 千字\n' +
           (r.stats.dropped ? '  注意：受体积上限限制，有 ' + r.stats.dropped + ' 个章节未打包\n' : '') +
+          (r.stats.skippedImageBooks ? '  注意：有 ' + r.stats.skippedImageBooks + ' 本图片书未打包（离线包不支持图片）\n' : '') +
           '\n安全说明：本包已剥离全部 API Key，不会外传任何密钥。\n' +
           '导出时间：' + new Date().toLocaleString('zh-CN') + '\n') },
       ];
@@ -42690,7 +42694,10 @@ BF.selfPackage = (function () {
       /* 保存可能被取消（BF.zip.save → BF.download 返回 false）：
          这时不能说「已导出」，否则界面上报成功、磁盘上没有这个包。 */
       const _saved = await BF.zip.save(blob, '北风离线包_' + new Date().toISOString().slice(0, 10) + '.zip');
-      if (_saved) BF.noti.success('自包含包已导出（' + r.stats.books + ' 本书，约 ' + Math.round(blob.size / 1024 / 1024 * 10) / 10 + ' MB）');
+      if (_saved) {
+        if (r.stats.skippedImageBooks) BF.noti.warn('已导出 ' + r.stats.books + ' 本书；' + r.stats.skippedImageBooks + ' 本图片书不支持离线包导出，已排除');
+        BF.noti.success('自包含包已导出（' + r.stats.books + ' 本书，约 ' + Math.round(blob.size / 1024 / 1024 * 10) / 10 + ' MB）');
+      }
     } catch (e) {
       if (e && e.__bfCancel) { try { BF.noti.info('已取消导出'); } catch (e2) {} }
       else {
@@ -47853,6 +47860,9 @@ BF.boot = {
         BF.log.info('已有本地书籍，跳过离线包导入（不清空现有数据）');
         return false;
       }
+      if ((p.books || []).some(function (b) { return b && b.img; })) {
+        throw new Error('离线包包含图片书，但当前离线包格式不保存图片，已停止恢复');
+      }
       let _lsFail = 0;
       for (const k in (p.store || {})) { if (BF.store.lsSet(k, p.store[k]) !== true) _lsFail++; }
       /* 正文走 IDB（与 library.getChapterText 的读法一致） */
@@ -47883,7 +47893,11 @@ BF.boot = {
       });
       BF.log.info('离线包：已写入本地存储，' + (p.books || []).length + ' 本书' + (_lsFail ? '（失败 ' + _lsFail + ' 项）' : ''));
       return true;
-    } catch (e) { BF.err.report('selfpkg.restore', e); return false; }
+    } catch (e) {
+      BF.err.report('selfpkg.restore', e);
+      try { BF.noti && BF.noti.error('离线包恢复失败：' + ((e && e.message) || '未知错误')); } catch (e2) {}
+      return false;
+    }
   },
   run() {
     BF.err.hook();
@@ -48410,7 +48424,14 @@ BF.epub = {
   },
 
   _inflateRaw: function (bytes) {
-    const ds = new DecompressionStream('deflate-raw');
+    if (typeof DecompressionStream !== 'function') {
+      throw new Error('当前浏览器不支持 DecompressionStream（deflate-raw），无法导入压缩 EPUB/DOCX/CBZ；请升级 Chrome/Edge 103+、Firefox 113+ 或 Safari 16.4+ 后重试');
+    }
+    let ds;
+    try { ds = new DecompressionStream('deflate-raw'); }
+    catch (e) {
+      throw new Error('当前浏览器不支持 EPUB/DOCX/CBZ 所需的 deflate-raw 解压；请升级 Chrome/Edge 103+、Firefox 113+ 或 Safari 16.4+ 后重试');
+    }
     const stream = new Blob([bytes]).stream().pipeThrough(ds);
     return new Response(stream).arrayBuffer().then(function (ab) { return new Uint8Array(ab); });
   },
@@ -48790,7 +48811,17 @@ BF.pdf = {
   },
 
   /* ── FlateDecode（zlib 包裹） ── */
+  _checkDeflate: function () {
+    if (typeof DecompressionStream !== 'function') {
+      throw new Error('当前浏览器不支持 DecompressionStream（deflate），无法读取压缩 PDF；请升级 Chrome/Edge 103+、Firefox 113+ 或 Safari 16.4+ 后重试');
+    }
+    try { new DecompressionStream('deflate'); }
+    catch (e) {
+      throw new Error('当前浏览器不支持 PDF 所需的 deflate 解压；请升级 Chrome/Edge 103+、Firefox 113+ 或 Safari 16.4+ 后重试');
+    }
+  },
   _inflate: function (bytes) {
+    this._checkDeflate();
     const ds = new DecompressionStream('deflate');
     const stream = new Blob([bytes]).stream().pipeThrough(ds);
     return new Response(stream).arrayBuffer().then(function (ab) { return new Uint8Array(ab); });
@@ -48804,6 +48835,11 @@ BF.pdf = {
     if (body.charCodeAt(p) === 13) p++;
     if (body.charCodeAt(p) === 10) p++;
     const e = body.indexOf('endstream', p);
+    const lm = body.slice(0, s).match(/\/Length\s+(\d+)/);
+    if (lm) {
+      const len = Number(lm[1]);
+      if (isFinite(len) && p + len <= body.length) return body.slice(p, p + len);
+    }
     return e < 0 ? '' : body.slice(p, e);
   },
 
@@ -49011,6 +49047,7 @@ BF.pdf = {
     if (!bytes || bytes.length < 16 || bytes[0] !== 0x25) throw new Error('不是 PDF（缺 %PDF- 头）');
     const bin = this._bin(bytes);
     const self = this;
+    if (/\/FlateDecode/.test(bin)) self._checkDeflate();
 
     /* ① 按内容扫对象；随后展开对象流（ObjStm 内层对象覆盖同号外层） */
     const objects = {};
@@ -49692,7 +49729,9 @@ BF.cbz = {
       });
     }
     const first = names[0];
-    const title = decodeURIComponent(first.slice(first.lastIndexOf('/') + 1).replace(/\.[a-z0-9]+$/i, ''));
+    const rawTitle = first.slice(first.lastIndexOf('/') + 1).replace(/\.[a-z0-9]+$/i, '');
+    let title = rawTitle;
+    try { title = decodeURIComponent(rawTitle); } catch (e) { /* 坏编码保留原文件名，不能整本拒收 */ }
     return { title: title, chapters: chapters };
   },
 };

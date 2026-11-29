@@ -229,7 +229,9 @@ BF.selfPackage = (function () {
        由 exportPkg 接 BF.jobs 任务中心（与导入同一套表面）。 */
     const onProg = typeof opts.onProgress === 'function' ? opts.onProgress : null;
     const signal = opts.signal || null;
-    const books = BF.store.lsGetArray(BF.store.K.BOOKS_META, []) || [];
+    const allBooks = BF.store.lsGetArray(BF.store.K.BOOKS_META, []) || [];
+    const books = allBooks.filter(function (b) { return b && b.id && !b.img; });
+    const skippedImageBooks = allBooks.filter(function (b) { return b && b.img; }).length;
     const chapters = {};
     const titles = {};
     let dropped = 0, totalChars = 0;
@@ -269,6 +271,7 @@ BF.selfPackage = (function () {
       if (k === BF.store.K.CORRUPT || k === BF.store.K.LOG || k === BF.store.K.AUTOBACKUPS || k === BF.store.K.DSL_LOG) continue;
       all[k] = BF.store.lsGet(k, null);
     }
+    all[BF.store.K.BOOKS_META] = books;
     /* 剥离密钥（与 exportFull 同一套规则） */
     if (all[BF.store.K.SETTINGS]) {
       try { all[BF.store.K.SETTINGS] = JSON.parse(JSON.stringify(all[BF.store.K.SETTINGS])); } catch (e) { BF.log && BF.log.warn('storage.设置深拷贝失败：' + (e && e.message)); }
@@ -280,7 +283,7 @@ BF.selfPackage = (function () {
       books: books, chapters: chapters, titles: titles, store: all,
       truncatedBooks: dropped,
     };
-    return { html: _injectData(_selfHtml(), payload), stats: { books: books.length, chars: totalChars, dropped: dropped } };
+    return { html: _injectData(_selfHtml(), payload), stats: { books: books.length, chars: totalChars, dropped: dropped, skippedImageBooks: skippedImageBooks } };
   }
   async function exportPkg() {
     let jobId = 0;
@@ -318,6 +321,7 @@ BF.selfPackage = (function () {
           '  书籍：' + r.stats.books + ' 本\n' +
           '  正文总字数：约 ' + Math.round(r.stats.chars / 1000) + ' 千字\n' +
           (r.stats.dropped ? '  注意：受体积上限限制，有 ' + r.stats.dropped + ' 个章节未打包\n' : '') +
+          (r.stats.skippedImageBooks ? '  注意：有 ' + r.stats.skippedImageBooks + ' 本图片书未打包（离线包不支持图片）\n' : '') +
           '\n安全说明：本包已剥离全部 API Key，不会外传任何密钥。\n' +
           '导出时间：' + new Date().toLocaleString('zh-CN') + '\n') },
       ];
@@ -325,7 +329,10 @@ BF.selfPackage = (function () {
       /* 保存可能被取消（BF.zip.save → BF.download 返回 false）：
          这时不能说「已导出」，否则界面上报成功、磁盘上没有这个包。 */
       const _saved = await BF.zip.save(blob, '北风离线包_' + new Date().toISOString().slice(0, 10) + '.zip');
-      if (_saved) BF.noti.success('自包含包已导出（' + r.stats.books + ' 本书，约 ' + Math.round(blob.size / 1024 / 1024 * 10) / 10 + ' MB）');
+      if (_saved) {
+        if (r.stats.skippedImageBooks) BF.noti.warn('已导出 ' + r.stats.books + ' 本书；' + r.stats.skippedImageBooks + ' 本图片书不支持离线包导出，已排除');
+        BF.noti.success('自包含包已导出（' + r.stats.books + ' 本书，约 ' + Math.round(blob.size / 1024 / 1024 * 10) / 10 + ' MB）');
+      }
     } catch (e) {
       if (e && e.__bfCancel) { try { BF.noti.info('已取消导出'); } catch (e2) {} }
       else {

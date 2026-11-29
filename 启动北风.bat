@@ -82,13 +82,22 @@ rem ══════════ 子过程 ══════════
 :probe
 set "ENGINE="
 set "PYCMD="
-py -3 -c "import sys;sys.stdout.write('bfprobe')" 2>nul | findstr /c:"bfprobe" >nul && set "PYCMD=py -3"
+where py >\\.\NUL 2>\\.\NUL
+if not errorlevel 1 (
+  py -3 -c "import sys;sys.stdout.write('bfprobe')" 2>\\.\NUL | findstr /c:"bfprobe" >\\.\NUL && set "PYCMD=py -3"
+)
 if defined PYCMD set "ENGINE=py"
 if defined ENGINE exit /b 0
-python -c "import sys;sys.stdout.write('bfprobe')" 2>nul | findstr /c:"bfprobe" >nul && set "PYCMD=python"
+where python >\\.\NUL 2>\\.\NUL
+if not errorlevel 1 (
+  python -c "import sys;sys.stdout.write('bfprobe')" 2>\\.\NUL | findstr /c:"bfprobe" >\\.\NUL && set "PYCMD=python"
+)
 if defined PYCMD set "ENGINE=py"
 if defined ENGINE exit /b 0
-node -e "process.stdout.write('bfprobe')" 2>nul | findstr /c:"bfprobe" >nul && set "ENGINE=node"
+where node >\\.\NUL 2>\\.\NUL
+if not errorlevel 1 (
+  node -e "process.stdout.write('bfprobe')" 2>\\.\NUL | findstr /c:"bfprobe" >\\.\NUL && set "ENGINE=node"
+)
 exit /b 0
 
 :port_free
@@ -162,12 +171,11 @@ server.listen(port, '127.0.0.1', () => { console.log('Beifeng (node) -> http://1
 # Beifeng built-in static server (extracted by the launcher bat)
 # Usage: powershell -File bf_serve.ps1 <port> <html-file>
 # Serves the single HTML file at / and /index.html; anything else 404.
-# Binds localhost only. If binding fails, opens the file directly (degraded mode).
+# Binds 127.0.0.1 only. If binding fails, opens the file directly (degraded mode).
 param([int]$Port, [string]$File)
 $ErrorActionPreference = 'Stop'
 if (-not (Test-Path -LiteralPath $File)) { Write-Host "[X] file not found: $File"; exit 1 }
 $l = New-Object Net.HttpListener
-$l.Prefixes.Add("http://localhost:$Port/")
 $l.Prefixes.Add("http://127.0.0.1:$Port/")
 try { $l.Start() } catch {
   Write-Host "[X] cannot listen on port ${Port}: $_"
