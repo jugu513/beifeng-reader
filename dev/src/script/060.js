@@ -62,6 +62,27 @@ BF.library._foldSearch = function (s) {
   }
   return r;
 };
+/* 搜索结果相关性打分（越大越相关）——只用于展示排序，不改动命中坐标/高亮。
+   依据两条可解释的信号：① 关键词在上下文片段里出现得越多越相关（词频）；
+   ② 首次出现越靠前越可能是主题句。全半角/大小写折叠后计数，与 _foldSearch 一致。
+   命中 0 次返回 0（正常不会出现，兜底）。 */
+BF.library.searchScore = function (ctx, q) {
+  const c = BF.library._foldSearch(String(ctx == null ? '' : ctx));
+  const k = BF.library._foldSearch(String(q == null ? '' : q));
+  if (!c || !k) return 0;
+  let count = 0, from = 0, first = -1, at;
+  while ((at = c.indexOf(k, from)) >= 0) {
+    if (first < 0) first = at;
+    count++;
+    from = at + k.length;
+    if (count > 50) break;          /* 超长片段封顶，避免病态输入拖慢排序 */
+  }
+  if (!count) return 0;
+  /* 词频为主；首次位置越靠前加分（前 12 字内 +3），片段越短密度越高略加。 */
+  const posBonus = first >= 0 && first <= 12 ? 3 : (first <= 32 ? 1 : 0);
+  const density = Math.min(3, Math.floor(count / Math.max(1, c.length / 40)));
+  return count * 2 + posBonus + density;
+};
 BF.library.scanBatchOnMain = function (idxs, texts, q, capPerChapter, before, after) {
   const hits = [];
   const qn = BF.library._foldSearch(q);
@@ -86,6 +107,7 @@ BF.library.scanBatchOnMain = function (idxs, texts, q, capPerChapter, before, af
 BF.library._acrossSeq = 0;
 BF.library.openAcrossSearch = function () {
   let el = document.getElementById('bf-across-search');
+  let hostHist = null;   /* 历史 chips 渲染函数，供 sheet.open 的 render 回调复用 */
   if (!el) {
     /* 骨架统一由 BF._panel 工厂生成（customHTML
        形态——搜索框与结果区在主体内）；close 按钮
@@ -95,22 +117,54 @@ BF.library.openAcrossSearch = function () {
       html: '<header class="pk-panel__head"><span class="pk-panel__title">跨书搜索</span>' +
         '<div class="pk-panel__actions"><button class="pk-panel__close" data-across-close data-panel-close aria-label="关闭">' + (BF.dom.ICON_CLOSE || '×') + '</button></div></header>' +
         '<div class="pk-panel__body" style="display:flex;flex-direction:column;gap:8px;min-height:0">' +
+        '<div id="across-hist" class="across-hist"></div>' +
         '<div style="display:flex;gap:6px"><input class="input" id="across-q" placeholder="在所有书籍正文中搜索..." style="flex:1"/><button class="btn btn-sm" data-across-go>搜索</button></div>' +
-        '<div id="across-results" style="font-size:12px;color:var(--text-weak);padding:4px 0;overflow-y:auto;flex:1;min-height:0"></div></div>',
+        '<div id="across-results" style="font-size:12px;color:var(--text-weak);padding:4px 0;overflow-y:auto;flex:1;min-height:0" tabindex="0"></div></div>',
     });
     el = document.getElementById('bf-across-search');
     el.querySelector('[data-across-go]').addEventListener('click', function () { doAcross(); });
     const qi = el.querySelector('#across-q');
     qi.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); doAcross(); } });
+    /* 跨书搜索历史（轮6）：与书内搜索共用 SEARCH_HIST 键，成功发起即写入（最多10条），
+       面板顶部渲染 chips，点一下填入并直接搜——重复搜同一个词是跨书检索的高频动作。 */
+    const renderHist = function () {
+      const host = document.getElementById('across-hist');
+      if (!host) return;
+      const hist = BF.store.lsGetArray(BF.store.K.SEARCH_HIST, []) || [];
+      host.innerHTML = hist.length
+        ? '<span class="across-hist__label">最近搜索：</span>' + hist.slice(0, 8).map(function (h) {
+            return '<button type="button" class="across-hist__chip" data-across-hist="' + BF.dom.escAttr(h) + '">' + BF.dom.esc(h) + '</button>';
+          }).join('')
+        : '';
+    };
+    hostHist = renderHist;
+    hostHist();
+    el.addEventListener('click', function (e) {
+      const chip = e.target && e.target.closest ? e.target.closest('[data-across-hist]') : null;
+      if (!chip) return;
+      qi.value = chip.getAttribute('data-across-hist');
+      doAcross();
+    });
     function doAcross() {
       const q = (qi.value || '').trim();
       if (!q) { BF.noti.warn('请输入搜索词'); return; }
+      try {
+        const hk = BF.store.K.SEARCH_HIST;
+        const hh = BF.store.lsGet(hk, []) || [];
+        const hi = hh.indexOf(q);
+        if (hi >= 0) hh.splice(hi, 1);
+        hh.unshift(q);
+        if (hh.length > 10) hh.pop();
+        BF.store.lsSet(hk, hh);
+        renderHist();
+      } catch (e) { BF.err.report('across.historyWrite', e); }
       BF.library.searchAcrossBooks(q).then(function (res) { renderAcross(res, q); });
     }
   }
   BF.sheet.open('bf-across-search', { render: function () {
     const qi = document.getElementById('across-q');
     if (qi) { qi.focus(); qi.select(); }
+    if (hostHist) hostHist();
   } });
 };
 BF.library.searchAcrossBooks = async function (q) {
@@ -204,8 +258,8 @@ function renderAcross(res, q) {
      恒可用。 */
   if (!res.length) {
     box.innerHTML = (BF.ui && typeof BF.ui.blank === 'function')
-      ? BF.ui.blank({ icon: BF.dom.ic('find'), msg: '未找到「' + BF.dom.esc(q) + '」', hint: '试试更短的关键词；书架的「搜正文」可跨书搜索' })
-      : '<div style="padding:10px;color:var(--text-weak)">未找到「' + BF.dom.esc(q) + '」</div>';
+      ? BF.ui.blank({ icon: BF.dom.ic('find'), msg: '未找到「' + BF.dom.esc(q) + '」', hint: '换个更短或更常见的词；确认没有错别字；纯标点/单字往往搜不到有意义的结果' })
+      : '<div style="padding:10px;color:var(--text-weak)">未找到「' + BF.dom.esc(q) + '」：换个更短的词试试</div>';
     return;
   }
   /* 按书分组 */
@@ -217,12 +271,57 @@ function renderAcross(res, q) {
   Object.keys(groups).forEach(function (bid) {
     const g = groups[bid];
     html += '<div style="margin:6px 0 4px"><b style="color:var(--accent-ink)">《' + BF.dom.esc(g.title) + '》</b> <span style="font-size:11px;color:var(--text-weak)">' + g.hits.length + ' 处</span></div>';
-    html += g.hits.slice(0, 15).map(function (h) {
-      return '<div class="drawer-item" data-across-goto="' + BF.dom.escAttr(h.bookId) + '" data-across-ch="' + h.idx + '"' + (typeof h.pos === 'number' ? ' data-across-pos="' + h.pos + '"' : '') + ' data-across-q="' + BF.dom.escAttr(q) + '" style="padding:5px 8px;border-radius:var(--r-sm);cursor:pointer;font-size:12px;color:var(--text-dim);border-bottom:1px solid var(--border)">' +
-        '<b style="color:var(--text-weak)">第' + (h.idx + 1) + '章</b> ' + BF.reader.searchExcerpt(h.ctx, q) + '</div>';
+    /* 相关性优先：最贴合的命中进前 15，避免「最相关那条排在 200 条之外」。
+       稳定排序：同分时按章节序号，用户仍能按顺序读。
+       分数先算一次随命中带上（Schwartzian transform），避免在比较器里对同一条
+       反复打分——O(n log n) 次降为 O(n) 次，命中多时省掉大量重复计数。 */
+    const _ranked = g.hits.map(function (h, i) {
+      return { h: h, i: i, s: BF.library.searchScore(h.ctx, q) };
+    }).sort(function (a, b) {
+      const d = b.s - a.s;
+      return d !== 0 ? d : (a.h.idx - b.h.idx || a.i - b.i);
+    });
+    html += _ranked.slice(0, 15).map(function (e) {
+      const h = e.h;
+      /* 最佳匹配徽标（轮6）：每组相关性最高的一条标出来，长结果里一眼看到最贴合的。
+         同分时已按章序排，最佳即第一条且分数>0（分数 0 说明仅按章序排，不标）。 */
+      const best = (e === _ranked[0] && e.s > 0) ? '<span class="across-best">最佳</span>' : '';
+      return '<div class="drawer-item across-hit" data-across-goto="' + BF.dom.escAttr(h.bookId) + '" data-across-ch="' + h.idx + '"' + (typeof h.pos === 'number' ? ' data-across-pos="' + h.pos + '"' : '') + ' data-across-q="' + BF.dom.escAttr(q) + '">' +
+        '<b style="color:var(--text-weak)">第' + (h.idx + 1) + '章</b> ' + best + BF.reader.searchExcerpt(h.ctx, q) + '</div>';
     }).join('');
-    if (g.hits.length > 15) html += '<div style="font-size:11px;color:var(--text-weak);padding:2px 8px">… 其余 ' + (g.hits.length - 15) + ' 处略</div>';
+    /* 原来「其余 N 处略」把第 16–30 条永久藏掉：跨书每本最多取 30 条，
+       却只渲染前 15，书内搜索却能看全，同一个词两处结果数不一致。
+       改用原生 <details> 折叠：默认仍收起不刷屏，想看的人点开即可，
+       条目复用同一份 data-across-goto 委托（在 details 内照常可点），零 JS 状态。 */
+    if (g.hits.length > 15) {
+      const rest = _ranked.slice(15).map(function (e) {
+        const h = e.h;
+        return '<div class="drawer-item across-hit" data-across-goto="' + BF.dom.escAttr(h.bookId) + '" data-across-ch="' + h.idx + '"' + (typeof h.pos === 'number' ? ' data-across-pos="' + h.pos + '"' : '') + ' data-across-q="' + BF.dom.escAttr(q) + '">' +
+          '<b style="color:var(--text-weak)">第' + (h.idx + 1) + '章</b> ' + BF.reader.searchExcerpt(h.ctx, q) + '</div>';
+      }).join('');
+      html += '<details class="bf-fold across-more"><summary>… 其余 ' + (g.hits.length - 15) + ' 处（点击展开）</summary>' + rest + '</details>';
+    }
   });
   box.innerHTML = '<div style="font-size:11px;color:var(--text-weak);margin-bottom:4px">共 ' + res.length + ' 处命中（' + Object.keys(groups).length + ' 本书）</div>' + html;
+  /* 结果键盘导航（轮6）：↑↓ 在可见命中间移动游标、Enter 打开，先看结果再点鼠标不是必需。
+     绑定只挂一次（box 常驻，innerHTML 反复覆盖不影响 listener），用标志守卫。 */
+  if (!box.__navBound) {
+    box.__navBound = true;
+    box.addEventListener('keydown', function (e) {
+      if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp' && e.key !== 'Enter') return;
+      const items = Array.prototype.filter.call(box.querySelectorAll('.across-hit'), function (x) { return !x.hidden; });
+      if (!items.length) return;
+      let cur = items.indexOf(box.querySelector('.across-cursor'));
+      if (e.key === 'Enter') {
+        if (cur >= 0) { e.preventDefault(); items[cur].click(); }
+        return;
+      }
+      e.preventDefault();
+      if (cur >= 0) items[cur].classList.remove('across-cursor');
+      cur = e.key === 'ArrowDown' ? Math.min(items.length - 1, cur + 1) : Math.max(0, cur < 0 ? 0 : cur - 1);
+      items[cur].classList.add('across-cursor');
+      items[cur].scrollIntoView({ block: 'nearest' });
+    });
+  }
 }
 

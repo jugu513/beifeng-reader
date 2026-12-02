@@ -18,7 +18,7 @@ BF.enh.v4 = (function () {
      生成，每次打开重渲染，用户自定义键位实时生效——
      独立维护静态表会与使用手册 / 设置帮助互相矛盾。 */
   function cheatGroups() {
-    const groups = [['导航', []], ['阅读', []], ['朗读', []], ['工具', []]];
+    const groups = [['导航', []], ['阅读', []], ['朗读', []], ['工具', []], ['手势', []]];
     const pick = function (cat) {
       for (let i = 0; i < groups.length; i++) if (groups[i][0] === cat) return groups[i][1];
       return groups[3][1];
@@ -37,14 +37,45 @@ BF.enh.v4 = (function () {
     }
     const bk = (BF.hotkeys && typeof BF.hotkeys.behaviorKeys === 'function') ? BF.hotkeys.behaviorKeys() : [];
     for (let j = 0; j < bk.length; j++) pick(bk[j][0]).push([bk[j][1], bk[j][2]]);
+    /* 手势纳入速查（轮13）：把轮2 的翻页手势设置读成几条只读说明，与快捷键同屏查阅。
+       手势没有组合键，第二列写触发动作而非 <kbd>；cheatGridHTML 按 label 前缀判形态。 */
+    const ges = pick('手势');
+    const gOn = S().get('swipeEnabled') !== false;
+    const gDir = S().get('turnDirection') === 'vertical' ? '上下滑' : '左右滑';
+    const gZone = S().get('turnZone') || 'off';
+    const gTh = Number(S().get('swipeThreshold')) || 50;
+    ges.push(['', gOn ? '滑动翻页：' + gDir + '（阈值 ' + gTh + 'px）' : '滑动翻页：已关闭']);
+    if (gOn && gZone && gZone !== 'off') ges.push(['', '边距轻触翻页：' + (gZone === 'full' ? '整幅' : gZone === 'edges' ? '两侧' : gZone)]);
+    if (gOn && S().get('swipeMirror')) ges.push(['', '左右手已互换']);
     return groups;
   }
-  function cheatGridHTML() {
+  /* 速查搜索（轮13）：按标签或键位实时过滤，命中即高亮；分组无命中整组隐藏。
+     手势行的 combo 为空，用 label 做匹配（第二列）。 */
+  function cheatGridHTML(q) {
     const esc = function (s) { return BF.dom.esc(s); };
-    return cheatGroups().map(function (g) {
+    const needle = String(q || '').trim().toLowerCase();
+    let total = 0, matched = 0;
+    const html = cheatGroups().map(function (g) {
+      total += g[1].length;
+      const rows = g[1].filter(function (r) {
+        if (!needle) return true;
+        return (String(r[1]) + ' ' + String(r[0])).toLowerCase().indexOf(needle) >= 0;
+      });
+      matched += rows.length;
+      if (!rows.length) return '';
       return '<div class="v4-cheat-g">' + esc(g[0]) + '</div>' +
-        g[1].map(function (r) { return '<div class="v4-cheat-row"><span>' + esc(r[1]) + '</span><kbd>' + esc(r[0]) + '</kbd></div>'; }).join('');
+        rows.map(function (r) {
+          /* 手势行没有组合键（r[0] 为空）：只用一行说明文字，右侧给「手势」类型标记，
+             不在两列重复同一句话。 */
+          const key = r[0] ? '<kbd>' + esc(r[0]) + '</kbd>' : '<span class="v4-cheat-hint">手势</span>';
+          return '<div class="v4-cheat-row"><span>' + esc(r[1]) + '</span>' + key + '</div>';
+        }).join('');
     }).join('');
+    /* 计数 + 空态：搜索有结果但未命中任何项时给明确提示，不让用户以为面板坏了。
+       手势行的说明已经写进第二列，key 列重复显示一次可接受（同格两处读起来一致）。 */
+    const cnt = '<div class="v4-cheat-cnt">' + (needle ? '匹配 ' + matched + ' / ' + total + ' 项' : '共 ' + total + ' 项') + '</div>';
+    const empty = (needle && !matched) ? '<div class="v4-cheat-empty">没有匹配「' + esc(q) + '」的快捷键，换个词试试</div>' : '';
+    return cnt + empty + html;
   }
   function toggleCheat(force) {
     let mask = document.getElementById('v4-cheat');
@@ -54,19 +85,32 @@ BF.enh.v4 = (function () {
       mask.className = 'v4-cheat-mask';
       mask.innerHTML = '<div class="v4-cheat-box" role="dialog" aria-label="快捷键速查">' +
         '<h3>快捷键速查</h3><div class="v4-cheat-sub">按 Esc 或点击空白处关闭</div>' +
+        '<input class="v4-cheat-search" type="search" data-cheat-search placeholder="搜索快捷键，如「翻页」「主题」" aria-label="搜索快捷键"/>' +
         '<div class="v4-cheat-grid" data-cheat-grid></div></div>';
       mask.addEventListener('mousedown', function (e) { if (e.target === mask) toggleCheat(false); });
+      const search = mask.querySelector('[data-cheat-search]');
+      if (search) search.addEventListener('input', function () {
+        const g = mask.querySelector('[data-cheat-grid]');
+        if (g) g.innerHTML = cheatGridHTML(search.value);
+      });
       document.body.appendChild(mask);
     }
-    /* 每次打开重渲染 —— 用户自定义键位实时生效 */
+    /* 每次打开重渲染 —— 用户自定义键位实时生效；搜索框清空（每次打开从全量开始） */
     const grid = mask.querySelector('[data-cheat-grid]');
-    if (grid) grid.innerHTML = cheatGridHTML();
+    const search = mask.querySelector('[data-cheat-search]');
+    if (search) search.value = '';
+    if (grid) grid.innerHTML = cheatGridHTML('');
     /* 状态读 sheet 的账，不再各处从 class 重复推导。
        速查表是压在读页之上的一层 → tier:'overlay'。 */
     const show = force !== undefined ? force : !BF.sheet.isOpen('v4-cheat');
     if (show) BF.sheet.open('v4-cheat', { cls: 'show', tier: 'overlay' });
     else BF.sheet.close('v4-cheat');
-    if (show) { const b = mask.querySelector('.v4-cheat-box'); if (b) b.scrollTop = 0; }
+    if (show) {
+      const b = mask.querySelector('.v4-cheat-box'); if (b) b.scrollTop = 0;
+      /* 打开后聚焦搜索框：速查是「找个键」的场景，直接可打字。
+         sheet.open 会抢焦点给第一个可聚焦元素（正是搜索框），这里再兜一次底。 */
+      if (search) { try { search.focus(); } catch (e) {} }
+    }
   }
 
   /* ---------- 2. 阅读页：全书进度芯片 + 预计剩余 ---------- */
@@ -264,8 +308,12 @@ BF.enh.v4 = (function () {
     for (let c = 0; c * 7 < cells.length; c++) html += '<div class="v4-heat-col">' + cells.slice(c * 7, c * 7 + 7).join('') + '</div>';
     html += '</div>';
     const streak = (BF.stats && BF.stats.streak) ? BF.stats.streak() : 0;
+    /* 热力图增强（轮12）：图例补「本月有阅读天数」，复用 BF.stats.periodSum 的自然月口径，
+       与统计面板同源，避免两处各算一遍导致数字对不上。 */
+    const _mo = (BF.stats && BF.stats.periodSum) ? BF.stats.periodSum(daily, 'month') : null;
+    const _moTip = _mo ? ' · 本月 ' + _mo.activeDays + ' 天有阅读' : '';
     box.innerHTML = '<div class="section-title" style="margin-top:18px">近 12 周阅读</div>' + html +
-      '<div class="v4-heat-tip">共 ' + Math.round(totalMin) + ' 分钟 · 当前连续 ' + streak + ' 天 · 方向键选格，回车看当日明细</div>';
+      '<div class="v4-heat-tip">共 ' + Math.round(totalMin) + ' 分钟 · 当前连续 ' + streak + ' 天' + _moTip + ' · 方向键选格，回车看当日明细</div>';
     heatCursor(box);
     return true;
   }

@@ -68,3 +68,167 @@ BF.cbz = {
   },
 };
 /* CBZ 段结束 */
+
+/* L22. RTF 导入 —— 零依赖 RTF 文本抽取。
+   老资料 / 外文小说里 RTF 很常见；把它当纯文本导入会得到满屏 {\rtf1\ansi 控制字，
+   所以单列一种格式：认 {\rtf 魔数与 .rtf 扩展名，抽正文后交统一分章器。
+   支持：\uN（含负数补码，紧跟的单个替代字符要吃掉）、\'hh 十六进制字节（按 \ansi/\ansicpg
+   猜测的编码解码)、\par \line \tab 换行 tab、目的地组(\fonttbl 等)整组跳过、花括号平衡。
+   只留可读文字：字体/颜色/样式控制字一律不进正文。 */
+BF.rtf = {
+  sniff: function (buf, name) {
+    if (/\.rtf$/i.test(String(name || ''))) return true;
+    if (!buf || buf.length < 6) return false;
+    const head = String.fromCharCode.apply(null, buf.slice(0, 6));
+    return head === '{\\rtf1';
+  },
+
+  /* \ansicpgN → TextDecoder 标签；只认常见码页，其余交给默认 utf-8/
+     中文优先策略。RTF 中文多为 \uN，\'hh 只在老文件里成段出现。 */
+  _cpLabel: function (n) {
+    n = Number(n) || 0;
+    if (n === 1252 || n === 1250) return 'windows-1252';
+    if (n === 936 || n === 950) return 'gb18030';
+    if (n === 932) return 'shift_jis';
+    if (n === 949) return 'euc-kr';
+    if (n === 65001) return 'utf-8';
+    return '';
+  },
+
+  /* 把正文抽成纯文本。s 已是解码后的字符串（RTF 控制结构全是 ASCII，
+     先用 latin1 解码最稳——\uN / \'hh 都能原样保留字节语义）。 */
+  _extract: function (s) {
+    /* 目的地：这些组里的内容不是正文，整组跳过。
+       \*\xxx 的 xxx 也算（RTF 用 \* 标记新版本才懂的目的地）。 */
+    const SKIP = /^(?:fonttbl|colortbl|stylesheet|info|pict|object|header|footer|footnote|annotation|listtable|listoverridetable|generator|rsidtbl|xmlnstbl|themedata|colorschememapping|mmathpr|datastore|bkmkstart|bkmkend|fldinst|fldrslt)$/i;
+    let out = [];
+    let depth = 0;                       /* 花括号深度 */
+    const skipStack = [false];           /* skipStack[d]=深度 d 是否处于跳过组；根层恒 false */
+    const skipping = function () { return !!skipStack[depth]; };
+    let i = 0, n = s.length;
+    let hexBuf = [];               /* 连续 \'hh 先攒着，遇非 hex 时一次性解码 */
+    let cpLabel = 'windows-1252';  /* \ansicpg 默认值 */
+    const flushHex = function () {
+      if (!hexBuf.length) return;
+      let txt = '';
+      try { txt = new TextDecoder(cpLabel, { fatal: false }).decode(new Uint8Array(hexBuf)); }
+      catch (e) { txt = new TextDecoder('windows-1252', { fatal: false }).decode(new Uint8Array(hexBuf)); }
+      out.push(txt);
+      hexBuf = [];
+    };
+    while (i < n) {
+      const c = s[i];
+      if (c === '{') {
+        flushHex();
+        depth++;
+        skipStack[depth] = skipStack[depth - 1];  /* 继承父级跳过状态；若本组是目的地会在控制字处置 true */
+        i++; continue;
+      }
+      if (c === '}') {
+        flushHex();
+        if (depth > 0) depth--;
+        i++; continue;
+      }
+      if (c === '\\') {
+        /* 连续 \'hh 构成一个字节序列：遇到 \\' 不能先 flush，
+           否则中文双字节（如 GBK）会被拆成两个单字节分别解码，整段变乱码。 */
+        if (s[i + 1] !== "'") flushHex();
+        i++;
+        if (i >= n) break;
+        const d = s[i];
+        /* 控制符号：\' \u \* \{ \} \\ \~ 等 */
+        if (d === "'") {
+          if (i + 2 < n) {
+            const hh = parseInt(s.substr(i + 1, 2), 16);
+            if (!isNaN(hh)) hexBuf.push(hh);
+            i += 3;
+          } else i++;
+          continue;
+        }
+        if (d === 'u') {
+          i++;
+          let num = '';
+          while (i < n && /[0-9]/.test(s[i])) { num += s[i]; i++; }
+          if (num) {
+            let code = parseInt(num, 10);
+            if (code < 0) code += 65536;
+            if (!skipping()) out.push(String.fromCharCode(code));
+            /* \uN 后紧跟一个替代字符（ASCII 近似字），吃掉它，
+               否则中文里会多出一个 '?'。仅当它是单个可打印 ASCII 时吃。 */
+            if (i < n && s.charCodeAt(i) < 128 && s[i] !== '\\' && s[i] !== '{' && s[i] !== '}') i++;
+            /* 也可能跟一个 \'hh 替代字节，吃掉 */
+            if (i + 3 < n && s[i] === '\\' && s[i + 1] === "'" && /^[0-9a-f]{2}$/i.test(s.substr(i + 2, 2))) i += 3;
+          }
+          continue;
+        }
+        if (d === '*') { i++; continue; }
+        if (d === '{' || d === '}' || d === '\\') {
+          if (!skipping()) out.push(d);
+          i++; continue;
+        }
+        if (d === '~') { if (!skipping()) out.push('\u00A0'); i++; continue; }
+        if (d === '-') { if (!skipping()) out.push('\u00AD'); i++; continue; }
+        if (d === '_') { if (!skipping()) out.push('\u2011'); i++; continue; }
+        /* 普通控制字：读字母，然后读可选整数参数 */
+        let word = '';
+        while (i < n && /[a-z]/i.test(s[i])) { word += s[i]; i++; }
+        let param = '';
+        if (i < n && s[i] === '-') { param += s[i]; i++; }
+        while (i < n && /[0-9]/.test(s[i])) { param += s[i]; i++; }
+        /* 控制字后跟的一个空格是分隔符，不属于正文 */
+        if (i < n && s[i] === ' ') i++;
+        const lw = word.toLowerCase();
+        /* 组开始标记：遇到 \fonttbl 等，把当前深度标记为跳过。
+           \* 之后的第一个控制字才是目的地名（上面已吃 '*'）。 */
+        if (SKIP.test(lw)) skipStack[depth] = true;
+        if (lw === 'ansicpg') {
+          const lab = this._cpLabel(param);
+          if (lab) cpLabel = lab;
+        }
+        if (skipping()) continue;
+        if (lw === 'par' || lw === 'line' || lw === 'sect' || lw === 'page') out.push('\n');
+        else if (lw === 'tab') out.push('\t');
+        else if (lw === 'emdash') out.push('\u2014');
+        else if (lw === 'endash') out.push('\u2013');
+        else if (lw === 'lquote') out.push('\u2018');
+        else if (lw === 'rquote') out.push('\u2019');
+        else if (lw === 'ldblquote') out.push('\u201C');
+        else if (lw === 'rdblquote') out.push('\u201D');
+        /* 其余控制字（b/i/fs/cf/...）都是格式标志，不进正文 */
+        continue;
+      }
+      /* 普通字符 */
+      flushHex();
+      if (skipping()) { i++; continue; }
+      if (c === '\r' || c === '\n') {
+        flushHex();
+        /* RTF 源码里的换行通常只是排版折行，不是段落；规整成一个空格，
+           真正的段落靠 \par。但若连续换行可能仍有段落意义——保守起见压成空格。 */
+        out.push(' ');
+        i++; continue;
+      }
+      out.push(c);
+      i++;
+    }
+    flushHex();
+    return out.join('');
+  },
+
+  parse: async function (bytes) {
+    if (!bytes || bytes.length < 6) throw new Error('文件为空');
+    /* 控制结构全 ASCII，用 latin1 解码保住每个字节；\uN 与 \'hh 由抽取器处理 */
+    let s;
+    /* RTF 控制结构全是 ASCII（与 UTF-8 兼容）；正文若由现代编辑器直接写 UTF-8 中文，
+       严格 UTF-8 解最准。非法 UTF-8（老式单字节 RTF）才回退 cp1252，由 \'hh 逐字节处理。 */
+    try { s = new TextDecoder('utf-8', { fatal: true }).decode(bytes); }
+    catch (e) { s = new TextDecoder('windows-1252', { fatal: false }).decode(bytes); }
+    const text = this._extract(s)
+      .replace(/[ \t]+\n/g, '\n')
+      .replace(/\n{3,}/g, '\n\n')
+      .replace(/^[\s\u00A0]+|[\s\u00A0]+$/g, '');
+    if (!text || text.replace(/[\s\n\r]*/g, '').length < 20) throw new Error('RTF 里没有可读正文（可能是纯格式文档）');
+    /* 不自带章节结构，交统一分章器认「第X章」或按篇幅分节。 */
+    return { title: '', text: text };
+  },
+};
+/* RTF 段结束 */

@@ -16,6 +16,18 @@ src/script/000–189.js     ┘                                                 
                                                                              └─ 仓库根发布两份（北风V0.0.1-alpha.html + index.html）
 ```
 
+## 数据服务层（P0 目录镜像）
+
+单文件成品本身仍零依赖，但**用启动器打开时**会多出一个本机数据服务（不进成品）：
+
+- 启动 `启动北风.bat` → 真探测选引擎（Python → Node → PowerShell）→ 起一个只绑 `127.0.0.1` 的服务。
+- 三引擎共用同一份 API 契约：`GET /api/boot`（数据根握手）、`GET/PUT/DELETE /api/data/<key>`（键白名单 + 原子写 tmp+rename + 413/400 防护）、静态首页。
+- 契约的唯一参考实现在 `tool/_dataserver_core.cjs`；Node 引擎把它内联进 bat，Python 引擎在 `tool/_dataserver_engine.py`，PowerShell 引擎内联在 bat 尾部。三份逻辑同源，`disk-api.test.mjs` + `launcher-probe.test.mjs` 各守一份。
+- 数据根解析优先级：`BEIFENG_DATA_DIR` > `data-dir.txt` > 安装版系统目录 > `<包目录>/data`。
+- 浏览器端 `BF.disk`（在 script/180.js）探测 `/api/boot`：有服务则把浏览器快照（`BF.bk.snapshotObject`，含密钥）防抖镜像到 `data/snapshot.json`；浏览器空库且目录有快照时走 `BF.bk.applySilent` 静默恢复（保留校验和/形状/回滚/渲染，跳过交互确认）。`file://` 与在线版探测不到服务，降级为纯浏览器存储并界面明示。
+
+为什么不改 245 处同步 `lsGet/lsSet`：它们是同步热路径，改成异步会撕裂程序。采用「浏览器运行时真源 + 防抖镜像 + 空库恢复」达成验收点，不动存储契约。这是与参考实现「目录镜像」同源的取舍。
+
 - **`src/` 是唯一编辑源。** 母本 txt 已经是构建产物，不要直接改它。
 - `build.mjs` 把模板里的 `{{STYLE_NN}}` 和 `{{SCRIPT_NNN}}` 占位符替换成对应的 CSS/JS 文件，拼成单文件。
 - `deploy.mjs` 把产物同步到另外七份，让所有工具审到的是同一份代码，使用者拿到的发布成品也不会漂移。

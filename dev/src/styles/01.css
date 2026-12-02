@@ -386,6 +386,17 @@ input[type="checkbox"]:indeterminate { background-color: var(--text-weak); borde
 .bf-fold > summary:hover::before { border-left-color: var(--accent-ink); }
 body.reduce-motion .bf-fold > summary::before { transition: none; }
 @media (prefers-reduced-motion: reduce) { .bf-fold > summary::before { transition: none; } }
+/* 跨书搜索折叠区：条目与 summary 的文字样式外提（原写在内联 style，
+   轮4 展开更多时统一收口，内联 style 只减不增）。 */
+.across-hit { padding: 5px 8px; border-radius: var(--r-sm); cursor: pointer; font-size: 12px; color: var(--text-dim); border-bottom: 1px solid var(--border) }
+.across-more > summary { font-size: 11px; color: var(--text-weak); padding: 2px 8px; cursor: pointer }
+/* 跨书搜索体验增强（轮6）：历史 chips / 键盘游标 / 最佳匹配徽标 */
+.across-hist { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+.across-hist__label { font-size: 11px; color: var(--text-weak); }
+.across-hist__chip { padding: 2px 9px; border: 1px solid var(--border); border-radius: var(--r-full); background: var(--bg-input); color: var(--text-dim); font-size: 11px; cursor: pointer; }
+.across-hist__chip:hover { color: var(--accent-ink); border-color: var(--accent); }
+.across-hit.across-cursor { background: color-mix(in srgb, var(--accent) 14%, transparent); outline: 1px solid var(--accent); }
+.across-best { display: inline-block; margin: 0 5px; padding: 0 6px; border-radius: var(--r-full); background: var(--accent); color: #fff; font-size: 10px; }
 
 /* ===== range 滑块主题化 =====
    input[type=range] 不写样式时全是浏览器原生蓝 #4a9fd6，
@@ -516,6 +527,13 @@ body.reduce-motion input[type="range"]::-moz-range-thumb { transition: none; }
   font-variant-numeric: tabular-nums; pointer-events: none;
 }
 .noti-bell__n[hidden] { display: none; }
+/* 未读小点（轮15）：角标清零但历史有未读时的小红点，与数字角标同位不叠显 */
+.noti-bell__dot {
+  position: absolute; top: -2px; right: -3px; width: 8px; height: 8px;
+  border-radius: var(--r-full); background: var(--danger-ink);
+  border: 1.5px solid var(--bg-panel); pointer-events: none;
+}
+.noti-bell__dot[hidden] { display: none; }
 
 /* ===== HOME ===== */
 /* 主体节奏：间距随视口平滑伸缩，替代固定 32px 的死板节奏。
@@ -603,6 +621,27 @@ body.reduce-motion input[type="range"]::-moz-range-thumb { transition: none; }
 .batchbar .btn,
 .bs-header .btn { min-height: 32px; padding-left: 10px; padding-right: 10px; }
 .bs-stats-top { font-size: 12px; color: var(--text-weak); margin-bottom: 10px; }
+/* 筛选态 chips（轮3）：点即清的小标签，与统计文本同排 */
+.filter-chip { display: inline-block; margin-left: 6px; padding: 2px 8px; border: 1px solid var(--border); border-radius: var(--r-full); background: color-mix(in srgb, var(--accent) 8%, transparent); color: var(--accent-ink); font-size: 11px; cursor: pointer; }
+.filter-chip:hover { border-color: var(--accent); }
+/* 标注中心类型筛选 chips（轮10）：点一下只看该类，当前类高亮 */
+.marks-bar { display: flex; gap: 8px; flex-wrap: wrap; font-size: 11px; color: var(--text-weak); margin-bottom: 8px; }
+.marks-filter { padding: 2px 8px; border: 1px solid var(--border); border-radius: var(--r-full); background: transparent; color: var(--text-weak); font-size: 11px; line-height: 1.6; cursor: pointer; }
+.marks-filter b { font-weight: 600; margin-left: 2px; }
+.marks-filter:hover { border-color: var(--accent); color: var(--accent-ink); }
+.marks-filter.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent-ink); }
+/* 导入历史面板（轮11） */
+.ih-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.ih-count { font-size: 12px; color: var(--text-weak); }
+.ih-list { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; }
+.ih-row { display: flex; align-items: center; gap: 8px; padding: 7px 8px; border: 1px solid var(--border); border-radius: var(--r-sm); font-size: 12px; flex-wrap: wrap; }
+.ih-fmt { flex-shrink: 0; font-size: 10px; color: var(--accent-ink); border: 1px solid var(--border); border-radius: var(--r-full); padding: 1px 6px; }
+.ih-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+.ih-stat { flex-shrink: 0; font-size: 11px; }
+.ih-ok { color: var(--success-ink); } .ih-failed { color: var(--danger-ink); }
+.ih-dup { color: var(--warning-ink); } .ih-skipped { color: var(--text-weak); }
+.ih-meta { flex-shrink: 0; font-size: 10px; color: var(--text-weak); }
+.ih-err { flex-basis: 100%; font-size: 11px; color: var(--text-dim); }
 /* 书架顶部条回收站入口：仅在回收站非空时出现，点击直达工作台「数据」栏 */
 .bs-trash-link {
   display: inline-block; font-size: 12px; line-height: 1.6; color: var(--accent-ink);
@@ -896,6 +935,14 @@ body.en-hyphen #reader-main p[lang="en"] { hyphens: auto; overflow-wrap: break-w
 .books-grid.list .book-card .meta { margin-top:6px; }
 /* 列表视图显式退回两行锁高（76px 行高容不下），进度条与网格视图保持同一可见度 */
 .books-grid.list .book-card .title { min-height:0; }
+/* 封面墙视图（轮3）：窄高封面为主，文字让位给书封——找书从「读标题」变「认封面」。
+   与密度档正交：cover 类优先级高于基底，列宽固定走 132px 起，不随 compact/comfortable 变。 */
+.books-grid.cover { grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: calc(var(--grid-gap) * 1.4); }
+.books-grid.cover .book-card { background: transparent; border-color: transparent; box-shadow: none; }
+.books-grid.cover .book-card:hover { border-color: var(--border); }
+.books-grid.cover .book-card .cover { height: auto; aspect-ratio: 0.72; border-radius: 4px; box-shadow: var(--shadow-md); font-size: 44px; }
+.books-grid.cover .book-card .meta { margin-top: 8px; font-size: 11px; }
+.books-grid.cover .book-card .meta .title { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .books-grid.list .book-card .bar { position:absolute; bottom:0; left:0; right:0; margin:0; height:3px; border-radius:0; }
 .books-grid.list .book-card .actions { top:50%; transform:translateY(-50%); }
 .books-grid.list .book-card .seal { display:none; }
@@ -976,7 +1023,7 @@ body.en-hyphen #reader-main p[lang="en"] { hyphens: auto; overflow-wrap: break-w
        大字号时容器不再无限膨胀（30px 时 40em=1200px → 被压到 760px，
        每行约 25 字，仍在舒适区下沿）。
    每行字数：14px→40、16px→40、22px→38、30px→25。 */
-.reader-main { max-width: min(40em, 760px); margin: 0 auto; padding: 36px 8px 72px; font-size: 16px; line-height: 1.9; color: var(--text); line-break: strict; text-align: justify; }
+.reader-main { max-width: var(--rd-measure, min(40em, 760px)); margin: 0 auto; padding: 36px 8px 72px; font-size: 16px; line-height: 1.9; color: var(--text); line-break: strict; text-align: justify; }
 .chap-meta { display: flex; gap: 14px; margin: 2px 0 14px; font-size: 12px; color: var(--text-weak); letter-spacing: .3px; }
 .chap-meta span { display: inline-flex; align-items: center; }
 .reader-main h2 { font-size: 22px; font-weight: 700; text-align: center; margin: 24px 0 28px; letter-spacing: 1px; }
@@ -1068,7 +1115,7 @@ body.en-hyphen #reader-main p[lang="en"] { hyphens: auto; overflow-wrap: break-w
 /* 阅读区纸感 + 舒适留白（仅改容器背景/边距，不改段高/行距/字号 D8）；右侧留出图标条位 */
 #page-reader.microread .reader-body { padding-right: 48px; box-sizing: border-box; }
 #page-reader.microread .reader-wrap { background: color-mix(in srgb, var(--bg-reader) 90%, var(--reader-tint)); }
-#page-reader.microread .reader-main { max-width: min(38em, 720px); margin: 0 auto; padding: 58px 18px 96px; }
+#page-reader.microread .reader-main { max-width: var(--rd-measure, min(38em, 720px)); margin: 0 auto; padding: 58px 18px 96px; }
 @media (max-width: 640px) {
   #page-reader.microread #mr-top { right: 40px; }
   #page-reader.microread #mr-rail { width: 40px; }
@@ -1112,16 +1159,35 @@ body.en-hyphen #reader-main p[lang="en"] { hyphens: auto; overflow-wrap: break-w
 .mr-toc__item { padding: 9px 12px; border-radius: 9px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text-dim); }
 .mr-toc__item:hover { background: var(--bg-hover); color: var(--accent-ink); }
 .mr-toc__item[aria-current="true"] { color: var(--accent-ink); font-weight: 600; background: var(--bg-input); }
+.mr-toc__item[hidden] { display: none; }
+/* 目录搜索 + 回当前章（轮4） */
+.mr-toc__tools { display: flex; gap: 6px; padding: 4px 8px 8px; position: sticky; top: 26px; background: var(--bg-panel); z-index: 1; }
+.mr-toc__search { flex: 1; min-width: 0; height: 30px; padding: 0 9px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-input); color: var(--text); font-size: 12px; }
+.mr-toc__back { flex: none; height: 30px; padding: 0 9px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-input); color: var(--accent-ink); font-size: 11px; cursor: pointer; white-space: nowrap; }
+.mr-toc__back:hover { border-color: var(--accent); }
 /* 微读底部细进度条 + 剩余时间，可点击跳章 */
 .mr-progress { position: absolute; left: 0; right: 48px; bottom: 0; padding: 6px 16px 9px; display: flex; flex-direction: column; gap: 5px; font-size: 11px; color: var(--text-weak); font-family: var(--mono); pointer-events: none; }
 .mr-progress__meta { display: flex; justify-content: space-between; }
 .mr-progress__track { position: relative; height: 12px; pointer-events: auto; cursor: pointer; }
 .mr-progress__track::after { content: ''; position: absolute; left: 0; right: 0; bottom: 5px; height: 2px; background: var(--bg-input); border-radius: 2px; }
 .mr-progress__fill { position: absolute; left: 0; bottom: 5px; height: 2px; background: var(--accent); border-radius: 2px; width: 0; transition: width .12s linear; }
+/* 按字数定位增强（轮5）：回到当前 chip / 悬停气泡 / 章边界刻度 */
+.mr-prog-back { border: 0; background: transparent; color: var(--accent-ink); font-size: 11px; cursor: pointer; padding: 0 2px; }
+.mr-prog-back:hover { text-decoration: underline; }
+.mr-prog-bubble { position: absolute; bottom: 18px; transform: translateX(-50%); max-width: 200px; padding: 4px 8px; border-radius: 6px; background: var(--bg-panel); border: 1px solid var(--border); box-shadow: var(--shadow-md); color: var(--text); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+.mr-prog-tick { position: absolute; bottom: 4px; width: 1px; height: 6px; background: var(--text-weak); opacity: .5; pointer-events: none; }
 /* 顶栏自动隐藏：下滚收起顶条与图标栏，上滚/点正文恢复 */
 #page-reader.microread #mr-root.mr-chrome-hidden #mr-top { transform: translateY(-130%); opacity: 0; pointer-events: none; }
 #page-reader.microread #mr-root.mr-chrome-hidden #mr-rail { transform: translateX(130%); opacity: 0; pointer-events: none; }
 #page-reader.microread #mr-top, #page-reader.microread #mr-rail { transition: transform var(--dur-base) ease, opacity var(--dur-base) ease; }
+/* 专注模式（轮4）：顶栏/侧栏/进度条持续隐去，只留正文与一个极简退出条。
+   与 mr-chrome-hidden 的瞬时隐藏不同，mr-focus 不随上滚恢复。 */
+#page-reader.microread #mr-root.mr-focus #mr-top { transform: translateY(-130%); opacity: 0; pointer-events: none; }
+#page-reader.microread #mr-root.mr-focus #mr-rail { transform: translateX(130%); opacity: 0; pointer-events: none; }
+#page-reader.microread #mr-root.mr-focus #mr-progress { opacity: 0; pointer-events: none; }
+.mr-focus-exit { display: none; position: fixed; right: 14px; bottom: 14px; z-index: 5; padding: 6px 12px; border: 1px solid var(--border); border-radius: var(--r-full); background: var(--bg-input); color: var(--text-weak); font-size: 11px; cursor: pointer; opacity: .5; transition: opacity var(--dur-fast); }
+.mr-focus-exit:hover { opacity: 1; color: var(--accent-ink); }
+#page-reader.microread #mr-root.mr-focus .mr-focus-exit { display: block; }
 /* 底色档各自配一套正文色。底色是 applyStyles 现设的实色，正文不跟着换轴
    就会深底压深字或浅底压浅字；档位只写一个 data-rf，不留四个会互相残留的布尔类。
    微读与经典共用 .reader-main，所以一处覆盖两形态。 */
@@ -1152,7 +1218,15 @@ body.en-hyphen #reader-main p[lang="en"] { hyphens: auto; overflow-wrap: break-w
 .mr-ts-dot[data-wr="wr-green"] { background: #e8f1e6; color: #22362a; }
 .mr-ts-dot[data-wr="wr-night"] { background: #232323; color: #d4d4d6; }
 .mr-ts-dot[data-wr="wr-mono"] { background: #f5f5f5; color: #1a1a1a; }
+.mr-ts-dot[data-wr="wr-custom"] { background: #ffffff; color: #262626; }
 .mr-ts-dot[data-wr][aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 35%, transparent); }
+/* 排版预设三档 + 自定义底色控件（第十五轮前的界面打磨，参照 re-ink 的 Aa 面板） */
+.mr-ts-chips { display: flex; gap: 6px; }
+.mr-ts-chip { min-height: 30px; padding: 0 12px; border: 1px solid var(--border); background: var(--bg-input); color: var(--text-dim); border-radius: 8px; cursor: pointer; font-size: 12px; }
+.mr-ts-chip:hover { color: var(--accent-ink); border-color: var(--accent); }
+.mr-ts-chip[aria-pressed="true"] { color: var(--accent-ink); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); font-weight: 600; }
+.mr-ts-color { width: 44px; height: 30px; padding: 0; border: 1px solid var(--border); border-radius: 8px; background: transparent; cursor: pointer; }
+.mr-ts-custombg[hidden] { display: none; }
 /* 微读排版面板的滑块行：与字号按钮同一行高，滑块自适应宽度 */
 .mr-ts-range { flex: 1; min-width: 0; accent-color: var(--accent); height: 18px; }
 .mr-ts-val { min-width: 34px; text-align: right; font-family: var(--mono); color: var(--text-dim); }
@@ -1304,6 +1378,11 @@ body.light .pk-hl-slate  { mix-blend-mode: multiply; }
 .tts-bar .dot.online { background: var(--success); }
 .tts-bar .dot.offline { background: var(--text-weak); }
 .tts-bar .voice { font-size: 11px; color: var(--text-weak); max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 语速快捷档（轮9）：朗读条一键切速，窄屏隐藏避免挤占 */
+.tts-quickrates { display: inline-flex; gap: 2px; }
+.tts-quickrates button { height: 24px; padding: 0 5px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-input); color: var(--text-dim); font-size: 10px; cursor: pointer; }
+.tts-quickrates button:hover { color: var(--accent-ink); border-color: var(--accent); }
+@media (max-width: 680px) { .tts-quickrates { display: none; } }
 .tts-bar .controls { display: flex; gap: 2px; align-items: center; }
 .tts-bar .controls button {
   width: 32px; height: 32px; border-radius: var(--r-full); border: 0; background: transparent;
@@ -1724,6 +1803,10 @@ html[data-taste~="aline-glass"] .noti-card {
 /* 动作网格：基地的动作比运维台多（备份/导出/导入/修复/清缓存/重置…），
    排成两列比一列长按钮更省纵向空间，也更像「工具面板」。 */
 .base-acts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+/* 备份命名标签（轮12） */
+.bk-label-row { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; font-size: 12px; color: var(--text-dim); }
+.bk-label-row .input { flex: 1; height: 30px; font-size: 12px; }
+.bk-tag { color: var(--accent-ink); background: color-mix(in srgb, var(--accent) 12%, transparent); border-radius: var(--r-full); padding: 0 6px; font-weight: 600; }
 .base-act {
   display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
   padding: 9px 11px; border: 1px solid var(--border); border-radius: var(--r-card);

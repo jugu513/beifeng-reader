@@ -7,6 +7,7 @@
    编码与乱码判据复用文件通道那一处实现，不抄第二份。 */
 BF.library.URL_IMPORT_MAX_BYTES = 32 * 1024 * 1024;
 BF.library.importURL = async function (url) {
+  const _t0 = Date.now();
   const ctrl = new AbortController();
   let _timedOut = false;
   const timer = BF.timers.timeout(function () { _timedOut = true; try { ctrl.abort(); } catch (e) {} }, 60000);
@@ -98,7 +99,7 @@ BF.library.importURL = async function (url) {
       enc = dec.enc || '';
     }
     if (_aborted()) return _abortExit();
-    const name = BF.library.cleanName(decodeURIComponent(u.pathname.split('/').pop() || '在线书籍').replace(/\.(?:txt|epub|pdf|mobi|azw|azw3|docx?|html?|xhtml|fb2|md|markdown|cbz)$/i, ''));
+    const name = BF.library.cleanName(decodeURIComponent(u.pathname.split('/').pop() || '在线书籍').replace(BF.library.BOOK_EXT_RE, ''));
     const id = BF.library.newBookId();
     const book = {
       id, title: name, size: buf.byteLength, importedAt: Date.now(),
@@ -168,6 +169,7 @@ BF.library.importURL = async function (url) {
     BF.app.setImport(100, '完成');
     BF.app.closeImport();
     BF.app.renderBookshelf(); BF.app.renderHome();
+    BF.library.importHistAdd({ name: name, size: buf.byteLength, fmt: '在线', status: 'ok', chapters: chapters.length, ms: Date.now() - _t0 });
     BF.noti.success('在线导入成功：《' + name + '》 ' + chapters.length + ' 章',
       (BF.next && BF.next.afterImport) ? BF.next.afterImport(book.id) : undefined);
     return book;
@@ -182,7 +184,9 @@ BF.library.importURL = async function (url) {
       msg = '请求没能发出或被浏览器拦下：该地址可能不允许网页直接读取（跨域限制），也可能已失效或网络不通。可以先把它下载到本地，再拖进书架导入。';
     }
     var _um = '在线导入失败：' + msg.slice(0, 160) + '。请检查链接与网络后重试';
-    if (BF.feedback) BF.feedback.error(_um, { next: { label: '重试', run: function () { BF.library.promptImportURL(); } } }); else if (BF.noti) { var _nfF = BF.noti.error || BF.noti.warn; if (_nfF) _nfF.call(BF.noti, _um); }
+    BF.library.importHistAdd({ name: String(url || '').slice(0, 60), fmt: '在线', status: 'failed', err: msg.slice(0, 160) });
+    BF.library._lastRetry = { run: function () { BF.library.promptImportURL(); } };
+    if (BF.feedback) BF.feedback.error(_um, { next: { label: '重试', run: function () { BF.library.retryLast(); } } }); else if (BF.noti) { var _nfF = BF.noti.error || BF.noti.warn; if (_nfF) _nfF.call(BF.noti, _um); }
     return null;
   } finally { timer(); BF.library._importCtrl = null; }
 };

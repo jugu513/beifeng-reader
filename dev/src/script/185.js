@@ -47,7 +47,15 @@ BF.docx = {
     const files = await BF.epub._unzip(bytes);
     const doc = files['word/document.xml'];
     if (!doc) throw new Error('缺 word/document.xml（不是 DOCX）');
-    const xml = new TextDecoder('utf-8').decode(doc);
+    let xml = new TextDecoder('utf-8').decode(doc);
+    /* 表格语义（轮8）：原来表格里每个 <w:p> 都被当普通段落抓出，但单元格边界没有分隔符，
+       一行的「姓名｜年龄｜城市」读成一团「姓名年龄城市」。在单元格/行结束处插入
+       <w:t> 标记（包成 w:t 才能被 _paraText 取到），让表格按行列还原可读结构。
+       只在含表格的文档生效；无 w:tbl 时零影响。 */
+    if (xml.indexOf('<w:tbl') >= 0) {
+      xml = xml.replace(/<\/w:tc>/g, '<w:t> ｜ </w:t>')
+               .replace(/<\/w:tr>/g, '<w:t>\n</w:t>');
+    }
 
     let title = '';
     try {

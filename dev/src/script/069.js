@@ -217,7 +217,7 @@ BF.mr.mount = function () {
     '</div>' +
     '<nav id="mr-rail" class="mr-rail"></nav>' +
     '<div class="mr-progress" id="mr-progress">' +
-      '<div class="mr-progress__meta"><span id="mr-prog"></span><span id="mr-remain"></span></div>' +
+      '<div class="mr-progress__meta"><span id="mr-prog"></span><span id="mr-remain"></span><button type="button" class="mr-prog-back" id="mr-prog-back" title="回到我上次读到的位置">回到当前</button></div>' +
       '<div class="mr-progress__track" id="mr-progress-track"><div class="mr-progress__fill" id="mr-progress-fill"></div></div>' +
     '</div>';
   page.appendChild(root);
@@ -225,17 +225,82 @@ BF.mr.mount = function () {
   BF.mr._updateTop();
   BF.mr._updateProgress();
   BF.mr._bindScroll();
-  /* 进度条点击跳章（复用既有 gotoChapter） */
+  /* 专注模式退出条（轮4）：常驻 DOM 但仅 .mr-focus 时显示，点它/Esc/点正文退出。
+     放在 root 内而非正文，避免被 content-visibility 的离屏书卡连带隐藏。 */
+  const exitBar = document.createElement('button');
+  exitBar.type = 'button';
+  exitBar.className = 'mr-focus-exit';
+  exitBar.textContent = '退出专注 · Esc';
+  exitBar.setAttribute('aria-label', '退出专注模式');
+  exitBar.addEventListener('click', function () { if (BF.mr.setFocus) BF.mr.setFocus(false); });
+  root.appendChild(exitBar);
+  if (BF.settings.get('focusMode')) { root.classList.add('mr-focus'); }
+  /* 进度条按字数定位（轮5）：点击用 fracToPos 反查章+章内分数，落到与顶栏百分比同一处；
+     悬停预览章名（title + 自绘气泡）；章节 tick 背景标出每章边界。 */
   const _track = document.getElementById('mr-progress-track');
   if (_track) {
-    _track.addEventListener('click', function (e) {
+    const _posAt = function (e) {
       const b = BF.reader.state && BF.reader.state.book;
-      if (!b || !b.totalChapters) return;
+      if (!b || !b.totalChapters) return null;
       const rect = _track.getBoundingClientRect();
       const p = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
-      const idx = Math.min(b.totalChapters - 1, Math.floor(p * b.totalChapters));
-      BF.reader.gotoChapter(idx);
+      return { b: b, p: p, pos: BF.reader.fracToPos(b, p) };
+    };
+    _track.addEventListener('click', function (e) {
+      if (String(BF.settings.get('progressJump')) === 'false') return;   /* 设置里可关 */
+      const r = _posAt(e);
+      if (!r) return;
+      let before = null;
+      try { before = BF.reader.fracToPos(r.b, BF.reader.bookFrac(r.b, BF.reader.recFor(r.b))); } catch (err) { BF.err.report('progress.jumpBefore', err); }
+      BF.reader.gotoChapter(r.pos.chapter, { frac: r.pos.frac });
+      if (before && before.chapter !== r.pos.chapter && String(BF.settings.get('progressJumpTip')) !== 'false') {
+        const titles = (BF.reader.state && BF.reader.state.bookTitles) || [];
+        const name = titles[r.pos.chapter] || ('第 ' + (r.pos.chapter + 1) + ' 章');
+        try {
+          BF.noti.info('已跳到「' + name + '」', {
+            action: { label: '回到原进度', run: function () { BF.reader.gotoChapter(before.chapter, { frac: before.frac }); } },
+          });
+        } catch (err) {}
+      }
     });
+    /* 回到当前：拖动/点进度条预览过头后，一键回到上次保存的阅读点。
+       读 recFor+bookFrac 的同一口径，再 fracToPos 反查章内位置。 */
+    const _back = document.getElementById('mr-prog-back');
+    if (_back) _back.addEventListener('click', function () {
+      const b = BF.reader.state && BF.reader.state.book;
+      if (!b) return;
+      const rec = BF.reader.recFor(b);
+      const p = BF.reader.bookFrac(b, rec);
+      const pos = BF.reader.fracToPos(b, p);
+      BF.reader.gotoChapter(pos.chapter, { frac: pos.frac });
+    });
+    /* 悬停预览：气泡显示「第 N 章 · 章名」，不跳章，只给反馈。
+       用 title 兜底（读屏/无 JS 预览），气泡走 element.style（不计内联 style 闸门）。 */
+    let _bubble = null;
+    _track.addEventListener('mousemove', function (e) {
+      const r = _posAt(e);
+      if (!r) return;
+      const titles = (BF.reader.state && BF.reader.state.bookTitles) || [];
+      const name = titles[r.pos.chapter] || ('第 ' + (r.pos.chapter + 1) + ' 章');
+      _track.title = Math.round(r.p * 100) + '% · ' + name;
+      if (!_bubble) { _bubble = document.createElement('div'); _bubble.className = 'mr-prog-bubble'; _track.appendChild(_bubble); }
+      _bubble.textContent = name;
+      const rect = _track.getBoundingClientRect();
+      _bubble.style.left = Math.min(rect.width - 8, Math.max(8, e.clientX - rect.left)) + 'px';
+    });
+    _track.addEventListener('mouseleave', function () { if (_bubble) { _bubble.remove(); _bubble = null; } });
+    /* 章节 tick：按 chapterWords 累进百分比画细刻度，长章内也能看出章边界在哪。 */
+    const b0 = BF.reader.state && BF.reader.state.book;
+    if (b0 && Array.isArray(b0.chapterWords) && b0.chapterWords.length > 1 && b0.wordCount) {
+      let acc = 0;
+      for (let i = 0; i < b0.chapterWords.length - 1 && i < (b0.totalChapters || 0); i++) {
+        acc += (b0.chapterWords[i] || 0);
+        const tick = document.createElement('span');
+        tick.className = 'mr-prog-tick';
+        tick.style.left = (acc / b0.wordCount * 100) + '%';
+        _track.appendChild(tick);
+      }
+    }
   }
   /* 切章/进度变化时刷新轻量顶条与进度条（不改 gotoChapter，挂 BF.bus 的 PROGRESS 广播） */
   if (!BF.mr._busBound && BF.bus && BF.bus.on) {
@@ -271,6 +336,7 @@ BF.mr._renderRail = function () {
     notes:     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v12H7l-3 3V4z"/><line x1="8" y1="9" x2="16" y2="9"/><line x1="8" y1="13" x2="13" y2="13"/></svg>',
     bookmarks: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z"/></svg>',
     font:      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V5h16v2"/><path d="M12 5v14"/><path d="M9 19h6"/></svg>',
+    focus:     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>',
     settings:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
     menu:      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="19" cy="12" r="1.6" fill="currentColor"/></svg>'
   };
@@ -280,6 +346,7 @@ BF.mr._renderRail = function () {
     ['notes', '想法 / 笔记', I.notes],
     ['bookmarks', '书签', I.bookmarks],
     ['font', '字体', I.font],
+    ['focus', '专注模式（点正文或 Esc 退出）', I.focus],
     ['settings', '设置', I.settings],
     ['menu', '更多', I.menu]
   ];
@@ -300,6 +367,7 @@ BF.mr._renderRail = function () {
       else if (act === 'notes') BF.reader.openDrawer('notes');
       else if (act === 'bookmarks') BF.reader.openDrawer('bookmarks');
       else if (act === 'font') BF.mr.openTypeset();
+      else if (act === 'focus') BF.mr.setFocus(true);
       else if (act === 'settings') BF.settingsUI.open('reading');
     });
   }

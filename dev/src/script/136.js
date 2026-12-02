@@ -231,7 +231,20 @@ BF.settingsUI.register('reading', 2, function () {
       BF.settingsUI._row('段间距', '<span style="font-size:11px;color:var(--text-weak);flex:none">0.5</span><input type="range" min="0.5" max="2" step="0.1" value="' + (BF.settings.get('paraSpacing') || 1) + '" data-set-step="paraSpacing" style="flex:1"/><span style="font-size:11px;color:var(--text-weak);flex:none">2</span>') +
       BF.settingsUI._row('字体', BF.settingsUI._sel('fontFamily', [['sans', '无衬线'], ['serif', '衬线'], ['kai', '楷体']])) +
       BF.settingsUI._row('首行缩进', BF.settingsUI._sel('noIndent', [['false', '开启'], ['true', '关闭']])) +
-      BF.settingsUI._row('两端对齐', BF.settingsUI._sel('justify', [['false', '关闭'], ['true', '开启']]))
+      /* 对齐四选：新键 textAlign 优先，'' 回退老 justify 布尔（老存档不变） */
+      BF.settingsUI._row('对齐方式', BF.settingsUI._sel('textAlign', [['left', '左对齐'], ['justify', '两端对齐'], ['center', '居中'], ['right', '右对齐']]))
+    ) +
+    /* 翻页手势（轮2）：读数在 083.js 手势消费点，默认沿用原行为，只给显式调整的人新玩法。 */
+    BF.settingsUI._sub('翻页手势',
+      BF.settingsUI._row('滑动翻页', BF.settingsUI._sel('swipeEnabled', [['true', '开启'], ['false', '关闭']])) +
+      BF.settingsUI._row('滑动方向', BF.settingsUI._sel('turnDirection', [['horizontal', '左右滑切章'], ['vertical', '上下滑切章']])) +
+      BF.settingsUI._row('触发距离', '<input type="range" class="set-range" min="' + BF.settings.RANGES.swipeThreshold.min + '" max="' + BF.settings.RANGES.swipeThreshold.max + '" step="5" value="' + (Number(BF.settings.get('swipeThreshold')) || 50) + '" data-set-num="swipeThreshold"/><span class="set-val">' + (Number(BF.settings.get('swipeThreshold')) || 50) + 'px</span>') +
+      BF.settingsUI._row('单击边距翻页', BF.settingsUI._sel('turnZone', [['off', '关闭（仅双击翻页）'], ['third', '左右 1/3'], ['full', '左右 1/4']])) +
+      BF.settingsUI._row('左右手互换', BF.settingsUI._sel('swipeMirror', [['false', '关闭'], ['true', '开启（swap 翻页方向）']]))
+    ) +
+    BF.settingsUI._sub('进度条',
+      BF.settingsUI._row('点击进度条跳转', BF.settingsUI._sel('progressJump', [['true', '开启'], ['false', '关闭（只保留拖动）']])) +
+      BF.settingsUI._row('跳转后提示<br/><span class="taste-note">跳转后弹一张几秒自动消失的提示，带「回到原进度」；不需要就关掉</span>', BF.settingsUI._sel('progressJumpTip', [['true', '开启'], ['false', '关闭']]))
     ) +
     BF.settingsUI._sub('屏幕与版式',
       BF.settingsUI._row('翻页方式', BF.settingsUI._sel('readerMode', [['scroll', '滚动'], ['page', '分页']])) +
@@ -248,6 +261,8 @@ BF.settingsUI.register('reading', 2, function () {
           '<option value="hidden"' + (_sb === 'hidden' ? ' selected' : '') + '>全站隐藏</option></select>';
       })()) +
       BF.settingsUI._row('极简模式', BF.settingsUI._sel('simpleMode', [['true', '开启'], ['false', '关闭']])) +
+      BF.settingsUI._row('专注模式<br/><span class="taste-note">沉浸阅读：隐藏所有工具栏与进度条，点正文或 Esc 退出；仅微读态生效</span>', BF.settingsUI._sel('focusMode', [['false', '关闭'], ['true', '开启']])) +
+      BF.settingsUI._row('滚动隐藏顶栏<br/><span class="taste-note">下滚时收起顶栏与图标栏、上滚恢复；与朗读条的隐藏开关独立</span>', BF.settingsUI._sel('chromeAutoHide', [['true', '开启'], ['false', '关闭（顶栏常驻）']])) +
       BF.settingsUI._row('阅读标尺（桌面）<br/><span class="taste-note">跟随鼠标的横向参考线，主要在桌面端有意义；默认关闭</span>',
         BF.settingsUI._sel('readingRuler', [['false', '关闭（默认）'], ['true', '开启（跟随鼠标的横线）']])) +
       BF.settingsUI._row('英文断词', BF.settingsUI._sel('enHyphen', [['false', '关闭（默认）'], ['true', '开启（只作用于英文段落）']])) +
@@ -362,7 +377,11 @@ BF.settingsUI.register('tts', 4, function () {
       BF.settingsUI._row('音调', '<input type="range" min="0.5" max="2" step="0.1" value="' + (BF.settings.get('ttsPitch') || 1) + '" data-set-step="ttsPitch" style="flex:1"/>') +
       S._row('音量（对 MiMo 不生效）', '<input type="range" min="0" max="1" step="0.05" value="' + (BF.settings.get('ttsVolume') || 0.9) + '" data-set-step="ttsVolume" style="flex:1"/>') +
       S._row('自动下一章', S._sel('ttsAutoNext', [['true', '开启'], ['false', '关闭']])) +
-      S._row('睡眠定时', S._sel('ttsSleepMin', BF.CONFIG.TTS_SLEEP_STEPS.map(function (m) { return [String(m), m ? m + ' 分钟' : '关闭']; }))) +
+      /* 睡眠定时（轮9）：分钟数 + 定时方式（到点 / 读完本章）两维。
+         朗读条点击 timer 会在 0→15→…→60→读完本章 之间循环，设置这里拆开呈现更清楚。 */
+      S._row('睡眠定时（分钟）', S._sel('ttsSleepMin', BF.CONFIG.TTS_SLEEP_STEPS.filter(function (m) { return typeof m === 'number'; }).map(function (m) { return [String(m), m ? m + ' 分钟' : '关闭']; }))) +
+      S._row('定时方式', S._sel('ttsSleepMode', [['minutes', '到点停止（上面的分钟数）'], ['chapter', '读完当前章停止']])) +
+      S._row('章节循环', S._sel('ttsLoop', [['false', '关闭'], ['true', '开启（末章读完回首章）']])) +
       S._row('分段粒度', S._sel('ttsSegment', [['sentence', '按句子'], ['paragraph', '按段落'], ['wordcount', '按字数']])) +
       /* 逐词高亮：默认 true，逻辑侧早已读此键。
          设置页必须有这个开关（与 DEFAULTS 默认对齐），否则用户以为能关却关不掉。

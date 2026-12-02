@@ -265,6 +265,10 @@ BF.tts.wordHighlight = function (seg, charIndex) {
    不做平滑插值——词边界本身就是离散的。 */
 BF.tts._driveTimeline = function (seg, text, tl) {
   BF.tts._stopTimeline();
+  /* 服务端时间轴高亮的统一门控：用户关掉「按服务端时间轴高亮」后，
+     缓存命中的旧句原先仍带边界、绕过 095.js 的合成路径进来逐词高亮，设置形同虚设。
+     在驱动入口把关，无论边界来自新合成还是缓存都一致受控。 */
+  if (BF.settings.get('ttsSentenceBoundary') === false) return;
   if (!tl || !tl.words || !tl.words.length) return;
   /* 词的起止位置按顺序游标找：边界文本是朗读文本的子串，标点通常不在里面，
      全局 indexOf 会让重复词互相纠缠。 */

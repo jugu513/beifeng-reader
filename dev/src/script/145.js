@@ -33,7 +33,17 @@ BF.heal = (function () {
     for (const k in daily) {
       if (typeof daily[k] !== 'number' || daily[k] < 0 || !/^\d{4}-\d{2}-\d{2}$/.test(k)) { delete daily[k]; fixed++; }
     }
-    if (fixed) { BF.store.lsSet(BF.store.K.DAILY, daily); BF.log.warn('数据检查：清理 ' + fixed + ' 条异常每日统计记录'); }
+    if (fixed) {
+      /* 接住 lsSet 返回值：配额满/存储异常时写入静默失败，原来仍记「清理 N 条」，
+         体检回执据此显示「阅读记录：清理 N 条」——用户以为清了，刷新后异常记录还在。
+         写失败就如实报 fixed=0 并告警，不谎报。 */
+      if (BF.store.lsSet(BF.store.K.DAILY, daily)) {
+        BF.log.warn('数据检查：清理 ' + fixed + ' 条异常每日统计记录');
+      } else {
+        BF.log.warn('数据检查：发现 ' + fixed + ' 条异常每日统计记录，但存储写不进去，未清理');
+        fixed = 0;
+      }
+    }
     return { fixed };
   }
   /* 自动清理的量级上限：超过它就只统计不删（数据页确认后带 force 再来一次）。

@@ -97,7 +97,8 @@ BF.tts.onlineSpeak = async function (segs, from, eng, _carryBudget) {
       try {
         /* 命中缓存的句子用缓存里那份边界（这一句没再发请求，服务端也就没有新边界可给）；
            现合成的句子按能力表要一份当前文本的边界。两条都不给就维持整句底色。 */
-        const _tl = hitTl || (cap && cap.timeline() ? cap.timelineFor(speakTxt) : null);
+        const _tl = (cap && cap.timeline() === false) ? null
+          : (hitTl || (cap && cap.timeline() ? cap.timelineFor(speakTxt) : null));
         if (_tl) BF.tts._driveTimeline(seg, speakTxt, _tl);
       } catch (e5) {}
       /* 真暂停的抓手：记下当前音源，句播完即清空 */

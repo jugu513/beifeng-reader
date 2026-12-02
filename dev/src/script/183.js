@@ -263,6 +263,62 @@ BF.pdf = {
   },
 
   /* ── 主链路 ── */
+  /* ── /Outlines 书签树（轮14）：从 Catalog 的 /Outlines 沿 /First→/Next 取标题与目标页。
+     /Dest 目标页可能是 [n 0 R /Fit ...] 或 /A<< /S/GoTo /D[...] >>；取第一个对象引用号，
+     映射到页序（pageNums 下标）。命名目标 /Dest /name 无从解析，跳过。
+     只取一层（顶层书签）：嵌套子项 /First 在item内部，展平会让目录失去层级语义且易重复，
+     电子书 PDF 的顶层书签已够用于分章。返回 [{title, page}]，page 是 0-based 页序。 */
+  _outlines: function (objects, rootBody, pageNums) {
+    const out = [];
+    try {
+      const olM = rootBody && rootBody.match(/\/Outlines\s+(\d+)\s+\d+\s+R/);
+      if (!olM) return out;
+      const olBody = objects[olM[1]];
+      if (!olBody) return out;
+      const firstM = olBody.match(/\/First\s+(\d+)\s+\d+\s+R/);
+      if (!firstM) return out;
+      const pageIndex = {};
+      pageNums.forEach(function (num, i) { pageIndex[num] = i; });
+      let cur = firstM[1];
+      const seen = {};
+      for (let guard = 0; cur && !seen[cur] && guard < 500; guard++) {
+        seen[cur] = 1;
+        const body = objects[cur];
+        if (!body) break;
+        /* 标题：/Title (文字) 或 <hex>；PDF 字符串转义只需反转义 \( \) \\ */
+        let title = '';
+        /* 标题串里的 \) 是转义括号不是结束符：非贪婪到第一个 ) 会把「第三章\(终\)」截成
+           「第三章\(终\」，反转义后尾巴挂一个反斜杠。正则认「转义序列或普通字符」逐字吃，
+           只在真未转义的 ) 处收尾。 */
+        const tm = body.match(/\/Title\s*\(((?:\\.|[^\\)])*)\)/);
+        if (tm) title = tm[1].replace(/\\([()\\])/g, '$1').replace(/\\n/g, ' ');
+        else {
+          const hm = body.match(/\/Title\s*<([0-9A-Fa-f\s]+)>/);
+          if (hm) {
+            const h = hm[1].replace(/\s+/g, '');
+            if (h.substr(0, 4).toUpperCase() === 'FEFF') {
+              let u = '';
+              for (let i = 4; i + 4 <= h.length; i += 4) u += String.fromCharCode(parseInt(h.substr(i, 4), 16));
+              title = u;
+            } else {
+              let raw = '';
+              for (let i = 0; i + 1 < h.length; i += 2) raw += String.fromCharCode(parseInt(h.substr(i, 2), 16));
+              try { title = new TextDecoder('utf-8').decode(new Uint8Array(raw.split('').map(function (c) { return c.charCodeAt(0) & 0xff; }))); } catch (e) { title = ''; }
+            }
+          }
+        }
+        /* 目标页：/Dest [n 0 R ...] 或 /D [n 0 R ...]（GoTo 动作） */
+        let page = -1;
+        const dm = body.match(/\/(?:Dest|D)\s*\[\s*(\d+)\s+\d+\s+R/);
+        if (dm && pageIndex[dm[1]] !== undefined) page = pageIndex[dm[1]];
+        if (title.trim()) out.push({ title: String(title).trim().slice(0, 80), page: page });
+        const nm = body.match(/\/Next\s+(\d+)\s+\d+\s+R/);
+        cur = nm ? nm[1] : null;
+      }
+    } catch (e) { /* 书签是可选增强，坏了就当没有目录，不影响正文 */ }
+    return out;
+  },
+
   parse: async function (bytes) {
     if (!bytes || bytes.length < 16 || bytes[0] !== 0x25) throw new Error('不是 PDF（缺 %PDF- 头）');
     const bin = this._bin(bytes);
@@ -306,6 +362,8 @@ BF.pdf = {
     const rootM = bin.match(/\/Root\s+(\d+)\s+\d+\s+R/);
     if (!rootM) throw new Error('缺 /Root（不是合法 PDF）');
     const pageBodies = [];
+    /* 轮14：页对象号按文档顺序记下，供 /Outlines 书签的 /Dest 页引用映射到页序。 */
+    const pageNums = [];
     const seen = {};
     const walk = async function (num, depth) {
       if (depth > 32 || seen[num]) return;
@@ -324,7 +382,7 @@ BF.pdf = {
         return;
       }
       /* 只有带 /Contents 的才是叶子页——Catalog 也没有 Kids，靠 /Pages 引用下钻 */
-      if (/\/Contents/.test(body)) { pageBodies.push(body); return; }
+      if (/\/Contents/.test(body)) { pageBodies.push(body); pageNums.push(String(num)); return; }
       const pagesRef = body.match(/\/Pages\s+(\d+)\s+\d+\s+R/);
       if (pagesRef) await walk(pagesRef[1], depth + 1);
     };
@@ -380,7 +438,9 @@ BF.pdf = {
 
     /* ④ 逐页：Contents（可多流、可 Flate）→ 内容流取字 */
     const pageTexts = [];
-    for (const pb of pageBodies) {
+    const pageTextIdx = [];   /* 轮14：每段文本对应的页序号（pageNums 下标），供书签定位 */
+    for (let pIdx = 0; pIdx < pageBodies.length; pIdx++) {
+      const pb = pageBodies[pIdx];
       const cRefs = [];
       const arrM = pb.match(/\/Contents\s*\[([\s\S]*?)\]/);
       if (arrM) {
@@ -406,7 +466,7 @@ BF.pdf = {
       }
       if (!pageBin) continue;
       const txt = self._contentText(pageBin, fontMaps, self._winAnsiMap());
-      if (txt && txt.trim()) pageTexts.push(txt);
+      if (txt && txt.trim()) { pageTexts.push(txt); pageTextIdx.push(pIdx); }
     }
 
     const text = pageTexts.join('\n\n').replace(/\n{3,}/g, '\n\n').trim();
@@ -437,7 +497,39 @@ BF.pdf = {
         }
       }
     } catch (e) { title = ''; }
-    return { title: String(title || '').trim(), text: text };
+    /* ⑥ PDF 书签目录/分章锚点（轮14）：有书签且多数能定位到页时，按书签把页文本切成章。
+       判据保守——低于 2 个可定位书签就退回统一分章（单个书签切不出有意义的章）；
+       书签页乱序/越界时也退回，不产出半本错章。chapterize 见 chapters 非空直接走结构路。 */
+    let chapters = null;
+    try {
+      const rootBody = objects[rootM[1]];
+      const outlines = this._outlines(objects, rootBody, pageNums);
+      const valid = outlines.filter(function (o) { return o.page >= 0 && o.page < pageBodies.length; });
+      if (valid.length >= 2) {
+        /* 页文本索引 → 在 pageTexts 里找对应段。页可能因无字被跳过，用 pageTextIdx 就近映射。 */
+        const segOf = function (p) {
+          let best = -1;
+          for (let i = 0; i < pageTextIdx.length; i++) { if (pageTextIdx[i] <= p) best = i; else break; }
+          return best;
+        };
+        const bounds = valid.map(function (o) { return { title: o.title, seg: segOf(o.page) }; })
+          .filter(function (b) { return b.seg >= 0; });
+        /* 按页序去重（同页多书签只留首个）并要求递增 */
+        const uniq = [];
+        for (const b of bounds) { if (!uniq.length || b.seg > uniq[uniq.length - 1].seg) uniq.push(b); }
+        if (uniq.length >= 2) {
+          chapters = [];
+          for (let i = 0; i < uniq.length; i++) {
+            const from = uniq[i].seg;
+            const to = i + 1 < uniq.length ? uniq[i + 1].seg : pageTexts.length;
+            chapters.push({ title: uniq[i].title, content: pageTexts.slice(from, to).join('\n\n').trim() });
+          }
+          chapters = chapters.filter(function (c) { return c.content; });
+          if (chapters.length < 2) chapters = null;
+        }
+      }
+    } catch (e) { chapters = null; }
+    return { title: String(title || '').trim(), text: text, chapters: chapters };
   },
 
   /* WinAnsi 单字节回退码表（0-255 逐字节过 windows-1252 解码） */

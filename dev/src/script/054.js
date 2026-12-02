@@ -139,7 +139,8 @@ BF.library.downloadBook = async function (id) {
        静默），此时不得弹「已导出」。 */
     if (_ok && _miss) BF.noti.warn('已导出《' + b.title + '》，但有 ' + _miss + ' 章正文没读到（文件里只有章名）');
     else if (_ok) BF.noti.success('已导出《' + b.title + '》');
-  } catch (e) { BF.err.report('downloadBook', e); BF.noti.error('导出失败'); }
+    return !!_ok;   /* 让批量导出能按真实成功数汇总，用户取消保存时不算成功 */
+  } catch (e) { BF.err.report('downloadBook', e); BF.noti.error('导出失败'); return false; }
 };
 
 /* ============================================================
