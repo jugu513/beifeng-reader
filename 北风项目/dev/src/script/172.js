@@ -197,6 +197,48 @@
   d.onClick('[data-shelf-manage]', function () { BF.shelf.openManage(); });
   d.onChange('[data-file-input]', function (e) { BF.library.handleFiles(e); });
 
+  d.onClick('[data-sg-toggle]', function (e) {
+    /* 搜索结果的章节分组展开/收起：只切 hidden 与 aria-expanded，不重建列表 */
+    const h = e.target.closest('[data-sg-toggle]');
+    if (!h) return;
+    const body = h.parentNode && h.parentNode.querySelector('.search-group__body');
+    if (!body) return;
+    const next = body.hidden;
+    body.hidden = !next;
+    h.setAttribute('aria-expanded', next ? 'true' : 'false');
+  });
+  d.onClick('[data-hl-color]', function (e) {
+    /* 划线换色：直接改存储再重绘抽屉与正文套色，不弹窗 */
+    const el = e.target.closest('[data-hl-color]');
+    if (!el) return;
+    const id = el.getAttribute('data-hl-id'), col = el.getAttribute('data-hl-color');
+    if (!id || !col) return;
+    try {
+      BF.store.mutate(BF.store.K.HIGHLIGHTS, function (arr) {
+        return (arr || []).map(function (x) { if (x && x.id === id) { x.color = col; x.updated = Date.now(); } return x; });
+      });
+      BF.reader.renderDrawer();
+      try { BF.reader.applyHighlights(); } catch (e2) {}
+    } catch (err) { BF.err.report('hl.color', err); }
+  });
+  d.onClick('[data-edit-hl]', async function (e) {
+    /* 编辑划线批注：留空即清除；prompt 取消返回 null，不写库 */
+    const el = e.target.closest('[data-edit-hl]');
+    if (!el) return;
+    const id = el.getAttribute('data-edit-hl');
+    if (!id) return;
+    let cur = null;
+    try { cur = (BF.store.lsGetArray(BF.store.K.HIGHLIGHTS, []) || []).find(function (x) { return x && x.id === id; }) || null; } catch (err) {}
+    if (!cur) return;
+    const v = await BF.modal.prompt('编辑批注', '给这条划线写点想法（留空则清除）：', { value: cur.note || '' });
+    if (v == null) return;
+    try {
+      BF.store.mutate(BF.store.K.HIGHLIGHTS, function (arr) {
+        return (arr || []).map(function (x) { if (x && x.id === id) { x.note = String(v).trim(); x.updated = Date.now(); } return x; });
+      });
+      BF.reader.renderDrawer();
+    } catch (err) { BF.err.report('hl.note', err); }
+  });
   d.onClick('[data-goto-ch]', function (e) {
     const el = e.target.closest('[data-goto-ch]');
     const ch = parseInt(el.dataset.gotoCh, 10);
@@ -233,6 +275,8 @@
   /* 章末卡「全书读完」态的「回顾本书」按钮 → 本书回顾卡 */
   d.onClick('[data-review-card]', function () { BF.reader.showReviewCard(); });
   d.onClick('[data-progress-bar]', function (e) {
+    /* 设置里可关：关掉后点击不跳，只保留悬停预览 */
+    if (String(BF.settings.get('progressJump')) === 'false') return;
     const b = BF.reader.state.book; if (!b || !b.totalChapters) return;
     /* 委托监听挂在 document 上，e.currentTarget 恒为 document、没有 getBoundingClientRect；
        这里必须自己 closest 回被点的条（同文件 [data-search-hist] 就是这个写法）。
@@ -243,7 +287,20 @@
     const rect = bar.getBoundingClientRect();
     const pct = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
     const idx = Math.min(b.totalChapters - 1, Math.floor(pct * b.totalChapters));
+    /* 跳转前记下当前阅读点（与顶栏百分比同一口径），提示里的「回到原进度」直接用它回跳 */
+    let before = null;
+    try { before = BF.reader.fracToPos(b, BF.reader.bookFrac(b, BF.reader.recFor(b))); } catch (err) { BF.err.report('progress.jumpBefore', err); }
     BF.reader.gotoChapter(idx);
+    /* 跳转提示：3.5 秒自动消失的轻提示，带「回到原进度」；同一章内点击不打扰 */
+    if (before && before.chapter !== idx && String(BF.settings.get('progressJumpTip')) !== 'false') {
+      const chs = BF.reader.state.chapters;
+      const name = (chs && chs[idx] && chs[idx].title) || ('第 ' + (idx + 1) + ' 章');
+      try {
+        BF.noti.info('已跳到「' + name + '」', {
+          action: { label: '回到原进度', run: function () { BF.reader.gotoChapter(before.chapter, { frac: before.frac }); } },
+        });
+      } catch (err) {}
+    }
   });
   /* 进度条 hover 预览：鼠标移动时显示「章名 · 百分比」气泡，点击前先知道会跳到哪，
      消除「误点一下飞走」的未知感；点击跳章逻辑保持不变。 */

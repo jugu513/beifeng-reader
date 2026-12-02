@@ -226,6 +226,23 @@ BF.settingsUI.TITLES = {
   experimental: '界面方案',
   readPanel: '阅读设置',
 };
+/* 概览卡摘要：超过两项只留前两项，后面收成「等 N 项」。
+   界面方案这类卡原来一行塞五个开关状态，扫一眼读不完，也没法比较。 */
+BF.settingsUI._shortSum = function (s) {
+  if (!s) return '';
+  const parts = String(s).split(' · ');
+  if (parts.length <= 2) return s;
+  return parts.slice(0, 2).join(' · ') + ' 等 ' + parts.length + ' 项';
+};
+/* 设置概览分组：把平铺的分区按使用频率归成四组，概览卡与左侧导航共用这张表。
+   只做视觉分组，不删分区、不合并渲染逻辑，下钻与缓存机制完全不动。
+   没列进来的分区自动落到「其他」，以后新增分区即使忘了登记也不会消失。 */
+BF.settingsUI.GROUPS = [
+  { title: '外观与阅读', secs: ['appearance', 'taste', 'experimental', 'reading', 'shelf'] },
+  { title: '内容与智能', secs: ['parse', 'tts', 'ai'] },
+  { title: '数据与工具', secs: ['data', 'terminal'] },
+  { title: '帮助与扩展', secs: ['help', 'onboard', 'hotkeys', 'changelog', 'plugins'] },
+];
 /* 首屏立即渲染的分区数；其余分区滚动进入前 200px 才真正构建 DOM。
    最重的 plugins 区（60+ 行）通常在最后，因此首屏不再为它买单。
    需要全量时用 BF.settingsUI.renderAll（重置 / 打印 / 自动化测试均走它）。 */
@@ -525,10 +542,28 @@ BF.settingsUI._renderNav = function (detailId) {
   if (detailId) { nav.style.display = 'none'; return; }
   nav.style.display = '';
   const secs = BF.settingsUI._navSections();
-  nav.innerHTML = secs.map(function (sec, i) {
+  /* 按分组输出，组间加一枚小标题当分隔；未登记的分区落在「其他」 */
+  const byId = {};
+  secs.forEach(function (sec) { byId[sec.id] = sec; });
+  const seen = {};
+  const btnHTML = function (sec) {
+    seen[sec.id] = 1;
     const t = BF.settingsUI.TITLES[sec.id] || sec.id;
     return '<button type="button" data-nav-sec="' + BF.dom.escAttr(sec.id) + '" aria-current="false">' + BF.dom.esc(t) + '</button>';
-  }).join('');
+  };
+  const parts = [];
+  (BF.settingsUI.GROUPS || []).forEach(function (g) {
+    const list = (g.secs || []).map(function (id) { return byId[id]; }).filter(Boolean);
+    if (!list.length) return;
+    parts.push('<div class="settings-nav-group">' + BF.dom.esc(g.title) + '</div>');
+    list.forEach(function (sec) { parts.push(btnHTML(sec)); });
+  });
+  const rest = secs.filter(function (sec) { return !seen[sec.id]; });
+  if (rest.length) {
+    parts.push('<div class="settings-nav-group">其他</div>');
+    rest.forEach(function (sec) { parts.push(btnHTML(sec)); });
+  }
+  nav.innerHTML = parts.join('');
   const onNavClick = function (e) {
     const btn = e.target && e.target.closest ? e.target.closest('[data-nav-sec]') : null;
     if (!btn) return;
@@ -597,22 +632,45 @@ BF.settingsUI.render = function (opt) {
   if (mode === 'overview') {
     const wrap = document.createElement('div');
     wrap.className = 'settings-overview';
-    BF.settingsUI._navSections().forEach(function (sec) {
+    const secs = BF.settingsUI._navSections();
+    const byId = {};
+    secs.forEach(function (sec) { byId[sec.id] = sec; });
+    const seen = {};
+    const makeCard = function (sec) {
+      seen[sec.id] = 1;
       const card = document.createElement('div');
       card.className = 'settings-card';
       card.setAttribute('data-open-sec', sec.id);
       card.setAttribute('role', 'button');
       card.setAttribute('tabindex', '0');
       const title = BF.settingsUI.TITLES[sec.id] || sec.id;
-      const sum = (BF.settingsUI.summary ? BF.settingsUI.summary(sec.id) : '');
+      const sum = BF.settingsUI._shortSum(BF.settingsUI.summary ? BF.settingsUI.summary(sec.id) : '');
       card.innerHTML = '<div class="settings-card__main"><div class="settings-card__title">' + BF.dom.esc(title) + '</div>' +
         (sum ? '<div class="settings-card__summary">' + BF.dom.esc(sum) + '</div>' : '') + '</div>' +
         '<span class="settings-card__go">进入 →</span>';
       const go = function () { BF.settingsUI.render({ detail: sec.id }); };
       card.addEventListener('click', go);
       card.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
-      wrap.appendChild(card);
+      return card;
+    };
+    const makeGroup = function (title, list) {
+      if (!list.length) return;
+      const grp = document.createElement('div');
+      grp.className = 'settings-group';
+      const ht = document.createElement('div');
+      ht.className = 'subgroup-title';
+      ht.textContent = title;
+      grp.appendChild(ht);
+      const grid = document.createElement('div');
+      grid.className = 'settings-card-grid';
+      list.forEach(function (sec) { grid.appendChild(makeCard(sec)); });
+      grp.appendChild(grid);
+      wrap.appendChild(grp);
+    };
+    (BF.settingsUI.GROUPS || []).forEach(function (g) {
+      makeGroup(g.title, (g.secs || []).map(function (id) { return byId[id]; }).filter(Boolean));
     });
+    makeGroup('其他', secs.filter(function (sec) { return !seen[sec.id]; }));
     b.appendChild(wrap);
     BF.settingsUI._renderNav(null);
     b.scrollTop = 0;

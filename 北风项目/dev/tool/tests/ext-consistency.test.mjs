@@ -1,7 +1,9 @@
 /* 扩展名清单一致性回归 —— 单一真相源 + 旧版 .doc 友好拒绝。
    从母本抽 046/047 块在沙箱跑纯逻辑，并静态核对各清单与真相源同步。 */
 import { readMaster, extract, makeTally } from '../harness.mjs';
-import { TXT } from '../patch.mjs';
+import { TXT, ROOT } from '../patch.mjs';
+import path from 'node:path';
+import fs from 'node:fs';
 import vm from 'node:vm';
 
 const SRC = readMaster(TXT);
@@ -41,7 +43,7 @@ t.check('importFile 拦截裸 .doc', /legacy-doc/.test(impBlock) && /另存为 \
 t.check('importFile 不误伤 .docx', /!\/\\\.docx\$\/i\.test\(rawName\)/.test(impBlock));
 
 /* 6. template accept 与真相源同步（静态） */
-const tpl = (await import('node:fs')).readFileSync('/workspace/北风项目/dev/src/index.template.html', 'utf8');
+const tpl = fs.readFileSync(path.join(ROOT, 'src', 'index.template.html'), 'utf8');
 const accept = (tpl.match(/id="file-input" accept="([^"]+)"/) || [])[1] || '';
 L.BOOK_EXTS.forEach((e) => t.check('template accept 含 .' + e, accept.split(',').includes('.' + e)));
 

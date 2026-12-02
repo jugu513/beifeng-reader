@@ -247,9 +247,21 @@ BF.mr.mount = function () {
       return { b: b, p: p, pos: BF.reader.fracToPos(b, p) };
     };
     _track.addEventListener('click', function (e) {
+      if (String(BF.settings.get('progressJump')) === 'false') return;   /* 设置里可关 */
       const r = _posAt(e);
       if (!r) return;
+      let before = null;
+      try { before = BF.reader.fracToPos(r.b, BF.reader.bookFrac(r.b, BF.reader.recFor(r.b))); } catch (err) { BF.err.report('progress.jumpBefore', err); }
       BF.reader.gotoChapter(r.pos.chapter, { frac: r.pos.frac });
+      if (before && before.chapter !== r.pos.chapter && String(BF.settings.get('progressJumpTip')) !== 'false') {
+        const titles = (BF.reader.state && BF.reader.state.bookTitles) || [];
+        const name = titles[r.pos.chapter] || ('第 ' + (r.pos.chapter + 1) + ' 章');
+        try {
+          BF.noti.info('已跳到「' + name + '」', {
+            action: { label: '回到原进度', run: function () { BF.reader.gotoChapter(before.chapter, { frac: before.frac }); } },
+          });
+        } catch (err) {}
+      }
     });
     /* 回到当前：拖动/点进度条预览过头后，一键回到上次保存的阅读点。
        读 recFor+bookFrac 的同一口径，再 fracToPos 反查章内位置。 */
@@ -324,6 +336,7 @@ BF.mr._renderRail = function () {
     notes:     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v12H7l-3 3V4z"/><line x1="8" y1="9" x2="16" y2="9"/><line x1="8" y1="13" x2="13" y2="13"/></svg>',
     bookmarks: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z"/></svg>',
     font:      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V5h16v2"/><path d="M12 5v14"/><path d="M9 19h6"/></svg>',
+    focus:     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>',
     settings:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
     menu:      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="19" cy="12" r="1.6" fill="currentColor"/></svg>'
   };
@@ -333,6 +346,7 @@ BF.mr._renderRail = function () {
     ['notes', '想法 / 笔记', I.notes],
     ['bookmarks', '书签', I.bookmarks],
     ['font', '字体', I.font],
+    ['focus', '专注模式（点正文或 Esc 退出）', I.focus],
     ['settings', '设置', I.settings],
     ['menu', '更多', I.menu]
   ];
@@ -353,6 +367,7 @@ BF.mr._renderRail = function () {
       else if (act === 'notes') BF.reader.openDrawer('notes');
       else if (act === 'bookmarks') BF.reader.openDrawer('bookmarks');
       else if (act === 'font') BF.mr.openTypeset();
+      else if (act === 'focus') BF.mr.setFocus(true);
       else if (act === 'settings') BF.settingsUI.open('reading');
     });
   }

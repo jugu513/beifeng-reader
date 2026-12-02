@@ -119,6 +119,8 @@ BF.modules.register({
            与双击并存——单击立即翻、双击会在单击后再触发一次，故单击热区用 250ms 延迟，
            双击到来时取消（dblclick 在第二次 click 后触发，这里用计时器让位）。 */
         let _clickTurnTimer = null;
+        /* 首用提示：单击热区第一次真的翻页时提醒一次怎么关，之后不再打扰 */
+        let _zoneHintShown = false;
         on(wrap, 'click', function (e) {
           const zone = BF.settings.get('turnZone') || 'off';
           if (zone === 'off' || BF.appState.currentPage !== 'reader') return;
@@ -133,6 +135,10 @@ BF.modules.register({
             _clickTurnTimer = null;
             try { if (dd === 'next') BF.reader.nextChapter(); else BF.reader.prevChapter(); }
             catch (err) { BF.err.report('gesture.clickTurn', err); }
+            if (!_zoneHintShown) {
+              _zoneHintShown = true;
+              try { BF.noti.info('单击左右边距可以翻页了，可在 设置 → 阅读 → 翻页手势 里关闭或调整热区'); } catch (err) {}
+            }
           }, 250);
         }, { passive: true });
         /* ③ 选中右键菜单：有选区时 contextmenu 弹自定义菜单（复制/划线/AI 提问/查词典/朗读），

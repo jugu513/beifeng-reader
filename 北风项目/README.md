@@ -101,9 +101,9 @@ dev/                    开发者区（源码与工具，使用者不用管）
 
 ```bash
 md5sum 北风V0.0.1-alpha.html
-# 期望：0bd1fedab2db64f322a07ee6eedaef95
+# 期望：61e1140716a1dd9dc2132cdd9856140a
 wc -lc 北风V0.0.1-alpha.html
-# 期望：51711 行 / 3107916 字节
+# 期望：51932 行 / 3121437 字节
 ```
 
 程序完整时，仓库根的 `北风V0.0.1-alpha.html` 与 `index.html` 字节完全相同；`dev/` 里的契约副本由 `selfcheck` 自动验证。

@@ -5908,7 +5908,27 @@ body.a-line .noti-card {
   <style>
   /* 设置页降噪：概览卡 / 子页下钻 / 分组标题。不新增内联 style；
      激活态只走 aria-current，不用 .active 类。 */
-  .settings-overview { display:flex; flex-direction:column; gap:12px; padding:4px 2px 16px; }
+  .settings-overview { display:flex; flex-direction:column; gap:6px; padding:4px 2px 16px; }
+  /* 概览分组：组标题 + 双列卡片。分区多时才铺得开，窄屏自动回落单列。 */
+  .settings-group { margin:2px 0 6px; }
+  .settings-group > .subgroup-title { margin:2px 0 8px; border-top:none; padding-top:0; }
+  .settings-card-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:10px; }
+  .settings-nav-group { font-size:11px; font-weight:600; letter-spacing:.04em; color:var(--text-weak);
+    padding:12px 10px 4px; }
+  .settings-nav-group:first-child { padding-top:4px; }
+  /* 搜索结果按章折叠：章名一行、命中条数靠右，展开后才是逐条摘要 */
+  .search-group { margin:2px 0 6px; }
+  .search-group__head { display:flex; align-items:center; justify-content:space-between; gap:8px; width:100%;
+    padding:6px 8px; border:0; border-radius:var(--r-sm); cursor:pointer; text-align:left; font-size:12px;
+    color:var(--text); background:color-mix(in srgb, var(--accent) 7%, transparent); }
+  .search-group__head:hover { background:color-mix(in srgb, var(--accent) 14%, transparent); }
+  .search-group__n { color:var(--text-weak); font-size:11px; flex:none; }
+  .search-group__body { padding-left:4px; }
+  /* 划线换色圆点：底色复用 pk-hl-*，这里只定形状与选中态 */
+  .hl-dots { display:flex; gap:5px; margin-top:6px; }
+  .hl-dot { width:15px; height:15px; border-radius:50%; border:1px solid var(--border); padding:0; cursor:pointer; box-sizing:border-box; }
+  /* 选中态走 aria-pressed（单一事实源），不新增类名 */
+  .hl-dot[aria-pressed="true"] { outline:2px solid var(--accent); outline-offset:1px; }
   .settings-card { display:flex; align-items:center; justify-content:space-between; gap:12px;
     padding:14px 16px; border:1px solid var(--border); border-radius:var(--r-card);
     background:var(--bg-input); cursor:pointer; transition:border-color .12s, background .12s, box-shadow .12s; }
@@ -10280,6 +10300,9 @@ BF.settings = (function () {
        ttsLoop 章节循环（末章读完回首章）。默认保持原行为（按分钟、不循环）。 */
     ttsSleepMode: 'minutes', ttsLoop: false,
     ttsEdgeVoice: 'zh-CN-XiaoxiaoNeural', ttsSleepMin: 0, ttsMimoFormat: 'wav', mimoApiKey: '',
+    /* 进度条点击跳转及其回退提示（默认开）：点进度条可跳到对应章节；
+       跳转后弹一张 3.5 秒自动消失的轻提示，带「回到原进度」。两点都可单独关闭。 */
+    progressJump: true, progressJumpTip: true,
     fontFamily: 'serif', hideScrollbar: false,   /* V2: 中文长文默认衬线 */
     showScrollbarReadingOnly: true, chapterPrefetch: true, aiSearchPar: 6,
     aiPromptMode: true, aiConcurrency: 4, aiRetries: 2,
@@ -19118,9 +19141,21 @@ BF.mr.mount = function () {
       return { b: b, p: p, pos: BF.reader.fracToPos(b, p) };
     };
     _track.addEventListener('click', function (e) {
+      if (String(BF.settings.get('progressJump')) === 'false') return;   /* 设置里可关 */
       const r = _posAt(e);
       if (!r) return;
+      let before = null;
+      try { before = BF.reader.fracToPos(r.b, BF.reader.bookFrac(r.b, BF.reader.recFor(r.b))); } catch (err) { BF.err.report('progress.jumpBefore', err); }
       BF.reader.gotoChapter(r.pos.chapter, { frac: r.pos.frac });
+      if (before && before.chapter !== r.pos.chapter && String(BF.settings.get('progressJumpTip')) !== 'false') {
+        const titles = (BF.reader.state && BF.reader.state.bookTitles) || [];
+        const name = titles[r.pos.chapter] || ('第 ' + (r.pos.chapter + 1) + ' 章');
+        try {
+          BF.noti.info('已跳到「' + name + '」', {
+            action: { label: '回到原进度', run: function () { BF.reader.gotoChapter(before.chapter, { frac: before.frac }); } },
+          });
+        } catch (err) {}
+      }
     });
     /* 回到当前：拖动/点进度条预览过头后，一键回到上次保存的阅读点。
        读 recFor+bookFrac 的同一口径，再 fracToPos 反查章内位置。 */
@@ -19195,6 +19230,7 @@ BF.mr._renderRail = function () {
     notes:     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v12H7l-3 3V4z"/><line x1="8" y1="9" x2="16" y2="9"/><line x1="8" y1="13" x2="13" y2="13"/></svg>',
     bookmarks: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z"/></svg>',
     font:      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V5h16v2"/><path d="M12 5v14"/><path d="M9 19h6"/></svg>',
+    focus:     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>',
     settings:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
     menu:      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="19" cy="12" r="1.6" fill="currentColor"/></svg>'
   };
@@ -19204,6 +19240,7 @@ BF.mr._renderRail = function () {
     ['notes', '想法 / 笔记', I.notes],
     ['bookmarks', '书签', I.bookmarks],
     ['font', '字体', I.font],
+    ['focus', '专注模式（点正文或 Esc 退出）', I.focus],
     ['settings', '设置', I.settings],
     ['menu', '更多', I.menu]
   ];
@@ -19224,6 +19261,7 @@ BF.mr._renderRail = function () {
       else if (act === 'notes') BF.reader.openDrawer('notes');
       else if (act === 'bookmarks') BF.reader.openDrawer('bookmarks');
       else if (act === 'font') BF.mr.openTypeset();
+      else if (act === 'focus') BF.mr.setFocus(true);
       else if (act === 'settings') BF.settingsUI.open('reading');
     });
   }
@@ -20755,8 +20793,37 @@ BF.reader.renderSearch = function (c) {
       e.preventDefault();
       const q = (inp.value || '').trim();
       if (q) BF.reader.searchAll(q);
+      return;
+    }
+    /* ↓ 从输入框进结果列表：搜索是异步的，先试一次，没出来再等两拍补上 */
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      const go = function () {
+        const first = document.querySelector('#search-results [data-goto-ch]');
+        if (first) { first.tabIndex = 0; first.focus(); }
+      };
+      go(); setTimeout(go, 300); setTimeout(go, 800);
     }
   });
+  /* 结果列表键盘操作（一次性委托）：↑↓ 在可见结果间移动，Enter 跳转。
+     折叠起来的组里那些行不可见，不能进焦点序列。 */
+  if (!BF.reader._searchKeysBound) {
+    BF.reader._searchKeysBound = true;
+    document.addEventListener('keydown', function (e) {
+      const el = e.target && e.target.closest ? e.target.closest('#search-results [data-goto-ch]') : null;
+      if (!el) return;
+      if (e.key === 'Enter') { e.preventDefault(); el.click(); return; }
+      if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+      e.preventDefault();
+      const rows = Array.prototype.slice.call(document.querySelectorAll('#search-results [data-goto-ch]'))
+        .filter(function (x) { return x.offsetParent !== null; });
+      const i = rows.indexOf(el);
+      if (i < 0) return;
+      const n = e.key === 'ArrowDown' ? Math.min(rows.length - 1, i + 1) : Math.max(0, i - 1);
+      rows[n].tabIndex = 0;
+      rows[n].focus();
+    });
+  }
 };
 /* R3-A：把搜索命中的 ctx 渲染成「以命中为中心」的摘要 HTML。
    流程严格遵循票务红线：先走现有转义（BF.dom.esc）把用户文本变安全 HTML，
@@ -20839,11 +20906,29 @@ BF.reader.searchAll = (function () {
             const _seen = {};
             shown.forEach(function (r) { _seen[r.idx + ':' + r.pos] = 1; });
             const _n = Object.keys(_seen).length;
-            box2.innerHTML = '<div class="search-count">共 ' + _n + ' 处</div>' + shown.map(function (r) {
-              return '<div class="drawer-item" data-goto-ch="' + r.idx + '"' + (typeof r.pos === 'number' ? ' data-goto-pos="' + r.pos + '"' : '') + ' data-goto-q="' + BF.dom.escAttr(q) + '" style="padding:6px 8px;border-radius:var(--r-sm);cursor:pointer;font-size:12px;color:var(--text-dim);border-bottom:1px solid var(--border)">' +
-                '<b style="color:var(--accent-ink)">' + BF.dom.esc(((BF.reader.state.bookTitles || [])[r.idx]) || ('第' + (r.idx + 1) + '章')) + '</b> ' + BF.reader.searchExcerpt(r.ctx, q) + '</div>';
-            }).join('') +
-            (capped ? '<div style="padding:10px;color:var(--warning-ink);font-size:12px">命中已达 ' + SEARCH_CAP + ' 条并停止扫描，实际可能更多。请用更精确的关键词。</div>' : '');
+            /* 按章折叠：长书两百条命中平铺下来读不完。默认展开第一组，其余点章名展开。
+               行上仍带 data-goto-ch / data-goto-pos，点击跳转沿用 172.js 的既有委托。 */
+            const _groups = {}, _order = [];
+            shown.forEach(function (r) {
+              if (!_groups[r.idx]) { _groups[r.idx] = []; _order.push(r.idx); }
+              _groups[r.idx].push(r);
+            });
+            const _titles = BF.reader.state.bookTitles || [];
+            box2.innerHTML = '<div class="search-count">共 ' + _n + ' 处 · ' + _order.length + ' 章</div>' +
+              _order.map(function (ci, gi) {
+                const list = _groups[ci];
+                const ct = BF.dom.esc(_titles[ci] || ('第' + (ci + 1) + '章'));
+                return '<div class="search-group">' +
+                  '<button type="button" class="search-group__head" data-sg-toggle="' + ci + '" aria-expanded="' + (gi === 0 ? 'true' : 'false') + '">' +
+                    '<span class="search-group__t">' + ct + '</span><span class="search-group__n">' + list.length + ' 处</span>' +
+                  '</button>' +
+                  '<div class="search-group__body"' + (gi === 0 ? '' : ' hidden') + '>' +
+                  list.map(function (r) {
+                    return '<div class="drawer-item" data-goto-ch="' + r.idx + '"' + (typeof r.pos === 'number' ? ' data-goto-pos="' + r.pos + '"' : '') + ' data-goto-q="' + BF.dom.escAttr(q) + '" style="padding:6px 8px;border-radius:var(--r-sm);cursor:pointer;font-size:12px;color:var(--text-dim);border-bottom:1px solid var(--border)">' +
+                      BF.reader.searchExcerpt(r.ctx, q) + '</div>';
+                  }).join('') + '</div></div>';
+              }).join('') +
+              (capped ? '<div style="padding:10px;color:var(--warning-ink);font-size:12px">命中已达 ' + SEARCH_CAP + ' 条并停止扫描，实际可能更多。请用更精确的关键词。</div>' : '');
           }
           try {
             const hk = BF.store.K.SEARCH_HIST;
@@ -20932,6 +21017,9 @@ BF.reader.renderBookmarks = function (c) {
         '</div>';
     }).join('') + '</div>';
 };
+/* 划线可换的底色（与 01.css 的 pk-hl-* 一一对应）与中文名 */
+BF.reader.HL_COLORS = ['yellow', 'green', 'blue', 'pink', 'orange', 'purple', 'teal', 'slate'];
+BF.reader.HL_LABEL = { yellow: '黄色', green: '绿色', blue: '蓝色', pink: '粉色', orange: '橙色', purple: '紫色', teal: '青色', slate: '灰色' };
 BF.reader.renderNotes = function (c) {
   const notes = BF.store.lsGetArray(BF.store.K.HIGHLIGHTS, []).filter(x => x.bookId === BF.appState.currentBookId);
   /* 顶部「便签」入口：没有它，便签只能在 AI 研读中心的折叠区看到，
@@ -20948,7 +21036,13 @@ BF.reader.renderNotes = function (c) {
         '<span class="pk-hl-' + BF.dom.esc(n.color || 'yellow') + '" style="padding:0 4px">' + BF.dom.esc((n.text || '').slice(0, 60)) + '</span>' +
         '<span style="display:flex;gap:4px;flex-shrink:0">' +
         (_ch !== null && _off !== null ? '<button class="btn btn-xs" data-goto-origin="' + _ch + '" data-origin-off="' + _off + '">原文</button>' : '') +
+        '<button class="btn btn-xs" data-edit-hl="' + BF.dom.escAttr(n.id) + '">批注</button>' +
         '<button class="btn btn-xs" data-del-note="' + BF.dom.escAttr(n.id) + '">删除</button></span></div>' +
+        /* 换色圆点：点一下直接改，不必开弹窗；当前色带描边 */
+        '<div class="hl-dots">' + BF.reader.HL_COLORS.map(function (col) {
+          const on = (n.color || 'yellow') === col;
+          return '<button type="button" class="hl-dot pk-hl-' + col + '" aria-pressed="' + (on ? 'true' : 'false') + '" data-hl-color="' + col + '" data-hl-id="' + BF.dom.escAttr(n.id) + '" title="' + BF.reader.HL_LABEL[col] + '" aria-label="改为' + BF.reader.HL_LABEL[col] + '"></button>';
+        }).join('') + '</div>' +
         (n.note ? '<div style="color:var(--text-dim);margin-top:4px">' + BF.dom.esc(n.note.slice(0, 60)) + '</div>' : '') +
         '</div>';
     }).join('') + '</div>';
@@ -23493,6 +23587,8 @@ BF.modules.register({
            与双击并存——单击立即翻、双击会在单击后再触发一次，故单击热区用 250ms 延迟，
            双击到来时取消（dblclick 在第二次 click 后触发，这里用计时器让位）。 */
         let _clickTurnTimer = null;
+        /* 首用提示：单击热区第一次真的翻页时提醒一次怎么关，之后不再打扰 */
+        let _zoneHintShown = false;
         on(wrap, 'click', function (e) {
           const zone = BF.settings.get('turnZone') || 'off';
           if (zone === 'off' || BF.appState.currentPage !== 'reader') return;
@@ -23507,6 +23603,10 @@ BF.modules.register({
             _clickTurnTimer = null;
             try { if (dd === 'next') BF.reader.nextChapter(); else BF.reader.prevChapter(); }
             catch (err) { BF.err.report('gesture.clickTurn', err); }
+            if (!_zoneHintShown) {
+              _zoneHintShown = true;
+              try { BF.noti.info('单击左右边距可以翻页了，可在 设置 → 阅读 → 翻页手势 里关闭或调整热区'); } catch (err) {}
+            }
           }, 250);
         }, { passive: true });
         /* ③ 选中右键菜单：有选区时 contextmenu 弹自定义菜单（复制/划线/AI 提问/查词典/朗读），
@@ -38343,6 +38443,23 @@ BF.settingsUI.TITLES = {
   experimental: '界面方案',
   readPanel: '阅读设置',
 };
+/* 概览卡摘要：超过两项只留前两项，后面收成「等 N 项」。
+   界面方案这类卡原来一行塞五个开关状态，扫一眼读不完，也没法比较。 */
+BF.settingsUI._shortSum = function (s) {
+  if (!s) return '';
+  const parts = String(s).split(' · ');
+  if (parts.length <= 2) return s;
+  return parts.slice(0, 2).join(' · ') + ' 等 ' + parts.length + ' 项';
+};
+/* 设置概览分组：把平铺的分区按使用频率归成四组，概览卡与左侧导航共用这张表。
+   只做视觉分组，不删分区、不合并渲染逻辑，下钻与缓存机制完全不动。
+   没列进来的分区自动落到「其他」，以后新增分区即使忘了登记也不会消失。 */
+BF.settingsUI.GROUPS = [
+  { title: '外观与阅读', secs: ['appearance', 'taste', 'experimental', 'reading', 'shelf'] },
+  { title: '内容与智能', secs: ['parse', 'tts', 'ai'] },
+  { title: '数据与工具', secs: ['data', 'terminal'] },
+  { title: '帮助与扩展', secs: ['help', 'onboard', 'hotkeys', 'changelog', 'plugins'] },
+];
 /* 首屏立即渲染的分区数；其余分区滚动进入前 200px 才真正构建 DOM。
    最重的 plugins 区（60+ 行）通常在最后，因此首屏不再为它买单。
    需要全量时用 BF.settingsUI.renderAll（重置 / 打印 / 自动化测试均走它）。 */
@@ -38642,10 +38759,28 @@ BF.settingsUI._renderNav = function (detailId) {
   if (detailId) { nav.style.display = 'none'; return; }
   nav.style.display = '';
   const secs = BF.settingsUI._navSections();
-  nav.innerHTML = secs.map(function (sec, i) {
+  /* 按分组输出，组间加一枚小标题当分隔；未登记的分区落在「其他」 */
+  const byId = {};
+  secs.forEach(function (sec) { byId[sec.id] = sec; });
+  const seen = {};
+  const btnHTML = function (sec) {
+    seen[sec.id] = 1;
     const t = BF.settingsUI.TITLES[sec.id] || sec.id;
     return '<button type="button" data-nav-sec="' + BF.dom.escAttr(sec.id) + '" aria-current="false">' + BF.dom.esc(t) + '</button>';
-  }).join('');
+  };
+  const parts = [];
+  (BF.settingsUI.GROUPS || []).forEach(function (g) {
+    const list = (g.secs || []).map(function (id) { return byId[id]; }).filter(Boolean);
+    if (!list.length) return;
+    parts.push('<div class="settings-nav-group">' + BF.dom.esc(g.title) + '</div>');
+    list.forEach(function (sec) { parts.push(btnHTML(sec)); });
+  });
+  const rest = secs.filter(function (sec) { return !seen[sec.id]; });
+  if (rest.length) {
+    parts.push('<div class="settings-nav-group">其他</div>');
+    rest.forEach(function (sec) { parts.push(btnHTML(sec)); });
+  }
+  nav.innerHTML = parts.join('');
   const onNavClick = function (e) {
     const btn = e.target && e.target.closest ? e.target.closest('[data-nav-sec]') : null;
     if (!btn) return;
@@ -38714,22 +38849,45 @@ BF.settingsUI.render = function (opt) {
   if (mode === 'overview') {
     const wrap = document.createElement('div');
     wrap.className = 'settings-overview';
-    BF.settingsUI._navSections().forEach(function (sec) {
+    const secs = BF.settingsUI._navSections();
+    const byId = {};
+    secs.forEach(function (sec) { byId[sec.id] = sec; });
+    const seen = {};
+    const makeCard = function (sec) {
+      seen[sec.id] = 1;
       const card = document.createElement('div');
       card.className = 'settings-card';
       card.setAttribute('data-open-sec', sec.id);
       card.setAttribute('role', 'button');
       card.setAttribute('tabindex', '0');
       const title = BF.settingsUI.TITLES[sec.id] || sec.id;
-      const sum = (BF.settingsUI.summary ? BF.settingsUI.summary(sec.id) : '');
+      const sum = BF.settingsUI._shortSum(BF.settingsUI.summary ? BF.settingsUI.summary(sec.id) : '');
       card.innerHTML = '<div class="settings-card__main"><div class="settings-card__title">' + BF.dom.esc(title) + '</div>' +
         (sum ? '<div class="settings-card__summary">' + BF.dom.esc(sum) + '</div>' : '') + '</div>' +
         '<span class="settings-card__go">进入 →</span>';
       const go = function () { BF.settingsUI.render({ detail: sec.id }); };
       card.addEventListener('click', go);
       card.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
-      wrap.appendChild(card);
+      return card;
+    };
+    const makeGroup = function (title, list) {
+      if (!list.length) return;
+      const grp = document.createElement('div');
+      grp.className = 'settings-group';
+      const ht = document.createElement('div');
+      ht.className = 'subgroup-title';
+      ht.textContent = title;
+      grp.appendChild(ht);
+      const grid = document.createElement('div');
+      grid.className = 'settings-card-grid';
+      list.forEach(function (sec) { grid.appendChild(makeCard(sec)); });
+      grp.appendChild(grid);
+      wrap.appendChild(grp);
+    };
+    (BF.settingsUI.GROUPS || []).forEach(function (g) {
+      makeGroup(g.title, (g.secs || []).map(function (id) { return byId[id]; }).filter(Boolean));
     });
+    makeGroup('其他', secs.filter(function (sec) { return !seen[sec.id]; }));
     b.appendChild(wrap);
     BF.settingsUI._renderNav(null);
     b.scrollTop = 0;
@@ -39353,6 +39511,10 @@ BF.settingsUI.register('reading', 2, function () {
       BF.settingsUI._row('触发距离', '<input type="range" class="set-range" min="' + BF.settings.RANGES.swipeThreshold.min + '" max="' + BF.settings.RANGES.swipeThreshold.max + '" step="5" value="' + (Number(BF.settings.get('swipeThreshold')) || 50) + '" data-set-num="swipeThreshold"/><span class="set-val">' + (Number(BF.settings.get('swipeThreshold')) || 50) + 'px</span>') +
       BF.settingsUI._row('单击边距翻页', BF.settingsUI._sel('turnZone', [['off', '关闭（仅双击翻页）'], ['third', '左右 1/3'], ['full', '左右 1/4']])) +
       BF.settingsUI._row('左右手互换', BF.settingsUI._sel('swipeMirror', [['false', '关闭'], ['true', '开启（swap 翻页方向）']]))
+    ) +
+    BF.settingsUI._sub('进度条',
+      BF.settingsUI._row('点击进度条跳转', BF.settingsUI._sel('progressJump', [['true', '开启'], ['false', '关闭（只保留拖动）']])) +
+      BF.settingsUI._row('跳转后提示<br/><span class="taste-note">跳转后弹一张几秒自动消失的提示，带「回到原进度」；不需要就关掉</span>', BF.settingsUI._sel('progressJumpTip', [['true', '开启'], ['false', '关闭']]))
     ) +
     BF.settingsUI._sub('屏幕与版式',
       BF.settingsUI._row('翻页方式', BF.settingsUI._sel('readerMode', [['scroll', '滚动'], ['page', '分页']])) +
@@ -47349,6 +47511,48 @@ BF.hotkeys = (function () {
   d.onClick('[data-shelf-manage]', function () { BF.shelf.openManage(); });
   d.onChange('[data-file-input]', function (e) { BF.library.handleFiles(e); });
 
+  d.onClick('[data-sg-toggle]', function (e) {
+    /* 搜索结果的章节分组展开/收起：只切 hidden 与 aria-expanded，不重建列表 */
+    const h = e.target.closest('[data-sg-toggle]');
+    if (!h) return;
+    const body = h.parentNode && h.parentNode.querySelector('.search-group__body');
+    if (!body) return;
+    const next = body.hidden;
+    body.hidden = !next;
+    h.setAttribute('aria-expanded', next ? 'true' : 'false');
+  });
+  d.onClick('[data-hl-color]', function (e) {
+    /* 划线换色：直接改存储再重绘抽屉与正文套色，不弹窗 */
+    const el = e.target.closest('[data-hl-color]');
+    if (!el) return;
+    const id = el.getAttribute('data-hl-id'), col = el.getAttribute('data-hl-color');
+    if (!id || !col) return;
+    try {
+      BF.store.mutate(BF.store.K.HIGHLIGHTS, function (arr) {
+        return (arr || []).map(function (x) { if (x && x.id === id) { x.color = col; x.updated = Date.now(); } return x; });
+      });
+      BF.reader.renderDrawer();
+      try { BF.reader.applyHighlights(); } catch (e2) {}
+    } catch (err) { BF.err.report('hl.color', err); }
+  });
+  d.onClick('[data-edit-hl]', async function (e) {
+    /* 编辑划线批注：留空即清除；prompt 取消返回 null，不写库 */
+    const el = e.target.closest('[data-edit-hl]');
+    if (!el) return;
+    const id = el.getAttribute('data-edit-hl');
+    if (!id) return;
+    let cur = null;
+    try { cur = (BF.store.lsGetArray(BF.store.K.HIGHLIGHTS, []) || []).find(function (x) { return x && x.id === id; }) || null; } catch (err) {}
+    if (!cur) return;
+    const v = await BF.modal.prompt('编辑批注', '给这条划线写点想法（留空则清除）：', { value: cur.note || '' });
+    if (v == null) return;
+    try {
+      BF.store.mutate(BF.store.K.HIGHLIGHTS, function (arr) {
+        return (arr || []).map(function (x) { if (x && x.id === id) { x.note = String(v).trim(); x.updated = Date.now(); } return x; });
+      });
+      BF.reader.renderDrawer();
+    } catch (err) { BF.err.report('hl.note', err); }
+  });
   d.onClick('[data-goto-ch]', function (e) {
     const el = e.target.closest('[data-goto-ch]');
     const ch = parseInt(el.dataset.gotoCh, 10);
@@ -47385,6 +47589,8 @@ BF.hotkeys = (function () {
   /* 章末卡「全书读完」态的「回顾本书」按钮 → 本书回顾卡 */
   d.onClick('[data-review-card]', function () { BF.reader.showReviewCard(); });
   d.onClick('[data-progress-bar]', function (e) {
+    /* 设置里可关：关掉后点击不跳，只保留悬停预览 */
+    if (String(BF.settings.get('progressJump')) === 'false') return;
     const b = BF.reader.state.book; if (!b || !b.totalChapters) return;
     /* 委托监听挂在 document 上，e.currentTarget 恒为 document、没有 getBoundingClientRect；
        这里必须自己 closest 回被点的条（同文件 [data-search-hist] 就是这个写法）。
@@ -47395,7 +47601,20 @@ BF.hotkeys = (function () {
     const rect = bar.getBoundingClientRect();
     const pct = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
     const idx = Math.min(b.totalChapters - 1, Math.floor(pct * b.totalChapters));
+    /* 跳转前记下当前阅读点（与顶栏百分比同一口径），提示里的「回到原进度」直接用它回跳 */
+    let before = null;
+    try { before = BF.reader.fracToPos(b, BF.reader.bookFrac(b, BF.reader.recFor(b))); } catch (err) { BF.err.report('progress.jumpBefore', err); }
     BF.reader.gotoChapter(idx);
+    /* 跳转提示：3.5 秒自动消失的轻提示，带「回到原进度」；同一章内点击不打扰 */
+    if (before && before.chapter !== idx && String(BF.settings.get('progressJumpTip')) !== 'false') {
+      const chs = BF.reader.state.chapters;
+      const name = (chs && chs[idx] && chs[idx].title) || ('第 ' + (idx + 1) + ' 章');
+      try {
+        BF.noti.info('已跳到「' + name + '」', {
+          action: { label: '回到原进度', run: function () { BF.reader.gotoChapter(before.chapter, { frac: before.frac }); } },
+        });
+      } catch (err) {}
+    }
   });
   /* 进度条 hover 预览：鼠标移动时显示「章名 · 百分比」气泡，点击前先知道会跳到哪，
      消除「误点一下飞走」的未知感；点击跳章逻辑保持不变。 */
@@ -51572,7 +51791,9 @@ BF.rtf = {
         i++; continue;
       }
       if (c === '\\') {
-        flushHex();
+        /* 连续 \'hh 构成一个字节序列：遇到 \\' 不能先 flush，
+           否则中文双字节（如 GBK）会被拆成两个单字节分别解码，整段变乱码。 */
+        if (s[i + 1] !== "'") flushHex();
         i++;
         if (i >= n) break;
         const d = s[i];

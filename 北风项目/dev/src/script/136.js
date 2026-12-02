@@ -242,6 +242,10 @@ BF.settingsUI.register('reading', 2, function () {
       BF.settingsUI._row('单击边距翻页', BF.settingsUI._sel('turnZone', [['off', '关闭（仅双击翻页）'], ['third', '左右 1/3'], ['full', '左右 1/4']])) +
       BF.settingsUI._row('左右手互换', BF.settingsUI._sel('swipeMirror', [['false', '关闭'], ['true', '开启（swap 翻页方向）']]))
     ) +
+    BF.settingsUI._sub('进度条',
+      BF.settingsUI._row('点击进度条跳转', BF.settingsUI._sel('progressJump', [['true', '开启'], ['false', '关闭（只保留拖动）']])) +
+      BF.settingsUI._row('跳转后提示<br/><span class="taste-note">跳转后弹一张几秒自动消失的提示，带「回到原进度」；不需要就关掉</span>', BF.settingsUI._sel('progressJumpTip', [['true', '开启'], ['false', '关闭']]))
+    ) +
     BF.settingsUI._sub('屏幕与版式',
       BF.settingsUI._row('翻页方式', BF.settingsUI._sel('readerMode', [['scroll', '滚动'], ['page', '分页']])) +
       BF.settingsUI._row('微读排版', BF.settingsUI._sel('microread', [['false', '关闭'], ['true', '开启']])) +

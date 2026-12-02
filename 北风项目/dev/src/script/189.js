@@ -130,7 +130,9 @@ BF.rtf = {
         i++; continue;
       }
       if (c === '\\') {
-        flushHex();
+        /* 连续 \'hh 构成一个字节序列：遇到 \\' 不能先 flush，
+           否则中文双字节（如 GBK）会被拆成两个单字节分别解码，整段变乱码。 */
+        if (s[i + 1] !== "'") flushHex();
         i++;
         if (i >= n) break;
         const d = s[i];

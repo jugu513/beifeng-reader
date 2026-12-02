@@ -116,6 +116,9 @@ BF.settings = (function () {
        ttsLoop 章节循环（末章读完回首章）。默认保持原行为（按分钟、不循环）。 */
     ttsSleepMode: 'minutes', ttsLoop: false,
     ttsEdgeVoice: 'zh-CN-XiaoxiaoNeural', ttsSleepMin: 0, ttsMimoFormat: 'wav', mimoApiKey: '',
+    /* 进度条点击跳转及其回退提示（默认开）：点进度条可跳到对应章节；
+       跳转后弹一张 3.5 秒自动消失的轻提示，带「回到原进度」。两点都可单独关闭。 */
+    progressJump: true, progressJumpTip: true,
     fontFamily: 'serif', hideScrollbar: false,   /* V2: 中文长文默认衬线 */
     showScrollbarReadingOnly: true, chapterPrefetch: true, aiSearchPar: 6,
     aiPromptMode: true, aiConcurrency: 4, aiRetries: 2,
