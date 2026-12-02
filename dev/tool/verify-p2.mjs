@@ -140,8 +140,8 @@ class WS {
         BF.settings.set('readerMode',orig);
         return {pageWithout,pageWith,ok:pageWithout===true&&pageWith===false};
       });
-      // 面板含 noIndent/justify
-      T('panelFull',()=>{ const h=BF.readPanel.html(); return {ok:h.indexOf('data-rp="noIndent"')>=0&&h.indexOf('data-rp="justify"')>=0}; });
+      // 面板含 noIndent/align（justify 布尔已升级为 textAlign 四选：左/两端/居中/右）
+      T('panelFull',()=>{ const h=BF.readPanel.html(); return {ok:h.indexOf('data-rp="noIndent"')>=0&&h.indexOf('data-rp="align"')>=0&&h.indexOf('两端对齐')>=0&&h.indexOf('居中')>=0}; });
       return out;
     })()`);
     const errs = ws.events.filter(e=>e.method==='Runtime.exceptionThrown' || (e.method==='Runtime.consoleAPICalled'&&e.params?.type==='error'));

@@ -7,14 +7,66 @@
 BF.fmt = {
   /* 顺序即优先级：扩展名能定死的排前面。EPUB 的 sniff 认 PK(zip) 魔数，
      会把所有 zip 容器都认领走，所以 DOCX / CBZ / FB2(.zip) 必须排在 epub 之前。 */
-  order: ['docx', 'cbz', 'fb2', 'epub', 'mobi', 'pdf', 'html', 'markdown'],
-  labels: { docx: 'DOCX', cbz: 'CBZ', fb2: 'FB2', epub: 'EPUB', mobi: 'MOBI', pdf: 'PDF', html: 'HTML', markdown: 'Markdown' },
+  order: ['docx', 'odt', 'cbz', 'fb2', 'epub', 'pdb', 'mobi', 'pdf', 'html', 'markdown', 'rtf'],
+  labels: { docx: 'DOCX', odt: 'ODT', cbz: 'CBZ', fb2: 'FB2', epub: 'EPUB', pdb: 'PDB/PRC', mobi: 'MOBI', pdf: 'PDF', html: 'HTML', markdown: 'Markdown', rtf: 'RTF' },
+
+  /* 无扩展名（或扩展名不在表内）的 zip：靠中央目录里的条目名分辨类型，
+     否则会被 EPUB 的「PK 魔数即认领」抢走，报成「EPUB 解析失败」误导用户。
+     只读条目名、不解压，同步完成；有扩展名时一律以扩展名为准（下方循环先跑）。 */
+  zipKind: function (buf) {
+    try {
+      if (!buf || buf.length < 22 || buf[0] !== 0x50 || buf[1] !== 0x4b) return '';
+      const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+      let eocd = -1;
+      const floor = Math.max(0, buf.length - 22 - 65535);
+      for (let i = buf.length - 22; i >= floor; i--) {
+        if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+      }
+      if (eocd < 0) return '';
+      const count = dv.getUint16(eocd + 10, true);
+      let p = dv.getUint32(eocd + 16, true);
+      const td = new TextDecoder('utf-8');
+      let docx = false, cbz = 0, epub = false, odt = false, entries = 0;
+      for (let n = 0; n < count && p + 46 <= buf.length; n++) {
+        if (dv.getUint32(p, true) !== 0x02014b50) break;
+        const nameLen = dv.getUint16(p + 28, true);
+        const extraLen = dv.getUint16(p + 30, true);
+        const cmtLen = dv.getUint16(p + 32, true);
+        const nm = td.decode(buf.subarray(p + 46, p + 46 + nameLen)).toLowerCase();
+        entries++;
+        if (nm === 'word/document.xml' || nm.indexOf('word/') === 0) docx = true;
+        if (nm === 'content.xml' && nm !== 'meta-inf/container.xml') odt = true;   /* content.xml 是 ODT 独有（EPUB 用 .xhtml） */
+        if (nm === 'meta-inf/container.xml' || /\.opf$/i.test(nm)) epub = true;
+        if (/\.(?:jpe?g|png|gif|webp|avif|bmp|svg)$/i.test(nm)) cbz++;
+        p += 46 + nameLen + extraLen + cmtLen;
+      }
+      /* 判据互斥、优先级明确：docx 的 word/ > odt 的 content.xml > epub 的 opf/container > 图片占比高的 cbz */
+      if (docx) return 'docx';
+      if (odt) return 'odt';
+      if (epub) return 'epub';
+      if (cbz > 0 && cbz >= entries * 0.6) return 'cbz';
+      return '';
+    } catch (e) { return ''; }
+  },
 
   sniff: function (buf, name) {
+    const nm = String(name || '');
+    /* ① 扩展名能定死的先定，保持原有行为。
+       注意 EPUB 的 sniff 带「PK 魔数即认领」兜底，会抢走所有无扩展名 zip；
+       这里对它只认扩展名，魔数那条路交给 ② 的 zipKind 细分。 */
     for (let i = 0; i < this.order.length; i++) {
       const f = this.order[i];
       const ns = BF[f];
-      if (ns && typeof ns.sniff === 'function' && ns.sniff(buf, name)) return f;
+      if (!ns || typeof ns.sniff !== 'function') continue;
+      if (f === 'epub') { if (/\.epub$/i.test(nm)) return 'epub'; continue; }
+      if (ns.sniff(buf, name)) return f;
+    }
+    /* ② 扩展名未定案：若是 zip，按中央目录条目名细分（docx/cbz/epub），
+       避免无扩展名的 DOCX/CBZ 被误报成「EPUB 解析失败」。 */
+    if (buf && buf.length > 4 && buf[0] === 0x50 && buf[1] === 0x4b) {
+      const kind = this.zipKind(buf);
+      if (kind && BF[kind]) return kind;
+      return 'epub';   /* 认不出的 zip 仍按 epub 兜底，报错文案不变 */
     }
     return '';
   },

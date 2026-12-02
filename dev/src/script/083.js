@@ -67,33 +67,80 @@ BF.modules.register({
         }, { passive: true });
         on(wrap, 'touchmove', function (e) {
           if (_tSwiped !== null) return;
+          if (BF.settings.get('swipeEnabled') === false) return;   /* 手势总开关（设置里可关，避免误触） */
           const t = e.touches && e.touches[0];
           if (!t) return;
           const dx = t.clientX - _tx0, dy = t.clientY - _ty0;
-          if (Math.abs(dx) < 50 || Math.abs(dx) <= Math.abs(dy) * 1.2) return;   /* 未达阈值 / 纵向滚动优先 */
-          _tSwiped = dx > 0 ? 'prev' : 'next';
-          if (e.cancelable) { try { e.preventDefault(); } catch (err) {} }   /* 阻止浏览器横向回弹/手势导航；cancelable=false 时浏览器已自行滚动，强阻止只会刷 "Ignored attempt to cancel a touchmove" 的 console error */
+          const th = Number(BF.settings.get('swipeThreshold')) || 50;
+          const vertical = BF.settings.get('turnDirection') === 'vertical';
+          /* 横向：|dx| 达阈值且 > |dy|*1.2；纵向：|dy| 达阈值且 > |dx|*1.2（上滑下一章、下滑上一章）。
+             纵向模式要 preventDefault 阻止原生滚动，否则切章与滚动同时发生。 */
+          const main = vertical ? dy : dx;
+          const cross = vertical ? dx : dy;
+          if (Math.abs(main) < th || Math.abs(main) <= Math.abs(cross) * 1.2) return;
+          _tSwiped = main > 0 ? 'prev' : 'next';
+          if (e.cancelable) { try { e.preventDefault(); } catch (err) {} }   /* cancelable=false 时浏览器已自行滚动，强阻止只会刷 "Ignored attempt to cancel a touchmove" 的 console error */
         }, { passive: false });
         on(wrap, 'touchend', function () {
           if (!_tSwiped || _tSel) { _tSwiped = null; return; }
-          const dir = _tSwiped; _tSwiped = null;
+          let dir = _tSwiped; _tSwiped = null;
+          if (BF.settings.get('swipeMirror')) dir = dir === 'next' ? 'prev' : 'next';   /* 左右手互换 */
           try {
             if (dir === 'next') BF.reader.nextChapter(); else BF.reader.prevChapter();
           } catch (err) { BF.err.report('gesture.swipe', err); }
         }, { passive: true });
         /* ② 双击区域翻页：左 1/3 上一章、右 1/3 下一章、中间 1/3 什么都不做；有选区（双击选词）不触发 */
+        /* 翻页热区命中：返回 'prev'/'next'/null。zone=off 时 quarter=左右1/3、full=左右1/4，
+           mirror 翻转左右。单击与双击共用，保证两处口径一致。 */
+        const _turnHit = function (e) {
+          const zone = BF.settings.get('turnZone') || 'off';
+          if (zone === 'off') return null;
+          const w = wrap.clientWidth || document.body.clientWidth;
+          const x = e.clientX - (wrap.getBoundingClientRect().left || 0);
+          const edge = zone === 'full' ? 0.25 : 1 / 3;   /* 'third'→1/3，'full'→1/4 */
+          let d = x < w * edge ? 'prev' : (x > w * (1 - edge) ? 'next' : null);
+          if (d && BF.settings.get('swipeMirror')) d = d === 'next' ? 'prev' : 'next';
+          return d;
+        };
         on(wrap, 'dblclick', function (e) {
           if (BF.appState.currentPage !== 'reader') return;
           const sel = window.getSelection && window.getSelection();
           if (sel && String(sel.toString() || '').trim()) return;
+          /* 双击翻页始终可用（左右 1/3），不受 turnZone 单击开关影响；仅随镜像翻转。 */
           const w = wrap.clientWidth || document.body.clientWidth;
           const x = e.clientX - (wrap.getBoundingClientRect().left || 0);
+          let d = x < w / 3 ? 'prev' : (x > w * 2 / 3 ? 'next' : null);
+          if (d && BF.settings.get('swipeMirror')) d = d === 'next' ? 'prev' : 'next';
           try {
-            if (x < w / 3) BF.reader.prevChapter();
-            else if (x > w * 2 / 3) BF.reader.nextChapter();
-            /* 中间 1/3：什么都不做 */
+            if (d === 'next') BF.reader.nextChapter(); else if (d === 'prev') BF.reader.prevChapter();
           } catch (err) { BF.err.report('gesture.dblclick', err); }
         });
+        /* 单击边距翻页：turnZone 开启时，点左右热区且无选区、非 ttsTap 朗读点击时翻页。
+           与双击并存——单击立即翻、双击会在单击后再触发一次，故单击热区用 250ms 延迟，
+           双击到来时取消（dblclick 在第二次 click 后触发，这里用计时器让位）。 */
+        let _clickTurnTimer = null;
+        /* 首用提示：单击热区第一次真的翻页时提醒一次怎么关，之后不再打扰 */
+        let _zoneHintShown = false;
+        on(wrap, 'click', function (e) {
+          const zone = BF.settings.get('turnZone') || 'off';
+          if (zone === 'off' || BF.appState.currentPage !== 'reader') return;
+          if (BF.settings.get('ttsTap')) return;   /* 单击朗读开着时，单击热区让位给朗读 */
+          const sel = window.getSelection && window.getSelection();
+          if (sel && String(sel.toString() || '').trim()) return;
+          const d = _turnHit(e);
+          if (!d) return;
+          if (_clickTurnTimer) { clearTimeout(_clickTurnTimer); _clickTurnTimer = null; return; }  /* 双击第二击：取消单击翻页 */
+          const dd = d;
+          _clickTurnTimer = setTimeout(function () {
+            _clickTurnTimer = null;
+            try { if (dd === 'next') BF.reader.nextChapter(); else BF.reader.prevChapter(); }
+            catch (err) { BF.err.report('gesture.clickTurn', err); }
+            if (!_zoneHintShown) {
+              _zoneHintShown = true;
+              try { BF.noti.info('单击左右边距可以翻页了，可在 设置 → 阅读 → 翻页手势 里关闭或调整热区'); } catch (err) {}
+            }
+          }, 250);
+        }, { passive: true });
         /* ③ 选中右键菜单：有选区时 contextmenu 弹自定义菜单（复制/划线/AI 提问/查词典/朗读），
            无选区放行浏览器默认菜单；点外部或 Esc 关闭 */
         let _ctxMenu = null;

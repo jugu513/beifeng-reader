@@ -11,7 +11,19 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import http from 'node:http';
-import { TXT, PRE } from './patch.mjs';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+import { TXT, PRE, ROOT } from './patch.mjs';
+/* P0 数据 API：核心逻辑与启动 bat 内嵌 Node 引擎、三引擎契约同源。
+   开发预览服务引入它后，浏览器可走 /api/boot + /api/data/* 验收目录镜像。 */
+const require = createRequire(import.meta.url);
+const dataCore = require('./_dataserver_core.cjs');
+const DATA_DIR = process.env.BEIFENG_DATA_DIR ? null : path.join(ROOT, 'data');
+const dataHandler = dataCore.createHandler({
+  appDir: ROOT,
+  dataDir: DATA_DIR || undefined,
+  servedFile: function () { return fs.readFileSync(TXT); },
+});
 const HOST = '127.0.0.1';
 const DEFAULT_PORT = 8791;
 /* 端口参数容错：常见误用是把它当 `serve <母本> [端口]` 来敲（第一个参数是路径）。
@@ -26,6 +38,12 @@ if (!process.argv.slice(2).every((a) => /^\d+$/.test(a))) {
 
 const server = http.createServer((req, res) => {
   const url = (req.url || '/').split('?')[0];
+  /* P0：数据 API 优先。/api/* 全交给共享核心（含静态首页兜底），
+     其余路径保留原有静态服务（/sim、/pre 留档等开发工具）。 */
+  if (url.indexOf('/api/') === 0) {
+    Promise.resolve(dataHandler(req, res)).catch(function (e) { try { res.writeHead(500); res.end(String(e && e.message || e)); } catch (_) {} });
+    return;
+  }
   let body, type = 'text/html; charset=utf-8';
   try {
     if (url === '/' || url === '/index.html') {

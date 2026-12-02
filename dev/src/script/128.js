@@ -41,14 +41,20 @@ BF.notiCenter = (function () {
         (_filter === f.id ? ' aria-current="true"' : '') + '>' + f.label + '（' + n + '）</button>';
     }).join('') + '</div>';
     const act = unread > 0 ? '<div class="nc-actions"><button type="button" class="btn btn-xs" data-nc-seen>标为已读</button></div>' : '';
-    const list = hist.filter(function (h) { return match(h, _filter, seenAt); }).slice(0, 50).map(function (h) {
+    const _shown = hist.filter(function (h) { return match(h, _filter, seenAt); });
+    const list = _shown.slice(0, 50).map(function (h) {
       return '<div class="nc-item"><div class="nc-item__msg">' +
         ((h.t || 0) > seenAt ? '<i class="nc-unread" aria-label="未读"></i>' : '') +
         '<span class="nc-dot" data-level="' + BF.dom.escAttr(h.type || 'info') + '">●</span>' +
         '<span>' + BF.dom.esc(h.message) + '</span></div>' +
         '<div class="nc-item__t">' + new Date(h.t).toLocaleString('zh-CN') + '</div></div>';
     }).join('');
-    body.innerHTML = chips + act + (list || '<div class="nc-item">这一档里还没有通知</div>');
+    /* 历史上限 100、这里只列前 50：原来后 50 条静默不可见，与统计面板
+       「其余 N 处略」的截断口径不一致。如实说明还有多少条未列出。 */
+    const _more = _shown.length > 50
+      ? '<div class="nc-item nc-more">另有 ' + (_shown.length - 50) + ' 条未列出（通知中心最多保留 ' + (BF.CONFIG && BF.CONFIG.NOTI_HIST_MAX || 100) + ' 条）</div>'
+      : '';
+    body.innerHTML = chips + act + (list || '<div class="nc-item">这一档里还没有通知</div>') + _more;
   }
   return { render: render };
 })();

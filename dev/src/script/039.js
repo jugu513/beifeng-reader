@@ -58,10 +58,19 @@ BF.shelf = (function () {
   function rename(id, name) {
     const t = String(name || '').trim();
     if (!t) return Promise.reject(new Error('分组名不能为空'));
+    /* create() 有同名校验，重命名原来没有：把 A 组改成已有 B 组的名字会造出两个同名组，
+       筛选下拉难以分辨。这里补同样的校验，但排除自身（改成自己当前的名字应允许）。 */
+    if (groups().some(function (g) { return g.id !== id && g.name === t; })) {
+      return Promise.reject(new Error('已有同名分组「' + t + '」'));
+    }
     return writeGroups(function (a) {
       const g = a.find(function (x) { return x && x.id === id; });
       if (g) g.name = t;
-    }).then(function () { BF.app.renderBookshelf(); });
+    }).then(function (ok) {
+      /* 接住 mutate 的落盘结果：写失败时不要静默报成功（与 remove() 同一纪律）。 */
+      if (!ok) BF.noti.error('重命名未生效：本机存储写不进去，分组名未改动');
+      BF.app.renderBookshelf();
+    });
   }
   /* 删组：只摘归属，不动任何一本书。撤销由调用方按两张表的快照给出（act.run 的 undo 通道） */
   function remove(id) {

@@ -156,6 +156,18 @@ let threw = false;
 try { await epub.parse(new Uint8Array([0x50, 0x4b, 3, 4, 0, 0])); } catch (e) { threw = true; }
 t.check('坏 zip 抛错', threw);
 
+/* DRM / 加密友好拒绝（任务书 P1）：有 encryption.xml 且声明 EncryptedData → 明确拒收，
+   不把密文解成乱码书。只拒真加密，不因文件名误杀普通 EPUB。 */
+const DRM_ZIP = buildZip([
+  { name: 'mimetype', data: 'application/epub+zip', store: true },
+  { name: 'META-INF/container.xml', data: CONTAINER },
+  { name: 'META-INF/encryption.xml', data: '<?xml version="1.0"?><encryption xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><enc:EncryptedData xmlns:enc="http://www.w3.org/2001/04/xmlenc#"/></encryption>' },
+  { name: 'OEBPS/content.opf', data: opfOf({ title: '加密书', creator: '', manifest: '<item id="ch1" href="ch1.xhtml" media-type="application/xhtml+xml"/>', spine: '<itemref idref="ch1"/>' }) },
+]);
+let drmMsg = '';
+try { await epub.parse(DRM_ZIP); } catch (e) { drmMsg = e.message || String(e); }
+t.check('DRM 加密 EPUB 友好拒绝（不破解）', /DRM|加密/.test(drmMsg) && /解密/.test(drmMsg), drmMsg.slice(0, 60));
+
 const savedDS = ctx.DecompressionStream;
 ctx.DecompressionStream = undefined;
 let unsupported = '';

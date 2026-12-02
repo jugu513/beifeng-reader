@@ -127,8 +127,15 @@ BF.tts.stop = function (opts) {
   BF.tts._setPhase('idle');
   BF.tts.syncStatusLabel();   /* 停止时清掉书架顶栏的「朗读中」 */
 };
-BF.tts.segEnd = function () {
+  BF.tts.segEnd = function () {
   BF.tts.stab.watchdogStop();   /* 章末解除心跳监测（自动下一章的 start→speak 会重新武装） */
+  /* 睡眠定时「读完本章停」（轮9）：到章末即停，优先于自动续播/循环。
+     与 ttsSleepMin（按分钟）互斥——所以只在 chapter 档生效，分钟档仍走 094.js 的倒计时。 */
+  if (BF.settings.get('ttsSleepMode') === 'chapter') {
+    BF.noti.info('已读完整章，睡眠定时停止朗读');
+    BF.tts.stop();
+    return;
+  }
   if (BF.settings.get('ttsAutoNext')) {
     if (BF.tts.state._autoNext) return;
     BF.tts.state._autoNext = true;
@@ -137,7 +144,14 @@ BF.tts.segEnd = function () {
       BF.tts.state._autoNextT = null;
       const b = BF.reader.state.book;
       const cur = BF.appState.currentChapterIdx;
-      if (b && cur >= (b.totalChapters || 1) - 1) { BF.tts.stop(); return; }   /* 最后一章：停住不越界 */
+      if (b && cur >= (b.totalChapters || 1) - 1) {
+        /* 章节循环（轮9）：末章读完回首章继续；否则停住不越界。 */
+        if (BF.settings.get('ttsLoop')) {
+          BF.reader.gotoChapter(0, { autoNext: true });
+          return;
+        }
+        BF.tts.stop(); return;
+      }
       /* T8：显式跳到下一章并等承诺落地后再起播；不再依赖 playing 的轮询
          （gotoChapter 会先停朗读，旧轮询首行 !playing 直接退出，导致章末不续读）。
          页码模式下 nextChapter 只翻页不换章，这里统一用 gotoChapter 确保真正进下一章。 */

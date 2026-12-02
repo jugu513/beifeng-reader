@@ -1,4 +1,26 @@
 /* ================= L4. 导入主流程 ================= */
+/* 导入格式推导（轮11）：从文件名给历史/统计一句可读格式名。
+   准确分流在 BF.fmt.sniff（读字节），这里只做「台账展示」的粗分类——
+   历史里写 EPUB 但实则错扩展名的文件，导入时会被 sniff 真实识别并报错，
+   台账只是回溯入口，不承担判定职责。 */
+BF.library.fmtOfName = function (name) {
+  const ext = String(name || '').split('.').pop().toLowerCase();
+  const map = { txt: 'TXT', text: 'TXT', md: 'Markdown', markdown: 'Markdown', mdown: 'Markdown', mkd: 'Markdown', mkdn: 'Markdown',
+    html: 'HTML', htm: 'HTML', xhtml: 'HTML', rtf: 'RTF', epub: 'EPUB', pdf: 'PDF', mobi: 'MOBI', azw: 'MOBI', azw3: 'MOBI', pdb: 'PDB', prc: 'PDB',
+    docx: 'DOCX', odt: 'ODT', fb2: 'FB2', cbz: 'CBZ' };
+  return map[ext] || (ext ? ext.toUpperCase() : 'TXT');
+};
+/* 一键重试（轮11）：记住上一次「可原样重跑」的导入动作。
+   File 对象只在内存里可复用（刷新即失效），所以这是**本次会话内**的重试——
+   三通道（文件/剪贴板/URL）各自把可重跑的动作登记到这里，失败回执的统一出口
+   只调 retryLast，不再各自写「重新选择文件 / 重新粘贴」。取出即清空，防重复点。 */
+BF.library._lastRetry = null;
+BF.library.retryLast = function () {
+  const r = BF.library._lastRetry;
+  if (!r || typeof r.run !== 'function') { BF.noti.warn('没有可重试的导入，请重新选择'); return; }
+  BF.library._lastRetry = null;
+  try { r.run(); } catch (e) { BF.err.report('import.retry', e); }
+};
 BF.library.__importing = false;
 /* 导入取消：导入全程一个
    AbortController——面板按钮 / ESC / 任务
@@ -24,11 +46,12 @@ BF.library.pickAndImport = async function () {
       handles = await window.showOpenFilePicker({
         multiple: true,
         types: [{ description: '文本 / 书籍', accept: {
-          'text/plain': ['.txt', '.text', '.md', '.markdown'],
+          'text/plain': ['.txt', '.text', '.md', '.markdown', '.mdown', '.mkd', '.mkdn', '.rtf'],
           'application/json': ['.json'],
           'application/epub+zip': ['.epub'],
           'application/pdf': ['.pdf'],
           'application/x-mobipocket-ebook': ['.mobi', '.azw', '.azw3'],
+          'application/x-palm-database': ['.pdb', '.prc'],
           'application/vnd.openxmlformats-officedocument.wordprocessingml.document': ['.docx'],
           'text/html': ['.html', '.htm', '.xhtml'],
           'application/xml': ['.fb2'],
@@ -42,31 +65,27 @@ BF.library.pickAndImport = async function () {
       return;
     }
     /* 取文件与导入都要放在选择器的 try 之外：importFile 会主动抛
-       （乱码被拦 / 空间不足），落进上面那个 catch 就会再弹一次选择框。 */
+       （乱码被拦 / 空间不足），落进上面那个 catch 就会再弹一次选择框。
+       getFile 失败（文件被移动/权限收回）过去是 catch(e){} 静默吞掉——
+       选 2 本只导入 1 本却毫无提示，用户以为都成功了。现在计数并出声。 */
     const files = [];
-    for (const h of handles) { try { files.push(await h.getFile()); } catch (e) {} }
-    if (!files.length) return;
-    if (files.length === 1) {
-      let res = null;
-      try {
-        res = await BF.library.importFile(files[0]);
-      } catch (e) {
-        BF.err.report('import.single', e);
-        BF.noti.error((e && e.message) || '导入失败：未知错误');
-        return;
-      }
-      /* 单本导入同样要有成功反馈：按返回的元数据（数据层确认值）
-         弹提示，文案与批量入口的「导入完成」汇总一致。 */
-      if (res && res.status === 'ok' && res.book) {
-        /* 单本导入提示：「《X》导入完成 · N 章 · x 万字」（含「立即阅读」入口） */
-        const _b = res.book, _wc = _b.wordCount || 0;
-        BF.noti.success('《' + _b.title + '》导入完成 · ' + (_b.totalChapters || 0) + ' 章 · ' + (_wc >= 10000 ? (Math.round(_wc / 1000) / 10) + ' 万字' : _wc + ' 字'),
-          (BF.next && BF.next.afterImport) ? BF.next.afterImport(_b.id) : undefined);
-      }
-    } else {
-      /* 批量入口自己汇总成败并出声（见 importFiles），这里不再叠一条 */
-      try { await BF.library.importFiles(files); } catch (e) { BF.err.report('import.batch', e); }
+    let dropped = 0;
+    for (const h of handles) {
+      try { files.push(await h.getFile()); }
+      catch (e) { dropped++; BF.err.report('fsa.getFile', e); }
     }
+    if (!files.length) {
+      if (dropped) BF.noti.warn('选中的 ' + dropped + ' 个文件都读取失败（可能被移动或失去权限），没有可导入的文件');
+      return;
+    }
+    if (dropped) BF.noti.warn('有 ' + dropped + ' 个文件读取失败（可能被移动或失去权限），已跳过');
+    /* 单本与批量统一走 importFiles：它已建 #import-bg 进度层（importFile 内部
+       的 setImport 打点原本因缺进度层而无处显示，100MB 大本导入全程「点了没反应」），
+       且重名确认前移到进度层之前、单本成功用同样的「《X》导入完成」话术、
+       失败有对症建议与「重新选择文件」入口。原来这里的单本分支是重复实现，
+       既无进度层、失败提示也更弱；合并后两条通道不再各自演化。 */
+    try { await BF.library.importFiles(files); }
+    catch (e) { BF.err.report('import.batch', e); BF.noti.error('导入中断：' + ((e && e.message) || e)); }
     return;
   }
   fallback();
@@ -104,6 +123,11 @@ BF.library.importFiles = async function (files, batchOpts) {
     }
   }
   let ok = 0, fail = 0, dup = 0; const fails = [];
+  /* 轮11：按格式的成功台账 + 失败 File 缓存（一键重试）+ 历史记录。
+     failedFiles 只放真正抛异常/解析失败的：dup 有专门的重导入出口、空正文/超上限重试也无用。 */
+  const okFmt = {};            /* 格式 → 成功本数，汇总里给一句分布 */
+  const failedFiles = [];      /* 可原样重跑的 File 对象（仅本次会话有效） */
+  const _t0 = Date.now();      /* 整批起始，单本耗时用「上一本结束到这本结束」近似 */
   /* ESC 取消：模态框打开时 Esc 归
      它（重复书确认等），不抢作导入取消 */
   const _esc = function (e) {
@@ -126,16 +150,36 @@ BF.library.importFiles = async function (files, batchOpts) {
     for (let i = 0; i < files.length; i++) {
       if (ctrl.signal.aborted) break;
       const f = files[i];
+      const _fName = String(f.name || '');
+      const _fFmt = BF.library.fmtOfName(_fName);
+      const _fT0 = Date.now();
+      const _hist = function (status, chapters, err) {
+        BF.library.importHistAdd({ name: _fName, size: f.size, fmt: _fFmt, status: status,
+          chapters: chapters || 0, ms: Date.now() - _fT0, err: err || '' });
+      };
       BF.app.setImport(Math.round((i / files.length) * 100), '导入 ' + f.name + '...');
       try {
         const res = await BF.library.importFile(f, { signal: ctrl.signal, dupPolicy: _policy });
-        if (res && res.status === 'dup') { dup++; dupFiles.push(f); }
-        else if (res && res.status === 'ok') { ok++; if (!_firstBook && res.book) _firstBook = res.book; }
-        /* aborted：importFile 内部已回滚中间态，跳出循环 */
+        if (res && res.status === 'dup') { dup++; dupFiles.push(f); _hist('dup'); }
+        else if (res && res.status === 'ok') {
+          ok++; if (!_firstBook && res.book) _firstBook = res.book;
+          okFmt[_fFmt] = (okFmt[_fFmt] || 0) + 1;
+          _hist('ok', res.book && res.book.totalChapters);
+        }
+        /* aborted：importFile 内部已回滚中间态，跳出循环——不入历史（用户主动取消不算一次导入结果） */
         else if (res && res.status === 'aborted') break;
-        else skipped++;   /* 空正文 / 超上限：importFile 已逐本说明原因 */
+        else {
+          skipped++;   /* 空正文 / 超上限 / 解析失败：importFile 已逐本说明原因 */
+          _hist('skipped', 0, (res && res.reason) || (res && res.hint) || '');
+        }
       } catch (err) {
         fail++; fails.push(f.name);
+        failedFiles.push(f);   /* 缓存原 File，供失败回执「重试」原样重跑 */
+        /* 记下失败原因，汇总时给对症建议，而不是一律「另存 UTF-8」——
+           加密 EPUB / 损坏文件 / 不支持的格式各有各的出口，一刀切会误导。 */
+        const _msg = (err && err.message) || String(err || '');
+        if (!fails._why) fails._why = _msg;
+        _hist('failed', 0, _msg);
         BF.err.report('importFile:' + f.name, err);
       }
     }
@@ -155,6 +199,9 @@ BF.library.importFiles = async function (files, batchOpts) {
       if (dup) parts.push('重复跳过 ' + dup + ' 本');
       if (skipped) parts.push('跳过 ' + skipped + ' 个（没有可读正文或超过大小上限）');
       if (fail) parts.push('失败 ' + fail + ' 本');
+      /* 按格式分类统计（轮11）：多本成功时附一句分布，让用户一眼看到「这批改了哪些格式」 */
+      const _fmtParts = Object.keys(okFmt).map(function (k) { return k + ' ' + okFmt[k]; });
+      if (_fmtParts.length > 1) parts.push('格式 ' + _fmtParts.join(' / '));
       /* 多本只出这一条汇总；单本（恰好 1 本成功）用与单本入口一致的话术
          「《X》导入完成 · N 章 · x 万字」并带「立即阅读」 */
       let _txt, _act;
@@ -164,11 +211,38 @@ BF.library.importFiles = async function (files, batchOpts) {
         _act = (BF.next && BF.next.afterImport) ? BF.next.afterImport(_b.id) : undefined;
       } else {
         _txt = (ok || dup) ? '导入完成：' + parts.join('，') : '没有文件导入成功' + (parts.length ? '：' + parts.join('，') : '');
-        _act = dupFiles.length ? { action: { label: '把这 ' + dupFiles.length + ' 本也导入', run: function () { BF.library.importFiles(dupFiles, { dupPolicy: 'import' }); } } } : undefined;
+        /* 两个出口：重复书「也导入」与失败「重试」，能同时给就都给（主 action + next）。 */
+        if (dupFiles.length) {
+          _act = { action: { label: '把这 ' + dupFiles.length + ' 本也导入', run: function () { BF.library.importFiles(dupFiles, { dupPolicy: 'import' }); } } };
+        }
+        if (failedFiles.length && BF.feedback) {
+          BF.library._lastRetry = { run: function () { BF.library.importFiles(failedFiles, { dupPolicy: 'import' }); } };
+          _act = _act || {};
+          _act.next = { label: '重试失败的 ' + failedFiles.length + ' 本', run: function () { BF.library.retryLast(); } };
+        }
       }
       (ok || dup ? BF.noti.success : BF.noti.info).call(BF.noti, _txt, _act);
     }
-    else if (fail) { var _im = '导入失败：' + fails.slice(0, 3).join('、') + (fails.length > 3 ? ' 等' : '') + '。编码无法判定时，用记事本另存为 UTF-8 后重试'; if (BF.feedback) BF.feedback.error(_im, { next: { label: '重新选择文件', run: function () { BF.library.pickAndImport(); } } }); else if (BF.noti) { var _nfA = BF.noti.error || BF.noti.warn; if (_nfA) _nfA.call(BF.noti, _im); } }
+    else if (fail) {
+      /* 对症建议：按第一条失败原因挑出口；认不出的给通用说法，不再一律甩锅编码。 */
+      const _why = String(fails._why || '');
+      let _tip = '可换一个文件重试，或检查文件是否完整';
+      if (/drm|加密|授权|encryption/i.test(_why)) _tip = '这像是受版权保护的文件，北风不支持打开加密电子书';
+      else if (/zip|epub|docx|损坏|无效|corrupt/i.test(_why)) _tip = '文件可能已损坏或扩展名不对，确认后重试';
+      else if (/编码|乱码|utf|decode|解码/i.test(_why)) _tip = '编码无法判定时，用记事本另存为 UTF-8 后重试';
+      else if (/大小|上限|too large|MB/i.test(_why)) _tip = '文件超过大小上限，可拆分后再导入';
+      const _im = '导入失败：' + fails.slice(0, 3).join('、') + (fails.length > 3 ? ' 等' : '') + '。' + _tip;
+      if (failedFiles.length) {
+        /* 缓存的 File 可原样重跑（无需用户再选一次）；同时保留「重新选择」作为兜底出口。 */
+        BF.library._lastRetry = { run: function () { BF.library.importFiles(failedFiles, { dupPolicy: 'import' }); } };
+      }
+      if (BF.feedback) {
+        const _next = failedFiles.length
+          ? { label: '重试失败的 ' + failedFiles.length + ' 本', run: function () { BF.library.retryLast(); } }
+          : { label: '重新选择文件', run: function () { BF.library.pickAndImport(); } };
+        BF.feedback.error(_im, { next: _next });
+      } else if (BF.noti) { const _nfA = BF.noti.error || BF.noti.warn; if (_nfA) _nfA.call(BF.noti, _im); }
+    }
     else BF.noti.info('没有可导入的文件');
   }
 };
@@ -180,7 +254,16 @@ BF.library.newBookId = function () {
   BF.library._bookIdSeq = (BF.library._bookIdSeq + 1) % 1296;
   return 'book_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8) + BF.library._bookIdSeq.toString(36);
 };
-BF.library.FILE_IMPORT_MAX_BYTES = 64 * 1024 * 1024;   /* 本地单文件上限 64MB；在线导入另有 URL_IMPORT_MAX_BYTES（32MB）*/
+BF.library.FILE_IMPORT_MAX_BYTES = 64 * 1024 * 1024;   /* 二进制容器（PDF/EPUB/MOBI/DOCX/CBZ）上限：它们在主线程解析，过大确实会卡 UI；在线导入另有 URL_IMPORT_MAX_BYTES（32MB）*/
+/* 纯文本类（TXT/MD/HTML）上限：最重的分章走 Worker（BF.smart.chapters >512KB），
+   解码只整本一次，128MB 文本约占 256MB 内存，可控。任务书 P1 要求 ≥50MB TXT
+   不冻结 UI，64MB 一刀切会直接拒收，故按格式分级放宽。拒绝仍如实提示，不静默。 */
+BF.library.TEXT_IMPORT_MAX_BYTES = 128 * 1024 * 1024;
+BF.library.importSizeLimit = function (name) {
+  const ext = String(name || '').split('.').pop().toLowerCase();
+  return (['txt', 'text', 'md', 'markdown', 'mdown', 'mkd', 'mkdn', 'html', 'htm', 'xhtml', 'rtf'].indexOf(ext) >= 0)
+    ? BF.library.TEXT_IMPORT_MAX_BYTES : BF.library.FILE_IMPORT_MAX_BYTES;
+};
 /* T1：单文件重名确认共用入口。抽出避免 importFiles 前移确认与 importFile 内确认两份文案。
    确认框在 #modal-bg 里，必须在 openImport 之前调用，否则会被 #import-bg 进度层压住。 */
 BF.library._askDup = function (name, dupBook) {
@@ -209,11 +292,19 @@ BF.library.importFile = async function (file, opts) {
   const _aborted = function () { return !!(signal && signal.aborted); };
   const rawName = String(file.name || '');
   const name = BF.library.cleanName(rawName);
+  /* 旧版二进制 .doc（Word 97-2003，OLE 复合文档）解不开——若放它走纯文本路，
+     会得到一本满屏乱码的书，用户还以为程序坏了。明确拒绝并给出可执行出口。
+     注意只拦裸 .doc，不误伤 .docx（后者是 zip，走 BF.docx 解析）。 */
+  if (/\.doc$/i.test(rawName) && !/\.docx$/i.test(rawName)) {
+    BF.noti.warn('《' + name + '》是旧版 Word .doc 格式，暂不支持；请用 Word 另存为 .docx 或 .txt 后再导入');
+    return { status: 'unsupported', reason: 'legacy-doc' };
+  }
   /* 体积上限：解码要整本进内存，分章与压缩还要再翻几倍，
      不设上限的表现是「点了没反应」，而不是「这个文件太大」。 */
-  if (file && file.size > BF.library.FILE_IMPORT_MAX_BYTES) {
+  const _sizeCap = BF.library.importSizeLimit(rawName);
+  if (file && file.size > _sizeCap) {
     BF.noti.warn('《' + name + '》约 ' + Math.round(file.size / 1048576) + 'MB，超过 ' +
-      Math.round(BF.library.FILE_IMPORT_MAX_BYTES / 1048576) + 'MB 上限，已跳过（可先拆成几本再导入）');
+      Math.round(_sizeCap / 1048576) + 'MB 上限，已跳过（可先拆成几本再导入）');
     return { status: 'tooBig' };
   }
   /* 去重检测（提前到解码前，避免重复解码/分章浪费资源）。
@@ -263,8 +354,22 @@ BF.library.importFile = async function (file, opts) {
       chapters = await BF.fmt.chapterize(_binFmt, parsed, '文件');
     } catch (eBin) {
       BF.err.report('import.' + _binFmt, eBin);
-      BF.noti.warn('《' + name + '》' + _label + ' 解析失败：' + ((eBin && eBin.message) || eBin));
-      return { status: 'parseFail' };
+      /* 错扩展名贴心提示：按扩展名选了容器格式（EPUB/DOCX/...）解析失败，
+         但内容其实是能读的纯文本（TXT 改错了名）——如实告诉用户出口，
+         而不是甩一句「不是有效的 zip」。判据保守：必须解码后无乱码才行，
+         真损坏的容器解出来是乱码，不会误报成「改名即可」。 */
+      let _tip = '';
+      try {
+        if (/^(epub|docx|mobi|pdf|cbz|fb2)$/.test(_binFmt) && buf && buf.length > 20) {
+          const _d = BF.library.decodeBuffer(buf, 'auto');
+          const _txt = _d && _d.text;
+          if (_txt && _txt.trim().length > 20 && !BF.library.garbleCheck(_txt, '文件').blocked) {
+            _tip = '；这看起来是纯文本，改名为 .txt 后可正常导入';
+          }
+        }
+      } catch (_) { /* 探测失败就保持原提示，不添乱 */ }
+      BF.noti.warn('《' + name + '》' + _label + ' 解析失败：' + ((eBin && eBin.message) || eBin) + _tip);
+      return { status: 'parseFail', hint: _tip ? 'rename-txt' : '' };
     }
     enc = 'utf-8';
     if (BF.app && BF.app.setImport) BF.app.setImport(35, '分章完成 · ' + chapters.length + ' 章');
@@ -437,5 +542,66 @@ BF.library.importFile = async function (file, opts) {
     });
   }
   return { status: 'ok', book: book };
+};
+/* 导入历史面板（轮11）：最近 30 次导入的回溯台账。
+   只展示「发生过什么」——书名 / 格式 / 结果 / 耗时 / 失败原因；不是重导入队列
+   （File 对象无法序列化，刷新即失效，真要重试走失败回执的一次性重试或重新选文件）。
+   状态筛选挂 BF.library._histFilter（面板重建不丢）；「打开」按书名找仍在书架的书；
+   「清空」走 BF.act.run 登记撤销，与全站删除语义一致。 */
+BF.library.openImportHist = function () {
+  const _P = BF._panel('bf-import-hist', '导入历史', { bodyId: 'bf-import-hist-body' });
+  if (!_P || !_P.body) return;
+  const body = _P.body;
+  let _f = BF.library._histFilter || 'all';
+  const _STATUS = { ok: '成功', dup: '重复', skipped: '跳过', failed: '失败' };
+  function render() {
+    const hist = BF.library.importHistAll();
+    const kinds = [['all', '全部'], ['ok', '成功'], ['dup', '重复'], ['skipped', '跳过'], ['failed', '失败']];
+    const chips = '<div class="marks-bar">' + kinds.map(function (k) {
+      return '<button class="marks-filter' + (_f === k[0] ? ' on' : '') + '" data-ih-filter="' + k[0] + '">' + k[1] + '</button>';
+    }).join('') + '</div>';
+    const shown = _f === 'all' ? hist : hist.filter(function (x) { return x && x.status === _f; });
+    const books = BF.store.lsGetMemo(BF.store.K.BOOKS_META, []) || [];
+    const findBook = function (nm) { return books.find(function (b) { return b && b.title === nm; }); };
+    const rows = shown.map(function (x, i) {
+      const bk = x.status === 'ok' ? findBook(x.name) : null;
+      const ms = x.ms >= 1000 ? (Math.round(x.ms / 100) / 10) + 's' : (x.ms || 0) + 'ms';
+      const when = x.at ? new Date(x.at).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+      const openBtn = bk ? '<button class="btn btn-xs" data-ih-open="' + BF.dom.escAttr(bk.id) + '">打开</button>' : '';
+      const statCls = 'ih-stat ih-' + (x.status || 'ok');
+      return '<div class="ih-row">' +
+        '<span class="ih-fmt">' + BF.dom.esc(x.fmt || '—') + '</span>' +
+        '<span class="ih-name" title="' + BF.dom.escAttr(x.name) + '">' + BF.dom.esc(x.name) + '</span>' +
+        '<span class="' + statCls + '">' + (_STATUS[x.status] || x.status || '—') + '</span>' +
+        '<span class="ih-meta">' + (x.chapters ? x.chapters + '章 · ' : '') + ms + (when ? ' · ' + when : '') + '</span>' +
+        (x.err ? '<span class="ih-err">' + BF.dom.esc(x.err) + '</span>' : '') +
+        openBtn + '</div>';
+    }).join('');
+    body.innerHTML = '<div class="ih-head">' +
+      '<span class="ih-count">共 ' + hist.length + ' 条</span>' +
+      '<button class="btn btn-xs" data-ih-clear' + (hist.length ? '' : ' disabled') + '>清空历史</button></div>' +
+      chips + (shown.length ? '<div class="ih-list">' + rows + '</div>'
+        : BF.ui.blank({ compact: true, msg: hist.length ? '该状态下没有记录' : '还没有导入记录', hint: hist.length ? '' : '导入一本书后，结果会列在这里' }));
+    body.querySelectorAll('[data-ih-filter]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const k = btn.getAttribute('data-ih-filter');
+        BF.library._histFilter = (k === 'all' || k === BF.library._histFilter) ? 'all' : k;
+        _f = BF.library._histFilter;
+        render();
+      });
+    });
+    body.querySelectorAll('[data-ih-open]').forEach(function (btn) {
+      btn.addEventListener('click', function () { BF.sheet.close('bf-import-hist'); BF.app.openBook(btn.getAttribute('data-ih-open')); });
+    });
+    const clearBtn = body.querySelector('[data-ih-clear]');
+    if (clearBtn) clearBtn.addEventListener('click', function () {
+      const snap = BF.library.importHistAll();
+      BF.act.run('清空导入历史', function () { BF.library.importHistClear(); render(); }, {
+        undo: function () { BF.store.lsSet(BF.store.K.IMPORT_HIST, snap); render(); },
+      });
+    });
+  }
+  render();
+  BF.sheet.open('bf-import-hist', { render: render });
 };
 

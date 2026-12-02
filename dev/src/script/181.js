@@ -7,6 +7,25 @@
    兼容：DecompressionStream('deflate-raw') 需 Chrome/Edge 103+、Firefox 113+、Safari 16.4+；
    不支持时 parse 抛错，导入通道如实报「EPUB 解析失败」，不产出半成品书。 */
 BF.epub = {
+  /* 命名实体表（对象内单例，随 BF.epub 一起被测试桩抽出，不依赖模块级自由变量）。
+     基础实体 + 外文 EPUB 常见 Latin-1 重音字母/符号；不引外部实体表，零依赖。 */
+  _ENT_MAP: {
+    amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ',
+    ldquo: '“', rdquo: '”', lsquo: '‘', rsquo: '’',
+    mdash: '—', ndash: '–', hellip: '…', middot: '·',
+    copy: '©', reg: '®', trade: '™', times: '×', divide: '÷',
+    laquo: '«', raquo: '»', bull: '•',
+    eacute: 'é', Eacute: 'É', egrave: 'è', Egrave: 'È', ecirc: 'ê', Ecirc: 'Ê', euml: 'ë',
+    aacute: 'á', Aacute: 'Á', agrave: 'à', Agrave: 'À', acirc: 'â', Acirc: 'Â', auml: 'ä', Auml: 'Ä', aring: 'å', Aring: 'Å',
+    iacute: 'í', Iacute: 'Í', igrave: 'ì', Igrave: 'Ì', icirc: 'î', Icirc: 'Î', iuml: 'ï', Iuml: 'Ï',
+    oacute: 'ó', Oacute: 'Ó', ograve: 'ò', Ograve: 'Ò', ocirc: 'ô', Ocirc: 'Ô', ouml: 'ö', Ouml: 'Ö', oslash: 'ø', Oslash: 'Ø',
+    uacute: 'ú', Uacute: 'Ú', ugrave: 'ù', Ugrave: 'Ù', ucirc: 'û', Ucirc: 'Û', uuml: 'ü', Uuml: 'Ü',
+    ntilde: 'ñ', Ntilde: 'Ñ', ccedil: 'ç', Ccedil: 'Ç', szlig: 'ß', yuml: 'ÿ', Yuml: 'Ÿ',
+    aelig: 'æ', AElig: 'Æ', oelig: 'œ', OElig: 'Œ', thorn: 'þ', Thorn: 'Þ', eth: 'ð', ETH: 'Ð',
+    micro: 'µ', para: '¶', sect: '§', deg: '°', plusmn: '±', frac12: '½', frac14: '¼', frac34: '¾',
+    cent: '¢', pound: '£', yen: '¥', euro: '€', not: '¬', shy: '\u00ad',
+  },
+
   sniff: function (buf, name) {
     if (/\.epub$/i.test(String(name || ''))) return true;
     return !!(buf && buf.length > 4 && buf[0] === 0x50 && buf[1] === 0x4b &&
@@ -72,15 +91,12 @@ BF.epub = {
     return out.join('/');
   },
 
-  /* ── 实体解码：命名实体 + 十进制/十六进制数字实体 ── */
+  /* ── 实体解码：命名实体 + 十进制/十六进制数字实体 ──
+     补齐外文 EPUB 常见的 Latin-1 实体（&eacute; &agrave; &ouml; 等），原来它们
+     原样显示在正文里。仍只收录常用命名实体，不引外部实体表（零依赖）。
+     map 用模块级常量，避免逐章解码时反复重建对象（见 _ENT_MAP 定义处）。 */
   _ent: function (s) {
-    const map = {
-      amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ',
-      ldquo: '“', rdquo: '”', lsquo: '‘', rsquo: '’',
-      mdash: '—', ndash: '–', hellip: '…', middot: '·',
-      copy: '©', reg: '®', trade: '™', times: '×', divide: '÷',
-      laquo: '«', raquo: '»', bull: '•',
-    };
+    const map = this._ENT_MAP;
     return String(s).replace(/&(#x[0-9a-fA-F]+|#\d+|[a-zA-Z]+);/g, function (all, m) {
       if (m.charAt(0) === '#') {
         const code = (m.charAt(1) === 'x' || m.charAt(1) === 'X') ? parseInt(m.slice(2), 16) : parseInt(m.slice(1), 10);
@@ -129,6 +145,14 @@ BF.epub = {
     const cont = files['META-INF/container.xml'];
     if (!cont) throw new Error('缺 META-INF/container.xml（不是 EPUB）');
     const td = new TextDecoder('utf-8');
+    /* DRM / 加密友好拒绝（任务书 P1）：有 encryption.xml 且声明了 EncryptedData，
+       说明章节被加密。程序不破解 DRM，也不把密文当正文解出一本乱码书——
+       在解析任何章节之前就明确拒绝，附一句「需要你自己先解密」的出路。
+       注意只拒绝"确实声明加密"的，不因文件名含 encryption 就误杀普通 EPUB。 */
+    const encXml = files['META-INF/encryption.xml'];
+    if (encXml && /<[A-Za-z0-9]*:?EncryptedData\b/i.test(td.decode(encXml))) {
+      throw new Error('这是受 DRM/加密保护的 EPUB，暂不支持打开。请用你自己的方式先解密，再导入解密后的文件（本程序不破解 DRM）');
+    }
     const contXml = td.decode(cont);
     const opfPath = (contXml.match(/<rootfile[^>]*full-path="([^"]+)"/) || [])[1];
     if (!opfPath || !files[opfPath]) throw new Error('缺 OPF 清单：' + (opfPath || '未声明 rootfile'));

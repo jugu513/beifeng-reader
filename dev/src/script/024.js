@@ -32,8 +32,38 @@ BF.settings = (function () {
     hideTabBar: false,
     /* D2 开发者项：工作台入口默认隐藏，显式开启才显示。功能（DSL wb.open）不受影响，只藏入口。 */
     devTools: false,
+    /* 扩展导入通道入口（剪贴板 / 链接）默认收起：这两条通道用得少、又容易被误点
+       （剪贴板读全文、链接抓网页），默认从首页快捷格 / 导入卡 / 更多菜单里收起，
+       只留「导入文件」这一条主路。需要时在「设置·数据→备份与维护」开启；
+       关闭只隐藏入口，功能本身不受影响（命令表 / DSL import.clipboard / import.url 仍可调）。 */
+    extImport: false,
     fontSize: 17, lineHeight: 1.95, wordSpacing: 0, paraSpacing: 1, brightness: 100,
     readerMargin: 'normal', noIndent: false, justify: false, warmth: 'off',
+    /* 排版预设：一键套用「紧凑/标准/宽松」字号+行距+段距+页边距+缩进组合；
+       'custom' 表示手动调过任一控件。预设只写这些键，不动字号随书偏好语义。 */
+    typesetPreset: 'custom',
+    /* 舒适行宽：正文最大宽度（em）。0=用 CSS 默认 min(40em,760px)；
+       参照 WCAG/WCAG 2.2 的 45–75 字符舒适区，给长文读者一个可调上限。 */
+    measureMax: 0,
+    /* 正文对齐四选：'' 表示沿用旧 justify 布尔（兼容老存档）；left/center/right/justify
+       为显式档。UI 层用这一键替换旧的「两端对齐」开关，老键保留只为兼容。 */
+    textAlign: '',
+    /* WR 自定义配色：配色点的第六档「自定义」用 mrBgCustom 作底色，前景色按亮度自动取黑/白。
+       mrThemeAuto 开启且当前处于白/夜两档时，按时段（18:00–06:00）自动切夜间。 */
+    mrBgCustom: '#ffffff', mrThemeAuto: false,
+    /* 翻页手势：swipeEnabled 总开关、swipeThreshold 触发距离(px)、turnZone 单击翻页热区宽度档、
+       turnDirection 滑动翻页方向(horizontal 横滑切章 / vertical 纵滑切章)、swipeMirror 左右手互换。
+       默认沿用原行为（横滑+/阈值50/仅双击/不镜像），只给显式开启的人新玩法。 */
+    swipeEnabled: true, swipeThreshold: 50, turnZone: 'off', turnDirection: 'horizontal', swipeMirror: false,
+    /* 书架：shelfSortDir 排序方向（desc 默认降序 / asc 升序），对标题/字数/进度/时间所有档生效；
+       viewMode 增 'cover' 封面墙第三视图（grid/list/cover）；shelfFilterChips 筛选态是否常驻可读 chips。 */
+    shelfSortDir: 'desc', shelfFilterChips: true,
+    /* 专注模式：显式开启后隐藏顶栏/底栏/进度条，只留正文与一个退出热区；点正文或 Esc 退出。
+       与 ttsHideOnStop（滚动自动收 chrome）正交——专注是「我要沉浸」，滚动隐藏是「别挡视线」。 */
+    focusMode: false,
+    /* chrome 自动隐藏拆分：原来 ttsHideOnStop 一开关两用（关朗读条顺带关滚动隐藏顶栏）。
+       chromeAutoHide 单独管滚动隐藏顶栏/侧栏，默认开=沿用原行为；关掉则顶栏常驻。 */
+    chromeAutoHide: true,
     autoTheme: false, readerFilter: 'none', readerMode: 'scroll', simpleMode: false,
     /* 阅读标尺（跟随鼠标的横线）与英文断词：都默认关。
        断词会改变拉丁段落行高，进而影响分页测量，所以只给显式打开的人。 */
@@ -82,7 +112,13 @@ BF.settings = (function () {
        设置面板有入口、进热更新组；aiPresets 是用户自建 AI 配置预设（保存/删除 UI、
        导出密钥剥离、reset 保留共 37 处引用）；aiEnhance / aiAutoSplit / aiAutoTag
        均已实现。称这些「从未实现/无人消费」会误导维护者删掉正在用的功能。 */
+    /* 听书增强（轮9）：ttsSleepMode 定时模式（minutes 按分钟 / chapter 读完本章停）；
+       ttsLoop 章节循环（末章读完回首章）。默认保持原行为（按分钟、不循环）。 */
+    ttsSleepMode: 'minutes', ttsLoop: false,
     ttsEdgeVoice: 'zh-CN-XiaoxiaoNeural', ttsSleepMin: 0, ttsMimoFormat: 'wav', mimoApiKey: '',
+    /* 进度条点击跳转及其回退提示（默认开）：点进度条可跳到对应章节；
+       跳转后弹一张 3.5 秒自动消失的轻提示，带「回到原进度」。两点都可单独关闭。 */
+    progressJump: true, progressJumpTip: true,
     fontFamily: 'serif', hideScrollbar: false,   /* V2: 中文长文默认衬线 */
     showScrollbarReadingOnly: true, chapterPrefetch: true, aiSearchPar: 6,
     aiPromptMode: true, aiConcurrency: 4, aiRetries: 2,
@@ -321,6 +357,8 @@ BF.settings = (function () {
     lineHeight: { min: 1, max: 3 },
     wordSpacing: { min: 0, max: 4 },
     paraSpacing: { min: 0.5, max: 2 },
+    measureMax: { min: 0, max: 80 },
+    swipeThreshold: { min: 30, max: 120 },
     brightness: { min: 60, max: 140 },
     chapterWordCount: { min: 1000, max: 50000 },
     readGoal: { min: 0, max: 600 },
@@ -353,7 +391,8 @@ BF.settings = (function () {
         'hideScrollbar', 'simpleMode', 'showScrollbarReadingOnly', 'ttsCompactNarrow', 'bwMode', 'skinStyle', 'appleFluid', 'aLineMode'],
       run: function () { if (BF.theme && BF.theme.apply) BF.theme.apply(); } },
     { name: 'readerType',
-      keys: ['fontSize', 'lineHeight', 'letterSpacing', 'wordSpacing', 'paraSpacing', 'fontFamily', 'readerMargin', 'mrZoom'],
+      keys: ['fontSize', 'lineHeight', 'letterSpacing', 'wordSpacing', 'paraSpacing', 'fontFamily', 'readerMargin', 'mrZoom',
+        'measureMax', 'textAlign', 'justify', 'mrBgCustom', 'mrThemeAuto'],
       run: function () { if (BF.reader && BF.reader.applyStyles) BF.reader.applyStyles(); } },
     /* 密度只改网格上的布局类，书卡一张都不重画 */
     { name: 'shelfDensity',

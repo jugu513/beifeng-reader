@@ -44,10 +44,14 @@ BF.uiMenu = (function () {
       ];
     }
     if (ctx === 'shelf') {
+      /* 扩展导入通道（剪贴板 / 链接）默认收起，由 extImport 统一门控：
+         与首页快捷格 / 导入卡同一开关；功能本身仍在（命令表 / DSL import.clipboard / import.url 可调）。 */
+      const _extImp = !!BF.settings.get('extImport');
       return [
         { id: 'import', label: '导入文件', g: 'transfer', run: function () { BF.library.pickAndImport(); } },
         { id: 'clip', label: '导入剪贴板', g: 'transfer', run: function () { BF.library.importClipboard(); } },
         { id: 'url', label: '导入链接', g: 'transfer', run: function () { BF.library.promptImportURL(); } },
+        { id: 'importHist', label: '导入历史', g: 'transfer', run: function () { BF.library.openImportHist(); } },
         { id: 'exportAll', label: '批量导出全部（TXT）', g: 'transfer', run: function () { BF.enh.exportAllBooks(false); } },
         { id: 'exportAllZip', label: '批量导出全部（ZIP 打包）', g: 'transfer', run: function () { BF.enh.exportAllBooks(true); } },
         /* 就地入口：attrs 让菜单项把点击交给 [data-shelf-picker] 委托，
@@ -56,7 +60,7 @@ BF.uiMenu = (function () {
         /* 分组管理：窄屏顶栏把它收进「更多」（CSS 隐藏），菜单兜底可达 */
         { id: 'grpMng', label: '分组管理', g: 'tools', attrs: 'data-shelf-manage' },
         ...common,
-      ];
+      ].filter(function (it) { return _extImp || (it.id !== 'clip' && it.id !== 'url'); });
     }
     /* 阅读器菜单共用统一构建器：项用 attrs 透传 data-* 属性，
        复用既有全局委托（data-go-home / data-nav-back / ...），
@@ -70,6 +74,7 @@ BF.uiMenu = (function () {
         { id: 'shot', label: '章节截图', g: 'transfer', attrs: 'data-chapter-shot' },
         { id: 'noteMd', label: '导出标注 MD', g: 'transfer', attrs: 'data-export-notes="md"' },
         { id: 'noteCsv', label: '导出标注 CSV', g: 'transfer', attrs: 'data-export-notes="csv"' },
+        { id: 'noteHtml', label: '导出标注 HTML（可打印为 PDF）', g: 'transfer', attrs: 'data-export-notes="html"' },
         { id: 'noteW3C', label: '导出标注 W3C', attrs: 'data-export-notes="w3c"' },
         { id: 'annImp', label: '导入标注 W3C', attrs: 'data-ann-import' },
         { id: 'expAll', label: '批量导出 TXT', g: 'transfer', attrs: 'data-export-all' },

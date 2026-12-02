@@ -627,12 +627,15 @@ BF.reader.renderMarks = function (c) {
   const vocs = (BF.store.lsGetMemo(BF.store.K.VOCAB, []) || []).filter(function (x) { return x && x.bookId === bid; });
   const notes = (BF.store.lsGetMemo(BF.store.K.NOTES, []) || []).filter(function (x) { return x && x.bookId === bid; });
   const total = hls.length + bms.length + vocs.length + notes.length;
-  /* 顶部小统计 */
-  const stat = '<div style="font-size:11px;color:var(--text-weak);margin-bottom:8px;display:flex;gap:10px;flex-wrap:wrap">' +
-    '<span>划线 <b style="color:var(--accent-ink)">' + hls.length + '</b></span>' +
-    '<span>书签 <b style="color:var(--accent-ink)">' + bms.length + '</b></span>' +
-    '<span>生词 <b style="color:var(--accent-ink)">' + vocs.length + '</b></span>' +
-    '<span>便签 <b style="color:var(--accent-ink)">' + notes.length + '</b></span></div>';
+  /* 顶部小统计（轮10）：每类变成可点筛选 chip，点一下只看该类，再点取消。
+     筛选态挂在 BF.reader 上（面板每次重建，局部状态会丢），默认 'all'。 */
+  const _mf = BF.reader._marksFilter || 'all';
+  const kinds = [['hl', '划线', hls.length], ['bm', '书签', bms.length], ['voc', '生词', vocs.length], ['note', '便签', notes.length]];
+  const stat = '<div class="marks-bar">' +
+    '<button class="marks-filter' + (_mf === 'all' ? ' on' : '') + '" data-marks-filter="all">全部 <b>' + total + '</b></button>' +
+    kinds.map(function (k) {
+      return '<button class="marks-filter' + (_mf === k[0] ? ' on' : '') + '" data-marks-filter="' + k[0] + '">' + k[1] + ' <b>' + k[2] + '</b></button>';
+    }).join('') + '</div>';
   if (!total) { c.innerHTML = stat + '<div class="cmdk-empty">本书还没有标注。选中文字划线或收进生词本，会列在这里</div>'; return; }
   /* 聚合时间线（按 created 倒序） */
   const items = [];
@@ -640,8 +643,11 @@ BF.reader.renderMarks = function (c) {
   bms.forEach(function (m) { items.push({ t: m.created || 0, type: '书签', text: m.text || '（位置书签）', ch: m.chapterIdx, off: m.charOffset, kind: 'bm', loc: m.loc || null }); });
   vocs.forEach(function (v) { items.push({ t: v.created || 0, type: '生词', text: v.word || '', ch: v.chapterIdx, kind: 'voc', loc: v.loc || null }); });
   notes.forEach(function (n) { items.push({ t: n.created || n.updated || 0, type: '便签', text: (n.title ? n.title + '：' : '') + (n.text || '').slice(0, 50), ch: n.chapterIdx, kind: 'note', id: n.id }); });
-  items.sort(function (a, b2) { return (b2.t || 0) - (a.t || 0); });
-  const rows = items.map(function (it, i) {
+  const shown = _mf === 'all' ? items : items.filter(function (it) { return it.kind === _mf; });
+  shown.sort(function (a, b2) { return (b2.t || 0) - (a.t || 0); });
+  /* 渲染/事件一律基于 shown（筛选后的可见集）：索引 i 是 shown 的下标，
+     下方 goto/ask 委托也必须从 shown 取，不能回退 items（筛选后会错位）。 */
+  const rows = shown.map(function (it, i) {
     const time = it.t ? new Date(it.t).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
     /* 章标签：无位置条目（W3C 导入 ingest 不落 chapterIdx）标「（未定位）」，
        与跨书聚合 annAcross 的 chLabel 同一语义；写成 (it.ch || 0) + 1
@@ -665,12 +671,22 @@ BF.reader.renderMarks = function (c) {
       (it.note ? '<div style="color:var(--text-dim);margin-top:3px;font-size:11px">批注：' + BF.dom.esc(it.note) + '</div>' : '') +
       '<div style="color:var(--text-weak);font-size:10px;margin-top:2px">' + chLabel + (time ? ' · ' + time : '') + '</div></div>';
   }).join('');
-  c.innerHTML = stat + '<div style="display:flex;flex-direction:column">' + rows + '</div>' +
-    '<div style="font-size:11px;color:var(--text-weak);margin-top:6px">共 ' + total + ' 条标注</div>';
+  const emptyFiltered = !shown.length
+    ? '<div class="cmdk-empty">该分类暂无标注，点「全部」看其他</div>' : '';
+  c.innerHTML = stat + '<div style="display:flex;flex-direction:column">' + rows + '</div>' + emptyFiltered +
+    '<div style="font-size:11px;color:var(--text-weak);margin-top:6px">显示 ' + shown.length + ' / ' + total + ' 条标注</div>';
+  /* 类型筛选 chips：点一下只看该类，再点「全部」还原。筛选态挂 BF.reader（面板重建不丢） */
+  c.querySelectorAll('[data-marks-filter]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      const k = btn.getAttribute('data-marks-filter');
+      BF.reader._marksFilter = (k === 'all' || k === BF.reader._marksFilter) ? 'all' : k;
+      BF.reader.renderMarks(c);
+    });
+  });
   /* 委托：跳原文 / 删除（复用既有 delNote/delBookmark + 便签删除） */
   c.querySelectorAll('[data-marks-goto]').forEach(function (btn) {
     btn.addEventListener('click', function () {
-      const it = items[parseInt(btn.dataset.marksGoto, 10)];
+      const it = shown[parseInt(btn.dataset.marksGoto, 10)];
       if (!it) return;
       BF.reader.closeDrawer();
       BF.reader.gotoChapter(it.ch);
@@ -704,7 +720,7 @@ BF.reader.renderMarks = function (c) {
      （问书输入框预填），出处随问书注入 */
   c.querySelectorAll('[data-marks-ask]').forEach(function (btn) {
     btn.addEventListener('click', function () {
-      const it = items[parseInt(btn.dataset.marksAsk, 10)];
+      const it = shown[parseInt(btn.dataset.marksAsk, 10)];
       if (!it) return;
       BF.ai._annCtx = {
         bookId: bid, title: (b && b.title) || '',

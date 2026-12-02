@@ -38,9 +38,18 @@ BF.statsPanel = (function () {
          不足 1 小时改按分钟显示。 */
       const totalTxt = totalSec >= 3600 ? String(Math.round(totalSec / 3600)) : String(Math.round(totalSec / 60));
       const totalUnit = totalSec >= 3600 ? '小时累计' : '分钟累计';
+      /* 周/月汇总（轮12）：自然周与自然月口径并排，补上原来只有「本周7天滚动/今天」、
+         看不到整月趋势的缺口。periodSum 与 windowSum 口径不同（见 082.js 注释），
+         两个数并存时各自标注，不让用户误以为矛盾。 */
+      const _wk = BF.stats.periodSum(daily, 'week');
+      const _mo = BF.stats.periodSum(daily, 'month');
+      const _fmtH = function (sec) { return sec >= 3600 ? (Math.round(sec / 360) / 10) + 'h' : Math.round(sec / 60) + 'm'; };
       nums.innerHTML = '<div style="display:flex;gap:20px;flex-wrap:wrap"><div><span style="font-family:var(--mono);font-size:20px">' + totalTxt + '</span> ' + totalUnit + '</div>' +
-        '<div><span style="font-family:var(--mono);font-size:20px">' + Math.round(weekSec / 60) + '</span> 分钟本周</div>' +
-        '<div><span style="font-family:var(--mono);font-size:20px">' + BF.stats.todayDisplay() + '</span> 分钟今天</div></div>';
+        '<div><span style="font-family:var(--mono);font-size:20px">' + Math.round(weekSec / 60) + '</span> 分钟近7天</div>' +
+        '<div><span style="font-family:var(--mono);font-size:20px">' + BF.stats.todayDisplay() + '</span> 分钟今天</div></div>' +
+        '<div class="stat-periods" aria-label="自然周期汇总">' +
+        '<span>本周（自然周）' + _fmtH(_wk.sec) + ' · ' + _wk.activeDays + '/' + _wk.days + ' 天</span>' +
+        '<span>本月 ' + _fmtH(_mo.sec) + ' · ' + _mo.activeDays + '/' + _mo.days + ' 天</span></div>';
     }
     if (days) {
       const now = new Date();

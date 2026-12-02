@@ -76,12 +76,22 @@ BF.reader.updateDrawerTabBadges = function () {
         for (let i = 0; i < arr.length; i++) { if (arr[i] && arr[i].bookId === bid) n++; }
         return n;
       };
-      counts.bookmarks = _cnt(BF.store.K.BOOKMARKS);
+      /* 四个 store 各读一次：原来 marks 求和时把 HIGHLIGHTS/BOOKMARKS/VOCAB
+         又各读一遍（每本每次开抽屉 7 次 lsGet + JSON.parse），这里读一次复用。
+         计数口径不变（见下方注释），纯等价优化。 */
+      const _h = _cnt(BF.store.K.HIGHLIGHTS);
+      const _b = _cnt(BF.store.K.BOOKMARKS);
+      const _v = _cnt(BF.store.K.VOCAB);
+      const _n = _cnt(BF.store.K.NOTES);
+      counts.bookmarks = _b;
       /* 徽标必须与点开后的列表同源：抽屉「笔记」tab 渲染的是 HIGHLIGHTS（renderNotes），
          数 NOTES 会出现「笔记 5」点进去 0 条。 */
-      counts.notes = _cnt(BF.store.K.HIGHLIGHTS);
-      counts.vocab = _cnt(BF.store.K.VOCAB);
-      counts.marks = _cnt(BF.store.K.HIGHLIGHTS);
+      counts.notes = _h;
+      counts.vocab = _v;
+      /* 「标注」tab 实际渲染 HIGHLIGHTS + BOOKMARKS + VOCAB + NOTES 四类（见 079.js renderMarks），
+         徽标原来只数 HIGHLIGHTS：只有书签/生词/便签的书，徽标隐藏、点进去却有内容。
+         四类相加才与点开后的列表同源（同一本书四类可各有多条，这里是有意求和而非去重）。 */
+      counts.marks = _h + _b + _v + _n;
     } catch (e) { BF.log && BF.log.warn('store.标注计数读取失败，侧栏计数将停在旧值：' + (e && e.message)); }
   }
   /* 把可见计数同步进 aria-label（读屏报「书签，3 条」），与屏幕徽标一致 */
@@ -479,8 +489,37 @@ BF.reader.renderSearch = function (c) {
       e.preventDefault();
       const q = (inp.value || '').trim();
       if (q) BF.reader.searchAll(q);
+      return;
+    }
+    /* ↓ 从输入框进结果列表：搜索是异步的，先试一次，没出来再等两拍补上 */
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      const go = function () {
+        const first = document.querySelector('#search-results [data-goto-ch]');
+        if (first) { first.tabIndex = 0; first.focus(); }
+      };
+      go(); setTimeout(go, 300); setTimeout(go, 800);
     }
   });
+  /* 结果列表键盘操作（一次性委托）：↑↓ 在可见结果间移动，Enter 跳转。
+     折叠起来的组里那些行不可见，不能进焦点序列。 */
+  if (!BF.reader._searchKeysBound) {
+    BF.reader._searchKeysBound = true;
+    document.addEventListener('keydown', function (e) {
+      const el = e.target && e.target.closest ? e.target.closest('#search-results [data-goto-ch]') : null;
+      if (!el) return;
+      if (e.key === 'Enter') { e.preventDefault(); el.click(); return; }
+      if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+      e.preventDefault();
+      const rows = Array.prototype.slice.call(document.querySelectorAll('#search-results [data-goto-ch]'))
+        .filter(function (x) { return x.offsetParent !== null; });
+      const i = rows.indexOf(el);
+      if (i < 0) return;
+      const n = e.key === 'ArrowDown' ? Math.min(rows.length - 1, i + 1) : Math.max(0, i - 1);
+      rows[n].tabIndex = 0;
+      rows[n].focus();
+    });
+  }
 };
 /* R3-A：把搜索命中的 ctx 渲染成「以命中为中心」的摘要 HTML。
    流程严格遵循票务红线：先走现有转义（BF.dom.esc）把用户文本变安全 HTML，
@@ -563,11 +602,29 @@ BF.reader.searchAll = (function () {
             const _seen = {};
             shown.forEach(function (r) { _seen[r.idx + ':' + r.pos] = 1; });
             const _n = Object.keys(_seen).length;
-            box2.innerHTML = '<div class="search-count">共 ' + _n + ' 处</div>' + shown.map(function (r) {
-              return '<div class="drawer-item" data-goto-ch="' + r.idx + '"' + (typeof r.pos === 'number' ? ' data-goto-pos="' + r.pos + '"' : '') + ' data-goto-q="' + BF.dom.escAttr(q) + '" style="padding:6px 8px;border-radius:var(--r-sm);cursor:pointer;font-size:12px;color:var(--text-dim);border-bottom:1px solid var(--border)">' +
-                '<b style="color:var(--accent-ink)">' + BF.dom.esc(((BF.reader.state.bookTitles || [])[r.idx]) || ('第' + (r.idx + 1) + '章')) + '</b> ' + BF.reader.searchExcerpt(r.ctx, q) + '</div>';
-            }).join('') +
-            (capped ? '<div style="padding:10px;color:var(--warning-ink);font-size:12px">命中已达 ' + SEARCH_CAP + ' 条并停止扫描，实际可能更多。请用更精确的关键词。</div>' : '');
+            /* 按章折叠：长书两百条命中平铺下来读不完。默认展开第一组，其余点章名展开。
+               行上仍带 data-goto-ch / data-goto-pos，点击跳转沿用 172.js 的既有委托。 */
+            const _groups = {}, _order = [];
+            shown.forEach(function (r) {
+              if (!_groups[r.idx]) { _groups[r.idx] = []; _order.push(r.idx); }
+              _groups[r.idx].push(r);
+            });
+            const _titles = BF.reader.state.bookTitles || [];
+            box2.innerHTML = '<div class="search-count">共 ' + _n + ' 处 · ' + _order.length + ' 章</div>' +
+              _order.map(function (ci, gi) {
+                const list = _groups[ci];
+                const ct = BF.dom.esc(_titles[ci] || ('第' + (ci + 1) + '章'));
+                return '<div class="search-group">' +
+                  '<button type="button" class="search-group__head" data-sg-toggle="' + ci + '" aria-expanded="' + (gi === 0 ? 'true' : 'false') + '">' +
+                    '<span class="search-group__t">' + ct + '</span><span class="search-group__n">' + list.length + ' 处</span>' +
+                  '</button>' +
+                  '<div class="search-group__body"' + (gi === 0 ? '' : ' hidden') + '>' +
+                  list.map(function (r) {
+                    return '<div class="drawer-item" data-goto-ch="' + r.idx + '"' + (typeof r.pos === 'number' ? ' data-goto-pos="' + r.pos + '"' : '') + ' data-goto-q="' + BF.dom.escAttr(q) + '" style="padding:6px 8px;border-radius:var(--r-sm);cursor:pointer;font-size:12px;color:var(--text-dim);border-bottom:1px solid var(--border)">' +
+                      BF.reader.searchExcerpt(r.ctx, q) + '</div>';
+                  }).join('') + '</div></div>';
+              }).join('') +
+              (capped ? '<div style="padding:10px;color:var(--warning-ink);font-size:12px">命中已达 ' + SEARCH_CAP + ' 条并停止扫描，实际可能更多。请用更精确的关键词。</div>' : '');
           }
           try {
             const hk = BF.store.K.SEARCH_HIST;
@@ -656,6 +713,9 @@ BF.reader.renderBookmarks = function (c) {
         '</div>';
     }).join('') + '</div>';
 };
+/* 划线可换的底色（与 01.css 的 pk-hl-* 一一对应）与中文名 */
+BF.reader.HL_COLORS = ['yellow', 'green', 'blue', 'pink', 'orange', 'purple', 'teal', 'slate'];
+BF.reader.HL_LABEL = { yellow: '黄色', green: '绿色', blue: '蓝色', pink: '粉色', orange: '橙色', purple: '紫色', teal: '青色', slate: '灰色' };
 BF.reader.renderNotes = function (c) {
   const notes = BF.store.lsGetArray(BF.store.K.HIGHLIGHTS, []).filter(x => x.bookId === BF.appState.currentBookId);
   /* 顶部「便签」入口：没有它，便签只能在 AI 研读中心的折叠区看到，
@@ -672,7 +732,13 @@ BF.reader.renderNotes = function (c) {
         '<span class="pk-hl-' + BF.dom.esc(n.color || 'yellow') + '" style="padding:0 4px">' + BF.dom.esc((n.text || '').slice(0, 60)) + '</span>' +
         '<span style="display:flex;gap:4px;flex-shrink:0">' +
         (_ch !== null && _off !== null ? '<button class="btn btn-xs" data-goto-origin="' + _ch + '" data-origin-off="' + _off + '">原文</button>' : '') +
+        '<button class="btn btn-xs" data-edit-hl="' + BF.dom.escAttr(n.id) + '">批注</button>' +
         '<button class="btn btn-xs" data-del-note="' + BF.dom.escAttr(n.id) + '">删除</button></span></div>' +
+        /* 换色圆点：点一下直接改，不必开弹窗；当前色带描边 */
+        '<div class="hl-dots">' + BF.reader.HL_COLORS.map(function (col) {
+          const on = (n.color || 'yellow') === col;
+          return '<button type="button" class="hl-dot pk-hl-' + col + '" aria-pressed="' + (on ? 'true' : 'false') + '" data-hl-color="' + col + '" data-hl-id="' + BF.dom.escAttr(n.id) + '" title="' + BF.reader.HL_LABEL[col] + '" aria-label="改为' + BF.reader.HL_LABEL[col] + '"></button>';
+        }).join('') + '</div>' +
         (n.note ? '<div style="color:var(--text-dim);margin-top:4px">' + BF.dom.esc(n.note.slice(0, 60)) + '</div>' : '') +
         '</div>';
     }).join('') + '</div>';

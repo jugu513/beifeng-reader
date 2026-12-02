@@ -4,6 +4,9 @@
 BF.notes = (function () {
   const MAX_TEXT = 20000;
   let _q = '', _book = '', _tag = '', _editing = null;
+  /* 按章分组（轮10）：便签多了以后按时间排找不到「第几章写的」，可切到按章分桶。
+     默认按时间（原行为），切换是纯视图态，不持久化、不改数据。 */
+  let _groupBy = 'time';
 
   /* 面板一次 render 调 all() 约 5 次，每次全量 JSON.parse 整表——
      改 store.rev 记忆化（与 reader._hlc.list 同一范式：同页写路径都走 lsSet/setCritical 自增 rev）。 */
@@ -152,6 +155,26 @@ BF.notes = (function () {
     const body = document.getElementById('bn-body');
     if (!body) return;
     const list = filtered();
+    /* 按章分组（轮10）：把 list 排成「章标题项 + 该章便签」的扁平序列，
+       map 里遇到 __group 就渲染小标题。无 chapterIdx 的老便签归入「其他」，
+       不编造章号。按时间档保持原顺序零改动。 */
+    const orderedList = _groupBy === 'chapter'
+      ? (function () {
+          const buckets = {};
+          list.forEach(function (n) {
+            const k = n.chapterIdx != null ? ('第' + (n.chapterIdx + 1) + '章') : '其他';
+            (buckets[k] = buckets[k] || []).push(n);
+          });
+          const keys = Object.keys(buckets).sort(function (a, b) {
+            if (a === '其他') return 1; if (b === '其他') return -1;
+            const na = parseInt(a.replace(/\D/g, ''), 10) || 0, nb = parseInt(b.replace(/\D/g, ''), 10) || 0;
+            return na - nb;
+          });
+          const seq = [];
+          keys.forEach(function (k) { seq.push({ __group: k }); buckets[k].forEach(function (n) { seq.push(n); }); });
+          return seq;
+        })()
+      : list;
     const books = Array.from(new Set(all().map(function (n) { return n.bookId; }).filter(Boolean)))
       .map(function (id) { return { id: id, t: bookTitle(id) }; });
     const tg = allTags();
@@ -174,9 +197,12 @@ BF.notes = (function () {
             tg.slice(0, 12).map(function (t) {
               return '<button class="btn btn-xs" data-bn-tag="' + BF.dom.escAttr(t.tag) + '"' + (_tag === t.tag ? ' style="border-color: var(--accent);color:var(--accent-ink)"' : '') + '>#' + BF.dom.esc(t.tag) + ' ' + t.n + '</button>';
             }).join('') + '</div>' : '') +
+          /* 排序/分组切换（轮10） */
+          '<div style="display:flex;gap:4px"><button class="btn btn-xs" data-bn-group="time"' + (_groupBy === 'time' ? ' style="border-color:var(--accent);color:var(--accent-ink)"' : '') + '>按时间</button><button class="btn btn-xs" data-bn-group="chapter"' + (_groupBy === 'chapter' ? ' style="border-color:var(--accent);color:var(--accent-ink)"' : '') + '>按章节</button></div>' +
         '</div>' +
         '<div style="flex:1;overflow-y:auto">' +
-          (list.length ? list.map(function (n) {
+          (list.length ? orderedList.map(function (n) {
+            if (n.__group) return '<div data-bn-grouphead style="padding:6px 10px;background:var(--bg-input);color:var(--text-weak);font-size:11px;font-weight:600;position:sticky;top:0;z-index:1">' + BF.dom.esc(n.__group) + '</div>';
             const on = _editing === n.id;
             const snip = String(n.text || '').replace(/\s+/g, ' ').slice(0, 60);
             return '<div data-bn-open="' + BF.dom.escAttr(n.id) + '" style="padding:8px 10px;border-bottom:1px solid var(--border);cursor:pointer;' +
@@ -225,6 +251,9 @@ BF.notes = (function () {
     try { BF.app.sel.scan(body); } catch (e) { BF.err.report('sel.scan:notes', e); }
     body.querySelectorAll('[data-bn-tag]').forEach(function (b) {
       b.addEventListener('click', function () { _tag = b.getAttribute('data-bn-tag'); render(); });
+    });
+    body.querySelectorAll('[data-bn-group]').forEach(function (b) {
+      b.addEventListener('click', function () { _groupBy = b.getAttribute('data-bn-group'); render(); });
     });
     body.querySelectorAll('[data-bn-open]').forEach(function (d) {
       d.addEventListener('click', function () { _editing = d.getAttribute('data-bn-open'); render(); });

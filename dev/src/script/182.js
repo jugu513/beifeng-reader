@@ -199,4 +199,67 @@ BF.mobi = {
     };
   },
 };
+/* PDB / PRC（PalmDOC 纯文本，无 MOBI 头）—— 复用上面 MOBI 的 PalmDB 头/记录表/
+   LZ77 解压/尾随裁剪/解码四件套，差别只在两处：
+   ① record0 没有 MOBI/EXTH 头，编码靠 _decode 的 UTF-8→GB18030→CP1252 兜底；
+   ② 正文是**纯文本**而非 Mobi7 HTML，不能过 _html2Text（那会把 < > 当标签剥）。
+   参照 MobileRead PalmDOC 格式与 calibre cPalmdoc，零依赖自写，不是照搬。 */
+BF.pdb = {
+  sniff: function (buf, name) {
+    const nm = String(name || '');
+    if (/\.(?:pdb|prc)$/i.test(nm)) return true;
+    /* 明确是 MOBI 家族的扩展名让给 MOBI（其内部 ID 也可能是 TEXtREAd） */
+    if (/\.(?:mobi|azw3?)$/i.test(nm)) return false;
+    if (!buf || buf.length < 68) return false;
+    const id = new TextDecoder('latin1').decode(buf.subarray(60, 68));
+    /* TEXtREAd / REAdr 是 PalmDOC 纯文本数据库的 type+creator 常见组合；
+       BOOKMOBI 归 MOBI（order 里 PDB 在前，这里显式排除避免抢）。 */
+    return id === 'TEXtREAd' || id === 'REAdr' || id === 'TEXtREAD' || id === 'PalmDOC';
+  },
+  parse: async function (bytes) {
+    if (!bytes || bytes.length < 86) throw new Error('文件太小，不是 PDB/PRC');
+    const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const u16 = function (p) { return dv.getUint16(p, false); };
+    const u32 = function (p) { return dv.getUint32(p, false); };
+    const numRec = u16(76);
+    if (numRec < 1 || 78 + numRec * 8 > bytes.length) throw new Error('PalmDB 记录表损坏');
+    const offs = [];
+    for (let i = 0; i < numRec; i++) offs.push(u32(78 + i * 8));
+    for (let i = 1; i < numRec; i++) if (offs[i] < offs[i - 1]) throw new Error('PalmDB 记录偏移乱序');
+    const recEnd = function (i) { return i < numRec - 1 ? offs[i + 1] : bytes.length; };
+    const rec0 = bytes.subarray(offs[0], recEnd(0));
+    if (rec0.length < 16) throw new Error('record0 损坏');
+    const compression = u16(offs[0]);
+    /* PalmDOC 头布局（MobileRead）：0=compression(2), 2=unused(2), 4=textLength(4),
+       8=recordCount(2), 10=recordSize(2), 12=encryption(2)。加密值非 0 拒收，不产半本书。 */
+    const encryption = u16(offs[0] + 12);
+    if (encryption !== 0) throw new Error('带 DRM 加密，暂不支持');
+    if (compression === 17480) throw new Error('HUFF/CDIC 压缩暂不支持');
+    if (compression !== 1 && compression !== 2) throw new Error('未知压缩方式 ' + compression);
+    /* recordCount（偏移 8）= 正文记录数；file 末尾可能还有图片/索引记录，只取 [1, count+1)。
+       trailing data 是 MOBI 扩展，纯 PalmDOC 没有，故不调 _stripTrailing。 */
+    const textRecCount = u16(offs[0] + 8);
+    let end = textRecCount + 1;
+    if (!(end >= 2 && end <= numRec)) end = numRec;
+    const parts = [];
+    for (let r = 1; r < end; r++) {
+      let rec = bytes.subarray(offs[r], recEnd(r));
+      if (!rec.length) continue;
+      if (compression === 2) rec = BF.mobi._palmdoc(rec);
+      parts.push(rec);
+    }
+    let total = 0;
+    for (const p of parts) total += p.length;
+    if (!total) throw new Error('没有可读正文记录');
+    const joined = new Uint8Array(total);
+    let at = 0;
+    for (const p of parts) { joined.set(p, at); at += p.length; }
+    /* 纯文本：直接解码，不过 _html2Text。CRLF 归一为 LF 由统一分章处理。 */
+    const text = BF.mobi._decode(joined, 0);
+    if (!text || !text.trim()) throw new Error('正文解码为空');
+    let pdbName = '';
+    try { pdbName = new TextDecoder('utf-8').decode(bytes.subarray(0, 32)).replace(/\0[\s\S]*$/, '').trim(); } catch (e) { pdbName = ''; }
+    return { title: pdbName, creator: '', text: text };
+  },
+};
 /* MOBI 段结束 */

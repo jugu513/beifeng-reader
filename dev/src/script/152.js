@@ -16,7 +16,10 @@ BF.topStatus = (function () {
     '<button class="btn btn-sm btn-icon noti-bell" data-noti-bell title="通知中心" aria-label="通知中心">' +
     BF.dom.ic('noti') +
     /* 角标统一用 class（不用 id，避免与静态顶栏重复 id 违规） */
-    '<span class="noti-bell__n" hidden>0</span></button>';
+    '<span class="noti-bell__n" hidden>0</span>' +
+    /* 未读小点（轮15）：角标清零后历史里仍有未读时给一个点，提示「中心里有新消息」。
+       与数字角标是两套语义（点铃铛清零角标，未读按看过时刻算），互不覆盖。 */
+    '<span class="noti-bell__dot" hidden aria-label="有未读通知"></span></button>';
 
   const TASKS_CHIP_HTML =
     '<button class="focus-chip" data-tasks-chip hidden title="后台任务进行中，点击查看">' +
@@ -117,12 +120,17 @@ BF.topStatus = (function () {
 
   function paintBadge() {
     const n = BF.noti.badge();
+    /* 未读小点（轮15）：角标清零但中心里有未读历史时显示，两套事实独立。
+       badge()>0 时不重复显示小点——数字角标已经足够醒目。 */
+    let unread = 0;
+    try { unread = (BF.noti.unreadCount && !n) ? BF.noti.unreadCount() : 0; } catch (e) {}
     /* 角标统一按 class 选择，覆盖全部角标——
        重复 id="noti-bell-n" 违反 HTML 规范，getElementById 只取首页那个。 */
     document.querySelectorAll('.noti-bell__n').forEach(function (el) {
       el.textContent = n > 99 ? '99+' : String(n);
       el.hidden = !n;
     });
+    document.querySelectorAll('.noti-bell__dot').forEach(function (el) { el.hidden = !unread; });
   }
 
   function bind() {
@@ -132,7 +140,10 @@ BF.topStatus = (function () {
         /* 打开通知中心 = 「我看到了」，此时清零角标。
            放在这里而不是 notiCenter.render 里：清空历史与「已读」是两件事，
            用户可能想留着历史慢慢看。 */
-        BF.noti.resetBadge(); paintBadge();
+        BF.noti.resetBadge();
+        /* 打开即「看过」：清未读时刻，让小点消失（角标/未读两套事实各自归位） */
+        try { if (BF.noti.markSeen) BF.noti.markSeen(); } catch (e) {}
+        paintBadge();
         BF.wsUI.openNotiCenter();
         return;
       }
@@ -396,7 +407,10 @@ BF.enh.exportAllBooks = async function (asZip) {
       let _renamed = 0;
       for (const b of books) {
         const text = await BF.enh.exportBookText(b);
-        const _safe = (b.title || '未命名').replace(/[\\/:*?"<>|]/g, '_').replace(/\.{2,}/g, '_').slice(0, 80);
+        /* 文件名口径与单本下载统一走 BF.sanitizeFilename（054.js）：它除了非法字符、
+           还处理控制字符、前导点与超长后缀保留。原来 ZIP 内自写一套清洗，
+           同一本书单本下载与 ZIP 包里名字不同，解压后对不上。 */
+        const _safe = BF.sanitizeFilename(b.title || '未命名').slice(0, 80);
         let _name = _safe, _k = 2;
         while (_usedNames.has(_name)) _name = _safe + '_' + (_k++);
         if (_name !== _safe) _renamed++;
@@ -407,10 +421,15 @@ BF.enh.exportAllBooks = async function (asZip) {
       const _saved = await BF.zip.save(blob, '北风书架-' + new Date().toISOString().slice(0, 10) + '.zip');
       if (_saved) BF.noti.success('已打包导出 ' + books.length + ' 本书（ZIP）' + (_renamed ? '，同名 ' + _renamed + ' 本已加序号' : ''));
     } else {
+      /* 按每本的真实落盘结果计数：downloadBook 在用户取消保存选择器或失败时
+         返回 false，原来无条件报「已批量导出 N 本」与实际导出的数量矛盾。 */
+      let _done = 0;
       for (const b of books) {
-        await BF.library.downloadBook(b.id);
+        try { if (await BF.library.downloadBook(b.id)) _done++; } catch (e) { BF.err.report('exportAll.one', e); }
       }
-      BF.noti.success('已批量导出 ' + books.length + ' 本书');
+      if (_done === books.length) BF.noti.success('已批量导出 ' + _done + ' 本书');
+      else if (_done > 0) BF.noti.warn('已导出 ' + _done + ' 本，另有 ' + (books.length - _done) + ' 本取消或失败');
+      else BF.noti.error('没有书导出成功（可能都取消了保存）');
     }
   } catch (e) { BF.err.report('exportAllBooks', e); BF.noti.error('导出失败'); }
 };

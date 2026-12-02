@@ -91,11 +91,15 @@ BF.qj = (function () {
           '<span class="qj-continue__go">继 续</span>' +
         '</div>'
       : '<div class="qj-panel qj-continue qj-continue--empty" data-qj-cmd="import.txt" role="button" tabindex="0">' +
-          '<b>还没有阅读记录</b><span>导入 TXT/EPUB/PDF/MOBI/DOCX/HTML/FB2/MD/CBZ →</span>' +
+          '<b>还没有阅读记录</b><span>导入 ' + BF.library.FORMAT_HINT + ' →</span>' +
         '</div>';
 
+    /* 扩展导入通道（剪贴板 / 网址）默认收起，由 extImport 统一门控：
+       关闭时首页快捷格只留高频的「导入文件」，避免低频又易误点的两个入口占了黄金位。
+       与导入卡 / 更多菜单同一开关；功能本身不受影响（命令表 / DSL 仍可调）。 */
+    const _extImp = !!BF.settings.get('extImport');
     const quick = [
-      { cmd: 'import.txt', t: '导入 TXT/EPUB/PDF/MOBI/DOCX/HTML/FB2/MD/CBZ', d: '本地文件' },
+      { cmd: 'import.txt', t: '导入 ' + BF.library.FORMAT_HINT, d: '本地文件' },
       { cmd: 'import.clipboard', t: '剪贴板', d: '即贴即存' },
       { cmd: 'import.url', t: '网址', d: '抓取正文' },
       { cmd: 'across.open', t: '跨书检索', d: '全库找一句' },
@@ -103,7 +107,8 @@ BF.qj = (function () {
       { cmd: 'ws.noise', t: '白噪音', d: '环境伴读' },
       { cmd: 'data.autobackup', t: '立即备份', d: '桌面快照' },
       { cmd: 'theme.cycle', t: '换一换', d: '轮换外观' },
-    ].map(function (x) {
+    ].filter(function (x) { return _extImp || (x.cmd !== 'import.clipboard' && x.cmd !== 'import.url'); })
+      .map(function (x) {
       return '<div class="qj-qcell" data-qj-cmd="' + x.cmd + '" role="button" tabindex="0"><b>' + x.t + '</b><i>' + x.d + '</i></div>';
     }).join('');
 

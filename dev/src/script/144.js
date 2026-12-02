@@ -280,6 +280,18 @@ BF.bk = (function () {
     for (let _i = 0; _i < _s.length; _i++) { _h ^= _s.charCodeAt(_i); _h = Math.imul(_h, 0x01000193) >>> 0; }
     return _h.toString(36);
   }
+  /* SHA-256 强校验（轮12）：FNV-1a 只检出意外损坏、不抗篡改；加密备份尤其该带一个
+     可对外核对的强摘要。用 Web Crypto，file:// 下无 subtle 时返回 null 并保留旧 checksum
+     路径（向后兼容：老备份只有 checksum，新备份两者都有）。摘要对 data 序列化串求值，
+     与 _ckSum 同一口径——恢复侧核对的是同一份数据。 */
+  async function _sha256(data) {
+    if (!_hasCrypto()) return null;
+    try {
+      const bytes = new TextEncoder().encode(JSON.stringify(data || {}));
+      const dig = await crypto.subtle.digest('SHA-256', bytes);
+      return Array.prototype.map.call(new Uint8Array(dig), function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+    } catch (e) { BF.err.report('bk.sha256', e); return null; }
+  }
   async function _snapshot(opts) {
     /* 默认剥离密钥 —— 自动备份也走剥离，防备份文件明文落密钥/PIN。
        withSecrets === true 时保留（仅限用户显式「导出含密钥」迁移场景）。 */
@@ -307,6 +319,9 @@ BF.bk = (function () {
        localStorage 被外部篡改 / 多标签并发覆盖」造成的脏数据，避免恢复出坏状态。
        用简单 FNV-1a 哈希（不依赖 Web Crypto，file:// 下也可用），对 data 序列化串求值。 */
     try { out.checksum = _ckSum(out.data); } catch (e) { out.checksum = null; }
+    /* 轮12：追加 SHA-256 强摘要（异步），与 FNV checksum 并存。
+       不可用时留空，恢复侧回退到 checksum 核对——老备份与新备份都能读。 */
+    out.sha256 = await _sha256(out.data);
     return out;
   }
   /* 内联整份的体积上限（序列化后的字符数）。
@@ -322,11 +337,13 @@ BF.bk = (function () {
     /* 优先把整本快照写进 OPFS（不把全本正文内联进 LS 的 autobackups 键）。
        OPFS 不可用或写入失败 → 回退内联整份（沿用旧行为，绝不丢数据）。 */
     let _entry = bk;        // 默认内联整份
+    let _wroteName = null;  // 本次实际写进 OPFS 的文件名（清单降级/失败时要回收，避免孤儿）
     try {
       if (BF.snap) {
         const _name = (bk.at || Date.now()) + '.bfbak';
         const _w = await BF.snap.write('auto', 'full', _name, JSON.stringify(bk));
         if (_w && _w.ok) {
+          _wroteName = _name;
           _entry = { file: _name, at: bk.at, type: bk.type || 'auto', version: bk.version, checksum: bk.checksum, books: (bk.data && Object.keys(bk.data).length) || 0 };
         }
       }
@@ -375,16 +392,27 @@ BF.bk = (function () {
     }
     if (BF.store.lsSet(AUTO_KEY, [bk])) {
       _dropFiles(_overflow.concat(list.slice(1)));
+      /* 降级成内联 [bk] 后，清单里已无 _wroteName 的入口；本次刚写进 OPFS 的
+         .bfbak 就成了没有清单指向的孤儿，只增不减。这里一并回收。 */
+      if (_wroteName && BF.snap) { try { BF.snap.remove('auto', 'full', _wroteName); } catch (e) { BF.err.report('bk.orphan.remove', e); } }
       BF.noti.error('自动备份失败：存储空间已满。已保留最近 1 份，请到「基地」清理空间或关闭自动备份');
       return 0;
     }
+    /* 三处出口全写失败：本次 OPFS 快照同样没有清单入口，回收避免孤儿。 */
+    if (_wroteName && BF.snap) { try { BF.snap.remove('auto', 'full', _wroteName); } catch (e) { BF.err.report('bk.orphan.remove', e); } }
     BF.noti.error('本书太大，自动备份已不可用，请用导出备份');
     BF.log && BF.log.warn('自动备份：单份备份超配额（本书太大），自动备份不可用，请用导出备份');
     return 0;
   }
-  async function autoNow() {
+  async function autoNow(label) {
     const bk = await _snapshot();
     bk.type = 'auto';
+    /* 备份命名标签（轮12）：用户可给这次备份起个易认的名字（如「换机前」「大整理前」）。
+       只存 clean 后的短标签（≤24 字），不存 HTML——历史列表会 esc 后再渲染。 */
+    if (label != null) {
+      const _lb = String(label).replace(/[<>\r\n]/g, '').trim().slice(0, 24);
+      if (_lb) bk.label = _lb;
+    }
     const n = await _saveAuto(bk);
     if (!n) return bk;   /* _saveAuto 已自行报错并降级，不再叠一条「成功」 */
     /* 自动备份落 LS 后异步副本写 IDB（分层：大体积备份正文进 IDB 减轻 LS 压力；LS 仍为主路径） */
@@ -581,7 +609,13 @@ BF.bk = (function () {
     }
     return dropped;
   }
-  async function _apply(bk) {
+  async function _apply(bk, opts) {
+    /* silent：仅用于「本机目录镜像」在浏览器空库时的自动恢复。
+       跳过两处交互确认（_askSecurityDiff / _askMigrate），但保留校验和、
+       形状校验、idb 缺席防护、回滚与渲染——那些是数据完整性底线，不能跳。
+       交互确认存在的意义是「用户已有一份数据要被覆盖，得先问」；自动恢复只在
+       浏览器完全空库时触发，没有「用户数据被覆盖」这回事，问了反而是空弹窗。 */
+    const silent = !!(opts && opts.silent);
     /* 恢复安全网：先 _snapshot 存回滚点（含密钥，与当前数据一致），任何一步失败都回滚。
        两点必须守住：① lsSet 在配额耗尽时 return false 而不抛异常，「先清空后写入」
        之后逐键写若失败静默继续 → books_meta 写不回去 → 空书架却提示「已恢复备份」，
@@ -621,6 +655,7 @@ BF.bk = (function () {
          损坏，不能抗篡改。 */
       if (bk && !bk.checksum) {
         if (bk.version == null || bk.version < 2) {
+          if (silent) { BF.noti.error('目录备份缺少校验和且为旧格式，已取消自动恢复'); return false; }
           const _mig = await _askMigrate(bk);
           if (!_mig) return false;
         } else {
@@ -636,8 +671,19 @@ BF.bk = (function () {
           return false;
         }
       }
+      /* SHA-256 强校验（轮12）：新备份带 sha256 时用它复核（抗篡改，慢一点但恢复非高频）。
+         老备份无此字段 → 沿用上面的 FNV checksum 结论，保持向后兼容。
+         当前环境无 crypto.subtle 时跳过——此时新备份也不会写 sha256，两侧一致。 */
+      if (bk && bk.sha256 && _hasCrypto()) {
+        const _h2 = await _sha256(bk.data);
+        if (_h2 && _h2 !== bk.sha256) {
+          BF.noti.error('备份 SHA-256 校验不匹配，文件可能被改动过，已取消恢复');
+          BF.log && BF.log.warn('备份 SHA256 失败：备份 ' + bk.sha256 + ' vs 实际 ' + _h2);
+          return false;
+        }
+      }
       /* 安全配置差异先摊开问一次（此时还没清空、还没写，取消即原样不动）。 */
-    if (!(await _askSecurityDiff(bk && bk.data))) {
+    if (!silent && !(await _askSecurityDiff(bk && bk.data))) {
       BF.noti.info('已取消恢复：安全设置的变动需要先看过再落盘');
       return false;
     }
@@ -732,10 +778,14 @@ BF.bk = (function () {
       return false;
     }
   }
-  async function exportFull(passphrase, withSecrets) {
+  async function exportFull(passphrase, withSecrets, label) {
     /* _snapshot 已默认剥离密钥；withSecrets=true 时保留（迁移场景）。 */
-    const bk = await _snapshot({ withSecrets: !!withSecrets });
+    const bk = await _snapshot({ withSecrets: !!withSecrets, label: label });
     bk.type = 'export';
+    if (label != null) {
+      const _lb = String(label).replace(/[<>\r\n]/g, '').trim().slice(0, 24);
+      if (_lb) bk.label = _lb;
+    }
     let payload, enc = false;
     if (passphrase && _hasCrypto()) {
       payload = JSON.stringify(await _encryptJSON(bk, passphrase));
@@ -744,18 +794,25 @@ BF.bk = (function () {
       payload = JSON.stringify(bk);
       if (passphrase && !_hasCrypto()) BF.noti.warn('当前环境不支持加密（需 https/localhost），已导出明文备份');
     }
-    const _ok = await BF.exportBlob('北风备份_' + new Date().toISOString().slice(0, 10) + (enc ? '_enc' : '') + '.json', payload, { mime: 'application/json' });
+    /* 备份命名标签（轮12）：文件名带用户标签，便于在下载目录里区分多次导出。 */
+    const _lb = bk.label ? '_' + bk.label.replace(/[^\w\u4e00-\u9fa5-]/g, '') : '';
+    const _fn = '北风备份_' + new Date().toISOString().slice(0, 10) + _lb + (enc ? '_enc' : '') + '.json';
+    const _ok = await BF.exportBlob(_fn, payload, { mime: 'application/json' });
     /* 按 exportBlob 返回值门控（取消保存选择器不弹成功） */
-    if (_ok) { BF.noti.success(enc ? '加密备份已导出（口令解密）' : (withSecrets ? '备份已导出（含密钥，请妥善保管）' : '备份已导出（已剥离密钥，含章节正文）')); try { BF.bus.emit(BF.EVENTS.EXPORT_DONE); } catch (e) {} }
+    if (_ok) {
+      const _sha = bk.sha256 ? ' · 校验码 ' + bk.sha256.slice(0, 8) : '';
+      BF.noti.success((enc ? '加密备份已导出（口令解密）' : (withSecrets ? '备份已导出（含密钥，请妥善保管）' : '备份已导出（已剥离密钥，含章节正文）')) + _sha);
+      try { BF.bus.emit(BF.EVENTS.EXPORT_DONE); } catch (e) {}
+    }
   }
   /* 导出前询问是否加密（askOnExport 开启时）。
      刻意不用确认框：取消与 Esc 的语义会和「明文导出」混淆，
      误按 Esc 就导出明文。这里自建三态按钮，Esc 一律取消、不导出。 */
-  function exportWithAsk() {
-    if (!BF.settings.get('askOnExport')) return exportFull();
+  function exportWithAsk(label) {
+    if (!BF.settings.get('askOnExport')) return exportFull(null, false, label);
     if (!_hasCrypto()) {
       BF.noti.warn('当前环境不支持加密（需 https/localhost），将导出明文备份');
-      return exportFull();
+      return exportFull(null, false, label);
     }
     return new Promise(function (res) {
       BF.modal.custom('导出备份',
@@ -785,12 +842,12 @@ BF.bk = (function () {
           };
         });
     }).then(async function (r) {
-      if (r === 'plain') return exportFull();
-      if (r === 'plain-secrets') return exportFull(null, true);
+      if (r === 'plain') return exportFull(null, false, label);
+      if (r === 'plain-secrets') return exportFull(null, true, label);
       if (r !== 'enc' && r !== 'enc-secrets') { BF.noti.info('已取消导出'); return; }
       const p = await BF.modal.prompt('加密导出', '请输入备份口令（导入时需用同一口令解密）', { type: 'password' });
       if (!p) { BF.noti.info('已取消导出'); return; }
-      return exportFull(p, r === 'enc-secrets');
+      return exportFull(p, r === 'enc-secrets', label);
     });
   }
   function importFile(input) {
@@ -899,6 +956,12 @@ BF.bk = (function () {
       }
     }, 6 * 3600 * 1000);
   }
-  return { autoNow, list, listAsync, restoreAt, delAt, exportFull, exportWithAsk, importFile, resetAll, startAuto, _apply, _ckSum, PRIV_KEYS, hasCrypto: _hasCrypto, isSecureCtx: isSecureCtx, cryptoDiagnosis: cryptoDiagnosis };
+  /* 目录镜像（P0）专用接口：
+     snapshotObject —— 生成整份快照对象（含密钥，目录是本机自己的磁盘，不脱敏；
+       仅对外导出才经 exportFull 的剥离逻辑）。
+     applySilent   —— 静默恢复（跳过交互确认，保留校验和/形状/回滚/渲染）。 */
+  const snapshotObject = function (withSecrets) { return _snapshot({ withSecrets: withSecrets !== false }); };
+  const applySilent = function (bk) { return _apply(bk, { silent: true }); };
+  return { autoNow, list, listAsync, restoreAt, delAt, exportFull, exportWithAsk, importFile, resetAll, startAuto, _apply, _ckSum, _sha256, snapshotObject, applySilent, PRIV_KEYS, hasCrypto: _hasCrypto, isSecureCtx: isSecureCtx, cryptoDiagnosis: cryptoDiagnosis };
 })();
 

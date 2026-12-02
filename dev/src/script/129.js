@@ -67,7 +67,7 @@ BF.dsl = (function () {
     { name: 'ask',      tab: 'ask ',     usage: 'ask <问题>',         desc: '问一句（单轮，带当前书与章节作上下文）', alias: ['ai'] },
     { name: 'chat',     tab: 'chat ',    usage: 'chat [问题|clear|stop]', desc: '多轮对话：不带参数进出会话模式' },
     { name: 'agent',    tab: 'agent ',   usage: 'agent <问题>',      desc: 'Agent 模式：可调用本地工具（检索全书 / 定位等），跑完给结论' },
-    { name: 'tts',      tab: 'tts ',     usage: 'tts <动作>',         desc: 'play / pause / resume / stop / status', args: function () { return ['play', 'pause', 'resume', 'stop']; } },
+    { name: 'tts',      tab: 'tts ',     usage: 'tts <动作>',         desc: 'play / pause / resume / stop / status', args: function () { return ['play', 'pause', 'resume', 'stop', 'status']; } },
     { name: 'find',     tab: 'find ',    usage: 'find <词>',          desc: '在当前章内查找' },
     { name: 'tag',      tab: 'tag',      usage: 'tag',                desc: '列出全部标签' },
     { name: 'zoom',     tab: 'zoom ',    usage: 'zoom [n]',           desc: '阅读页字号增减（缺省 +1，0 复位）' },

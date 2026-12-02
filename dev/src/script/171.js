@@ -59,6 +59,11 @@ BF.hotkeys = (function () {
     if (e.shiftKey) parts.push('shift');
     let k = e.key.toLowerCase();
     if (k === ' ') k = 'space';
+    /* '+' 是组合键分隔符（parse 用 split('+')），捕获到原样 '+' 会拼出
+       「shift++」「+」这类无法解析的组合，把功能绑到 + 键后界面显示已绑定却按不出来。
+       归一为 'plus'（parse/展示两处都把 plus 还原为 +），round-trip 才闭合。 */
+    if (k === '+') k = 'plus';
+    if (k === '-') k = 'minus';   /* 与 parse 的 minus→'-' 对称，避免生成 ctrl-- 双横线组合串 */
     if (['control', 'shift', 'alt', 'meta'].includes(k)) return null;   /* 纯修饰键忽略 */
     parts.push(k);
     return parts.join('+');

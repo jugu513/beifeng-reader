@@ -1,7 +1,35 @@
 <style>
   /* 设置页降噪：概览卡 / 子页下钻 / 分组标题。不新增内联 style；
      激活态只走 aria-current，不用 .active 类。 */
-  .settings-overview { display:flex; flex-direction:column; gap:12px; padding:4px 2px 16px; }
+  .settings-overview { display:flex; flex-direction:column; gap:6px; padding:4px 2px 16px; }
+  /* 概览分组：组标题 + 双列卡片。分区多时才铺得开，窄屏自动回落单列。 */
+  .settings-group { margin:2px 0 6px; }
+  .settings-group > .subgroup-title { margin:2px 0 8px; border-top:none; padding-top:0; }
+  .settings-card-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:10px; }
+  .settings-nav-group { font-size:11px; font-weight:600; letter-spacing:.04em; color:var(--text-weak);
+    padding:12px 10px 4px; }
+  .settings-nav-group:first-child { padding-top:4px; }
+  /* 可折叠的组标题（高级组）：做成分隔标题样式的按钮，要点得动 */
+  .settings-nav-groupbtn { display:block; width:100%; text-align:left; border:0; background:none; cursor:pointer; }
+  .settings-group__head { display:block; width:100%; text-align:left; border:0; background:none; cursor:pointer; }
+  /* 外观 / 界面口味 / 界面方案 的分段切换 */
+  .settings-seg { display:flex; gap:6px; margin:0 2px 10px; flex-wrap:wrap; }
+  .settings-seg__btn { padding:5px 12px; border:1px solid var(--border); border-radius:var(--r-full);
+    background:var(--bg-input); color:var(--text-dim); font-size:12px; cursor:pointer; }
+  .settings-seg__btn[aria-current="true"] { border-color:var(--accent); color:var(--accent-ink); }
+  /* 搜索结果按章折叠：章名一行、命中条数靠右，展开后才是逐条摘要 */
+  .search-group { margin:2px 0 6px; }
+  .search-group__head { display:flex; align-items:center; justify-content:space-between; gap:8px; width:100%;
+    padding:6px 8px; border:0; border-radius:var(--r-sm); cursor:pointer; text-align:left; font-size:12px;
+    color:var(--text); background:color-mix(in srgb, var(--accent) 7%, transparent); }
+  .search-group__head:hover { background:color-mix(in srgb, var(--accent) 14%, transparent); }
+  .search-group__n { color:var(--text-weak); font-size:11px; flex:none; }
+  .search-group__body { padding-left:4px; }
+  /* 划线换色圆点：底色复用 pk-hl-*，这里只定形状与选中态 */
+  .hl-dots { display:flex; gap:5px; margin-top:6px; }
+  .hl-dot { width:15px; height:15px; border-radius:50%; border:1px solid var(--border); padding:0; cursor:pointer; box-sizing:border-box; }
+  /* 选中态走 aria-pressed（单一事实源），不新增类名 */
+  .hl-dot[aria-pressed="true"] { outline:2px solid var(--accent); outline-offset:1px; }
   .settings-card { display:flex; align-items:center; justify-content:space-between; gap:12px;
     padding:14px 16px; border:1px solid var(--border); border-radius:var(--r-card);
     background:var(--bg-input); cursor:pointer; transition:border-color .12s, background .12s, box-shadow .12s; }
