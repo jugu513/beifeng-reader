@@ -321,14 +321,14 @@ BF.ai.tools = {
     catch (e) { return '重新分章失败：' + (e && e.message || e); }
   },
   /* ---- 组4 导入 / 导出 / 备份：异步一律 await，回执说真实结果 ---- */
-  importFile: function () { BF.library.pickAndImport(); return '已触发导入文件选择（需用户选择 TXT/EPUB/PDF/MOBI/DOCX/HTML/FB2/MD/CBZ 文件；原生选择器可能要求用户手势）'; },
+  importFile: function () { BF.library.pickAndImport(); return '已触发导入文件选择（需用户选择 ' + BF.library.FORMAT_HINT + ' 文件；原生选择器可能要求用户手势）'; },
   importClipboard: async function () {
     try { await BF.library.importClipboard(); return '已触发剪贴板导入（结果以界面通知为准）'; }
     catch (e) { return '剪贴板导入失败：' + (e && e.message || e); }
   },
   importURL: async function (url) {
     const u = String(url || '').trim();
-    if (!/^https?:\/\//i.test(u)) return '请给出 http(s) 开头的 TXT/EPUB/PDF/MOBI/DOCX/HTML/FB2/MD/CBZ 直链';
+    if (!/^https?:\/\//i.test(u)) return '请给出 http(s) 开头的 ' + BF.library.FORMAT_HINT + ' 直链';
     try { await BF.library.importURL(u); return '已触发在线导入：' + u + '（结果以界面通知为准）'; }
     catch (e) { return '在线导入失败：' + (e && e.message || e); }
   },
@@ -1153,7 +1153,7 @@ BF.ai.agentSystemPrompt = function (bookName) {
     ['阅读导航', 'getBook、gotoChapter(1基章号)、nextChapter、prevChapter、getChapterText(可给字数上限)、getChapterMeta、getToc、getProgress、openDrawer(目录/书签/笔记/生词/搜索/标注)、closeDrawer、toggleMicroread、findInPage(词)、searchBook(词)、searchAcrossBooks(词)、gotoPage(1基页码)、updateRemain'],
     ['标注便签', 'addNote(文本)、addBookmark、addVocab(词)、listAnnotations(hl划线/bm书签/note便签/vocab生词)、removeNote(id)、listNoteTags'],
     ['书籍书架', 'listBooks、openBook(id或书名)、closeReader、continueRead、goPage(home/bookshelf/notes/mine/reader)、toggleStar、togglePin、renameBook、tagBook、listTags、filterTag、clearShelfFilters、setShelfView(grid/list)、deleteBook、exportBook、resplitBook'],
-    ['导入导出备份', 'importFile、importClipboard、importURL(链接)、promptImportURL、backupNow、exportBackup、listBackups、restoreBackup(序号)、exportAllBooks、exportNotes(md/csv/w3c)、importAnnotations、exportAskHistory、selfPackage'],
+    ['导入导出备份', 'importFile、importClipboard、importURL(链接)、promptImportURL、backupNow、exportBackup、listBackups、restoreBackup(序号)、exportAllBooks、exportNotes(md/csv/html/w3c)、importAnnotations、exportAskHistory、selfPackage'],
     ['回收站撤销', 'listTrash、restoreTrash(id或书名)、purgeTrash(id)、emptyTrash、undo、undoCount'],
     ['外观设置场景', 'cycleTheme、setTheme(名称)、listThemes、applyScene(名称)、listScenes、adviseSettings(键=值)、getSettings、fontUp、fontDown、lineHeightUp、lineHeightDown、toggleFocus、toggleNoise、toggleStats'],
     ['朗读工具面板', 'speak、stopSpeak、pauseSpeak、resumeSpeak、ttsStatus、getStats、autoScrollToggle、openPanel(settings/noti/workbench/base/diag/help/ai/terminal/notes/ann)、chapterManager、openTrash'],

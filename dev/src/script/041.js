@@ -2,9 +2,10 @@
 BF.app.setView = function (v) {
   BF.appState.viewMode = v;
   try { BF.settings.set('shelfViewMode', v); } catch (e) {}
-  const vg = document.getElementById('view-grid'), vl = document.getElementById('view-list');
+  const vg = document.getElementById('view-grid'), vl = document.getElementById('view-list'), vc = document.getElementById('view-cover');
   if (vg) vg.setAttribute('aria-pressed', v === 'grid' ? 'true' : 'false');
   if (vl) vl.setAttribute('aria-pressed', v === 'list' ? 'true' : 'false');
+  if (vc) vc.setAttribute('aria-pressed', v === 'cover' ? 'true' : 'false');
   BF.app.renderBookshelf();
 };
 /* books_meta 的读改写统一走 BF.store.mutate（读最新值 → 回调 → 写回，按键串行）。
@@ -505,6 +506,27 @@ BF.app.batchAction = function (act) {
       /* 清空与渲染一律放 mutate 完成之后，不塞进回调内 */
       BF.appState.selectedBooks.clear(); BF.app.renderBookshelf();
       if (ok === false) BF.log && BF.log.warn('批量收藏写入失败，书架数据可能未更新');
+    });
+  } else if (act === 'markRead' || act === 'clearProgress') {
+    /* 批量进度管理（轮3）：markRead 把选中书写 lastRead=now、currentChapter 留原样；
+       clearProgress 删除这些书的 READING_STATE 项（下次打开从头开始）。
+       两者都走 mutate（读最新→改→按键串行写回），selectedBooks 在回调外先快照，
+       避免异步回调读到已清空的集合。 */
+    const _sel = [...BF.appState.selectedBooks];
+    if (!_sel.length) { BF.noti.warn('先勾选要操作的书'); return; }
+    const now = Date.now();
+    BF.store.mutate(BF.store.K.READING_STATE, function (rs) {
+      rs = rs || {};
+      _sel.forEach(function (id) {
+        if (act === 'markRead') rs[id] = Object.assign({}, rs[id] || {}, { lastRead: now });
+        else delete rs[id];
+      });
+      return rs;
+    }).then(function (ok) {
+      BF.appState.selectedBooks.clear();
+      BF.app.renderBookshelf();
+      BF.noti.success(act === 'markRead' ? ('已标记 ' + _sel.length + ' 本为已读') : ('已清除 ' + _sel.length + ' 本的进度'));
+      if (ok === false) BF.log && BF.log.warn('批量进度写入失败，数据可能未更新');
     });
   } else if (act === 'delete') {
     /* 确认内聚于 BF.app.deleteBooks（danger 2）。

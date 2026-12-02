@@ -26,6 +26,9 @@
 .stat-ctrl { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin: 10px 0 6px; }
 .stat-ctrl__btns { display: flex; gap: 4px; }
 .stat-scope { font-size: 11px; color: var(--text-weak); margin-top: 8px; line-height: 1.6; }
+/* 周/月自然周期汇总行（轮12） */
+.stat-periods { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 8px; font-size: 11px; color: var(--text-dim); }
+.stat-periods span { font-variant-numeric: tabular-nums; }
 /* 专注栏「今日完成 N 轮」统计行 */
 .focus-cycles { font-size: 12px; color: var(--text-weak); margin-top: 10px; text-align: center; }
 /* ===== 书卡进度百分比 ===== */
@@ -56,6 +59,13 @@
   padding:5px 0;border-bottom:1px dashed color-mix(in srgb,var(--border) 70%,transparent);
   font-size:12.5px;color:var(--text-dim)}
 .v4-cheat-row kbd{white-space:nowrap;font-size:10.5px}
+/* 速查搜索/计数/手势标记（轮13） */
+.v4-cheat-search{width:100%;height:32px;margin:2px 0 8px;padding:0 10px;font-size:12.5px;
+  border:1px solid var(--border);border-radius:var(--r-sm);background:var(--bg-input);color:var(--text)}
+.v4-cheat-cnt{font-size:11px;color:var(--text-weak);grid-column:1/-1;margin:2px 0 4px}
+.v4-cheat-empty{font-size:12px;color:var(--text-weak);padding:14px 4px;grid-column:1/-1;text-align:center}
+.v4-cheat-hint{font-size:10.5px;color:var(--accent-ink);white-space:nowrap;
+  border:1px solid var(--border);border-radius:var(--r-full);padding:1px 6px}
 body.reduce-motion .v4-cheat-box{transition:none}
 
 </style>

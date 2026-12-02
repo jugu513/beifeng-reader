@@ -435,6 +435,9 @@ BF.boot = {
       if (BF.trace) BF.trace.mark('快捷键');
       document.addEventListener('keydown', function (e) {
         if (e.key === 'Escape') {
+          /* 专注模式优先退出：Esc 先离开沉浸态，再按一次才退微读（两层沉浸不一次全退）。 */
+          const mrRoot = document.getElementById('mr-root');
+          if (mrRoot && mrRoot.classList.contains('mr-focus') && BF.mr.setFocus) { BF.mr.setFocus(false); return; }
           const rp = document.getElementById('page-reader');
           if (rp && rp.classList.contains('microread')) { BF.reader.exitMicroread(); return; }
           /* 这里不点名任何面板：栈里只有它们自己——escTop 按栈顶关，
@@ -518,6 +521,9 @@ function _startBoot(){
   try { if (BF.notesTab && BF.notesTab.bind) BF.notesTab.bind(); } catch (e) {}
   try { if (BF.mineTab && BF.mineTab.bind) BF.mineTab.bind(); } catch (e) {}
   try { BF.boot.run(); } catch (e) { try { BF.err.report('boot.start', e); } catch (_) {} }   /* boot 异常不阻断遮罩收起，但必须留痕：否则表现为「有骨架、按钮没反应」且无任何提示 */
+  /* P0 目录镜像：探测本地数据服务 → 空库恢复 / 首启迁移 / 常态同步 / file:// 降级明示。
+     异步且不阻塞遮罩收起；失败只留痕，不影响阅读器正常启动。 */
+  try { if (BF.disk && BF.disk.boot) BF.disk.boot(); } catch (e) { try { BF.err.report('disk.boot', e); } catch (_) {} }
   _hideSplash();
 }
 /* 先让浏览器把启动遮罩 paint 出来，再跑重同步 boot：两次 rAF 后执行 */
@@ -529,3 +535,217 @@ if (document.readyState === 'loading') {
 /* 兜底：即使 boot 异常未走到 _hideSplash，6s 后也强制收起启动遮罩 */
 setTimeout(function(){ var s=document.getElementById('boot-splash'); if(s && !s.classList.contains('hide')){ s.classList.add('hide'); setTimeout(function(){ try{s.remove();}catch(e){} }, 420);} }, 6000);
 
+/* ================= 目录镜像 BF.disk（P0 数据落地）=================
+   有本地数据服务时（启动 bat 拉起的那个），把浏览器里的书/进度/笔记/设置
+   整份快照镜像到服务的数据根目录（绿色版 = <包目录>/data/），实现：
+     · 清浏览器缓存后数据仍在——下次启动浏览器空库时从目录快照恢复；
+     · 老数据升级不丢——首次在有服务的环境打开，自动把浏览器数据推到目录；
+     · 目录可整体拷走/备份/迁移到新版绿色包同位置。
+   为什么不在 245 处同步存储调用上直接改异步：单文件架构里 lsGet/lsSet 是同步热路径，
+   改成 fetch 会撕裂整个程序。这里采用「运行时以浏览器为真源 + 变更防抖镜像到目录 +
+   空库启动恢复」的实务方案，达成任务书的全部验收点，且不碰同步存储契约。
+
+   静默恢复只在「服务可用 + 目录有有效快照 + 浏览器完全空库」时触发；
+   复用 BF.bk.applySilent（保留校验和/形状校验/回滚/渲染，只跳交互确认）。
+   file:// 或在线版探测不到服务 → mode=browser，界面明示数据只在浏览器里。 */
+BF.disk = (function () {
+  const KEY = 'snapshot';                 /* 目录里的整包快照文件名：data/snapshot.json */
+  const DEBOUNCE = 1500;                  /* 变更防抖（ms） */
+  const PERIODIC = 30000;                 /* 定期兜底同步间隔（ms） */
+  let mode = 'unknown';                   /* unknown | dir | browser */
+  let bootInfo = null;                        /* /api/boot 回执 {dataDir, source, keys, ...} */
+  let timer = null, lastHash = null, syncing = false, booted = false;
+  let dirEtag = null;   /* 上次从目录读到的快照版本（P2 多标签乐观并发）：push 带 If-Match，冲突出声不静默覆盖 */
+  let stat = { pushes: 0, pulls: 0, lastAt: 0, lastError: null, migrated: 0, conflicts: 0 };
+
+  function available() { return mode === 'dir'; }
+  function status() {
+    return {
+      mode: mode, dataDir: bootInfo && bootInfo.dataDir || null,
+      source: bootInfo && bootInfo.source || null,
+      pushes: stat.pushes, pulls: stat.pulls, lastAt: stat.lastAt,
+      lastError: stat.lastError, migrated: stat.migrated, conflicts: stat.conflicts,
+      label: mode === 'dir' ? '数据目录' : mode === 'browser' ? '浏览器存储' : '检测中',
+    };
+  }
+  function _http(path, opts) {
+    const o = Object.assign({ credentials: 'same-origin', cache: 'no-store' }, opts || {});
+    return fetch(path, o);
+  }
+  /* 浏览器是否完全空库：无书、无章节正文。二者皆空才允许自动恢复，
+     避免拿目录快照覆盖用户正在用的数据（静默失败清单里的头号事故）。 */
+  function _browserEmpty() {
+    try {
+      const books = BF.store.lsGetArray(BF.store.K.BOOKS_META, []);
+      if (books && books.length) return false;
+    } catch (e) { BF.err.report('disk.browserEmpty', e); return false; }   /* 读失败 = 不能断定空，保守不动；留痕，不静默 */
+    return true;
+  }
+  async function _dirHasSnapshot() {
+    if (!bootInfo || !Array.isArray(bootInfo.keys)) {
+      try {
+        const r = await _http('/api/data/');
+        const j = await r.json();
+        bootInfo = bootInfo || {}; bootInfo.keys = (j && j.keys) || [];
+      } catch (e) { BF.err.report('disk.dirList', e); return false; }
+    }
+    return bootInfo.keys.indexOf(KEY) >= 0;
+  }
+  function _hash(s) {
+    let h = 0x811c9dc5;
+    for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+    return h.toString(36);
+  }
+  /* 生成整包快照 JSON（含密钥：目录是本机的，不脱敏；对外导出才脱敏）。 */
+  async function _makeSnapshot() {
+    const bk = await BF.bk.snapshotObject(true);
+    bk.type = 'mirror';
+    bk.by = 'disk';
+    return JSON.stringify(bk);
+  }
+  /* 把浏览器快照推到目录。force=跳过 hash 比较（迁移/手动时用）。 */
+  async function push(force) {
+    if (mode !== 'dir' || syncing) return { ok: false, reason: 'unavailable' };
+    syncing = true;
+    try {
+      const text = await _makeSnapshot();
+      const hash = _hash(text);
+      if (!force && hash === lastHash) return { ok: true, skipped: true };
+      const headers = { 'content-type': 'application/json' };
+      /* P2 多标签并发：带上上次读到的版本做乐观并发校验。若期间另一个标签页
+         已写过目录快照，服务端回 409 —— 此时绝不静默覆盖对方数据，出声并给出口。 */
+      if (dirEtag) headers['If-Match'] = dirEtag;
+      const r = await _http('/api/data/' + KEY, { method: 'PUT', body: text, headers: headers });
+      const j = await r.json().catch(function () { return {}; });
+      if (r.status === 409 || (j && j.error === 'conflict')) {
+        stat.conflicts++; stat.lastError = '目录快照被另一个标签页更新';
+        BF.err.report('disk.conflict', new Error('目录快照版本冲突，已保留对方数据'));
+        try {
+          BF.noti.warn('另一个标签页刚更新了数据目录，本次改动没有覆盖它（避免丢数据）。请只在一个标签页里阅读，或刷新后再操作。',
+            { action: { label: '知道了', run: function () {} } });
+        } catch (e) {}
+        if (j && j.etag) dirEtag = j.etag;
+        return { ok: false, reason: 'conflict' };
+      }
+      if (!r.ok || !j.ok) throw new Error((j && j.error) || ('HTTP ' + r.status));
+      if (j && j.etag) dirEtag = j.etag;
+      lastHash = hash; stat.pushes++; stat.lastAt = Date.now(); stat.lastError = null;
+      return { ok: true };
+    } catch (e) {
+      stat.lastError = String(e && e.message || e);
+      BF.err.report('disk.push', e);
+      return { ok: false, error: stat.lastError };
+    } finally { syncing = false; }
+  }
+  function schedulePush() {
+    if (mode !== 'dir') return;
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(function () { timer = null; push(false); }, DEBOUNCE);
+  }
+  /* 从目录快照静默恢复到浏览器。只在浏览器空库时由 boot() 调用。 */
+  async function _pull() {
+    try {
+      const r = await _http('/api/data/' + KEY);
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      try { dirEtag = r.headers.get('etag') || dirEtag; } catch (e) {}
+      const text = await r.text();
+      const bk = JSON.parse(text);
+      if (!bk || !bk.data) throw new Error('快照格式不对');
+      /* 迁移前快照：把空库现状（其实为空）写一份到目录 backups 键，
+         万一恢复中断，用户仍可从备份链找回；这一步失败不阻断恢复。 */
+      try {
+        const cur = await _makeSnapshot();
+        await _http('/api/data/pre_migrate_backup', { method: 'PUT', body: cur, headers: { 'content-type': 'application/json' } });
+      } catch (e) { BF.err.report('disk.presnap', e); }
+      const ok = await BF.bk.applySilent(bk);
+      if (ok === false) throw new Error('快照恢复未通过完整性校验');
+      stat.pulls++; stat.lastAt = Date.now(); stat.lastError = null;
+      lastHash = _hash(text);
+      const n = (bk.data && bk.data.books_meta && bk.data.books_meta.length) || 0;
+      BF.noti.success('已从数据目录恢复 ' + n + ' 本书（清缓存后数据仍在）');
+      try { BF.app.renderHome(); BF.app.renderBookshelf(); } catch (e) {}
+      return { ok: true, books: n };
+    } catch (e) {
+      stat.lastError = String(e && e.message || e);
+      BF.err.report('disk.pull', e);
+      BF.noti.error('从数据目录恢复失败：' + stat.lastError + '（浏览器数据未做改动）');
+      return { ok: false, error: stat.lastError };
+    }
+  }
+  /* 启动：探测服务 → 决定 pull / migrate / 常态镜像 / 浏览器降级。 */
+  async function boot() {
+    if (booted) return; booted = true;
+    const proto = (location && location.protocol) || '';
+    if (proto !== 'http:' && proto !== 'https:') {
+      mode = 'browser';
+      _noticeBrowser();
+      return;
+    }
+    try {
+      const r = await _http('/api/boot');
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const j = await r.json();
+      if (!j || !j.ok || j.mode !== 'dir') throw new Error('服务未启用数据 API');
+      bootInfo = j; mode = 'dir';
+      dirEtag = j.snapshotEtag || null;
+      BF.log.info('数据目录已就绪：' + j.dataDir + '（来源 ' + j.source + '）');
+      const has = await _dirHasSnapshot();
+      const empty = _browserEmpty();
+      if (has && empty) {
+        /* 清缓存后重启：浏览器空、目录有 → 恢复 */
+        const res = await _pull();
+        if (res.ok) _wire();
+      } else if (!has && !empty) {
+        /* 首启迁移：浏览器有数据、目录空 → 推一份，结果可见 */
+        const res = await push(true);
+        if (res.ok) {
+          const books = BF.store.lsGetArray(BF.store.K.BOOKS_META, []) || [];
+          stat.migrated = books.length;
+          BF.noti.success('已把 ' + books.length + ' 本书和笔记迁移到数据目录（以后清缓存也不丢）');
+        } else {
+          BF.noti.warn('首次迁移到数据目录失败：' + (res.error || '未知错误') + '（浏览器里的数据仍在）');
+        }
+        _wire();
+      } else {
+        /* 两边都有或都空：常态镜像，以浏览器为运行时真源 */
+        _wire();
+      }
+    } catch (e) {
+      mode = 'browser';
+      BF.err.report('disk.probe', e);
+      _noticeBrowser();
+    }
+  }
+  function _wire() {
+    if (mode !== 'dir') return;
+    const evs = [BF.EVENTS.BOOK_ADDED, BF.EVENTS.BOOK_DELETED, BF.EVENTS.ANNOTATION,
+      BF.EVENTS.READING_STATE, BF.EVENTS.PROGRESS, BF.EVENTS.SETTINGS,
+      BF.EVENTS.IMPORT_DONE, BF.EVENTS.EXPORT_DONE];
+    evs.forEach(function (ev) {
+      try { BF.bus.on(ev, schedulePush); } catch (e) {}
+    });
+    /* 定期兜底：事件可能漏发（如直接 lsSet 的低层写入），30s 比较一次 hash */
+    setInterval(function () { if (mode === 'dir') push(false); }, PERIODIC);
+    /* 离开页面前尽量 flush 一次（best-effort，不保证浏览器放行 fetch） */
+    try {
+      window.addEventListener('pagehide', function () {
+        if (timer) { clearTimeout(timer); timer = null; }
+        if (mode === 'dir') { try { push(true); } catch (e) {} }
+      });
+    } catch (e) {}
+  }
+  function _noticeBrowser() {
+    /* file:// / 在线版：数据只在浏览器。一次可见提示 + 带「知道了」出口，不反复弹。 */
+    try {
+      BF.noti.info('当前数据存在浏览器里，清理缓存会丢失；用「启动北风.bat」打开可存入数据目录', {
+        action: { label: '知道了', run: function () {} },
+      });
+    } catch (e) { BF.log.warn('数据未落目录：当前不是本地服务模式'); }
+  }
+  /* 供工作台/设置面板调用：把当前浏览器数据立即镜像到目录。 */
+  function syncNow() {
+    if (mode !== 'dir') return Promise.resolve({ ok: false, reason: '当前非数据目录模式' });
+    return push(true);
+  }
+  return { boot: boot, push: push, syncNow: syncNow, status: status, available: available, KEY: KEY };
+})();

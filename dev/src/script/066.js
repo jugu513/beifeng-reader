@@ -41,6 +41,10 @@ BF.reader._wpmTick = function () {
     /* 平滑移进：只有当前字符数真正前进时才更新最远位置，避免来回滚动虚增 */
     if (curChars > (BF.reader._wpmReadChars || 0)) BF.reader._wpmReadChars = curChars;
     BF.reader._wpmDwellSec += 2;
+    /* 整章滚动时顶栏进度条/回顶按钮原本只在切章与分页渲染时更新，滚动一整章都不动，
+       与注释「进度条每滚一行就变」相悖。这里复用本就 2s 一次的采样节拍刷新一次；
+       扫描窗口上面已 return，不会因飞快滚动抖动。 */
+    try { if (BF.reader.updateProgress) BF.reader.updateProgress(); } catch (e) {}
   } catch (e) {}
 };
 BF.reader._wpmResumeSampler = function () {
@@ -76,6 +80,32 @@ BF.reader.bookFrac = function (book, rec) {
     return Math.min(1, (before + cur * frac) / book.wordCount);
   }
   return Math.min(1, (ch + frac) / total);
+};
+/* bookFrac 的反函数（轮5）：全书分数 p → { chapter, frac }，供进度条按字数定位。
+   有 chapterWords 时按字数累进反查命中的章，章内分数按该章字数线性映射；
+   无 chapterWords 退回章数线性。与 bookFrac 互为逆运算（误差仅浮点），
+   保证「点进度条 50%」落在与顶栏显示 50% 同一处，而非按章数线性跳到错章。 */
+BF.reader.fracToPos = function (book, p) {
+  if (!book) return { chapter: 0, frac: 0 };
+  p = Math.min(1, Math.max(0, Number(p) || 0));
+  const total = Math.max(1, book.totalChapters || 1);
+  const cw = book.chapterWords;
+  if (Array.isArray(cw) && cw.length && book.wordCount) {
+    let acc = 0;
+    for (let i = 0; i < cw.length && i < total; i++) {
+      const w = cw[i] || 0;
+      const next = acc + w;
+      if (p * book.wordCount <= next || i === cw.length - 1) {
+        const frac = w > 0 ? Math.min(1, Math.max(0, (p * book.wordCount - acc) / w)) : 0;
+        return { chapter: i, frac: frac };
+      }
+      acc = next;
+    }
+    return { chapter: total - 1, frac: 1 };
+  }
+  const pos = p * total;
+  const ch = Math.min(total - 1, Math.floor(pos));
+  return { chapter: ch, frac: Math.min(1, pos - ch) };
 };
 /* 书架三态：同一份读数派生，卡面不各写一份判据。
    先问「打开过没有」：没打开过就是未读，哪怕算出来的进度是 100%（单章书的进度口径就是满）；
@@ -235,6 +265,12 @@ BF.reader.updateProgress = function () {
   const bt = document.getElementById('back-top');
   if (wrap && bt) {
     bt.classList.toggle('show', wrap.scrollTop > wrap.clientHeight * 0.6);
+  }
+  /* 微读底栏进度条与顶栏共用 bookFrac 口径：顶栏算完后同步搬运到微读，
+     避免滚动时顶栏变、微读停在章数线性值。读 #reader-prog 而非再算一遍。 */
+  const _pg = document.getElementById('page-reader');
+  if (_pg && _pg.classList.contains('microread')) {
+    try { if (BF.mr && BF.mr._updateProgress) BF.mr._updateProgress(); } catch (e) {}
   }
 };
 /* 阅读速度（字/分）+ 本章剩余时间 + 读完检测

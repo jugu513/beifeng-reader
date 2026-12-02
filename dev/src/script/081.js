@@ -61,12 +61,27 @@ BF.findInPage = (function () {
     if (_scanT) { clearTimeout(_scanT); _scanT = null; }
     _matches = []; _q = ''; _cur = -1; _capped = false;
   }
+  /* 切章失效：章切换后旧的 _matches 里 vi/段索引指向上一章，
+     若查找框还开着，按 ↓/Enter 会用旧索引跳到新章的错误位置（或高亮套错段）。
+     切章收尾调用本函数：清掉旧命中与高亮，按新章的段重新扫描；
+     框已关时只是空操作，不重建 DOM。 */
+  function invalidate() {
+    if (!document.getElementById('bf-find-box')) { _matches = []; _cur = -1; return; }
+    clearMarks();
+    _matches = []; _cur = -1; _capped = false;
+    if (_scanT) { clearTimeout(_scanT); _scanT = null; }
+    if (_q) scan(); else updateCount();
+  }
   function scan() {
     const rm = document.getElementById('reader-main');
     const paras = BF.reader.state.paras || [];
     if ((!rm && !paras.length) || !_q) { _matches = []; _capped = false; updateCount(); return; }
     _matches = [];
-    const ql = _q.toLowerCase();
+    /* 与书内/跨书搜索统一走 _foldSearch（全角 Latin→半角、大写→小写、全角空格→半角，
+       1:1 映射不改变下标）。原来只用 toLowerCase，全角「Ａ」/全角空格搜不到，
+       同一本书两处搜索口径不一致；_foldSearch 避免 toLowerCase 在 U+0130 等
+       码位变长破坏 off/len 到原文的映射。 */
+    const ql = BF.library._foldSearch(_q);
     /* 虚拟化长章只渲染窗口段，TreeWalker 扫 DOM 会假阴性（搜不到明明存在的词）。
        优先扫内存 paras 数组（全章数据），命中记为 {vi（段索引）, off（段内偏移）}。
        非虚拟化（DOM 即全章）保持 TreeWalker 路径。 */
@@ -74,7 +89,7 @@ BF.findInPage = (function () {
       for (let vi = 0; vi < paras.length; vi++) {
         /* 小写化每段一次——原在命中 while 里每次命中重造整段小写串，
            大章搜高频词是 O(段长×命中数) */
-        const low = (paras[vi] || '').toLowerCase();
+        const low = BF.library._foldSearch(paras[vi] || '');
         let pos = 0;
         while ((pos = low.indexOf(ql, pos)) !== -1) {
           _matches.push({ vi: vi, off: pos, len: _q.length });
@@ -87,7 +102,7 @@ BF.findInPage = (function () {
       const walker = document.createTreeWalker(rm, NodeFilter.SHOW_TEXT);
       let node;
       while ((node = walker.nextNode())) {
-        const low = node.textContent.toLowerCase();
+        const low = BF.library._foldSearch(node.textContent);
         let pos = 0;
         while ((pos = low.indexOf(ql, pos)) !== -1) {
           _matches.push({ node: node, pos: pos, len: _q.length });
@@ -126,11 +141,11 @@ BF.findInPage = (function () {
       found = { node: m.node, pos: m.pos, len: m.len };   /* 缓存节点仍在原位，直接用 */
     }
     if (!found) {
-      const ql = (_q || '').toLowerCase();
+      const ql = BF.library._foldSearch(_q || '');
       const walker = document.createTreeWalker(rm, NodeFilter.SHOW_TEXT);
       let node, idx = -1;
       while ((node = walker.nextNode())) {
-        const text = node.textContent.toLowerCase();
+        const text = BF.library._foldSearch(node.textContent);
         let pos = 0;
         while ((pos = text.indexOf(ql, pos)) !== -1) {
           idx++;
@@ -168,6 +183,6 @@ BF.findInPage = (function () {
       ? (_cur + 1) + ' / ' + _total + (_capped ? '（不完整）' : '')
       : _total + ' 处' + (_capped ? '（不完整）' : '');
   }
-  return { open, close, _scan: scan, _jump: jump, _clearMarks: clearMarks };
+  return { open, close, invalidate, _scan: scan, _jump: jump, _clearMarks: clearMarks };
 })();
 

@@ -159,10 +159,12 @@ BF.app.syncShelfLayout = function () {
   const grid = document.getElementById('books-grid');
   if (!grid) return;
   grid.classList.toggle('list', BF.appState.viewMode === 'list');
+  grid.classList.toggle('cover', BF.appState.viewMode === 'cover');
   /* 每次渲染同步视图开关的 aria-pressed，让启动读回后的状态也被读屏识别 */
-  const vg = document.getElementById('view-grid'), vl = document.getElementById('view-list');
+  const vg = document.getElementById('view-grid'), vl = document.getElementById('view-list'), vc = document.getElementById('view-cover');
   if (vg) vg.setAttribute('aria-pressed', BF.appState.viewMode === 'grid' ? 'true' : 'false');
   if (vl) vl.setAttribute('aria-pressed', BF.appState.viewMode === 'list' ? 'true' : 'false');
+  if (vc) vc.setAttribute('aria-pressed', BF.appState.viewMode === 'cover' ? 'true' : 'false');
   grid.classList.toggle('compact', BF.settings.get('shelfDensity') === 'compact');
   grid.classList.toggle('comfortable', BF.settings.get('shelfDensity') === 'comfortable');
 };
@@ -219,11 +221,19 @@ BF.app.renderBookshelf = function (opts) {
   try { BF.settings.regEnum('shelfSort', Object.keys(sorters)); } catch (e) {}
   try { BF.settings.regEnum('moreMenuStyle', ['dropdown', 'panel']); } catch (e) {}
   try { BF.settings.regEnum('aiConvLang', ['en', 'zh']); } catch (e) {}
-  if (sorters[sort]) books = books.slice().sort(function (a, b) {
-    const pa = a && a.pinned ? 1 : 0, pb = b && b.pinned ? 1 : 0;
-    if (pa !== pb) return pb - pa;   /* 置顶书籍优先 */
-    return sorters[sort](a, b);
-  });
+  if (sorters[sort]) {
+    /* 升降序因子：每个 sorter 原样就是既有的「降序基准」（recent/imported/progress/words
+       是 b-a；title 是 a.localeCompare(b)——原样即用户习惯了多年的顺序）。
+       默认 desc 乘 +1 完全保持原行为，asc 乘 -1 统一翻转为反向。
+       这样不必给每个 sorter 单独标方向，也不会把 title 的默认顺序悄悄改掉。
+       置顶书籍永远在最前，不随方向翻转。 */
+    const dir = BF.settings.get('shelfSortDir') === 'asc' ? -1 : 1;
+    books = books.slice().sort(function (a, b) {
+      const pa = a && a.pinned ? 1 : 0, pb = b && b.pinned ? 1 : 0;
+      if (pa !== pb) return pb - pa;   /* 置顶书籍优先，与方向无关 */
+      return dir * sorters[sort](a, b);
+    });
+  }
 
   const grid = document.getElementById('books-grid');
   if (!grid) return;
@@ -248,9 +258,14 @@ BF.app.renderBookshelf = function (opts) {
       const _bh = document.getElementById('bs-header');
       if (_bh) _bh.style.display = (_total === 0) ? 'none' : '';
     } catch (e) {}
-    stats.textContent = (_filtered ? ('共 ' + _total + ' 本 · 筛出 ' + books.length + ' 本') : (_total + ' 本书'))
-      + (BF.library.__tagFilter ? ' · 标签：' + BF.library.__tagFilter : '')
-      + (_gn ? ' · 分组：' + _gn : '');
+    /* 筛选态 chips（轮3）：把「标签：X / 分组：Y」做成可点即清的 chip，
+       常驻在书架统计条——原筛选藏在下拉里、清除入口隐蔽，筛到 0 本时尤其难找。
+       shelfFilterChips 默认开；关闭时退回纯文本。clear-shelf=filter 复用空态同一委托。 */
+    const base = BF.dom.esc(_filtered ? ('共 ' + _total + ' 本 · 筛出 ' + books.length + ' 本') : (_total + ' 本书'));
+    const chips = BF.settings.get('shelfFilterChips') === false ? '' :
+      (BF.library.__tagFilter ? '<button class="filter-chip" data-clear-shelf="filter" title="点击清除标签筛选">标签：' + BF.dom.esc(BF.library.__tagFilter) + ' ×</button>' : '') +
+      (_gn ? '<button class="filter-chip" data-clear-shelf="filter" title="点击清除分组筛选">分组：' + BF.dom.esc(_gn) + ' ×</button>' : '');
+    stats.innerHTML = base + (chips ? ' ' + chips : '');
   }
   /* 回收站非空时在顶部条露出「回收站 N 本」入口，点击直达工作台「数据」栏。
      用 onclick/onkeydown 属性挂监听（每次渲染覆盖而非叠加），不累积监听器；
@@ -289,13 +304,17 @@ BF.app.renderBookshelf = function (opts) {
 
   const addCard = '<div class="add-card" data-trigger-import>' +
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>' +
-    '<span class="t1">导入书籍</span><span class="t2">TXT/EPUB/PDF/MOBI/DOCX/HTML/FB2/MD/CBZ · 拖拽或点击</span>' +
+    '<span class="t1">导入书籍</span><span class="t2">' + BF.library.FORMAT_HINT + ' · 拖拽或点击</span>' +
     /* 这两个按钮必须收在导入卡内部：若作为 grid-column:1/-1 的整行元素
-       插在网格中间，会把第一行书卡劈到第二行，多本书时整个网格从中间断开 */
-    '<span style="display:flex;gap:6px;justify-content:center;margin-top:10px">' +
-    '<button class="btn btn-xs" data-clipboard-import>' + BF.dom.ic('sheet') + ' 剪贴板</button>' +
-    '<button class="btn btn-xs" data-url-import>' + BF.dom.ic('bus') + ' URL</button>' +
-    '</span></div>';
+       插在网格中间，会把第一行书卡劈到第二行，多本书时整个网格从中间断开。
+       扩展导入通道（剪贴板 / URL）默认收起：用 BF.settings 的 extImport 门控，
+       与首页快捷格 / 更多菜单同一开关；关时只不渲染这两枚按钮，功能（命令表 / DSL）仍在。 */
+    (BF.settings.get('extImport')
+      ? '<span style="display:flex;gap:6px;justify-content:center;margin-top:10px">' +
+        '<button class="btn btn-xs" data-clipboard-import>' + BF.dom.ic('sheet') + ' 剪贴板</button>' +
+        '<button class="btn btn-xs" data-url-import>' + BF.dom.ic('bus') + ' URL</button>' +
+        '</span>'
+      : '') + '</div>';
 
   if (!books.length) {
     /* 空态要说清「为什么空」并给一条退出路径：只有搜索那一支有句话时，
@@ -313,7 +332,7 @@ BF.app.renderBookshelf = function (opts) {
     if (sq && filters.length) { head = '没有同时满足条件的书'; sub = '筛选：' + filters.join('、') + ' · 关键词：' + BF.dom.esc(shown); clearWhat = 'both'; }
     else if (filters.length) { head = '这个筛选下没有书'; sub = '当前筛选：' + filters.join('、'); clearWhat = 'filter'; }
     else if (sq) { head = '没有匹配「' + BF.dom.esc(shown) + '」的书'; sub = '书名整段包含才算命中，换个关键词或清掉搜索'; clearWhat = 'search'; }
-    else { head = '书架还空着'; sub = '把 TXT/EPUB/PDF/MOBI/DOCX/HTML/FB2/MD/CBZ 拖进来，或点右下角的 + 导入'; }
+    else { head = '书架还空着'; sub = '把 ' + BF.library.FORMAT_HINT + ' 拖进来，或点右下角的 + 导入'; }
     grid.innerHTML = addCard +
       '<div class="empty-state"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg></div>' +
       '<p>' + head + '</p><div class="sub">' + sub + '</div>' +

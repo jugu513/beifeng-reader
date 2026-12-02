@@ -117,7 +117,11 @@ BF.stats = (function () {
     const s = BF.store.lsGet(BF.store.K.DAILY, {});
     let n = 0;
     const d = new Date();
-    if (!(s[todayKey(d)] > 0)) d.setDate(d.getDate() - 1);
+    /* 今天是否已读要算上未落盘的 pending：落盘窗口是 5 分钟，当天刚读 1 分钟时
+       DAILY 里还没有今天，原逻辑直接跳到昨天 → 同屏「今日 1 分钟 / 连续 0 天」矛盾。
+       历史天仍只读已落盘日账（pending 只属于今天）。 */
+    const _todayHas = (s[todayKey(d)] > 0) || pending() > 0;
+    if (!_todayHas) d.setDate(d.getDate() - 1);
     while (s[todayKey(d)] > 0) { n++; d.setDate(d.getDate() - 1); }
     return n;
   }
@@ -133,6 +137,31 @@ BF.stats = (function () {
       return now - t < days * 86400000 ? a + (Number(map[k]) || 0) : a;
     }, 0);
   }
-  return { todayKey, add, addBook, startReaderTimer, stopReaderTimer, _flush, today, todayDisplay, total, pending, takePendingSec, streak, bookMin, bookList, windowSum };
+  /* 周/月汇总（轮12）：按自然周（周一为首日）/自然月聚合日账秒数。
+     与 windowSum（滚动 N 天）不同——「本周/本月」是日历口径，用户看统计时
+     默认按自然周期理解，滚动 7 天会把上周三到本周二算一起，与日历周对不上。
+     mode ∈ 'week' | 'month'；返回 { sec, days, activeDays }。 */
+  function periodSum(map, mode, base) {
+    map = map || {};
+    const d = base ? new Date(base) : new Date();
+    d.setHours(0, 0, 0, 0);
+    let start;
+    if (mode === 'month') {
+      start = new Date(d.getFullYear(), d.getMonth(), 1);
+    } else {
+      /* 周一为首日：getDay() 0=周日 → 6；其余 1..6 → 0..5 */
+      const back = (d.getDay() + 6) % 7;
+      start = new Date(d.getFullYear(), d.getMonth(), d.getDate() - back);
+    }
+    let sec = 0, days = 0, activeDays = 0;
+    for (let cur = new Date(start); cur <= d; cur.setDate(cur.getDate() + 1)) {
+      days++;
+      const v = Number(map[todayKey(cur)]) || 0;
+      sec += v;
+      if (v > 0) activeDays++;
+    }
+    return { sec: sec, days: days, activeDays: activeDays };
+  }
+  return { todayKey, add, addBook, startReaderTimer, stopReaderTimer, _flush, today, todayDisplay, total, pending, takePendingSec, streak, bookMin, bookList, windowSum, periodSum };
 })();
 

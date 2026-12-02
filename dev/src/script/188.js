@@ -20,6 +20,10 @@ BF.markdown = {
     });
     t = t.replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1');              /* 图片 → 替代文字 */
     t = t.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1');               /* 链接 → 文字 */
+    /* 脚注（轮8）：[^n] 引用与 [^n]: 定义原来原样留在正文成噪音。定义行转「【注n】内容」，
+       引用转「〔n〕」，读者能在正文看到注文，不丢信息也不引入链接跳转。 */
+    t = t.replace(/^\[\^([^\]]+)\]:\s*(.*)$/gm, '【注$1】$2');
+    t = t.replace(/\[\^([^\]]+)\](?!:)/g, '〔$1〕');
     t = t.replace(/`([^`\n]+)`/g, '$1');                         /* 行内代码 */
     t = t.replace(/<\/?(?:br|p|div|span|em|strong|b|i|u|s|strike|code|pre|ul|ol|li|h[1-6]|blockquote|table|thead|tbody|tr|td|th|a|img)\b[^>]*>/gi, function (all) {
       return /^<br/i.test(all) ? '\n' : '';

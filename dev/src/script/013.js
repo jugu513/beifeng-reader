@@ -39,6 +39,8 @@ BF.store = (function () {
     AI_PROMPTS: 'ai_prompts',
     AI_IMPORT: 'ai_import',
     ENC_HIST: 'enc_hist',
+    IMPORT_HIST: 'import_hist',   /* 导入历史（轮11）：name/size/fmt/status/chapters/at/err，最近 30 条。与 SEARCH_HIST 同类瞬态数据 */
+    UI_EXPAND: 'ui_expand',   /* UI 折叠态记忆（轮13）：{ plugins: bool, ... }，瞬态偏好，不进 UGC 副本 */
     TRASH: 'trash',   /* 回收站：软删的书只把这条记录搬进来，正文与标注原地不动 */
     /* 书架分组（Collection 语义）：组本身一张表，「哪本书在哪组」另一张表。
        不塞进 BOOKS_META —— 改组不该重写整本元数据（那里有 87 处读取）。 */
@@ -800,7 +802,7 @@ BF.store = (function () {
      镜像进 IDB 等于给密钥多加一个落点——恢复默认、_secretGate 写、备份剥离
      三条删除路径全都只认 localStorage 那一份，副本就成了删不掉的明文；
      而 IDB 对同源脚本可读，比 localStorage 还多一份暴露面。 */
-  const _UGC_EXCLUDE = new Set([K.AI_SUMMARY_CACHE, K.CORRUPT, K.NAV_HIST, K.SEARCH_HIST, K.LOG, K.AUTOBACKUPS, K.TTS_SESSION, K.CHAPTERS, K.CHAPTER_TITLES, K.SETTINGS]);
+  const _UGC_EXCLUDE = new Set([K.AI_SUMMARY_CACHE, K.CORRUPT, K.NAV_HIST, K.SEARCH_HIST, K.IMPORT_HIST, K.UI_EXPAND, K.LOG, K.AUTOBACKUPS, K.TTS_SESSION, K.CHAPTERS, K.CHAPTER_TITLES, K.SETTINGS]);
   function isUGCKey(k) {
     if (PRIV_KEYS.has(k)) return false;
     if (_UGC_EXCLUDE.has(k)) return false;

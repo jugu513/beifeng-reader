@@ -120,6 +120,11 @@ BF.base = (function () {
     let h = '<div class="pane-sec">生成与导出' +
       '<span class="pane-sec__act"><span style="font-size:11px;color:var(--text-weak)">最多保留 ' + (BF.CONFIG.BACKUP_MAX || 5) + ' 份</span></span></div>';
     const cd = BF.bk.cryptoDiagnosis();
+    /* 备份命名标签（轮12）：给这次备份起个易认的名字，生成/导出都会带上。
+       标签只影响可辨识度，不改备份内容结构；留空则用默认文件名。 */
+    h += '<div class="bk-label-row"><label for="bk-label">备份标签</label>' +
+      '<input id="bk-label" class="input" type="text" maxlength="24" placeholder="选填，如「换机前」「整理后」" ' +
+      'value="' + esc(BF.bk._lastLabel || '') + '"/></div>';
     h += '<div class="base-acts">' +
       '<button class="base-act" data-base-a="backup">生成自动备份<small>含书籍、笔记、设置与章节正文</small></button>' +
       '<button class="base-act" data-base-a="export">导出备份文件<small>' +
@@ -144,8 +149,8 @@ BF.base = (function () {
         try { size = _isFile ? '文件' : fmtBytes(JSON.stringify(b).length); } catch (e) { BF.log && BF.log.warn('codec.体积计算失败：' + (e && e.message)); }
         const chN = b.idb && b.idb.chapters && b.idb.chapters.length ? b.idb.chapters.length : 0;
         return '<div class="base-bk">' + dot('ok') +
-          '<span class="base-bk__t">' + esc(t) +
-          '<small>' + esc(b.type === 'export' ? '手动导出' : '自动') + ' · ' + size + (_isFile ? ' · 含章节正文(OPFS)' : (chN ? ' · 含 ' + chN + ' 章正文' : (b.idb === null ? ' · 正文没读到（别用它恢复全书）' : ' · 无章节正文'))) + '</small></span>' +
+          '<span class="base-bk__t">' + esc(t) + (b.label ? ' <b class="bk-tag">' + esc(b.label) + '</b>' : '') +
+          '<small>' + esc(b.type === 'export' ? '手动导出' : '自动') + ' · ' + size + (_isFile ? ' · 含章节正文(OPFS)' : (chN ? ' · 含 ' + chN + ' 章正文' : (b.idb === null ? ' · 正文没读到（别用它恢复全书）' : ' · 无章节正文'))) + (b.sha256 ? ' · SHA ' + esc(String(b.sha256).slice(0, 8)) : '') + '</small></span>' +
           '<button class="btn btn-xs" data-base-restore="' + i + '">恢复</button>' +
           '<button class="btn btn-xs danger" data-base-delbk="' + i + '">删除</button></div>';
       }).join('') + '</div>';
@@ -471,9 +476,16 @@ BF.base = (function () {
   async function doAction(kind, el) {
     try {
       if (kind === 'backup') {
-        await BF.bk.autoNow();   // 失败会抛到下面的 catch，由统一出口报错
+        /* 备份标签（轮12）：读取输入框，记住这次标签（下次打开回填），传给 autoNow。 */
+        const _li = document.getElementById('bk-label');
+        const _lb = _li ? _li.value : '';
+        BF.bk._lastLabel = String(_lb || '').trim().slice(0, 24);
+        await BF.bk.autoNow(_lb);   // 失败会抛到下面的 catch，由统一出口报错
       } else if (kind === 'export') {
-        BF.bk.exportWithAsk(); return;
+        const _li = document.getElementById('bk-label');
+        const _lb = _li ? _li.value : '';
+        BF.bk._lastLabel = String(_lb || '').trim().slice(0, 24);
+        BF.bk.exportWithAsk(_lb); return;
       } else if (kind === 'import') {
         /* 复用设置页那个隐藏 file input，避免维护第二份文件选择器 */
         let inp = document.getElementById('backup-input');

@@ -55,7 +55,17 @@ BF.fb2 = {
 
   /* 一章的正文：先摘掉本章 <title>（它就是章题），再按文档顺序取 p / line / subtitle */
   _sectionText: function (sec) {
-    const body = String(sec).replace(/<title[\s\S]*?<\/title>/i, '');
+    let body = String(sec).replace(/<title[\s\S]*?<\/title>/i, '');
+    /* 脚注（轮8）：原来 <note> 整段丢掉，正文里只剩一个孤零零的 <reference> 链接，
+       读者看不到注文。先把 note 摘走暂存（避免其内部 <p> 被下面的 re 重复抓），
+       章末以「〔注〕…」追加，信息不丢也不打乱正文顺序。 */
+    const notes = [];
+    const self = this;
+    body = body.replace(/<note\b[^>]*>([\s\S]*?)<\/note>/gi, function (all, inner) {
+      const one = self._inline(inner).trim();
+      if (one) notes.push(one);
+      return '';
+    });
     const re = /<(p|line|subtitle)\b[^>]*>([\s\S]*?)<\/\1>/g;
     const lines = [];
     let m;
@@ -63,6 +73,7 @@ BF.fb2 = {
       const one = this._inline(m[2]);
       if (one) lines.push(one);
     }
+    if (notes.length) lines.push('〔注〕' + notes.join('；'));
     return lines.join('\n');
   },
 
@@ -116,3 +127,92 @@ BF.fb2 = {
   },
 };
 /* FB2 段结束 */
+/* ================= ODT 导入（轮7）—— OpenDocument Text，ZIP + content.xml =================
+   参照 foliate-js 的「格式模块化：sniff→parse→分章」接口思路自写实现，零外部依赖。
+   ODT 是 LibreOffice 原生格式，与 DOCX 同为 zip+xml，复用 BF.epub._unzip 解包：
+   · mimetype=application/vnd.oasis.opendocument.text 定案（比扩展名更可靠）；
+   · content.xml 里 <text:h text:outline-level="N"> 是标题分章，<text:p> 是段落；
+   · 只取文字：<text:span>/<text:s>/<text:tab/> 做内联归一，样式/元数据一律丢；
+   · 无 DOMParser 的测试环境走正则回退（仍是同一套章节语义）。 */
+BF.odt = {
+  sniff: function (buf, name) {
+    if (/\.odt$/i.test(String(name || ''))) return true;
+    if (!buf || buf.length < 4 || buf[0] !== 0x50 || buf[1] !== 0x4b) return false;
+    /* 无扩展名 zip：扫前 2KB 找 mimetype 串（ODT 的 mimetype 必须是最先且未压缩的条目） */
+    const td = new TextDecoder('utf-8');
+    const head = td.decode(buf.subarray(0, Math.min(2048, buf.length)));
+    return head.indexOf('application/vnd.oasis.opendocument.text') >= 0;
+  },
+
+  /* 内联文本归一：去标签、实体解码（复用 BF.epub._ent 若可用）、空白折叠但保留段落边界。
+     用 textContent 语义：跨 <text:span> 的文字要连起来，不能只取直接文本节点。 */
+  _inline: function (node) {
+    if (!node) return '';
+    let s = '';
+    if (node.nodeType === 3) s = node.nodeValue || '';       /* 文本节点 */
+    else if (node.nodeType === 1) {
+      const ln = (node.localName || node.nodeName || '').toLowerCase();
+      if (ln === 's') s = ' ';                                 /* <text:s> 空格 */
+      else if (ln === 'tab') s = '\t';                         /* <text:tab/> */
+      else if (ln === 'line-break') s = '\n';
+      for (let i = 0; i < node.childNodes.length; i++) s += BF.odt._inline(node.childNodes[i]);
+    }
+    return s;
+  },
+  _ent: function (s) {
+    if (BF.epub && BF.epub._ent) return BF.epub._ent(s);
+    return String(s).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/&quot;/g, '"');
+  },
+
+  /* 解析 content.xml → 章节数组。用 DOMParser 保结构；回退路径用正则按 <text:h>/<text:p> 切。 */
+  parse: async function (buf) {
+    const files = await BF.epub._unzip(buf);
+    let xml = files['content.xml'];
+    if (!xml) throw new Error('不是有效的 ODT（缺 content.xml）');
+    xml = new TextDecoder('utf-8').decode(xml);
+    const chapters = [];
+    let title = '';
+    if (typeof DOMParser === 'function') {
+      const doc = new DOMParser().parseFromString(xml, 'application/xml');
+      /* 元数据标题：<dc:title> 或 <text:h> 首个；取前者作书名 */
+      const dts = doc.getElementsByTagName('dc:title');
+      if (dts.length && dts[0].textContent) title = dts[0].textContent.trim();
+      const office = doc.getElementsByTagName('office:text')[0] || doc.documentElement;
+      let cur = null;
+      const nodes = office.children;
+      for (let i = 0; i < nodes.length; i++) {
+        const el = nodes[i];
+        const ln = (el.localName || el.nodeName || '').toLowerCase();
+        if (ln === 'h') {
+          const txt = BF.odt._ent(BF.odt._inline(el)).trim();
+          if (txt) { cur = { title: txt, content: '' }; chapters.push(cur); }
+        } else if (ln === 'p') {
+          const txt = BF.odt._ent(BF.odt._inline(el)).trim();
+          if (!txt) continue;
+          if (!cur) { cur = { title: title || ('第 ' + (chapters.length + 1) + ' 章'), content: '' }; chapters.push(cur); }
+          cur.content += (cur.content ? '\n' : '') + txt;
+        }
+      }
+    } else {
+      /* 回退：无 DOMParser（测试桩）时用正则，语义与上面一致。 */
+      const dts = xml.match(/<dc:title[^>]*>([\s\S]*?)<\/dc:title>/);
+      if (dts) title = BF.odt._ent(dts[1]).trim();
+      const re = /<(text:h|text:p)\b[^>]*>([\s\S]*?)<\/\1>/g;
+      let m;
+      while ((m = re.exec(xml))) {
+        const isH = m[1] === 'text:h';
+        const txt = BF.odt._ent(m[2].replace(/<[^>]+>/g, '')).trim();
+        if (!txt) continue;
+        if (isH) { chapters.push({ title: txt, content: '' }); }
+        else {
+          if (!chapters.length) chapters.push({ title: title || '第 1 章', content: '' });
+          const cur = chapters[chapters.length - 1];
+          cur.content += (cur.content ? '\n' : '') + txt;
+        }
+      }
+    }
+    if (!chapters.length) throw new Error('ODT 没有可读正文');
+    return { title: title, chapters: chapters.filter(function (c) { return c.content.trim(); }) };
+  },
+};
+/* ODT 段结束（仍在 187.js 段内，不新增段号） */

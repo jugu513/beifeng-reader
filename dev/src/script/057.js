@@ -1,5 +1,6 @@
 /* ================= L10. 剪贴板导入 ================= */
 BF.library.importClipboard = async function () {
+  const _t0 = Date.now();
   try {
     if (!navigator.clipboard || !navigator.clipboard.readText) {
       BF.noti.warn('当前环境不支持剪贴板读取');
@@ -76,13 +77,16 @@ BF.library.importClipboard = async function () {
     }
     try { BF.bus.emit(BF.EVENTS.BOOKSHELF, book.id); } catch (e) {}
     BF.app.renderBookshelf(); BF.app.renderHome();
+    BF.library.importHistAdd({ name: name, size: _bytes, fmt: '剪贴板', status: 'ok', chapters: chapters.length, ms: Date.now() - (_t0 || Date.now()) });
     BF.noti.success('剪贴板导入成功：' + chapters.length + ' 章',
       (BF.next && BF.next.afterImport) ? BF.next.afterImport(book.id) : undefined);
   } catch (e) {
     BF.err.report('importClipboard', e);
     /* 如实报原因：空间不足被改写成「剪贴板中需是纯文本」，会让人去改剪贴板而真因是存储 */
     var _cm = (e && e.message) ? ('剪贴板导入失败：' + e.message) : '剪贴板导入失败：剪贴板中需是纯文本';
-    if (BF.feedback) BF.feedback.error(_cm, { next: { label: '重试', run: function () { BF.library.importClipboard(); } } }); else if (BF.noti) { var _nfE = BF.noti.error || BF.noti.warn; if (_nfE) _nfE.call(BF.noti, _cm); }
+    BF.library.importHistAdd({ name: '（剪贴板）', fmt: '剪贴板', status: 'failed', err: (e && e.message) || _cm });
+    BF.library._lastRetry = { run: function () { BF.library.importClipboard(); } };
+    if (BF.feedback) BF.feedback.error(_cm, { next: { label: '重试', run: function () { BF.library.retryLast(); } } }); else if (BF.noti) { var _nfE = BF.noti.error || BF.noti.warn; if (_nfE) _nfE.call(BF.noti, _cm); }
   }
 };
 

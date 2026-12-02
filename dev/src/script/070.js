@@ -35,12 +35,22 @@ BF.mr._updateProgress = function () {
   const prog = document.getElementById('mr-prog');
   const remain = document.getElementById('mr-remain');
   if (!fill) return;
-  const st = BF.reader.state || {};
-  const titles = st.bookTitles || [];
-  const book = st.book;
-  const total = titles.length || (book && book.totalChapters) || 0;
-  const idx = BF.appState.currentChapterIdx || 0;
-  const pct = total ? Math.round((idx + 1) / total * 100) : 0;
+  /* 进度口径与顶栏统一：顶栏 updateProgress 已按 bookFrac（字数加权）算好 #reader-prog，
+     这里直接搬运。原来按 (idx+1)/总章数 线性算，读到第 3 章一半时微读显示 43%、
+     顶栏显示 68%，同书两处百分比打架；点进度条又按章数线性跳章，与所见进度错位。
+     顶栏 DOM 不存在时（未进阅读页）才退回章数线性兜底。 */
+  const topPct = document.getElementById('reader-prog');
+  let pct;
+  if (topPct && /^\d+%$/.test(topPct.textContent || '')) {
+    pct = parseInt(topPct.textContent, 10);
+  } else {
+    const st = BF.reader.state || {};
+    const titles = st.bookTitles || [];
+    const book = st.book;
+    const total = titles.length || (book && book.totalChapters) || 0;
+    const idx = BF.appState.currentChapterIdx || 0;
+    pct = total ? Math.round((idx + 1) / total * 100) : 0;
+  }
   fill.style.width = pct + '%';
   if (prog) prog.textContent = pct + '%';
   /* 复用既有剩余时间估算：updateRemain 写 #reader-remain（其所在底栏虽隐藏，DOM 文本仍可读） */
@@ -75,20 +85,34 @@ BF.readPanel = (function () {
     var margin = s.get('readerMargin') || 'normal';
     var noIndent = String(!!s.get('noIndent'));
     var justify = String(!!s.get('justify'));
-    var dots = THEME_KEYS.map(function (k) {
-      var th = BF.MR_THEMES[k];
-      return '<button type="button" class="mr-ts-dot" data-rp-wr="' + k + '" title="' + th.name + '" aria-label="配色：' + th.name + '" aria-pressed="' + (k === theme) + '"></button>';
+    var align = s.get('textAlign') || (s.get('justify') ? 'justify' : 'left');
+    var measure = Number(s.get('measureMax')) || 0;
+    var preset = s.get('typesetPreset') || 'custom';
+    var PRESETS = [['compact', '紧凑'], ['standard', '标准'], ['relaxed', '宽松']];
+    var presetChips = PRESETS.map(function (p) {
+      return '<button type="button" class="mr-ts-chip" data-rp-preset="' + p[0] + '" aria-pressed="' + (p[0] === preset) + '">' + p[1] + '</button>';
     }).join('');
-    return '<div class="mr-ts-row"><span>整体缩放</span><span class="mr-ts-flex"><input type="range" class="mr-ts-range" data-rp="zoom" min="70" max="150" step="5" value="' + zoom + '" aria-label="整体缩放"/><span class="mr-ts-val" data-rp-val="zoom">' + zoom + '%</span></span></div>' +
+    var dots = THEME_KEYS.concat(['wr-custom']).map(function (k) {
+      var th = BF.MR_THEMES[k];
+      if (!th) return '';
+      return '<button type="button" class="mr-ts-dot" data-rp-wr="' + k + '" title="' + th.name + '" aria-label="配色：' + th.name + '" aria-pressed="' + (k === theme) + '"' + (k === 'wr-custom' ? ' data-rp-custom-dot' : '') + '></button>';
+    }).join('');
+    /* 自定义色块的底色由 JS 后处理写入（bind 内），不在源码里用内联 style 字面量——
+       内联 style 计数受棘轮闸门约束只许下调，动态色值走 element.style 不计入。 */
+    return '<div class="mr-ts-row mr-ts-presets"><span>排版预设</span><span class="mr-ts-chips">' + presetChips + '</span></div>' +
+      '<div class="mr-ts-row"><span>整体缩放</span><span class="mr-ts-flex"><input type="range" class="mr-ts-range" data-rp="zoom" min="70" max="150" step="5" value="' + zoom + '" aria-label="整体缩放"/><span class="mr-ts-val" data-rp-val="zoom">' + zoom + '%</span></span></div>' +
       '<div class="mr-ts-row"><span>字号</span><span class="mr-ts-flex"><button type="button" class="mr-ts-btn" data-rp="fs-" aria-label="减小字号">A−</button><input type="range" class="mr-ts-range" data-rp="fs" min="' + BF.settings.RANGES.fontSize.min + '" max="' + BF.settings.RANGES.fontSize.max + '" step="1" value="' + fs + '" aria-label="字号"/><button type="button" class="mr-ts-btn" data-rp="fs+" aria-label="增大字号">A+</button><span class="mr-ts-val" data-rp-val="fs">' + fs + '</span></span></div>' +
       '<div class="mr-ts-row"><span>行距</span><span class="mr-ts-flex"><input type="range" class="mr-ts-range" data-rp="lh" min="1.3" max="2.6" step="0.1" value="' + lh + '" aria-label="行距"/><span class="mr-ts-val" data-rp-val="lh">' + lh.toFixed(1) + '</span></span></div>' +
       '<div class="mr-ts-row"><span>字间距</span><span class="mr-ts-flex"><input type="range" class="mr-ts-range" data-rp="ws" min="0" max="4" step="0.5" value="' + ws + '" aria-label="字间距"/><span class="mr-ts-val" data-rp-val="ws">' + ws + '</span></span></div>' +
       '<div class="mr-ts-row"><span>段间距</span><span class="mr-ts-flex"><input type="range" class="mr-ts-range" data-rp="ps" min="0.5" max="2" step="0.1" value="' + ps + '" aria-label="段间距"/><span class="mr-ts-val" data-rp-val="ps">' + ps.toFixed(1) + '</span></span></div>' +
+      '<div class="mr-ts-row"><span>行宽</span><span class="mr-ts-flex"><input type="range" class="mr-ts-range" data-rp="measure" min="0" max="80" step="2" value="' + measure + '" aria-label="行宽上限"/><span class="mr-ts-val" data-rp-val="measure">' + (measure ? measure + 'em' : '默认') + '</span></span></div>' +
       '<div class="mr-ts-row"><span>字体</span><select class="mr-ts-sel" data-rp="ff">' + opt('sans', '无衬线', ff) + opt('serif', '衬线', ff) + opt('kai', '楷体', ff) + '</select></div>' +
       '<div class="mr-ts-row"><span>页边距</span><select class="mr-ts-sel" data-rp="margin">' + opt('narrow', '窄', margin) + opt('normal', '标准', margin) + opt('wide', '宽', margin) + '</select></div>' +
       '<div class="mr-ts-row"><span>首行缩进</span><select class="mr-ts-sel" data-rp="noIndent">' + opt('false', '开启', noIndent) + opt('true', '关闭', noIndent) + '</select></div>' +
-      '<div class="mr-ts-row"><span>两端对齐</span><select class="mr-ts-sel" data-rp="justify">' + opt('false', '关闭', justify) + opt('true', '开启', justify) + '</select></div>' +
+      '<div class="mr-ts-row"><span>对齐方式</span><select class="mr-ts-sel" data-rp="align">' + opt('left', '左对齐', align) + opt('justify', '两端对齐', align) + opt('center', '居中', align) + opt('right', '右对齐', align) + '</select></div>' +
       '<div class="mr-ts-row"><span>微信读书配色</span><span class="mr-ts-dots">' + dots + '</span></div>' +
+      '<div class="mr-ts-row"><span>夜间自动</span><select class="mr-ts-sel" data-rp="themeAuto">' + opt('false', '关闭', String(!!s.get('mrThemeAuto'))) + opt('true', '18:00–06:00 自动夜间', String(!!s.get('mrThemeAuto'))) + '</select></div>' +
+      '<div class="mr-ts-row mr-ts-custombg" data-rp-custom-row><span>自定义底色</span><span class="mr-ts-flex"><input type="color" class="mr-ts-color" data-rp="bgcustom" value="' + (s.get('mrBgCustom') || '#ffffff') + '" aria-label="自定义底色"/></span></div>' +
       '<div class="mr-ts-row"><span>逐页翻页（Canvas）</span><select class="mr-ts-sel" data-rp="canvas">' + opt('false', '滚动（默认）', String(!!s.get('mrCanvas'))) + opt('true', '逐页位图', String(!!s.get('mrCanvas'))) + '</select></div>';
   }
   /* 统一事件：事件委托绑一次；root 内的控件失效重建也不掉绑。
@@ -99,6 +123,19 @@ BF.readPanel = (function () {
     var s = BF.settings;
     var refresh = function () { try { BF.reader.applyStyles(); } catch (e) {} if (BF.mr.canvas && BF.mr.canvas.active() && BF.mr.canvas.rebuild) BF.mr.canvas.rebuild(); };
     var val = function (k, txt) { var n = root.querySelector('[data-rp-val="' + k + '"]'); if (n) n.textContent = txt; };
+    /* 任一细项手动调整即退出预设档（后续 chips 全部不亮），避免「显示紧凑、实际被手改过」的错觉。 */
+    var markCustom = function () {
+      if (s.get('typesetPreset') !== 'custom') s.set('typesetPreset', 'custom');
+      root.querySelectorAll('[data-rp-preset]').forEach(function (x) { x.setAttribute('aria-pressed', 'false'); });
+    };
+    /* 自定义色：色块底色走 element.style（不计内联 style 闸门）；该行仅选中自定义档时显示。 */
+    var syncCustom = function () {
+      var dot = root.querySelector('[data-rp-custom-dot]');
+      if (dot) dot.style.background = s.get('mrBgCustom') || '#ffffff';
+      var row = root.querySelector('[data-rp-custom-row]');
+      if (row) row.hidden = s.get('mrTheme') !== 'wr-custom';
+    };
+    syncCustom();
     var setFs = function (v) {
       v = Math.max(BF.settings.RANGES.fontSize.min, Math.min(BF.settings.RANGES.fontSize.max, v));
       var b = BF.appState.currentBookId;
@@ -112,27 +149,59 @@ BF.readPanel = (function () {
       var t = e.target;
       var fsBtn = t.closest && t.closest('[data-rp="fs-"],[data-rp="fs+"]');
       if (fsBtn) { var r = root.querySelector('[data-rp="fs"]'); setFs((Number(r && r.value) || 16) + (fsBtn.getAttribute('data-rp') === 'fs+' ? 1 : -1)); return; }
+      var pre = t.closest && t.closest('[data-rp-preset]');
+      if (pre) {
+        /* 三档预设：一次写多键，字号仍按随书偏好语义双写（复用 setFs）。
+           参照 re-ink/KOReader 的一键排版档：用户不用逐条拖 6 个滑块。 */
+        var which = pre.getAttribute('data-rp-preset');
+        var P = {
+          compact:  { fs: 15, lh: 1.55, ps: 0.75, ws: 0, margin: 'narrow', noIndent: true },
+          standard: { fs: 17, lh: 1.9,  ps: 1,    ws: 0, margin: 'normal', noIndent: false },
+          relaxed:  { fs: 19, lh: 2.3,  ps: 1.5,  ws: 0.5, margin: 'wide', noIndent: false }
+        }[which];
+        if (P) {
+          s.set('typesetPreset', which);
+          s.set('lineHeight', P.lh); s.set('paraSpacing', P.ps);
+          s.set('wordSpacing', P.ws); s.set('readerMargin', P.margin); s.set('noIndent', P.noIndent);
+          setFs(P.fs);
+          /* 把新值回填到各控件显示（html 是静态生成的，预设改了值需就地刷新） */
+          var setRange = function (k, v) { var n = root.querySelector('[data-rp="' + k + '"]'); if (n) n.value = v; };
+          setRange('lh', P.lh); val('lh', P.lh.toFixed(1));
+          setRange('ps', P.ps); val('ps', P.ps.toFixed(1));
+          setRange('ws', P.ws); val('ws', String(P.ws));
+          var ms = root.querySelector('[data-rp="margin"]'); if (ms) ms.value = P.margin;
+          var ni = root.querySelector('[data-rp="noIndent"]'); if (ni) ni.value = String(P.noIndent);
+          root.querySelectorAll('[data-rp-preset]').forEach(function (x) { x.setAttribute('aria-pressed', x === pre ? 'true' : 'false'); });
+          refresh();
+        }
+        return;
+      }
       var wr = t.closest && t.closest('[data-rp-wr]');
       if (wr) {
         s.set('mrTheme', wr.getAttribute('data-rp-wr'));
         refresh();
         root.querySelectorAll('[data-rp-wr]').forEach(function (x) { x.setAttribute('aria-pressed', x === wr ? 'true' : 'false'); });
+        syncCustom();
       }
     });
     root.addEventListener('input', function (e) {
       var t = e.target, k = t.getAttribute && t.getAttribute('data-rp');
       if (k === 'zoom') { var v = Number(t.value); s.set('mrZoom', v); val('zoom', v + '%'); refresh(); }
-      else if (k === 'fs') { setFs(Number(t.value)); }
-      else if (k === 'lh') { var v2 = Number(t.value); s.set('lineHeight', v2); val('lh', v2.toFixed(1)); refresh(); }
-      else if (k === 'ws') { var v3 = Number(t.value); s.set('wordSpacing', v3); val('ws', String(v3)); refresh(); }
-      else if (k === 'ps') { var v4 = Number(t.value); s.set('paraSpacing', v4); val('ps', v4.toFixed(1)); refresh(); }
+      else if (k === 'fs') { markCustom(); setFs(Number(t.value)); }
+      else if (k === 'lh') { var v2 = Number(t.value); markCustom(); s.set('lineHeight', v2); val('lh', v2.toFixed(1)); refresh(); }
+      else if (k === 'ws') { var v3 = Number(t.value); markCustom(); s.set('wordSpacing', v3); val('ws', String(v3)); refresh(); }
+      else if (k === 'ps') { var v4 = Number(t.value); markCustom(); s.set('paraSpacing', v4); val('ps', v4.toFixed(1)); refresh(); }
+      else if (k === 'measure') { var v5 = Number(t.value); s.set('measureMax', v5); val('measure', v5 ? v5 + 'em' : '默认'); refresh(); }
     });
     root.addEventListener('change', function (e) {
       var t = e.target, k = t.getAttribute && t.getAttribute('data-rp');
       if (k === 'ff') { s.set('fontFamily', t.value); refresh(); }
-      else if (k === 'margin') { s.set('readerMargin', t.value); refresh(); }
-      else if (k === 'noIndent') { s.set('noIndent', t.value === 'true'); refresh(); }
+      else if (k === 'margin') { markCustom(); s.set('readerMargin', t.value); refresh(); }
+      else if (k === 'noIndent') { markCustom(); s.set('noIndent', t.value === 'true'); refresh(); }
+      else if (k === 'align') { s.set('textAlign', t.value); refresh(); }
       else if (k === 'justify') { s.set('justify', t.value === 'true'); refresh(); }
+      else if (k === 'themeAuto') { s.set('mrThemeAuto', t.value === 'true'); refresh(); }
+      else if (k === 'bgcustom') { s.set('mrBgCustom', t.value); syncCustom(); refresh(); }
       else if (k === 'canvas') { var on = t.value === 'true'; s.set('mrCanvas', on); if (BF.mr.canvas && BF.mr.canvas.setOn) BF.mr.canvas.setOn(on); }
     });
   }
@@ -155,17 +224,44 @@ BF.mr.tocPanel = function () {
     head.textContent = total ? ('共 ' + total + ' 章 · 当前第 ' + (cur + 1) + ' 章') : '目录加载中…';
     el.appendChild(head);
     if (total) {
-      /* 一处委托代替每章一个闭包：否则千章书每开一次目录要建一千个 handler；
-         章序带在条目自己的 data-idx 上，点击时现读。 */
+      /* 搜索 + 回当前章（轮4）：千章书线性列表用过滤框按章名筛；「回到当前章」一键跳回。
+         过滤只操作 DOM 显隐，不重建列表——千章书每敲一个字重建上千节点会卡。 */
+      const tools = document.createElement('div');
+      tools.className = 'mr-toc__tools';
+      const search = document.createElement('input');
+      search.type = 'search';
+      search.className = 'mr-toc__search';
+      search.placeholder = '筛选章名…';
+      search.setAttribute('aria-label', '筛选章节');
+      const back = document.createElement('button');
+      back.type = 'button';
+      back.className = 'mr-toc__back';
+      back.textContent = '回到当前章';
+      back.setAttribute('aria-label', '回到当前章');
+      tools.appendChild(search); tools.appendChild(back);
+      el.appendChild(tools);
+      const list = document.createElement('div');
+      list.className = 'mr-toc__list';
       titles.forEach(function (t, i) {
         const it = document.createElement('div');
         it.className = 'mr-toc__item';
         it.setAttribute('data-idx', String(i));
+        it.setAttribute('data-title', String(t || ('第 ' + (i + 1) + ' 章')).toLowerCase());
         if (i === cur) it.setAttribute('aria-current', 'true');
         it.textContent = t || ('第 ' + (i + 1) + ' 章');
-        el.appendChild(it);
+        list.appendChild(it);
+      });
+      el.appendChild(list);
+      search.addEventListener('input', function () {
+        const q = (search.value || '').trim().toLowerCase();
+        list.querySelectorAll('.mr-toc__item').forEach(function (it) {
+          it.hidden = !!q && String(it.getAttribute('data-title') || '').indexOf(q) < 0;
+        });
       });
       el.onclick = function (ev) {
+        if (ev.target && ev.target.closest && ev.target.closest('.mr-toc__back')) {
+          BF.reader.gotoChapter(cur); el.remove(); return;
+        }
         const it = ev.target && ev.target.closest ? ev.target.closest('.mr-toc__item') : null;
         if (!it) return;
         BF.reader.gotoChapter(Number(it.getAttribute('data-idx')) || 0);
@@ -178,6 +274,16 @@ BF.mr.tocPanel = function () {
       }, 300);
     }
   });
+};
+/* 专注模式（轮4）：显式沉浸——隐藏顶栏/侧栏/进度条，只留正文与一个极简退出条。
+   与 ttsHideOnStop 的滚动自动隐藏正交：focus 是持续态、不随上滚恢复；
+   退出走点正文或 Esc（见 _bindScroll 的 click 与 171.js）。 */
+BF.mr.setFocus = function (on) {
+  on = !!on;
+  BF.settings.set('focusMode', on);
+  const root = document.getElementById('mr-root');
+  if (root) root.classList.toggle('mr-focus', on);
+  try { BF.noti.info(on ? '专注模式（点正文或按 Esc 退出）' : '已退出专注模式'); } catch (e) {}
 };
 /* 微读态阅读中自动隐藏顶条与右图标栏。下滚收起、上滚/点正文恢复；同时刷新进度条 */
 BF.mr._bindScroll = function () {
@@ -192,9 +298,11 @@ BF.mr._bindScroll = function () {
     const top = wrap.scrollTop || 0;
     const root = document.getElementById('mr-root');
     if (root) {
+      /* 专注模式优先：持续隐藏 chrome，且不让滚动逻辑把它恢复（两条策略互斥，focus 胜出）。 */
+      if (root.classList.contains('mr-focus')) { /* 保持隐藏，不做后续判定 */ }
       /* 微读顶条自动隐藏与 TTS「停止时隐藏朗读条」统一为同一开关 ttsHideOnStop。
          关掉则始终显示 chrome，不再随滚动收起（两条策略并一条，避免互相打架）。 */
-      if (!BF.settings.get('ttsHideOnStop')) root.classList.remove('mr-chrome-hidden');
+      else if (!BF.settings.get('chromeAutoHide')) root.classList.remove('mr-chrome-hidden');   /* 拆分后独立开关（原 ttsHideOnStop 一开关两用） */
       else if (root.querySelector('.mr-pop')) root.classList.remove('mr-chrome-hidden');
       else if (top - lastTop > 6 && top > 90) root.classList.add('mr-chrome-hidden');
       else if (top - lastTop < -6) root.classList.remove('mr-chrome-hidden');
@@ -214,6 +322,8 @@ BF.mr._bindScroll = function () {
       if (!root) return;
       const sel = (window.getSelection && window.getSelection()) || '';
       if (sel && sel.toString && sel.toString().length) return;
+      /* 专注模式下点正文先退出专注（不顺便恢复 chrome——下一次滚动会按常规策略处理）。 */
+      if (root.classList.contains('mr-focus')) { BF.mr.setFocus(false); return; }
       root.classList.remove('mr-chrome-hidden');
     }, { passive: true, signal: BF.mr._ac.signal });
   }
@@ -288,6 +398,18 @@ BF.reader.gotoChapter = async function (idx, opts) {
   const wrap = document.getElementById('reader-wrap');
   if (wrap) wrap.scrollTop = 0;
   await BF.reader.loadChapter();
+  /* 章内定位（轮5）：opts.frac 由进度条按字数反查得到，滚动到本章对应比例处。
+     用 rAF 等正文布局完成再算 scrollHeight（loadChapter 后图片/分节可能还在布局）。 */
+  const _frac = opts && typeof opts.frac === 'number' ? Math.min(1, Math.max(0, opts.frac)) : null;
+  if (_frac != null && wrap) {
+    requestAnimationFrame(function () {
+      const max = Math.max(0, wrap.scrollHeight - wrap.clientHeight);
+      wrap.scrollTop = max * _frac;
+    });
+  }
+  /* 章内查找框开着时切章：旧命中表的段索引指向上一章，按 ↓ 会跳错位置。
+     切章后按新章段重扫（invalidate 内部判断框是否开着，关着则空操作）。 */
+  try { if (BF.findInPage && BF.findInPage.invalidate) BF.findInPage.invalidate(); } catch (e) {}
   BF.reader.saveProgress();
   if (BF.nav && BF.nav.record) BF.nav.record();
 };

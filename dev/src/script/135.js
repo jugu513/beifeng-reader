@@ -29,7 +29,24 @@ BF.pluginCenter = (function () {
      所以无筛选时只铺「核心 + 高频」前 DEFAULT_SHOW 个，筛选命中时自动全展开
      （用户主动在找东西，不该再挡着）。 */
   const DEFAULT_SHOW = 10;
-  let _expanded = null;
+  /* 折叠记忆（轮13）：用户显式展开过插件列表后，重开设置仍保持——
+     null 仍是「无记忆走默认」，只有用户点过展开/收起才落盘。存在 UI_EXPAND 的
+     plugins 字段，与其他 UI 折叠态共用一个瞬态键（不进 UGC 副本/备份）。 */
+  const _expStoreKey = function () { return 'plugins'; };
+  function _loadExpand() {
+    try {
+      const o = BF.store.lsGet(BF.store.K.UI_EXPAND, {}) || {};
+      return typeof o[_expStoreKey()] === 'boolean' ? o[_expStoreKey()] : null;
+    } catch (e) { return null; }
+  }
+  function _saveExpand(v) {
+    try {
+      const o = BF.store.lsGet(BF.store.K.UI_EXPAND, {}) || {};
+      if (v == null) delete o[_expStoreKey()]; else o[_expStoreKey()] = v;
+      BF.store.lsSet(BF.store.K.UI_EXPAND, o);
+    } catch (e) { BF.err.report('ui.expand.save', e); }
+  }
+  let _expanded = _loadExpand();
   function render() {
     const all = (BF.modules.list() || []).slice().sort(function (a, b) { return (a.id || '').localeCompare(b.id || ''); });
     /* 走数据层 find：多标签取交集，与文档承诺的「按能力检索」一致 */
@@ -122,6 +139,7 @@ BF.pluginCenter = (function () {
            无筛选时默认折叠（_expanded === null 视作 false），有筛选时恒展开。 */
         var curExpanded = _expanded == null ? _filter.length > 0 : _expanded;
         _expanded = !curExpanded;
+        _saveExpand(_expanded);   /* 折叠记忆：显式操作才落盘，筛选态临时展开不写 */
         _refresh();
       });
     }
@@ -143,7 +161,7 @@ BF.pluginCenter = (function () {
     render: render, bind: bind, setFilter: setFilter, getFilter: function () { return _filter.slice(); },
     /* 展开态复位：无筛选时回到默认折叠。setFilter([]) 之外单独提供，
        因为「筛选自动展开」会把 _expanded 置 true，外部/测试需要显式回到默认。 */
-    _resetExpand: function () { _expanded = null; },
+    _resetExpand: function () { _expanded = null; _saveExpand(null); },
     _isExpanded: function () { return _expanded == null ? _filter.length > 0 : _expanded; },
     /* 按标签直达筛选。
        打开插件分区（renderAll 强制全量，否则分区可能还是占位）→ 设置筛选 → 滚到该分区。 */
@@ -208,6 +226,28 @@ BF.settingsUI.TITLES = {
   experimental: '界面方案',
   readPanel: '阅读设置',
 };
+/* 概览卡摘要：超过两项只留前两项，后面收成「等 N 项」。
+   界面方案这类卡原来一行塞五个开关状态，扫一眼读不完，也没法比较。 */
+BF.settingsUI._shortSum = function (s) {
+  if (!s) return '';
+  const parts = String(s).split(' · ');
+  if (parts.length <= 2) return s;
+  return parts.slice(0, 2).join(' · ') + ' 等 ' + parts.length + ' 项';
+};
+/* 不单独出现在导航与概览里的分区：入口已并入别处。
+   界面口味 / 界面方案并入「外观」详情页的分段切换；首启引导并入「帮助」。 */
+BF.settingsUI.HIDDEN_SECS = { taste: 1, experimental: 1, onboard: 1 };
+/* 设置概览分组：把平铺的分区按使用频率归成四组，概览卡与左侧导航共用这张表。
+   只做视觉分组与折叠，不删分区、不合并渲染逻辑，下钻与缓存机制完全不动。
+   没列进来的分区自动落到「其他」，以后新增分区即使忘了登记也不会消失。
+   collapsed 的组默认收起，状态记在 UI_EXPAND（瞬态，不进备份）。 */
+BF.settingsUI.GROUPS = [
+  { title: '外观与阅读', secs: ['appearance', 'reading', 'shelf'] },
+  { title: '内容与智能', secs: ['tts', 'ai'] },
+  { title: '数据与工具', secs: ['data'] },
+  { title: '高级', collapsed: true, secs: ['parse', 'terminal', 'hotkeys', 'plugins', 'changelog'] },
+  { title: '帮助', secs: ['help'] },
+];
 /* 首屏立即渲染的分区数；其余分区滚动进入前 200px 才真正构建 DOM。
    最重的 plugins 区（60+ 行）通常在最后，因此首屏不再为它买单。
    需要全量时用 BF.settingsUI.renderAll（重置 / 打印 / 自动化测试均走它）。 */
@@ -496,7 +536,25 @@ BF.settingsUI.summary = function (id) {
    合并双轨后不再单列入导航与概览，但分区注册与 detail:'readPanel' 下钻全部保留，
    保证阅读器字体面板、设置直达按钮、verify-rp/p1/p2 的组件挂载契约不变。 */
 BF.settingsUI._navSections = function () {
-  return (BF.settingsUI.sections || []).filter(function (sec) { return sec.id !== 'readPanel'; });
+  return (BF.settingsUI.sections || []).filter(function (sec) {
+    return sec.id !== 'readPanel' && !BF.settingsUI.HIDDEN_SECS[sec.id];
+  });
+};
+/* 高级组折叠状态：记在 UI_EXPAND（与插件折叠记忆同一个瞬态键，不进 UGC/备份） */
+BF.settingsUI._groupOpen = function (title, dflt) {
+  try {
+    const o = BF.store.lsGet(BF.store.K.UI_EXPAND, {}) || {};
+    const m = o.settingsGroups || {};
+    return typeof m[title] === 'boolean' ? m[title] : dflt;
+  } catch (e) { return dflt; }
+};
+BF.settingsUI._setGroupOpen = function (title, v) {
+  try {
+    const o = BF.store.lsGet(BF.store.K.UI_EXPAND, {}) || {};
+    o.settingsGroups = o.settingsGroups || {};
+    o.settingsGroups[title] = !!v;
+    BF.store.lsSet(BF.store.K.UI_EXPAND, o);
+  } catch (e) {}
 };
 BF.settingsUI._renderNav = function (detailId) {
   const nav = document.getElementById('settings-nav');
@@ -507,11 +565,46 @@ BF.settingsUI._renderNav = function (detailId) {
   if (detailId) { nav.style.display = 'none'; return; }
   nav.style.display = '';
   const secs = BF.settingsUI._navSections();
-  nav.innerHTML = secs.map(function (sec, i) {
+  /* 按分组输出，组间加一枚小标题当分隔；未登记的分区落在「其他」 */
+  const byId = {};
+  secs.forEach(function (sec) { byId[sec.id] = sec; });
+  const seen = {};
+  const btnHTML = function (sec, extra) {
+    seen[sec.id] = 1;
     const t = BF.settingsUI.TITLES[sec.id] || sec.id;
-    return '<button type="button" data-nav-sec="' + BF.dom.escAttr(sec.id) + '" aria-current="false">' + BF.dom.esc(t) + '</button>';
-  }).join('');
+    return '<button type="button"' + (extra || '') + ' data-nav-sec="' + BF.dom.escAttr(sec.id) + '" aria-current="false">' + BF.dom.esc(t) + '</button>';
+  };
+  const parts = [];
+  (BF.settingsUI.GROUPS || []).forEach(function (g) {
+    const list = (g.secs || []).map(function (id) { return byId[id]; }).filter(Boolean);
+    if (!list.length) return;
+    if (g.collapsed) {
+      /* 高级组可折叠：组头是按钮，子项随展开状态显隐 */
+      const open = BF.settingsUI._groupOpen(g.title, false);
+      parts.push('<button type="button" class="settings-nav-group settings-nav-groupbtn" data-nav-group="' + BF.dom.escAttr(g.title) + '" aria-expanded="' + (open ? 'true' : 'false') + '">' + BF.dom.esc(g.title) + (open ? ' ▾' : ' ▸') + '</button>');
+      list.forEach(function (sec) { parts.push(btnHTML(sec, ' data-nav-child="' + BF.dom.escAttr(g.title) + '"' + (open ? '' : ' hidden'))); });
+    } else {
+      parts.push('<div class="settings-nav-group">' + BF.dom.esc(g.title) + '</div>');
+      list.forEach(function (sec) { parts.push(btnHTML(sec)); });
+    }
+  });
+  const rest = secs.filter(function (sec) { return !seen[sec.id]; });
+  if (rest.length) {
+    parts.push('<div class="settings-nav-group">其他</div>');
+    rest.forEach(function (sec) { parts.push(btnHTML(sec)); });
+  }
+  nav.innerHTML = parts.join('');
   const onNavClick = function (e) {
+    const gh = e.target && e.target.closest ? e.target.closest('[data-nav-group]') : null;
+    if (gh) {
+      const title = gh.getAttribute('data-nav-group');
+      const open = gh.getAttribute('aria-expanded') !== 'true';
+      gh.setAttribute('aria-expanded', open ? 'true' : 'false');
+      gh.textContent = title + (open ? ' ▾' : ' ▸');
+      nav.querySelectorAll('[data-nav-child="' + title.replace(/"/g, '\\"') + '"]').forEach(function (b) { b.hidden = !open; });
+      BF.settingsUI._setGroupOpen(title, open);
+      return;
+    }
     const btn = e.target && e.target.closest ? e.target.closest('[data-nav-sec]') : null;
     if (!btn) return;
     BF.settingsUI.render({ detail: btn.getAttribute('data-nav-sec') });
@@ -553,6 +646,23 @@ BF.settingsUI.render = function (opt) {
       back.innerHTML = '← 返回设置';
       back.addEventListener('click', function () { BF.settingsUI.render({ mode: mode }); });
       b.appendChild(back);
+      /* 外观类三分区合并入口：外观 / 界面口味 / 界面方案 共用这一页，用分段片切换。
+         三个分区仍各自渲染、各自缓存，只是不在概览与导航里单列。 */
+      if (detail === 'appearance' || detail === 'taste' || detail === 'experimental') {
+        const seg = document.createElement('div');
+        seg.className = 'settings-seg';
+        [['appearance', '外观'], ['taste', '界面口味'], ['experimental', '界面方案']].forEach(function (it) {
+          const sb = document.createElement('button');
+          sb.type = 'button';
+          sb.className = 'settings-seg__btn';
+          sb.setAttribute('data-detail-go', it[0]);
+          sb.setAttribute('aria-current', it[0] === detail ? 'true' : 'false');
+          sb.textContent = it[1];
+          sb.addEventListener('click', function () { BF.settingsUI.render({ detail: it[0] }); });
+          seg.appendChild(sb);
+        });
+        b.appendChild(seg);
+      }
       const host = document.createElement('div');
       try {
         try { BF.settingsUI._curSec = sec.id; host.innerHTML = sec.render(); } finally { BF.settingsUI._curSec = null; }
@@ -579,22 +689,64 @@ BF.settingsUI.render = function (opt) {
   if (mode === 'overview') {
     const wrap = document.createElement('div');
     wrap.className = 'settings-overview';
-    BF.settingsUI._navSections().forEach(function (sec) {
+    const secs = BF.settingsUI._navSections();
+    const byId = {};
+    secs.forEach(function (sec) { byId[sec.id] = sec; });
+    const seen = {};
+    const makeCard = function (sec) {
+      seen[sec.id] = 1;
       const card = document.createElement('div');
       card.className = 'settings-card';
       card.setAttribute('data-open-sec', sec.id);
       card.setAttribute('role', 'button');
       card.setAttribute('tabindex', '0');
       const title = BF.settingsUI.TITLES[sec.id] || sec.id;
-      const sum = (BF.settingsUI.summary ? BF.settingsUI.summary(sec.id) : '');
+      const sum = BF.settingsUI._shortSum(BF.settingsUI.summary ? BF.settingsUI.summary(sec.id) : '');
       card.innerHTML = '<div class="settings-card__main"><div class="settings-card__title">' + BF.dom.esc(title) + '</div>' +
         (sum ? '<div class="settings-card__summary">' + BF.dom.esc(sum) + '</div>' : '') + '</div>' +
         '<span class="settings-card__go">进入 →</span>';
       const go = function () { BF.settingsUI.render({ detail: sec.id }); };
       card.addEventListener('click', go);
       card.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
-      wrap.appendChild(card);
+      return card;
+    };
+    const makeGroup = function (title, list, collapsed) {
+      if (!list.length) return;
+      const grp = document.createElement('div');
+      grp.className = 'settings-group';
+      const grid = document.createElement('div');
+      grid.className = 'settings-card-grid';
+      list.forEach(function (sec) { grid.appendChild(makeCard(sec)); });
+      if (collapsed) {
+        /* 高级组：标题是按钮，默认收起，展开状态跨会话记住（UI_EXPAND 瞬态键） */
+        const open = BF.settingsUI._groupOpen(title, false);
+        const ht = document.createElement('button');
+        ht.type = 'button';
+        ht.className = 'subgroup-title settings-group__head';
+        ht.setAttribute('aria-expanded', open ? 'true' : 'false');
+        ht.textContent = title + (open ? ' ▾' : ' ▸');
+        grid.hidden = !open;
+        ht.addEventListener('click', function () {
+          const next = grid.hidden;
+          grid.hidden = !next;
+          ht.setAttribute('aria-expanded', next ? 'true' : 'false');
+          ht.textContent = title + (next ? ' ▾' : ' ▸');
+          BF.settingsUI._setGroupOpen(title, next);
+        });
+        grp.appendChild(ht);
+      } else {
+        const ht = document.createElement('div');
+        ht.className = 'subgroup-title';
+        ht.textContent = title;
+        grp.appendChild(ht);
+      }
+      grp.appendChild(grid);
+      wrap.appendChild(grp);
+    };
+    (BF.settingsUI.GROUPS || []).forEach(function (g) {
+      makeGroup(g.title, (g.secs || []).map(function (id) { return byId[id]; }).filter(Boolean), !!g.collapsed);
     });
+    makeGroup('其他', secs.filter(function (sec) { return !seen[sec.id]; }), false);
     b.appendChild(wrap);
     BF.settingsUI._renderNav(null);
     b.scrollTop = 0;

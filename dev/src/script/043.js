@@ -31,8 +31,14 @@ BF.library.textScore = function (s) {
      反而输给「每个字节对都解成汉字」的跨码表乱解。本版不解日文（候选表里没有
      Shift_JIS / EUC-JP），假名这一项留着是因为它对中文仍然是负向证据： */
   let score = ((cn + kana + punct) / total) * 100 - bad * 5 + (ascii / total) * 10 - rare * 12;
+  /* 日文假名密集是「这段是日文」的强信号，区别于「中文被跨码表错解出零星假名」。
+     没有这一项时，Shift-JIS 正解与 GB18030 错解会打出同分（两者都产出满屏基本区汉字），
+     候选表顺序就会让 GB18030 抢在前面，日文被解成生僻字而假名全丢。假名占比 >3% 才加分，
+     中文文本假名为 0 完全不受影响。 */
+  if (kana / total > 0.03) score += (kana / total) * 40;
   /* 以汉字为主的文本里混着零星假名 = 错解的形状（GBK 字节被 Big5 解出「お」这类字符）。
-     短样本上一个假名就能过比例线，所以要同时看绝对数量再扣。 */
+     短样本上一个假名就能过比例线，所以要同时看绝对数量再扣。真日文假名密集（>3%），
+     上一条已加分且不会命中这条。 */
   if (kana > 0 && kana < 6 && cn / total > 0.3) score -= 8;
   return score;
 };
@@ -63,12 +69,15 @@ BF.library._utf16NoBom = function (buf) {
    设置页「默认编码」的选项也从这里派生。名单与解码器分两处维护时，漏配的那一项会抛
    TypeError 被循环里的 catch 当成「这个编码不适合这段文本」吞掉，该编码从此不参与评分，
    而返回值里的 bestEnc 依然报得很有把握。
-   本版只做中文与英文：Shift_JIS / EUC-JP 不进表，界面上也就没有这两档。 */
+   中文（UTF-8/GB18030/GBK/Big5）+ 日文（Shift_JIS/EUC-JP）+ UTF-16。日文候选排在
+   双字节中文之后：真日文靠 textScore 的假名密集加分胜出，中文本身假名为 0 不受影响（任务书 P1）。 */
 BF.library.ENC_CANDIDATES = [
   { enc: 'UTF-8', label: 'utf-8' },
   { enc: 'GB18030', label: 'gb18030' },
   { enc: 'GBK', label: 'gbk' },
   { enc: 'Big5', label: 'big5' },
+  { enc: 'Shift_JIS', label: 'shift_jis' },
+  { enc: 'EUC-JP', label: 'euc-jp' },
   { enc: 'UTF-16LE', label: 'utf-16le' },
   { enc: 'UTF-16BE', label: 'utf-16be' }
 ];
@@ -270,5 +279,32 @@ BF.library.encHistSet = function (name, enc) {
     while (keys.length > 200) { const old = keys.shift(); delete hist[old]; }
     BF.store.lsSet(BF.store.K.ENC_HIST, hist);
   } catch (e) { BF.err.report('encHistSet', e); }
+};
+/* 导入历史（轮11）：最近 N 次导入的结果台账（书名/大小/格式/状态/章数/耗时/原因）。
+   与 ENC_HIST 不同它是数组（要按时间倒序整列展示），同样走 K 表 + 上限裁剪，
+   不存 File 对象（无法序列化，也不该把整本书塞进 localStorage）。
+   status ∈ ok/dup/skipped/failed；err 只存失败原因的一句摘要，供面板「为何失败」用。 */
+BF.library.IMPORT_HIST_MAX = 30;
+BF.library.importHistAll = function () {
+  const a = BF.store.lsGetArray(BF.store.K.IMPORT_HIST, []);
+  return Array.isArray(a) ? a : [];
+};
+BF.library.importHistAdd = function (rec) {
+  try {
+    if (!rec || !rec.name) return;
+    const hist = BF.library.importHistAll();
+    hist.unshift({
+      name: String(rec.name), size: Number(rec.size) || 0,
+      fmt: String(rec.fmt || ''), status: String(rec.status || 'ok'),
+      chapters: Number(rec.chapters) || 0, ms: Number(rec.ms) || 0,
+      err: rec.err ? String(rec.err).slice(0, 160) : '',
+      at: Date.now(),
+    });
+    if (hist.length > BF.library.IMPORT_HIST_MAX) hist.length = BF.library.IMPORT_HIST_MAX;
+    BF.store.lsSet(BF.store.K.IMPORT_HIST, hist);
+  } catch (e) { BF.err.report('importHistAdd', e); }
+};
+BF.library.importHistClear = function () {
+  try { BF.store.lsSet(BF.store.K.IMPORT_HIST, []); } catch (e) { BF.err.report('importHistClear', e); }
 };
 

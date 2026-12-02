@@ -250,11 +250,20 @@ BF.settingsUI.register('data', 6, function () {
     BF.settingsUI._sub('备份与维护',
       BF.settingsUI._row('自动备份', BF.settingsUI._sel('autoBackup', [['true', '开启'], ['false', '关闭']])) +
       BF.settingsUI._row('工作区同步', BF.settingsUI._sel('wsSync', [['true', '开启（本地数据同步到 OPFS）'], ['false', '关闭']])) +
+      /* 扩展导入通道入口开关：剪贴板 / 链接用得少、又易误点，默认从首页快捷格 /
+         导入卡 / 更多菜单收起。关只隐藏这三处入口，功能始终可用（命令表 /
+         DSL import.clipboard / import.url 照常可调），与「工作台入口」同一取向。 */
+      BF.settingsUI._row('扩展导入通道<br/><span class="taste-note">「剪贴板 / 链接」两条导入通道用得少、又容易误点（读全文、抓网页）。默认收起，只留「导入文件」主路；开启后显示在首页快捷格、书架导入卡和更多菜单。关闭只隐藏入口，功能始终可用：DSL 终端输入 import.clipboard / import.url 即可调用。</span>',
+        BF.settingsUI._sel('extImport', [['false', '隐藏入口（默认）'], ['true', '显示入口']])) +
       '<div style="display:flex;gap:8px;padding:12px 0;flex-wrap:wrap">' +
-      /* 备份相关按钮组：立即备份 / 导出 / 导入 / 打开基地 / 运维台 / 重置 / 清缓存。换行靠容器 flex-wrap。 */
+      /* 备份相关按钮组：立即备份 / 导出 / 导入 / 批量导出 ZIP / 打开基地 / 运维台 / 重置 / 清缓存。换行靠容器 flex-wrap。 */
       '<button class="btn btn-sm" data-backup-now>立即备份</button>' +
       '<button class="btn btn-sm" data-export-backup>导出备份</button>' +
       '<button class="btn btn-sm" data-import-backup>导入备份</button>' +
+      /* 批量导出 ZIP：从「更多菜单 / 阅读器菜单」收进设置数据区，与备份操作同处一室。
+         委托已在 162.js 全局绑定（data-export-all-zip → BF.enh.exportAllBooks(true)），
+         这里只加入口，不重复接线。 */
+      '<button class="btn btn-sm" data-export-all-zip title="把书架全部书打包成一个 ZIP 下载">批量导出 ZIP</button>' +
       /* 运维台入口：报错文案会让用户「到运维台查看日志」，
          这里必须有一扇门，否则那句话等于把用户指向虚空（搜「运维台」0 命中）。 */
       '<button class="btn btn-sm" data-open-base title="统计 · 备份管理 · 存储占用 · 环境诊断">打开基地</button>' +
@@ -315,6 +324,7 @@ BF.settingsUI.register('help', 7, function () {
       : '<p style="color:var(--text-weak)">快捷键尚未绑定（启动时绑定，若为空请检查启动日志）</p>') +
     '<p>DSL 终端内：Ctrl/Cmd+Enter 运行 · Ctrl/Cmd+S 保存 · Esc 关闭</p>' +
     '<div style="padding:10px 0"><button class="btn btn-sm" data-open-help>打开使用手册</button></div>' +
+    '<div style="padding:0 0 10px"><button class="btn btn-sm" data-onboard-reset>再看一次首启引导</button></div>' +
     '</div></div>';
 });
 /* 「再看一次引导」入口——用户主动清除 K.ONBOARDED（不需 danger 确认），

@@ -63,7 +63,10 @@ BF.goal.scheduleNightlyCheck = function () {
     BF.timers.timeout(function () {
       try {
         if (BF.goal.noGoal()) return;   /* 未设目标不判达成，同 check 的守卫 */
-        const got = BF.stats.todayDisplay();
+        /* 与 check()/pct()/render() 统一用 todayMin()（含未落盘 + 可选专注）：
+           原来夜间提醒读 todayDisplay()，开启「目标纳入专注」后白天弹「已达成」，
+           22:00 又按不含专注的值弹「还差 N 分钟」，同一目标两套口径自相矛盾。 */
+        const got = BF.goal.todayMin();
         const need = BF.goal.get();
         if (got < need * 0.5) {
           BF.noti.warn('今天还差 ' + Math.max(1, need - got) + ' 分钟达成阅读目标（当前 ' + got + ' 分钟）');
