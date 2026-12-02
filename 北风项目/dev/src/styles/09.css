@@ -9,6 +9,14 @@
   .settings-nav-group { font-size:11px; font-weight:600; letter-spacing:.04em; color:var(--text-weak);
     padding:12px 10px 4px; }
   .settings-nav-group:first-child { padding-top:4px; }
+  /* 可折叠的组标题（高级组）：做成分隔标题样式的按钮，要点得动 */
+  .settings-nav-groupbtn { display:block; width:100%; text-align:left; border:0; background:none; cursor:pointer; }
+  .settings-group__head { display:block; width:100%; text-align:left; border:0; background:none; cursor:pointer; }
+  /* 外观 / 界面口味 / 界面方案 的分段切换 */
+  .settings-seg { display:flex; gap:6px; margin:0 2px 10px; flex-wrap:wrap; }
+  .settings-seg__btn { padding:5px 12px; border:1px solid var(--border); border-radius:var(--r-full);
+    background:var(--bg-input); color:var(--text-dim); font-size:12px; cursor:pointer; }
+  .settings-seg__btn[aria-current="true"] { border-color:var(--accent); color:var(--accent-ink); }
   /* 搜索结果按章折叠：章名一行、命中条数靠右，展开后才是逐条摘要 */
   .search-group { margin:2px 0 6px; }
   .search-group__head { display:flex; align-items:center; justify-content:space-between; gap:8px; width:100%;

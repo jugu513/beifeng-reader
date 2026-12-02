@@ -27,7 +27,7 @@ const FILES = [
   'LICENSE',
 ];
 /* 官方指纹：与 README、校验文件.bat 保持一致；改成品必须三处同步（selfcheck 八份闸门会盯成品）。 */
-const EXPECT_MD5 = '61e1140716a1dd9dc2132cdd9856140a';
+const EXPECT_MD5 = '46545e013439585f6a2915323944947a';
 
 const md5 = (p) => crypto.createHash('md5').update(fs.readFileSync(p)).digest('hex');
 

@@ -324,6 +324,7 @@ BF.settingsUI.register('help', 7, function () {
       : '<p style="color:var(--text-weak)">快捷键尚未绑定（启动时绑定，若为空请检查启动日志）</p>') +
     '<p>DSL 终端内：Ctrl/Cmd+Enter 运行 · Ctrl/Cmd+S 保存 · Esc 关闭</p>' +
     '<div style="padding:10px 0"><button class="btn btn-sm" data-open-help>打开使用手册</button></div>' +
+    '<div style="padding:0 0 10px"><button class="btn btn-sm" data-onboard-reset>再看一次首启引导</button></div>' +
     '</div></div>';
 });
 /* 「再看一次引导」入口——用户主动清除 K.ONBOARDED（不需 danger 确认），
