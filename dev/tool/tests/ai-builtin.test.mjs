@@ -50,7 +50,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 const readme = fs.readFileSync(path.join(path.dirname(TXT), '..', 'README.md'), 'utf8');
 ok('README 删掉「不内置任何密钥」失实句', !/不内置任何密钥/.test(readme));
-ok('README 写明内置 lite 与风险边界', /官方内置的讯飞 lite/.test(readme) && /切片形式存放/.test(readme));
+ok('README 写明内置免费档与风险边界', /内置免费/.test(readme) && /切片形式存放/.test(readme) && /不是加密/.test(readme));
 
 console.log('\n=== 官方内置免费 AI: ' + pass + ' pass / ' + fail + ' fail ===');
 process.exit(fail ? 1 : 0);
