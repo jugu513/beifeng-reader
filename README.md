@@ -160,9 +160,9 @@ dev/                    开发者区（源码与工具，使用者不用管）
 
 ```bash
 md5sum 北风V0.0.1-alpha.html
-# 期望：79050e7d9fdea40f8649ec4d320e4be9
+# 期望：ff4ad194622876237eeefae6724ee5a8
 wc -lc 北风V0.0.1-alpha.html
-# 期望：54001 行 / 3251746 字节
+# 期望：54001 行 / 3251870 字节
 ```
 
 程序完整时，仓库根的 `北风V0.0.1-alpha.html` 与 `index.html` 字节完全相同；`dev/` 里的契约副本由 `selfcheck` 自动验证。
@@ -220,4 +220,4 @@ MIT。做点什么都行，留个出处就好。
 
 ## English
 
-**Beifeng** is an offline-first novel reader shipped as one self-contained HTML file (about 54k lines, 3.25 MB, no runtime dependencies). Download `北风V0.0.1-alpha.html` and open it; that is the whole program. On Windows, `启动北风.bat` starts a loopback-only local server, mirrors books, notes and settings into a `data/` folder next to the package, and provides a same-origin proxy for the built-in free AI model. AI study sends the selected excerpt to the provider you choose; without AI, text stays local. You can also point it at any OpenAI-compatible endpoint of your own. The data folder can be moved with `BEIFENG_DATA_DIR` or a `data-dir.txt`. `校验文件.bat` checks the download against the official MD5. Source lives in `dev/src/`; `node dev/tool/selfcheck.mjs` verifies a checkout. MIT licensed.
+**Beifeng** is an offline-first novel reader shipped as one self-contained HTML file (about 54k lines, 3.25 MB, no runtime dependencies). Download `北风V0.0.1-alpha.html` and open it; that is the whole program. On Windows, `启动北风.bat` starts a loopback-only local server, mirrors books, notes and settings into a `data/` folder next to the package, and provides a same-origin proxy for the built-in free model, presented as **Beifeng Built-in**. Its credential is not shown or copyable in the UI, but it is obfuscated in the file rather than encrypted. An **AI assistant** menu entry opens a full-width Agent panel that can search the book, jump chapters, take notes and adjust settings; writes ask for confirmation. AI study sends the selected excerpt to the provider you choose; without AI, text stays local. You can also point it at any OpenAI-compatible endpoint of your own. The data folder can be moved with `BEIFENG_DATA_DIR` or a `data-dir.txt`. `校验文件.bat` checks the download against the official MD5. Source lives in `dev/src/`; `node dev/tool/selfcheck.mjs` verifies a checkout. MIT licensed.
