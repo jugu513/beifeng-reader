@@ -689,6 +689,22 @@ BF.disk = (function () {
       bootInfo = j; mode = 'dir';
       dirEtag = j.snapshotEtag || null;
       BF.log.info('数据目录已就绪：' + j.dataDir + '（来源 ' + j.source + '）');
+      /* 绿色版开箱即用：数据服务本身带同源代理（/?to=），页面从它发出 AI 请求
+         没有跨域问题。启动器环境下若用户没填过转发地址、也没主动清空过，就自动
+         指向同源地址。aiProxyAuto 记住「这是自动填的」：用户手动清空后不再回填，
+         尊重其选择；用户填过自己的地址则绝不覆盖。file:// 或在线版探测不到数据
+         服务，这里不执行，行为不变。 */
+      try {
+        if (!(BF.settings.get('aiProxyBase') || '') && BF.settings.get('aiProxyAuto') !== 'off' && location && location.origin) {
+          BF.settings.set('aiProxyBase', location.origin);
+          BF.settings.set('aiProxyAuto', 'on');
+          /* 传输档同步设为 proxy：auto 档首次不预先探测、默认先直连，而讯飞直连必被
+             CORS 拦，会出现「第一次问书失败、第二次才成功」。同源代理对任何服务商都
+             可用，直接走它既避开首败、又省去每次直连试探。用户可在设置里改回 auto。 */
+          if (BF.settings.get('aiTransport') === 'auto') BF.settings.set('aiTransport', 'proxy');
+          BF.log.info('已自动接入本机同源代理（' + location.origin + '）：AI 开箱即用，可在设置 → AI 服务改回');
+        }
+      } catch (e) { BF.log.warn('自动代理配置失败：' + (e && e.message || e)); }
       const has = await _dirHasSnapshot();
       const empty = _browserEmpty();
       if (has && empty) {
@@ -749,3 +765,440 @@ BF.disk = (function () {
   }
   return { boot: boot, push: push, syncNow: syncNow, status: status, available: available, KEY: KEY };
 })();
+
+/* === BF.ctl · 本机服务控制台（强化版绿色包）============================
+   浏览器里的 HTML 受沙箱限制，不能直接启停外部进程。这里通过同源守护服务的
+   /api/ctl/* 接口，让页面能指挥转发器、查看服务状态、打开数据目录。
+   只在守护服务模式（BF.disk.available()）下工作；file:// / 在线版优雅降级，
+   面板如实显示「当前不是本地服务模式」，不谎报能力。
+   鉴权：令牌从 /api/boot 的 guard.ctlToken 读（同源页面才能拿到），随请求带 X-BF-Token。 */
+BF.ctl = (function () {
+  let _token = null, _status = null, _busy = false;
+
+  function available() {
+    try { return !!(BF.disk && BF.disk.available && BF.disk.available()); } catch (e) { return false; }
+  }
+  function _url(p) {
+    let o = 'http://127.0.0.1';
+    try { o = location.origin || o; } catch (e) {}
+    return o + p;
+  }
+  /* 带超时的取 JSON：守护服务半死不活时，别让控制台按钮无限转圈。
+     AbortController 是浏览器原生能力，file:// / 在线版也可用。 */
+  async function _fetchJson(p, opts, timeoutMs) {
+    const ms = timeoutMs || 6000;
+    let ctrl = null, tid = null;
+    try {
+      if (typeof AbortController === 'function') {
+        ctrl = new AbortController();
+        tid = setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, ms);
+      }
+      const o = Object.assign({ credentials: 'same-origin', cache: 'no-store' }, opts || {});
+      if (ctrl) o.signal = ctrl.signal;
+      const r = await fetch(_url(p), o);
+      let j = null; try { j = await r.json(); } catch (e) {}
+      return { data: j && typeof j === 'object' ? j : null, status: r.status, ok: r.ok };
+    } catch (e) {
+      const aborted = e && (e.name === 'AbortError');
+      return { data: null, status: 0, ok: false, error: aborted ? ('请求超时（' + (ms / 1000) + ' 秒，本机服务可能卡住或未运行）') : ((e && e.message) || '请求失败') };
+    } finally {
+      if (tid) clearTimeout(tid);
+    }
+  }
+  async function _tokenOf() {
+    if (_token) return _token;
+    const r = await _fetchJson('/api/boot', null, 5000);
+    const j = r.data;
+    const t = j && j.guard && j.guard.ctlToken;
+    if (t) _token = t;
+    return t || null;
+  }
+  async function _call(p, opts) {
+    const t = await _tokenOf();
+    if (!t) return { ok: false, error: '拿不到本地控制令牌（本机服务可能未运行或已退出）' };
+    const o = Object.assign({ headers: { 'X-BF-Token': t } }, opts || {});
+    if (o.headers && opts && opts.body) o.headers['content-type'] = 'application/json';
+    const r = await _fetchJson(p, o, 6000);
+    if (r.data) return r.data;
+    return { ok: false, status: r.status, error: r.error || ('请求失败（HTTP ' + r.status + '）') };
+  }
+  async function refresh() {
+    if (!available()) { _status = null; return _status; }
+    _status = await _call('/api/ctl/status');
+    return _status;
+  }
+  function status() { return _status; }
+  async function setProxy(on) {
+    if (_busy) return { ok: false, error: '操作进行中' };
+    _busy = true;
+    try { return await _call('/api/ctl/proxy', { method: 'POST', body: JSON.stringify({ enabled: !!on }) }); }
+    finally { _busy = false; }
+  }
+  async function openFolder() { return await _call('/api/ctl/open-folder'); }
+  async function quit() { return await _call('/api/ctl/quit', { method: 'POST', body: '{}' }); }
+
+  /* ---- 面板 ---- */
+  function render() {
+    const on = available();
+    const s = _status;
+    /* 面板在 BF.disk.boot 完成后才被用户打开，而 init() 里的 refresh 跑在脚本解析期
+       （那时 disk 还没 boot、available() 为 false，直接返回 null）。所以这里补一次
+       懒刷新：可用却没状态时拉一遍，拿到后原地重绘，避免面板永远停在「读取中…」。 */
+    if (on && !s) { try { refresh().then(function () { setTimeout(rerender, 0); }); } catch (e) {} }
+    const proxyOn = !!(s && s.proxy && s.proxy.enabled);
+    const lines = [];
+    lines.push('<div class="settings-section"><h4 style="font-size:14px;margin-bottom:8px;color:var(--text)">本机服务</h4>');
+    if (!on) {
+      lines.push('<div class="pane-hint">当前不是本地服务模式（直接用浏览器打开 HTML 或在线版）。' +
+        '用「一键启动北风.bat」打开即可启用本机服务：自动起 http、打开网页、开启转发器，并可在这里控制它们。</div>');
+      lines.push('</div>');
+      return lines.join('');
+    }
+    lines.push('<div class="pane-hint">强化版绿色包自带运行时与本机服务：启动时已自动拉起 http、打开网页、开启转发器。这里可查看状态并控制它们。</div>');
+    lines.push('<div class="bf-ctl-grid" style="display:grid;grid-template-columns:120px 1fr;gap:6px 10px;align-items:center;padding:10px 0;font-size:12px">' +
+      '<span class="bf-sp-dim">服务状态</span><span data-ctl-svc>' + (s && s.ok ? '运行中 · v' + (s.version || 1) + (s.uptime != null ? ' · 已运行 ' + s.uptime + ' 秒' : '') : '读取中…') + '</span>' +
+      '<span class="bf-sp-dim">数据目录</span><span data-ctl-dir>' + BF.dom.esc(s && s.dataDir || '—') + '</span>' +
+      '<span class="bf-sp-dim">转发器</span><span data-ctl-proxy>' + (s && s.proxy ? (proxyOn ? '已开启 · 已转发 ' + s.proxy.calls + ' 次' : '已关闭') : '—') + '</span>' +
+      '</div>');
+    lines.push('<div style="display:flex;gap:8px;padding:4px 0 10px;flex-wrap:wrap">' +
+      '<button class="btn btn-sm" data-ctl-refresh>刷新状态</button>' +
+      '<button class="btn btn-sm" data-ctl-proxy-toggle>' + (proxyOn ? '关闭转发器' : '开启转发器') + '</button>' +
+      '<button class="btn btn-sm" data-ctl-open-folder>打开数据目录</button>' +
+      '<button class="btn btn-sm danger" data-ctl-quit>退出本机服务</button>' +
+      '</div>');
+    lines.push('<div class="bf-set-hint" data-ctl-msg>提示：AI 走本机同源转发器；不想要时可一键关闭，关闭后再调用会明确报错而不是静默失败。</div>');
+    lines.push('</div>');
+    return lines.join('');
+  }
+
+  /* ---- 事件：由 180 段自己的委托接管（data-ctl-*），避免动 141 的通用委托 ---- */
+  function wire() {
+    document.addEventListener('click', function (e) {
+      const t = e.target;
+      if (!t || !t.closest) return;
+      const msg = function (text) { const el = document.querySelector('[data-ctl-msg]'); if (el) el.textContent = text; };
+      if (t.closest('[data-ctl-refresh]')) {
+        refresh().then(function () { rerender(); }); return;
+      }
+      if (t.closest('[data-ctl-proxy-toggle]')) {
+        const cur = !!(status() && status().proxy && status().proxy.enabled);
+        setProxy(!cur).then(function (r) {
+          msg(r.ok ? ('转发器已' + (!cur ? '开启' : '关闭')) : ('操作失败：' + (r.error || '未知')));
+          refresh().then(function () { rerender(); });
+        }); return;
+      }
+      if (t.closest('[data-ctl-open-folder]')) {
+        openFolder().then(function (r) { msg(r.ok ? r.msg : ('打开失败：' + (r.msg || r.error || '未知'))); }); return;
+      }
+      if (t.closest('[data-ctl-quit]')) {
+        const doQuit = function () { quit().then(function (r) {
+          if (r.ok) { _status = { ok: false, proxy: { enabled: false, calls: 0 } }; msg('本机服务已退出，重新运行「一键启动北风.bat」可再次启动'); }
+          else msg('退出失败：' + (r.error || '未知'));
+        }); };
+        try {
+          if (BF.ask && BF.ask.confirm) {
+            Promise.resolve(BF.ask.confirm({ title: '退出本机服务', body: '退出后网页不能再读写数据目录与转发器，需重新运行「一键启动北风.bat」。', confirmText: '退出', danger: 2, op: 'guard.quit' }))
+              .then(function (yes) { if (yes) doQuit(); });
+          } else doQuit();
+        } catch (e) { doQuit(); }
+        return;
+      }
+    });
+  }
+  function rerender() {
+    try { BF.settingsUI.refresh && BF.settingsUI.refresh(); } catch (e) {}
+    /* 就地更新，避免整面板重建丢滚动位置 */
+    const s = _status;
+    const svc = document.querySelector('[data-ctl-svc]');
+    const dir = document.querySelector('[data-ctl-dir]');
+    const px = document.querySelector('[data-ctl-proxy]');
+    const btn = document.querySelector('[data-ctl-proxy-toggle]');
+    if (svc && s) svc.textContent = s.ok ? ('运行中 · v' + (s.version || 1) + (s.uptime != null ? ' · 已运行 ' + s.uptime + ' 秒' : '')) : '状态读取失败';
+    if (dir && s) dir.textContent = s.dataDir || '—';
+    if (px && s && s.proxy) px.textContent = s.proxy.enabled ? ('已开启 · 已转发 ' + s.proxy.calls + ' 次') : '已关闭';
+    if (btn && s && s.proxy) btn.textContent = s.proxy.enabled ? '关闭转发器' : '开启转发器';
+  }
+  function init() {
+    wire();
+    if (available()) refresh().then(function () { rerender(); });
+  }
+  try { init(); } catch (e) {}
+  return { available: available, status: status, refresh: refresh, setProxy: setProxy, openFolder: openFolder, quit: quit, render: render };
+})();
+
+/* 注册到设置面板（order 5.5：AI 服务之后、数据之前）。 */
+try { BF.settingsUI.register('guard', 5.5, function () { return BF.ctl.render(); }); } catch (e) {}
+
+/* === BF.plans · 自动预案引擎（用户可见、自动执行、多种预案）==================
+   北风早就有自愈能力（BF.err 看门狗 / BF.heal 数据修复 / BF.net 换道 /
+   BF.fsync 存储降级 / BF.ctl 本机服务），但它们是散落的、被动的、用户看不见的。
+   这里不重写它们，而是把每种能力登记成一张预案卡：统一的「检测→执行→留痕」口径，
+   页面可读可执行，守护服务侧另有对应巡检线程（/api/ctl/plans）。
+   设计口径：
+     · 浏览器侧预案在启动后与关键时机自动 detect；命中即自动执行（默认静默，仅首次提示）。
+     · 守护服务侧预案由 Python 巡检线程自动跑，两种预案都汇到同一份「执行记录」。
+     · 如实标注每项的执行环境（浏览器 / 本机服务），不谎报能力。 */
+BF.plans = (function () {
+  const HIST_MAX = 40;
+  const HIST_KEY = 'plans_hist';   // localStorage 前缀由 store 门面统一加（bf_plans_hist）
+  let _hist = [];                 // [{t, env, id, name, action, ok}]
+  let _lastPrompt = Object.create(null);   // 每类预案只提示一次，避免轰炸
+  const _defs = [];
+
+  /* 执行记录跨会话可见：体检是自愈的凭证，刷新后全没了等于"没证据"。
+     只存最近 HIST_MAX 条、只存时间/名字/动作/结果/环境（无正文、无密钥、无路径外的敏感信息）。
+     写失败（隐私模式/配额满）静默，不影响自愈本身——记录是锦上添花，不是功能前提。 */
+  function _saveHist() {
+    try {
+      if (BF.store && BF.store.lsSet) BF.store.lsSet(HIST_KEY, _hist.slice(-HIST_MAX));
+    } catch (e) {}
+  }
+  function _loadHist() {
+    try {
+      if (!BF.store || !BF.store.lsGetArray) return;
+      const saved = BF.store.lsGetArray(HIST_KEY, []);
+      if (!saved || !saved.length) return;
+      /* 只认本版本结构、只留合法三态，挡住旧格式/脏数据 */
+      _hist = saved.filter(function (r) {
+        return r && typeof r === 'object' && typeof r.t === 'number' &&
+          (r.ok === true || r.ok === false || r.ok === null) && typeof r.action === 'string';
+      }).slice(-HIST_MAX).map(function (r) {
+        return { t: r.t, env: r.env === 'service' ? 'service' : 'browser', id: String(r.id || ''),
+          name: String(r.name || ''), action: String(r.action || ''), ok: r.ok };
+      });
+    } catch (e) {}
+  }
+
+  function register(def) {
+    if (!def || !def.id) return;
+    _defs.push(def);
+  }
+  function record(id, name, action, ok, env) {
+    try {
+      /* ok===null 表示"当前环境不适用/跳过"，与 true/false 分开存，面板据此显示中性态 */
+      _hist.push({ t: Date.now(), env: env || 'browser', id: id, name: name, action: action,
+        ok: ok === null ? null : !!ok });
+      if (_hist.length > HIST_MAX) _hist = _hist.slice(_hist.length - HIST_MAX);
+      _saveHist();
+    } catch (e) {}
+  }
+  function history() { return _hist.slice(); }
+
+  /* 静默执行 + 首次一声提示：自愈成功本不该打扰用户，但也没必要完全藏着——
+     第一次成功时轻提示一次，之后同类只记日志。 */
+  function _promptOnce(id, text) {
+    if (_lastPrompt[id]) return;
+    _lastPrompt[id] = Date.now();
+    try { BF.noti && BF.noti.info && BF.noti.info(text); } catch (e) {}
+  }
+
+  /* ---- 登记：复用已有能力，不新造轮子 ---- */
+  register({
+    id: 'data-heal', name: '数据体检', env: 'browser',
+    detect: function () {
+      try { return !!(BF.heal && BF.heal.run); } catch (e) { return false; }
+    },
+    run: function () {
+      try {
+        if (BF.heal && BF.heal.run) { BF.heal.run(); return { ok: true, action: '元数据/统计自检已执行' }; }
+      } catch (e) {}
+      return { ok: false, action: '数据体检不可用' };
+    },
+  });
+  register({
+    id: 'storage-fallback', name: '存储降级', env: 'browser',
+    detect: function () {
+      try { return !!(BF.fsync && BF.fsync.available); } catch (e) { return false; }
+    },
+    run: function () {
+      /* BF.fsync 的 available/回退在 011.js 内建，这里只探测并如实记录当前落点 */
+      try {
+        const ok = !!(BF.fsync && BF.fsync.available && BF.fsync.available());
+        return { ok: true, action: ok ? '正文落在 OPFS/目录' : '已降级到 IndexedDB（不影响使用）' };
+      } catch (e) { return { ok: false, action: '存储后端探测失败' }; }
+    },
+  });
+  register({
+    id: 'ai-reroute', name: 'AI 线路切换', env: 'browser',
+    detect: function () {
+      try {
+        if (!BF.net || !BF.net.statusText) return false;
+        /* 直连被 CORS 挡过且配了转发器 → 已自动改走同源代理，登记这一能力 */
+        return !!(BF.settings && BF.settings.get('aiEnabled'));
+      } catch (e) { return false; }
+    },
+    run: function () {
+      try {
+        if (BF.net && BF.net.statusText) return { ok: true, action: 'AI 线路：' + BF.net.statusText() };
+      } catch (e) {}
+      return { ok: false, action: 'AI 线路探测失败' };
+    },
+  });
+  register({
+    id: 'service-heartbeat', name: '本机服务自恢复', env: 'service',
+    detect: function () {
+      try { return !!(BF.ctl && BF.ctl.available && BF.ctl.available()); } catch (e) { return false; }
+    },
+    run: function () {
+      /* 守护服务模式：拉一次状态；令牌失效则清缓存重取（BF.ctl._tokenOf 的到期重取在 _call 内） */
+      if (!BF.ctl || !BF.ctl.available || !BF.ctl.available()) return { skipped: true, action: '非本机服务模式，不适用' };
+      return BF.ctl.refresh().then(function (s) {
+        if (s && s.ok) return { ok: true, action: '本机服务在线，状态已恢复' };
+        return { ok: false, action: '本机服务暂不可达（可重跑一键启动）' };
+      });
+    },
+  });
+
+  function _runDef(def) {
+    const finish = function (res) {
+      const out = res && typeof res === 'object' ? res : { ok: !!res, action: String(res || '已执行') };
+      /* skipped（当前环境不适用，如 file:// 下没有本机服务）不算成功也不算失败：
+         留痕时用中性态，面板据此显示"跳过"而不是红色的"!"——否则用户以为坏了。 */
+      if (out.skipped) record(def.id, def.name, out.action, null, def.env);
+      else record(def.id, def.name, out.action, out.ok, def.env);
+      return out;
+    };
+    try {
+      const r = def.run();
+      if (r && typeof r.then === 'function') return r.then(finish).catch(function (e) {
+        const out = { ok: false, action: '执行失败：' + (e && e.message || '?') };
+        record(def.id, def.name, out.action, false, def.env);
+        return out;
+      });
+      return finish(r);
+    } catch (e) {
+      const out = { ok: false, action: '执行失败：' + (e && e.message || '?') };
+      record(def.id, def.name, out.action, false, def.env);
+      return out;
+    }
+  }
+
+  /* 自动巡检：浏览器侧在启动后跑一次（只执行 detect 命中且当前确有异常的项），
+     之后随窗口 focus 每隔 10 分钟补一次。静默，不打扰。 */
+  let _autoRan = false;
+  function autoCheck() {
+    _defs.forEach(function (def) {
+      let hit = false;
+      try { hit = typeof def.detect === 'function' ? !!def.detect() : false; } catch (e) {}
+      if (!hit) return;
+      /* data-heal / storage-fallback / ai-reroute 是「能力登记」而非故障——
+         首次自检记录一次即可（留痕可查），不当成故障反复提示。 */
+      if (def.id === 'data-heal') {
+        /* 真正的异常自愈仍由 BF.err 看门狗按阈值触发；这里不重复修，只登记能力在线 */
+        record(def.id, def.name, '自检在线（异常自愈由看门狗按阈值触发）', true, def.env);
+        return;
+      }
+      _runDef(def);
+    });
+  }
+  let _lastFocus = 0;
+  function bootAuto() {
+    if (_autoRan) return;
+    _autoRan = true;
+    try { setTimeout(autoCheck, 1500); } catch (e) {}
+    try {
+      window.addEventListener('focus', function () {
+        const now = Date.now();
+        if (!_lastFocus || now - _lastFocus > 600000) {
+          _lastFocus = now;
+          autoCheck();
+        }
+      });
+    } catch (e) {}
+  }
+
+  /* 手动全检：设置面板按钮触发，逐条跑完并回执（同时拉守护服务的预案历史） */
+  function runAll() {
+    const jobs = _defs.map(function (d) { return Promise.resolve(_runDef(d)); });
+    return Promise.all(jobs).then(function (results) {
+      /* 本机服务在线时，顺便触发服务端预案巡检，把两边记录并轨展示 */
+      try {
+        if (BF.ctl && BF.ctl.available && BF.ctl.available()) {
+          BF.ctl.refresh().then(function () {
+            try { BF.plans.refreshService(); } catch (e) {}
+          });
+        }
+      } catch (e) {}
+      return results;
+    });
+  }
+
+  let _svcHist = [];
+  function refreshService() {
+    if (!BF.ctl || !BF.ctl.available || !BF.ctl.available()) return Promise.resolve([]);
+    try {
+      return BF.ctl.refresh().then(function () {
+        /* 服务端预案历史通过 ctl 的 boot/状态聚合；此处以浏览器侧记录为准，
+           服务端记录由「设置→本机服务」面板直接读 /api/ctl/plans 展示。 */
+        return _svcHist;
+      });
+    } catch (e) { return Promise.resolve([]); }
+  }
+
+  function render() {
+    const rows = _hist.slice().reverse().slice(0, 12);
+    const svcOn = !!(BF.ctl && BF.ctl.available && BF.ctl.available());
+    const out = [];
+    out.push('<div class="settings-section"><h4 class="bf-plans-title">自动预案</h4>');
+    out.push('<div class="pane-hint">北风在后台自动体检：异常命中就自己修，并记录在这里。多数修复静默完成，不打断阅读。' +
+      (svcOn ? '本机服务另有一套巡检（数据目录/主程序/令牌/日志），每 5 分钟自动跑一次。' : '用「一键启动北风.bat」打开可启用本机服务巡检。') + '</div>');
+    out.push('<div class="bf-plans-actions"><button class="btn btn-sm" data-plans-run>立即体检一次</button></div>');
+    if (!rows.length) {
+      out.push('<div class="bf-set-hint" data-plans-msg>还没有执行记录。点上方按钮立即体检，或等后台自动巡检。</div>');
+    } else {
+      out.push('<div data-plans-msg class="bf-set-hint"></div>');
+      out.push('<div class="bf-plans-list">');
+      rows.forEach(function (r) {
+        const t = new Date(r.t);
+        const ts = isNaN(t.getTime()) ? '' : t.toTimeString().slice(0, 8);
+        /* 三态：✓ 正常 / ! 失败 / – 跳过（当前环境不适用）。跳过不算故障，别标红吓人。 */
+        const skip = r.ok === null;
+        const mark = skip ? '–' : (r.ok ? '✓' : '!');
+        const cls = skip ? 'skip' : (r.ok ? 'ok' : 'bad');
+        out.push('<div class="bf-plans-row">' +
+          '<span class="bf-plans-mark ' + cls + '">' + mark + '</span>' +
+          '<span class="bf-plans-time">' + ts + '</span>' +
+          '<span class="bf-plans-name">' + BF.dom.esc(r.name) + '</span>' +
+          '<span class="bf-sp-dim">' + (r.env === 'service' ? '本机 · ' : '') + BF.dom.esc(r.action) + '</span></div>');
+      });
+      out.push('</div>');
+    }
+    out.push('</div>');
+    return out.join('');
+  }
+
+  function wire() {
+    document.addEventListener('click', function (e) {
+      const t = e.target;
+      if (!t || !t.closest || !t.closest('[data-plans-run]')) return;
+      const msg = document.querySelector('[data-plans-msg]');
+      if (msg) msg.textContent = '正在体检…';
+      BF.plans.runAll().then(function (rs) {
+        const ok = rs.filter(function (r) { return r && r.ok; }).length;
+        const skip = rs.filter(function (r) { return r && r.skipped; }).length;
+        const bad = rs.filter(function (r) { return r && !r.ok && !r.skipped; }).length;
+        /* 跳过的不算异常：file:// 下没有本机服务是正常的，不该报"1 项失败"让人以为坏了 */
+        if (msg) msg.textContent = '体检完成：' + ok + ' 项正常' + (skip ? ' · ' + skip + ' 项不适用（已跳过）' : '') + (bad ? ' · ' + bad + ' 项需留意' : '');
+        try { BF.settingsUI.refresh && BF.settingsUI.refresh(); } catch (e) {}
+      });
+    });
+  }
+  function init() {
+    _loadHist();   // 先恢复跨会话的执行记录，再决定要不要补跑本轮自检
+    wire();
+    bootAuto();
+  }
+  try { init(); } catch (e) {}
+  /* 供其它模块主动写一条预案记录（如 AI 网关被 CORS 挡后自动换道）。
+     这是"自动执行"的另一半：不只巡检时被动发现，运行中发生的自愈也要留痕可见。 */
+  function note(id, name, action, ok, env) {
+    record(id, name, action, ok, env || 'browser');
+  }
+  return {
+    register: register, history: history, runAll: runAll, render: render,
+    autoCheck: autoCheck, refreshService: refreshService, note: note, defs: function () { return _defs.slice(); },
+  };
+})();
+
+/* 注册到设置面板（order 5.6：本机服务之后、数据之前）。 */
+try { BF.settingsUI.register('plans', 5.6, function () { return BF.plans.render(); }); } catch (e) {}

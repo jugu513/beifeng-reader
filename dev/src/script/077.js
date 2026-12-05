@@ -300,11 +300,20 @@ BF.cfi = (function () {
   }
   function restoreMergedCoord(rel, parts) {
     if (typeof rel !== 'number' || !parts) return null;
-    for (let p = 0; p < parts.length; p++) {
-      const pt = parts[p];
-      if (rel >= pt.base && rel < pt.base + pt.len) return { idx: pt.idx, off: rel - pt.base };
+    /* parts 按 base 严格递增（buildMergedParts 累加 base + 内容长 + sepLen，sepLen≥0），
+       区间之间隔着分隔符互不重叠。找「最后一个 base ≤ rel」的段即唯一候选，
+       再判 rel 是否落在其内容区间内——落在分隔符区间的坐标不归属。
+       线性扫描是 O(章节数)，而搜索每命中一次就还原一次；改二分后
+       O(log 章节数)，命中几百处时省掉大量逐段比较，输出逐项等价。 */
+    let lo = 0, hi = parts.length - 1, cand = -1;
+    while (lo <= hi) {
+      const mid = Math.floor((lo + hi) / 2);
+      if (parts[mid].base <= rel) { cand = mid; lo = mid + 1; }
+      else hi = mid - 1;
     }
-    return null;
+    if (cand < 0) return null;
+    const pt = parts[cand];
+    return (rel < pt.base + pt.len) ? { idx: pt.idx, off: rel - pt.base } : null;
   }
   /* stableSid：把「这一章的标题 + 正文开头」压成一个短且稳定的
      字符串 ID。

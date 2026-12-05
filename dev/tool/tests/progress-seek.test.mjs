@@ -21,7 +21,8 @@ t.check('fracToPos: 无 chapterWords 章数回退', /p \* total/.test(fracFn));
 const trackBlk = between('const _track = document.getElementById', 'BF.mr._busBound');
 t.check('进度条: _posAt 用 fracToPos', /BF\.reader\.fracToPos\(b, p\)/.test(trackBlk));
 t.check('进度条: gotoChapter 带 frac', /gotoChapter\(r\.pos\.chapter, \{ frac: r\.pos\.frac \}\)/.test(trackBlk));
-t.check('进度条: 悬停预览气泡', /mr-prog-bubble/.test(trackBlk) && /mousemove/.test(trackBlk));
+/* 悬停预览从 mousemove 迁到 pointermove（一套事件同时吃鼠标与触摸），两者都算命中。 */
+t.check('进度条: 悬停预览气泡', /mr-prog-bubble/.test(trackBlk) && /(pointermove|mousemove)/.test(trackBlk));
 t.check('进度条: 章边界 tick', /mr-prog-tick/.test(trackBlk));
 t.check('进度条: 回到当前 chip', /_back\.addEventListener\('click'/.test(trackBlk) && /bookFrac\(b, rec\)/.test(trackBlk));
 

@@ -250,7 +250,7 @@ BF.qj = (function () {
       { cmd: 'data.autobackup', ch: '存', t: '立即备份', d: '全量快照落到本地' },
       { cmd: 'wb.open', ch: '台', t: '工作台', d: '数据 / 任务 / 日志 / 通知一屋收齐' },
       { cmd: 'dev.console', ch: '码', t: 'DSL 终端', d: 'Ctrl Shift J，脚本驱动阅读器' },
-      { cmd: 'help.changelog', ch: '册', t: '使用手册', d: '玩法、快捷键与更新日志' },
+      { cmd: 'help.manual', ch: '册', t: '使用手册', d: '玩法、快捷键与常见问题' },
       { cmd: 'stats.open', ch: '表', t: '统计面板', d: '热力图与目标环的完整版' },
     ];
     /* D2：devTools 关时不渲染工作台那张卡；工作台仍可由「设置·数据→高级工具」开启入口或直接 DSL wb.open。 */

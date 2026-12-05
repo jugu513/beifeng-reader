@@ -583,7 +583,7 @@ BF.tts.edge = (function () {
   /* SSML prosody：语速/音调交给服务端，音量不在这里乘——播放链上的 gain 才是
      用户那格音量，两边各乘一遍会让默认 0.9 实际出声 0.81，切到 Edge 比离线档小一截。 */
   function _edgeSsml(text, voice) {
-    const r = BF.settings.num('ttsRate', 1);
+    const r = BF.tts.effectiveRate ? BF.tts.effectiveRate() : BF.settings.num('ttsRate', 1);
     const p = BF.settings.num('ttsPitch', 1);
     const rateS = (r === 1) ? '+0%' : ((r < 1 ? '-' : '+') + Math.round(Math.abs(r - 1) * 100) + '%');
     const pitchS = (p === 1) ? 'default' : ((p < 1 ? '-' : '+') + Math.round(Math.abs(p - 1) * 100) + '%');

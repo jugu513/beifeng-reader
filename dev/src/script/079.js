@@ -505,8 +505,8 @@ BF.reader.renderVocab = function (c) {
       : '<div class="vocab-word" style="font-size:22px;font-weight:700;color:var(--text)">' + BF.dom.esc(v.word) + '</div><div style="font-size:12px;color:var(--text-weak);margin-top:8px">点击翻面</div>';
     info.textContent = (list.indexOf(v) + 1) + ' / ' + list.length + '（' + all.filter(function (x) { return (x.status || 'unknown') === 'unknown'; }).length + ' 未掌握）';
     nav.innerHTML = _flipped
-      ? '<button class="btn btn-xs" data-vocab-known>认识</button><button class="btn btn-xs" data-vocab-unknown>不认识</button><button class="btn btn-xs" data-vocab-master>已掌握</button><button class="btn btn-xs" data-vocab-speak>朗读</button><button class="btn btn-xs danger" data-vocab-del>删除</button>'
-      : '<button class="btn btn-xs" data-vocab-flip>翻面</button><button class="btn btn-xs" data-vocab-speak>朗读</button><button class="btn btn-xs danger" data-vocab-del>删除</button>';
+      ? '<button class="btn btn-xs" data-vocab-known>认识</button><button class="btn btn-xs" data-vocab-unknown>不认识</button><button class="btn btn-xs" data-vocab-master>已掌握</button><button class="btn btn-xs" data-vocab-speak>朗读</button><button class="btn btn-xs" data-vocab-ai>AI 释义</button><button class="btn btn-xs danger" data-vocab-del>删除</button>'
+      : '<button class="btn btn-xs" data-vocab-flip>翻面</button><button class="btn btn-xs" data-vocab-speak>朗读</button><button class="btn btn-xs" data-vocab-ai>AI 释义</button><button class="btn btn-xs danger" data-vocab-del>删除</button>';
     /* 卡片按钮以无值 data-*
        属性渲染（<button data-vocab-flip>）时，dataset.vocabFlip 为空字符串——falsy，
        若用 if (b.dataset.xxx) 门控则恒假、6 个按钮全死。
@@ -515,6 +515,13 @@ BF.reader.renderVocab = function (c) {
       b.onclick = function () {
         if (b.hasAttribute('data-vocab-flip')) { _flipped = true; render(); return; }
         if (b.hasAttribute('data-vocab-speak')) { if (BF.tts && BF.tts.selSpeak) BF.tts.selSpeak(v.word); return; }
+        /* AI 释义：按需点才调用，走 aiUI 既有 runExplain（无 key/失败都有可见提示）。
+           生词本本身不联网、不偷跑配额，只有用户明确点这一下才解析单词。 */
+        if (b.hasAttribute('data-vocab-ai')) {
+          if (BF.aiUI && BF.aiUI.runExplain) BF.aiUI.runExplain(v.word);
+          else BF.noti.info('AI 释义暂不可用');
+          return;
+        }
         if (b.hasAttribute('data-vocab-known')) { setStatus(v, 'known'); _flipped = false; _idx = (_idx + 1) % list.length; render(); return; }
         if (b.hasAttribute('data-vocab-unknown')) { setStatus(v, 'unknown'); _flipped = false; _idx = (_idx + 1) % list.length; render(); return; }
         if (b.hasAttribute('data-vocab-master')) { setStatus(v, 'mastered'); _flipped = false; _idx = (_idx + 1) % list.length; render(); return; }

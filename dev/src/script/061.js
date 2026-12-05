@@ -16,6 +16,12 @@ BF.library.applyGroupFilter = function (gid) {
   BF.library.__groupFilterName = gid ? ((BF.shelf.groups().find(function (g) { return g && g.id === gid; }) || {}).name || '') : '';
   BF.app.renderBookshelf();
 };
+/* 阅读状态筛选：档位是瞬态，切档即重渲染一屏；按钮的 aria-pressed 由 renderBookshelf 统一同步，
+   这里只管状态与重绘，别在两处各写一遍 pressed，否则清除筛选后按钮会留在旧高亮。 */
+BF.library.applyStateFilter = function (state) {
+  BF.library.__stateFilter = state || 'all';
+  BF.app.renderBookshelf();
+};
 /* 清除书架的筛选与搜索。走「改控件值 + 派发 change」而不是直接写 __tagFilter：
    筛选条的可见标签由 BF.select 在 change 上同步，直接写状态会把下拉留在旧值上，
    变成「显示着标签X、其实已经清掉了」的名实不符。 */
@@ -35,7 +41,10 @@ BF.library.clearShelfFilters = function (opts) {
     const s = document.getElementById('book-search');
     if (s && s.value !== '') { s.value = ''; touched = true; }
   }
-  if (!touched) { BF.library.__tagFilter = ''; BF.library.__groupFilter = ''; BF.library.__groupFilterName = ''; }
+  /* 阅读状态按钮组没有原生 change 可派发，直接复位档位；
+     按钮高亮由 renderBookshelf 按 __stateFilter 统一同步。 */
+  if (BF.library.__stateFilter && BF.library.__stateFilter !== 'all') { BF.library.__stateFilter = 'all'; touched = true; }
+  if (!touched) { BF.library.__tagFilter = ''; BF.library.__groupFilter = ''; BF.library.__groupFilterName = ''; BF.library.__stateFilter = 'all'; }
   BF.app.renderBookshelf();
   return touched;
 };
@@ -47,9 +56,13 @@ BF.library.refreshGroupFilter = function () {
   const sel = document.getElementById('group-filter');
   if (!sel) return;
   const cur = BF.library.__groupFilter;
-  const gs = BF.shelf.groups().filter(function (g) { return BF.shelf.countOf(g.id) > 0 || g.id === cur; });
+  /* 一次遍历取全组计数，避免 filter 与 map 各调一次 countOf（每次都全表扫归属）。
+     当前筛选中的组即便空了也保留选项，口径与原来一致。 */
+  const _counts = BF.shelf.countAll();
+  const _cnt = function (id) { return _counts[id] || 0; };
+  const gs = BF.shelf.groups().filter(function (g) { return _cnt(g.id) > 0 || g.id === cur; });
   sel.innerHTML = '<option value="">全部分组</option>' +
-    gs.map(function (g) { return '<option value="' + BF.dom.escAttr(g.id) + '"' + (g.id === cur ? ' selected' : '') + '>' + BF.dom.esc(g.name) + ' · ' + BF.shelf.countOf(g.id) + '</option>'; }).join('');
+    gs.map(function (g) { return '<option value="' + BF.dom.escAttr(g.id) + '"' + (g.id === cur ? ' selected' : '') + '>' + BF.dom.esc(g.name) + ' · ' + _cnt(g.id) + '</option>'; }).join('');
   try { BF.app.sel.enhance(sel); } catch (e) { BF.err.report('sel.enhance:groupFilter', e); }
 };
 BF.library.refreshTagFilter = function () {

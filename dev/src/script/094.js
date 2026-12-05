@@ -211,7 +211,7 @@ BF.tts.start = function (opts) {
 BF.tts._speakUtterance = function (text, tag) {
   const u = new SpeechSynthesisUtterance(text);
   const v = BF.tts.offline.voice(); if (v) u.voice = v;
-  u.rate = BF.settings.num('ttsRate', 1);
+  u.rate = BF.tts.effectiveRate ? BF.tts.effectiveRate() : BF.settings.num('ttsRate', 1);
   u.pitch = BF.settings.num('ttsPitch', 1);
   u.volume = BF.settings.num('ttsVolume', 0.9);
   BF.timers.timeout(function () { try { speechSynthesis.speak(u); } catch (e) { BF.err.report(tag || 'tts.tap', e); } }, 40);

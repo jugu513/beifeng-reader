@@ -52,6 +52,16 @@ BF.mr._updateProgress = function () {
     pct = total ? Math.round((idx + 1) / total * 100) : 0;
   }
   fill.style.width = pct + '%';
+  /* 进度条是 role=slider，读屏要跟着真实进度走，不能停在键盘那次的值上。
+     valuetext 给「百分比 · 章名」——光读裸数字，用户不知道自己跳到了哪一章。 */
+  const track = document.getElementById('mr-progress-track');
+  if (track) {
+    track.setAttribute('aria-valuenow', String(pct));
+    const _tt = (BF.reader.state && BF.reader.state.bookTitles) || [];
+    const _ci = BF.appState.currentChapterIdx || 0;
+    const _tn = _tt[_ci] || ('第' + (_ci + 1) + '章');
+    track.setAttribute('aria-valuetext', pct + '% · ' + _tn);
+  }
   if (prog) prog.textContent = pct + '%';
   /* 复用既有剩余时间估算：updateRemain 写 #reader-remain（其所在底栏虽隐藏，DOM 文本仍可读） */
   try { if (BF.reader.updateRemain) BF.reader.updateRemain(); } catch (e) {}

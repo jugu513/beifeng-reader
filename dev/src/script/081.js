@@ -34,6 +34,10 @@ BF.findInPage = (function () {
     document.body.appendChild(b);
     const input = b.querySelector('#bf-find-input');
     input.focus();
+    /* 开框即同步导航按钮初态（第25轮）：此时 _matches 为空、_q 为空，
+       ↑↓ 应禁用。不调 updateCount 的话按钮沿用 HTML 默认的可点态，
+       用户还没输入就能点、点了没反应。 */
+    updateCount();
     /* 防抖 150ms：每敲一个字符就对整章做一次全量 TreeWalker + indexOf，大章输入会明显卡顿 */
     input.addEventListener('input', function () {
       _q = input.value; _matches = []; _cur = -1;
@@ -174,6 +178,13 @@ BF.findInPage = (function () {
   }
   function updateCount() {
     const count = document.getElementById('bf-find-count');
+    /* 导航按钮随结果数启停（第25轮）：无结果/未输入时 ↑↓ 照常可点、点了毫无反应，
+       用户分不清「没结果」还是「按钮坏了」。统一在计数出口同步 disabled，
+       与「无结果」文案同一处判定，不另写一份。 */
+    const box = document.getElementById('bf-find-box');
+    if (box) box.querySelectorAll('[data-find="prev"],[data-find="next"]').forEach(function (btn) {
+      btn.disabled = _matches.length === 0;
+    });
     if (!count) return;
     if (!_matches.length) { count.textContent = _q ? '无结果' : ''; return; }
     /* 「0/5000」会被读成「0 个结果」：还没跳转时报共几处，跳转后才报第几处。

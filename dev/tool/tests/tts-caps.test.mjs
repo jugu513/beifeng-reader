@@ -98,6 +98,10 @@ function build(body) {
         synthesize: () => Promise.reject(Object.assign(new Error('没配密钥'), { code: 'B' })),
         voiceId: () => 'v', format: () => 'wav', VOICES: [],
       },
+      google: {
+        canUse: () => false,   /* 基线默认不可用，避免抢占 mock 档的阶梯断言 */
+        synthesize: () => Promise.reject(Object.assign(new Error('未启用'), { code: 'B' })),
+      },
       offline: {
         available: () => true,
         speak: (segs, pos) => { calls.play.push(segs.length, pos); },
@@ -118,9 +122,13 @@ function build(body) {
 
 /* ---------- 基线：不插行 ---------- */
 const base = build(region);
-ok('阶梯按表键序派生（edge→mimo→浏览器语音→none）',
-  base.BF.tts.LADDER.join(',') === 'edge,mimo,offline,none', base.BF.tts.LADDER.join(','));
-ok('档位名表与阶梯同宽', Object.keys(base.BF.tts.ENGINE_LABELS).length === 3);
+/* 档位数从表本身派生：加引擎（如 google）不该让「阶梯按表键序」这条判据变红。
+   仍验证：末位恒 none、浏览器语音档在 none 之前、阶梯与表键序逐字一致。 */
+const baseKeys = Object.keys(base.BF.tts.CAPS);
+ok('阶梯按表键序派生（末位 none、逐字一致）',
+  base.BF.tts.LADDER.join(',') === baseKeys.concat(['none']).join(',') &&
+  base.BF.tts.LADDER.at(-1) === 'none', base.BF.tts.LADDER.join(','));
+ok('档位名表与阶梯同宽', Object.keys(base.BF.tts.ENGINE_LABELS).length === baseKeys.length);
 ok('冷却名单只收联网档', (function () {
   const c = base.BF.tts.stab._snapshot().coolUntil;
   return c.edge === 0 && c.mimo === 0 && c.offline === undefined;
@@ -130,8 +138,10 @@ ok('冷却名单只收联网档', (function () {
 const A = build(withRow(MOCK_ROW));
 A.flag.edgeAvail = false;                        /* Edge 不可用 */
 A.BF.tts.mimo.enabled = () => false;              /* MiMo 没配密钥 */
-ok('加一行就进了阶梯（插在 offline 之前 = 第三档）',
-  A.BF.tts.LADDER.join(',') === 'edge,mimo,mock,offline,none', A.BF.tts.LADDER.join(','));
+ok('加一行就进了阶梯（插在 offline 之前、none 之前）', (function () {
+  const L = A.BF.tts.LADDER;
+  return L.indexOf('mock') === L.indexOf('offline') - 1 && L.at(-1) === 'none' && L.length === baseKeys.length + 2;
+})(), A.BF.tts.LADDER.join(','));
 ok('自动档沿阶梯选中新档（旧写法会跳过它直落浏览器语音）',
   A.BF.tts.pickEngine() === 'mock', A.BF.tts.pickEngine());
 ok('新档同样受黑表约束：入表即不可用', (function () {

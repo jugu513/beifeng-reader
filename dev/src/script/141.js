@@ -130,6 +130,9 @@
         return;
       }
       BF.settings.set(_k, t.value);
+      /* 用户一旦自己动过转发地址（包括清空），就关掉自动接入标记：
+         下次启动器启动不再自动回填，尊重用户的选择。 */
+      if (_k === 'aiProxyBase') BF.settings.set('aiProxyAuto', 'off');
       /* 存完立刻收回框里的明文 —— 打码的意义就是稳态下 DOM 里没有原文。 */
       if (_isSecretKey(_k)) {
         _secretSay(_k, '已保存；点「显示」可看一眼原文', false);
@@ -240,7 +243,8 @@
         try { btn.disabled = false; } catch (e) {}
         if (!r || !r.ok) { put('失败：' + ((r && r.error) || '未知原因'), true); return; }
         if (dl) dl.innerHTML = r.models.map(function (m) { return '<option value="' + BF.dom.escAttr(m) + '"></option>'; }).join('');
-        put('已拉取 ' + r.models.length + ' 个模型：点模型框选，或接着手打', false);
+        var _bi = r.builtinModel ? '；内置免费档 ' + r.builtinModel + ' 已置顶，留空即用它' : '';
+        put('已拉取 ' + r.models.length + ' 个模型：点模型框选，或接着手打' + _bi, false);
       }, function (e) {
         try { btn.disabled = false; } catch (er) {}
         put('失败：' + ((e && e.message) || e), true);
@@ -437,6 +441,17 @@
           if (BF.settingsUI && BF.settingsUI.render) BF.settingsUI.render();
         } else BF.noti.info('当前书没有随书偏好');
       } catch (e) { BF.err.report('prefs.clear', e); }
+      return;
+    }
+    if (t.closest('[data-cp-add]')) { if (BF.settingsUI.cpForm) BF.settingsUI.cpForm(''); return; }
+    if (t.closest('[data-cp-edit]')) { const b = t.closest('[data-cp-edit]'); if (BF.settingsUI.cpForm) BF.settingsUI.cpForm(b.getAttribute('data-cp-edit')); return; }
+    if (t.closest('[data-cp-del]')) { const b = t.closest('[data-cp-del]'); if (BF.settingsUI.cpDel) BF.settingsUI.cpDel(b.getAttribute('data-cp-del')); return; }
+    if (t.closest('[data-caps-reset]')) {
+      /* 清当前模型的能力画像缓存：只丢探测结论，下次对话/Agent 自动重探，无数据损失 */
+      try { if (BF.ai.capProbe) BF.ai.capProbe.clear(); } catch (e) {}
+      const el = document.getElementById('ai-caps-state');
+      if (el && BF.settingsUI._capsText) el.textContent = BF.settingsUI._capsText();
+      BF.noti && BF.noti.info('已清除能力画像，下次对话时自动重新探测');
       return;
     }
     if (t.closest('[data-preset-apply]')) { if (BF.settingsUI.applyPreset) BF.settingsUI.applyPreset(); return; }

@@ -202,6 +202,15 @@ BF.library.importFiles = async function (files, batchOpts) {
       /* 按格式分类统计（轮11）：多本成功时附一句分布，让用户一眼看到「这批改了哪些格式」 */
       const _fmtParts = Object.keys(okFmt).map(function (k) { return k + ' ' + okFmt[k]; });
       if (_fmtParts.length > 1) parts.push('格式 ' + _fmtParts.join(' / '));
+      /* 耗时 + 大批量提示（第28轮）：_t0 早就在记却没用，多本导入完用户不知道等了多久；
+         书多了首次入库会慢（Koodo 用户实测），>50 本时给一句"分批更稳"，无阻断。
+         单本走下面的专用话术，不在这里加耗时避免刷屏。 */
+      const _total = ok + dup + skipped + fail;
+      if (_total > 1) {
+        const _sec = Math.max(1, Math.round((Date.now() - _t0) / 1000));
+        parts.push('用时 ' + (_sec >= 60 ? Math.floor(_sec / 60) + ' 分 ' + (_sec % 60) + ' 秒' : _sec + ' 秒'));
+        if (_total > 50) parts.push('一次导入较多，下次分几批更稳');
+      }
       /* 多本只出这一条汇总；单本（恰好 1 本成功）用与单本入口一致的话术
          「《X》导入完成 · N 章 · x 万字」并带「立即阅读」 */
       let _txt, _act;

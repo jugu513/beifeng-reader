@@ -3,12 +3,36 @@
    都从这一份派生，避免「解析器认 .mkd 但书名带着 .mkd」「拖放放行 .doc 但只有 .docx 能解」这类
    清单分家。注意：旧版二进制 .doc（Word 97-2003）不在表内——它解不开，放行只会读成乱码，
    由 importFile 单独给「另存为 .docx」的友好提示。 */
-BF.library.BOOK_EXTS = ['txt', 'text', 'json', 'epub', 'pdf', 'mobi', 'azw', 'azw3', 'docx',
-  'html', 'htm', 'xhtml', 'fb2', 'md', 'markdown', 'mdown', 'mkd', 'mkdn', 'cbz', 'rtf'];
-BF.library.BOOK_EXT_RE = new RegExp('\\.(?:' + BF.library.BOOK_EXTS.join('|') + ')$', 'i');
-/* 给用户看的格式提示也从真相源派生，避免加了 RTF/mkd 却漏改界面文案——
-   「导入书籍」卡说不支持 RTF，但文件其实能导，这种落差最伤信任。 */
-BF.library.FORMAT_HINT = 'TXT/EPUB/PDF/MOBI/DOCX/ODT/HTML/FB2/MD/CBZ/RTF';
+/* 真相源必须覆盖所有能解析的格式。之前漏了 odt / pdb / prc——后果有两处真伤：
+   ① cleanName 由 BOOK_EXT_RE 派生，漏掉就不剥后缀，《我的书.odt》进书架带着扩展名；
+   ② 拖放/URL 过滤也用这条正则，漏掉的扩展名拖进来被静默过滤，用户以为程序不认 ODT。
+   这三种格式 BF.fmt.order 都认、模板 accept 也有，唯独这里分家，补齐对齐。 */
+BF.library.BOOK_EXTS = ['txt', 'text', 'json', 'epub', 'pdf', 'mobi', 'azw', 'azw3', 'docx', 'odt',
+  'html', 'htm', 'xhtml', 'fb2', 'md', 'markdown', 'mdown', 'mkd', 'mkdn', 'cbz', 'rtf', 'pdb', 'prc'];
+/* FB2 常被打包成 .fb2.zip 分发（解析器 BF.fb2 早认这个复合后缀），
+   但单靠 BOOK_EXTS 的结尾锚点放不进 .zip ⇒ 拖放/选择器把能读的书拒之门外。
+   这里显式加一条复合后缀，放在备选最前避免被 fb2 抢先匹配后再回溯。
+   注意只放行 fb2.zip，普通 .zip 仍不放行——那些是容器，不是书。 */
+BF.library.BOOK_EXT_RE = new RegExp('\\.(?:fb2\\.zip|' + BF.library.BOOK_EXTS.join('|') + ')$', 'i');
+/* 给用户看的格式提示：按"用户认得的家族名"归并，别把 md/mdown/mkd 三个别名
+   都列出来占地方，也别漏掉能导的格式——Kindle 的 AZW/AZW3、Palm 的 PDB/PRC
+   明明在放行清单里，界面不说，用户拖进去虽能成功，却以为"这软件不支持"。
+   完整扩展名放行清单以 BOOK_EXTS 为准；这里只做友好的家族名归并。
+   每项都取自 BOOK_EXTS 里真实存在的格式，避免文案与能力分家。 */
+BF.library.FORMAT_HINT = (function () {
+  const families = [
+    ['TXT', ['txt', 'text']], ['EPUB', ['epub']], ['PDF', ['pdf']],
+    ['MOBI/AZW3', ['mobi', 'azw', 'azw3']], ['DOCX', ['docx']], ['ODT', ['odt']],
+    ['HTML', ['html', 'htm', 'xhtml']], ['FB2', ['fb2']],
+    ['MD', ['md', 'markdown', 'mdown', 'mkd', 'mkdn']], ['CBZ', ['cbz']],
+    ['RTF', ['rtf']], ['PDB/PRC', ['pdb', 'prc']],
+  ];
+  const exts = Object.create(null);
+  BF.library.BOOK_EXTS.forEach(function (e) { exts[e] = 1; });
+  return families.filter(function (f) {
+    return f[1].some(function (e) { return exts[e]; });   /* 只显示真能导的家族 */
+  }).map(function (f) { return f[0]; }).join('/');
+})();
 BF.library.cleanName = function (rawName) {
   /* 与放行清单对齐：能导入的扩展名，书名就不该把它带进书架 */
   const name = String(rawName).replace(BF.library.BOOK_EXT_RE, '').trim() || '未命名书籍';

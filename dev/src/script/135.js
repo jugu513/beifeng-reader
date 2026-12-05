@@ -234,6 +234,11 @@ BF.settingsUI._shortSum = function (s) {
   if (parts.length <= 2) return s;
   return parts.slice(0, 2).join(' · ') + ' 等 ' + parts.length + ' 项';
 };
+/* 折叠组头文案：收起时也把「里面有几项」摆出来，省得用户为一个可能空的组白点一次。
+   导航与概览两处共用，展开箭头与项数只在这里定义一处。 */
+BF.settingsUI._groupLabel = function (title, count, open) {
+  return title + ' · ' + count + ' 项' + (open ? ' ▾' : ' ▸');
+};
 /* 不单独出现在导航与概览里的分区：入口已并入别处。
    界面口味 / 界面方案并入「外观」详情页的分段切换；首启引导并入「帮助」。 */
 BF.settingsUI.HIDDEN_SECS = { taste: 1, experimental: 1, onboard: 1 };
@@ -244,7 +249,7 @@ BF.settingsUI.HIDDEN_SECS = { taste: 1, experimental: 1, onboard: 1 };
 BF.settingsUI.GROUPS = [
   { title: '外观与阅读', secs: ['appearance', 'reading', 'shelf'] },
   { title: '内容与智能', secs: ['tts', 'ai'] },
-  { title: '数据与工具', secs: ['data'] },
+  { title: '数据与工具', secs: ['data', 'guard', 'plans'] },
   { title: '高级', collapsed: true, secs: ['parse', 'terminal', 'hotkeys', 'plugins', 'changelog'] },
   { title: '帮助', secs: ['help'] },
 ];
@@ -524,6 +529,18 @@ BF.settingsUI.summary = function (id) {
       return '服务商 ' + (_p ? _p.name : '未选') + ' · 模型 ' + (BF.settings.get('aiModel') || '默认');
     }
     if (id === 'data') return '自动备份：' + (BF.settings.get('autoBackup') ? '开' : '关');
+    /* 本机服务：摘要直接说在线/未启动，别让卡片空着——新手卡在这一格最容易以为功能没装。 */
+    if (id === 'guard') {
+      var on = !!(BF.ctl && BF.ctl.available && BF.ctl.available());
+      return '本机服务：' + (on ? '在线 · 转发与巡检已接管' : '未启动 · 双击一键启动北风');
+    }
+    /* 自动预案：给条数与最近一次结果，卡面就能看出它是不是一直在干活。 */
+    if (id === 'plans') {
+      var h = (BF.plans && BF.plans.history ? BF.plans.history() : []) || [];
+      return '已记录 ' + h.length + ' 条 · 后台自动体检';
+    }
+    /* 终端：定位类分区，一句话说清它能干什么，不摆 ASCII 参数。 */
+    if (id === 'terminal') return 'DSL 终端 · 本地脚本与命令';
     if (id === 'help') return '版本 ' + (BF.VERSION_DISPLAY || '');
     if (id === 'onboard') return '首启引导';
     if (id === 'hotkeys') return '快捷键重绑';
@@ -581,7 +598,7 @@ BF.settingsUI._renderNav = function (detailId) {
     if (g.collapsed) {
       /* 高级组可折叠：组头是按钮，子项随展开状态显隐 */
       const open = BF.settingsUI._groupOpen(g.title, false);
-      parts.push('<button type="button" class="settings-nav-group settings-nav-groupbtn" data-nav-group="' + BF.dom.escAttr(g.title) + '" aria-expanded="' + (open ? 'true' : 'false') + '">' + BF.dom.esc(g.title) + (open ? ' ▾' : ' ▸') + '</button>');
+      parts.push('<button type="button" class="settings-nav-group settings-nav-groupbtn" data-nav-group="' + BF.dom.escAttr(g.title) + '" data-nav-count="' + list.length + '" aria-expanded="' + (open ? 'true' : 'false') + '">' + BF.dom.esc(BF.settingsUI._groupLabel(g.title, list.length, open)) + '</button>');
       list.forEach(function (sec) { parts.push(btnHTML(sec, ' data-nav-child="' + BF.dom.escAttr(g.title) + '"' + (open ? '' : ' hidden'))); });
     } else {
       parts.push('<div class="settings-nav-group">' + BF.dom.esc(g.title) + '</div>');
@@ -600,7 +617,7 @@ BF.settingsUI._renderNav = function (detailId) {
       const title = gh.getAttribute('data-nav-group');
       const open = gh.getAttribute('aria-expanded') !== 'true';
       gh.setAttribute('aria-expanded', open ? 'true' : 'false');
-      gh.textContent = title + (open ? ' ▾' : ' ▸');
+      gh.textContent = BF.settingsUI._groupLabel(title, +(gh.getAttribute('data-nav-count') || 0), open);
       nav.querySelectorAll('[data-nav-child="' + title.replace(/"/g, '\\"') + '"]').forEach(function (b) { b.hidden = !open; });
       BF.settingsUI._setGroupOpen(title, open);
       return;
@@ -724,13 +741,13 @@ BF.settingsUI.render = function (opt) {
         ht.type = 'button';
         ht.className = 'subgroup-title settings-group__head';
         ht.setAttribute('aria-expanded', open ? 'true' : 'false');
-        ht.textContent = title + (open ? ' ▾' : ' ▸');
+        ht.textContent = BF.settingsUI._groupLabel(title, list.length, open);
         grid.hidden = !open;
         ht.addEventListener('click', function () {
           const next = grid.hidden;
           grid.hidden = !next;
           ht.setAttribute('aria-expanded', next ? 'true' : 'false');
-          ht.textContent = title + (next ? ' ▾' : ' ▸');
+          ht.textContent = BF.settingsUI._groupLabel(title, list.length, next);
           BF.settingsUI._setGroupOpen(title, next);
         });
         grp.appendChild(ht);

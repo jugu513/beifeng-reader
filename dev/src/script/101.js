@@ -1,7 +1,24 @@
 /* ================= T12. 设置联动 ================= */
 BF.tts.setRate = function (v) {
-  const num = parseFloat(v) || 1;
-  BF.settings.set('ttsRate', num);
+  /* 语速收敛到 0.5–3x（第26轮）：parseFloat(v)||1 会把 0/负数吞成 1，
+     但 10x 会原样写进去导致失真、0.1x 听不清。借鉴 lue 的 1–3x 合理区间，
+     下限放宽到 0.5 照顾慢听。非法值（NaN）回退 1x。 */
+  const RATE_MIN = 0.5, RATE_MAX = 3;
+  const raw = parseFloat(v);
+  const num = Math.min(RATE_MAX, Math.max(RATE_MIN, Number.isFinite(raw) ? raw : 1));
+  /* 语速按书：朗读条/快捷档改的是「当前这本书」。有书就写随书覆盖，
+     设置页下拉（data-set-select）仍写全局 ttsRate 作为新书基准——两条路互不覆盖。
+     没有当前书（如首页试听）时退回写全局，保证改动不丢。 */
+  /* 旧值必须在写入前读（第26轮）：effectiveRate/prefs 读的都是刚写进去的新值，
+     写到后面再比对会恒等、缓存永远不清。 */
+  let oldRate = null;
+  try { oldRate = (BF.tts.effectiveRate ? BF.tts.effectiveRate() : BF.settings.num('ttsRate', 1)); } catch (e) {}
+  const bid = BF.appState && BF.appState.currentBookId;
+  if (bid && BF.prefs && BF.prefs.set) {
+    try { BF.prefs.set(bid, 'ttsRate', num); } catch (e) { BF.err.report('tts.setRate.prefs', e); }
+  } else {
+    BF.settings.set('ttsRate', num);
+  }
   const el = document.getElementById('tts-speed');
   if (el) el.textContent = num + 'x';
   /* 语速快捷档（轮9）：按钮/下拉/读数三处同源——点快捷按钮后下拉也跟着变，
@@ -12,6 +29,10 @@ BF.tts.setRate = function (v) {
     if (has) sel.value = String(num);
     try { BF.app.sel && BF.app.sel.sync && BF.app.sel.sync(sel); } catch (e) {}
   }
+  /* 改语速清会话内预取缓存（第26轮）：edge 把语速烧进 SSML，预取缓存却按句号
+     idx 存 blob（096.js）——不清的话改速后播到预取过的句子仍是旧速，新速要等
+     LRU 淘汰才生效，看起来像"调了没用"。仅在语速真变化时清，避免点同一档打断播放。 */
+  try { if (oldRate !== null && num !== oldRate && BF.tts._pfClear) BF.tts._pfClear(); } catch (e) {}
   const _c = BF.tts.cap(BF.tts.state.engine);
   if (BF.tts.state.playing && _c && _c.native) {
     /* 语速对浏览器代管播放的档是 utterance 上的参数：不重说这一句就听着没变。

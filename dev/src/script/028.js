@@ -27,6 +27,26 @@ BF.notesTab = (function () {
       items = (g && g.items) || [];
       if (g && g.titleOf) titleOf = g.titleOf;
     } catch (e) { BF.err && BF.err.report('notesTab.gather', e); }
+    /* 关键词过滤：按正文 / 类型 / 书名匹配，大小写不敏感。统计行是全库分布，
+       过滤只影响下面的列表与标题计数，不动统计行——「划线 8」永远是全库 8 条。
+       titleOf 可能抛错（书被删），包一层，跳过即可，不让一条脏数据毁掉整页。 */
+    const totalCount = items.length;
+    let kw = '';
+    try { const f = $('notes-filter'); if (f) kw = String(f.value || '').trim().toLowerCase(); } catch (e) {}
+    if (kw) {
+      items = items.filter(function (it) {
+        if (String(it.text || '').toLowerCase().indexOf(kw) >= 0) return true;
+        if (String(it.type || '').toLowerCase().indexOf(kw) >= 0) return true;
+        try { if (String(titleOf(it.bookId) || '').toLowerCase().indexOf(kw) >= 0) return true; } catch (e) {}
+        return false;
+      });
+    }
+    const titleEl = $('notes-list-title');
+    if (titleEl) {
+      titleEl.textContent = kw
+        ? '过滤结果（匹配 ' + items.length + ' / 共 ' + totalCount + ' 条）'
+        : '全部标注（按书分组）';
+    }
     const cnt = { hl: 0, bm: 0, note: 0, voc: 0 };
     items.forEach(function (it) { if (cnt[it.kind] !== undefined) cnt[it.kind]++; });
     row.innerHTML =
@@ -36,11 +56,15 @@ BF.notesTab = (function () {
       '<div class="note-stat"><div class="note-stat__num">' + cnt.voc + '</div><div class="note-stat__lbl">生词</div></div>';
     _rows = [];
     if (!items.length) {
+      /* 过滤无匹配与「全库还没有标注」是两种空态，文案得分开，
+         否则用户会以为自己清空的关键词把标注删了。 */
+      const lead = kw ? '没有匹配的标注' : '还没有标注';
+      const hint = kw ? '换个关键词，或清空搜索框看全部' : '划线、书签、批注都会列在这里';
       list.innerHTML =
         '<div class="note-empty">' +
         '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.4" opacity=".45"><path d="M14 8h28l12 12v36H14z"/><path d="M42 8v12h12"/><path d="M22 28h24M22 38h24M22 48h16"/></svg>' +
-        '<div class="note-empty__lead">还没有标注</div>' +
-        '<div class="note-empty__hint">划线、书签、批注都会列在这里</div>' +
+        '<div class="note-empty__lead">' + esc(lead) + '</div>' +
+        '<div class="note-empty__hint">' + esc(hint) + '</div>' +
         '</div>';
       return;
     }
@@ -127,6 +151,13 @@ BF.notesTab = (function () {
       const rf = e.target && e.target.closest ? e.target.closest('#notes-refresh') : null;
       if (rf) { render(); BF.noti && BF.noti.success && BF.noti.success('已刷新'); }
     });
+    /* 过滤框：输入即过滤。搜索框常驻模板（不在 render 重建的 list 里），绑一次即可。
+       重渲染会把 _rows 下标按过滤后的结果重建，跳转移步不会错位。 */
+    const flt = $('notes-filter');
+    if (flt && !flt.__bound) {
+      flt.__bound = true;
+      flt.addEventListener('input', function () { render(); });
+    }
   }
   return {
     render: render,

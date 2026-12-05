@@ -150,6 +150,40 @@ const fact = (() => {
   return m ? { ok: Number(m[1]), bad: Number(m[2]), none: Number(m[3]) } : null;
 })();
 
+/* ①-d 能力声明红线（原第 12 道独立闸撤掉后，判据直接并入这道硬闸）。
+   界面「能不能用」的承诺必须对得上代码事实；判据只读函数体代码结构与用户可见
+   字符串，不读注释——产品发布前注释会精简到只剩必要几行，判据不能靠注释活着。
+   以后任何「XX 在 YY 下用不了 / 只能用 ZZ」式承诺，在 CAP_CHECK 里加一条即可。 */
+const CAP_CHECK = (() => {
+  const seg = (n) => fs.readFileSync(path.join(ROOT, 'src', 'script', n + '.js'), 'utf8');
+  const s035 = seg('035'), s088 = seg('088'), s089 = seg('089'), s092 = seg('092');
+  const rp = path.join(ROOT, '..', 'README.md');
+  const readme = fs.existsSync(rp) ? fs.readFileSync(rp, 'utf8') : '';
+  const body = (text, from, to) => {
+    const i = text.indexOf(from); if (i < 0) return '';
+    const j = text.indexOf(to, i); return text.slice(i, j < 0 ? i + 4000 : j);
+  };
+  const edge = body(s089, 'function canUse()', 'function genConnId()');
+  const mimo = body(s088, 'function enabled()', 'function voiceId()');
+  const pg = /location\s*\.\s*protocol/;
+  const fail = [];
+  const gi = s088.indexOf('BF.tts.google');
+  if (gi < 0) fail.push('找不到 BF.tts.google 定义');
+  const google = body(s088.slice(gi < 0 ? 0 : gi), 'function canUse()', 'function buildUrl(');
+  /* 代码事实：事实变了就判红，逼人复审。 */
+  if (pg.test(edge) || pg.test(mimo) || pg.test(google)) fail.push('在线引擎拿 location.protocol 当门禁');
+  if (!/\/Edg\/i\.test\(navigator\.userAgent\)/.test(edge)) fail.push('Edge 可用判据不再是 Edg UA');
+  if (!['edge:', 'mimo:', 'google:', 'offline:'].every((k) => s092.includes(k))) fail.push('能力表四档不齐');
+  /* 用户可见文本：禁旧说法、必正向说明。 */
+  const visible = (FILE === path.resolve(TXT) ? src : fs.readFileSync(FILE, 'utf8'))
+    .match(/'[^'\n]{0,400}'|"[^"\n]{0,400}"|`[^`]{0,600}`/g).join('\n');
+  const stale = /在线朗读语音(在 file:\/\/ 下)?用不了|在线语音在 file:\/\/ 下用不了/;
+  if (stale.test(visible) || stale.test(readme)) fail.push('用户可见文案仍含「file:// 下语音用不了」旧说法');
+  const fileLine = s035.split('\n').find((l) => l.includes('msg.push') && l.includes('file://'));
+  if (!fileLine || !/所选引擎/.test(fileLine) || !/退回浏览器本地语音/.test(fileLine)) fail.push('file:// 警告未按引擎分别说明 / 缺降级兜底');
+  return { ok: fail.length === 0, fail };
+})();
+
 /* ============ ② 半实物：1000 章合成 → 分章 → 索引 → 单章读 ============ */
 const BF = { library: {} };
 const ctx = vm.createContext({ BF, console, Math, JSON, Date, Object, Array, String, Number, Boolean, RegExp, Error, BigInt, Promise });
@@ -259,6 +293,8 @@ add('半实物', '单章读取 均值 / p95', semi.read == null ? '失败' : sem
 add('半实物', '分章结果自洽', semi.chapters == null ? '失败' : semi.chapters + ' 章', '', semi.chapters === LIMIT.chapters, semi.err || '偏移表闭合 · 章数对齐 · sid 无撞车');
 
 add('对账', '文案数字 vs 代码真值', fact ? fact.ok + ' 一致 / ' + fact.bad + ' 不一致' : '失败', '', !!fact && fact.bad === 0, fact ? '无可比对声明 ' + fact.none + ' 条（工具原样输出）' : factRun.out.trim().split('\n').slice(-3).join(' '));
+add('对账', '能力声明 vs 代码事实', CAP_CHECK.ok ? '一致' : CAP_CHECK.fail.length + ' 处不符', '', CAP_CHECK.ok,
+  CAP_CHECK.ok ? '三引擎不按协议门禁 · 四档齐全 · 无旧说法 · 按引擎分档说明（判据不读注释）' : CAP_CHECK.fail.join('；'));
 
 /* ============ 打印 ============ */
 const reds = rows.filter((r) => r.ok === false);

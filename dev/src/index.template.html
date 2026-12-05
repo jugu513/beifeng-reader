@@ -203,6 +203,12 @@
       <input class="input" id="book-search" placeholder="搜索书名..." data-search-books="">
       <!-- 跨书正文搜索入口（书架页）。书名搜索保持原行为，搜正文另开面板。 -->
       <button class="btn btn-xs" data-across-search="" style="flex:0 0 auto" title="在所有书籍的正文中搜索">搜正文</button>
+      <div class="state-filter" role="group" aria-label="按阅读状态筛选">
+        <button type="button" class="state-filter__btn" data-shelf-state="all" aria-pressed="true">全部</button>
+        <button type="button" class="state-filter__btn" data-shelf-state="reading" aria-pressed="false">在读</button>
+        <button type="button" class="state-filter__btn" data-shelf-state="new" aria-pressed="false">未读</button>
+        <button type="button" class="state-filter__btn" data-shelf-state="done" aria-pressed="false">读完</button>
+      </div>
       <div class="bf-sel-trigger" role="combobox" aria-haspopup="listbox" aria-expanded="false" tabindex="0" aria-label="排序方式"><span class="bf-sel-val">最近阅读</span><svg class="bf-sel-arw" viewBox="0 0 10 6" width="10" height="6" aria-hidden="true"><path d="M0 1l5 5 5-5z" fill="currentColor"></path></svg></div><select class="select bf-sel-native" id="book-sort" aria-label="排序方式" data-sort-books="">
         <option value="recent">最近阅读</option>
         <option value="progress">进度（高到低）</option>
@@ -235,7 +241,7 @@
       </svg>
     </button>
   </div>
-  <input type="file" id="file-input" accept=".txt,.text,.json,.epub,.pdf,.mobi,.azw,.azw3,.pdb,.prc,.docx,.odt,.html,.htm,.xhtml,.fb2,.md,.markdown,.mdown,.mkd,.mkdn,.cbz,.rtf" multiple="" style="display:none" data-file-input="">
+  <input type="file" id="file-input" accept=".txt,.text,.json,.epub,.pdf,.mobi,.azw,.azw3,.pdb,.prc,.docx,.odt,.html,.htm,.xhtml,.fb2,.fb2.zip,.md,.markdown,.mdown,.mkd,.mkdn,.cbz,.rtf" multiple="" style="display:none" data-file-input="">
 </div>
 
 <!-- ===== NOTES（笔记 Tab 聚合首页）===== -->
@@ -258,7 +264,8 @@
       <button class="btn" id="notes-new">+ 新建便签</button>
       <button class="btn" data-cmd="ann.across">标注中心</button>
     </div>
-    <h3 class="section-title section-title--notes">全部标注（按书分组）</h3>
+    <input class="input" id="notes-filter" type="search" placeholder="过滤标注：输入文字、类型或书名…" aria-label="过滤标注" autocomplete="off" data-notes-filter/>
+    <h3 class="section-title section-title--notes" id="notes-list-title">全部标注（按书分组）</h3>
     <div id="notes-list"></div>
   </div>
 </div>
@@ -385,12 +392,12 @@
     </div>
     <div class="reader-bottom" id="reader-bottom">
       <span class="prog" id="reader-prog" role="progressbar" aria-label="阅读进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">0%</span>
-      <span class="time" id="reader-remain" style="color:var(--text-weak)"></span>
+      <span class="time muted" id="reader-remain"></span>
       <div class="nav">
         <button class="btn btn-xs" data-nav-chapter="prev" aria-label="上一章">上一章</button>
         <button class="btn btn-xs" data-nav-chapter="next" aria-label="下一章">下一章</button>
       </div>
-      <span style="color:var(--text-weak);font-size:11px" id="reader-chap-indicator" aria-live="polite" aria-atomic="true"></span>
+      <span class="chap-ind" id="reader-chap-indicator" aria-live="polite" aria-atomic="true"></span>
       <span class="spacer"></span>
       <button class="btn btn-xs ai-fab" data-ai-summary="" title="AI 摘要本章">AI 摘要</button>
       <button class="btn btn-xs" data-tts="start" title="朗读本章（TTS）" aria-label="朗读本章">朗读</button>
@@ -460,6 +467,7 @@
       <div class="fill" id="import-fill" role="progressbar" aria-label="导入进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" style="height:100%;width:0;background:var(--accent);transition:width var(--dur-fast)"></div>
     </div>
     <p id="import-text" aria-live="polite" aria-atomic="true" style="font-size:12px;color:var(--text-dim)"></p>
+    <span class="import-elapsed" id="import-elapsed" aria-hidden="true"></span>
     <!-- 导入取消：导入中可取消——
          面板按钮转取消 + ESC（importFiles 注册
          一次性 keydown）；取消后清理中间态

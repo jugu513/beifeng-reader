@@ -20,6 +20,7 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 const os = require('os');
 
 const API_VERSION = 1;
@@ -69,12 +70,11 @@ function keyPath(dataDir, key) {
   return path.join(dataDir, key + '.json');
 }
 
-/* 乐观并发控制（P2 多标签）：ETag 取文件的 mtimeMs+size 摘要。
-   GET 回给客户端，PUT 带 If-Match 回来比对；不匹配 = 别的标签先写了 → 409。 */
+/* 乐观并发控制（P2 多标签）：ETag 取文件内容摘要。
+   用 mtime+size 会在「同毫秒、同长度」的连续写入上撞车，导致旧 If-Match 误判为匹配。 */
 function etagOf(file) {
   try {
-    const st = fs.statSync(file);
-    return '"' + Math.round(st.mtimeMs) + '-' + st.size + '"';
+    return '"' + crypto.createHash('sha1').update(fs.readFileSync(file)).digest('hex').slice(0, 16) + '"';
   } catch (e) { return null; }
 }
 

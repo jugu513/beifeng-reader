@@ -246,7 +246,14 @@ BF.app.renderBookshelf = function (opts) {
      N 取未筛选全集（与 shelfVisible 同口径净化），M 取本次渲染的筛选后列表。 */
   if (stats) {
     const _sq2 = searchEl ? searchEl.value.trim().toLowerCase() : '';
-    const _filtered = !!(BF.library.__tagFilter || BF.library.__groupFilter || _sq2);
+    const _sf = BF.library.__stateFilter || 'all';
+    const _filtered = !!(BF.library.__tagFilter || BF.library.__groupFilter || _sq2 || (_sf !== 'all'));
+    /* 状态档按钮高亮：与 __stateFilter 单一口径同步，清筛选后不会残留旧高亮。 */
+    try {
+      document.querySelectorAll('[data-shelf-state]').forEach(function (btn) {
+        btn.setAttribute('aria-pressed', btn.getAttribute('data-shelf-state') === _sf ? 'true' : 'false');
+      });
+    } catch (e) {}
     const _total = (function () {
       const _all = BF.library.mergeReadingState(BF.store.lsGetArray(BF.store.K.BOOKS_META, []));
       return (_all || []).filter(function (b) { return b && typeof b === 'object' && b.id; }).length;
@@ -262,9 +269,11 @@ BF.app.renderBookshelf = function (opts) {
        常驻在书架统计条——原筛选藏在下拉里、清除入口隐蔽，筛到 0 本时尤其难找。
        shelfFilterChips 默认开；关闭时退回纯文本。clear-shelf=filter 复用空态同一委托。 */
     const base = BF.dom.esc(_filtered ? ('共 ' + _total + ' 本 · 筛出 ' + books.length + ' 本') : (_total + ' 本书'));
+    const _STATE_LABEL = { reading: '在读', new: '未读', done: '读完' };
     const chips = BF.settings.get('shelfFilterChips') === false ? '' :
       (BF.library.__tagFilter ? '<button class="filter-chip" data-clear-shelf="filter" title="点击清除标签筛选">标签：' + BF.dom.esc(BF.library.__tagFilter) + ' ×</button>' : '') +
-      (_gn ? '<button class="filter-chip" data-clear-shelf="filter" title="点击清除分组筛选">分组：' + BF.dom.esc(_gn) + ' ×</button>' : '');
+      (_gn ? '<button class="filter-chip" data-clear-shelf="filter" title="点击清除分组筛选">分组：' + BF.dom.esc(_gn) + ' ×</button>' : '') +
+      (_sf !== 'all' ? '<button class="filter-chip" data-clear-shelf="filter" title="点击清除状态筛选">状态：' + (_STATE_LABEL[_sf] || _sf) + ' ×</button>' : '');
     stats.innerHTML = base + (chips ? ' ' + chips : '');
   }
   /* 回收站非空时在顶部条露出「回收站 N 本」入口，点击直达工作台「数据」栏。
@@ -291,7 +300,8 @@ BF.app.renderBookshelf = function (opts) {
   const recentWrap = document.getElementById('bs-recent-wrap');
   if (recentWrap) {
     const recent = books.filter(b => b && b.lastRead).sort((a, b) => (b.lastRead || 0) - (a.lastRead || 0)).slice(0, 8);
-    if (recent.length && !sq && !BF.library.__tagFilter && !BF.library.__groupFilter) {
+    const _sfRecent = BF.library.__stateFilter || 'all';
+    if (recent.length && !sq && !BF.library.__tagFilter && !BF.library.__groupFilter && _sfRecent === 'all') {
       recentWrap.style.display = '';
       const rc = document.getElementById('bs-recent');
       if (rc) {
@@ -304,7 +314,7 @@ BF.app.renderBookshelf = function (opts) {
 
   const addCard = '<div class="add-card" data-trigger-import>' +
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>' +
-    '<span class="t1">导入书籍</span><span class="t2">' + BF.library.FORMAT_HINT + ' · 拖拽或点击</span>' +
+    '<span class="t1">导入书籍</span><span class="t2" title="支持 ' + BF.dom.escAttr(BF.library.FORMAT_HINT) + ' · 拖拽或点击">' + BF.library.FORMAT_HINT + ' · 拖拽或点击</span>' +
     /* 这两个按钮必须收在导入卡内部：若作为 grid-column:1/-1 的整行元素
        插在网格中间，会把第一行书卡劈到第二行，多本书时整个网格从中间断开。
        扩展导入通道（剪贴板 / URL）默认收起：用 BF.settings 的 extImport 门控，
@@ -324,6 +334,8 @@ BF.app.renderBookshelf = function (opts) {
     const filters = [];
     if (BF.library.__tagFilter) filters.push('标签「' + BF.dom.esc(BF.library.__tagFilter) + '」');
     if (BF.library.__groupFilter) filters.push('分组「' + BF.dom.esc(BF.library.__groupFilterName || BF.library.__groupFilter) + '」');
+    const _sfEmpty = BF.library.__stateFilter || 'all';
+    if (_sfEmpty !== 'all') filters.push('状态「' + ({ reading: '在读', new: '未读', done: '读完' }[_sfEmpty] || _sfEmpty) + '」');
     /* 回显给用户的关键字取输入框原值：sq 是为匹配做过 toLowerCase 的，
        直接显示会把「Vim 教程」说成「vim 教程」。 */
     const sEl = document.getElementById('book-search');
@@ -399,8 +411,12 @@ BF.app.renderBookshelf = function (opts) {
       const progress = Math.round(_frac * 100);
       const _state = BF.library.shelfState(b, _rec);
       const _stateText = _state === 'done' ? '读完' : (_state === 'reading' ? '在读' : '未读');
-      /* 进度环：周长 2πr（r=13）= 81.68；只画弧，文字进度另在 meta 行里给（不只靠颜色编码） */
-      const _ring = '<span class="shelf-ring" aria-hidden="true"><svg viewBox="0 0 32 32">' +
+      /* 进度环：周长 2πr（r=13）= 81.68；只画弧，文字进度另在 meta 行里给（不只靠颜色编码）。
+         未读（new）不挂空环：0 长度 dash 配 round linecap 会在封面右下角留下一个孤立圆点，
+         而「0%」本就是无用信息。让「有环」本身成为「读过」的信号，和 quality 行
+         「只报需要看的事」的克制一致。 */
+      const _ring = _state === 'new' ? '' :
+        '<span class="shelf-ring" aria-hidden="true"><svg viewBox="0 0 32 32">' +
         '<circle class="ring-bg" cx="16" cy="16" r="13"></circle>' +
         '<circle class="ring-fg" cx="16" cy="16" r="13" stroke-dasharray="' + (81.68 * progress / 100).toFixed(1) + ' 81.7"></circle>' +
         '</svg></span>';

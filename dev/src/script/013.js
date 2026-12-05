@@ -948,7 +948,7 @@ BF.store = (function () {
      与 BF.bk、工作区同步 _collect 必须共用这份集合——各写一份会漂移成多个版本，
      PIN 哈希与盐就会在备份里被剔除、在工作区快照里却明文落盘。
      PIN 哈希只是单轮 SHA-256(salt+pin)，4 位码可瞬间枚举，比 API 密钥更敏感。 */
-  const PRIV_KEYS = new Set(['aiApiKey', 'mimoApiKey', 'aiEndpoint', 'aiModel', 'pinHash', 'pinSalt', 'pinLock', 'aiLock', 'edgeToken', 'edgeSecVer']);
+  const PRIV_KEYS = new Set(['aiApiKey', 'mimoApiKey', 'aiEndpoint', 'aiModel', 'aiCustomProviders', 'pinHash', 'pinSalt', 'pinLock', 'aiLock', 'edgeToken', 'edgeSecVer']);
 
   /* ============ 双后端：v2（新拓扑）/ legacy（原层保底）============
      新拓扑：OPFS(正文 books/<id>/body.txt + 快照 snapshots/) + IDB('ugc' 按书增量) + LS(小键同步)

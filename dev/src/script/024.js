@@ -96,6 +96,7 @@ BF.settings = (function () {
        默认「置顶 · 收藏」，菜单触发器不在这里（它不可被收起，见 BF.BOOK_ACTIONS 注）。 */
     bookCardActions: 'pin,star',
     ttsEngine: 'auto', ttsAutoOffline: true, ttsAutoOnline: true, edgeToken: '',
+    ttsGoogleOn: true,   /* 谷歌翻译免费朗读档：默认开（无密钥、走本机转发即可用）；不需要可关 */
     ttsRate: 1.0, ttsPitch: 1.0, ttsVolume: 0.9, ttsAutoNext: true,
     ttsCache: false,   /* 跨会话朗读缓存：默认关。要不要把正文音频留在磁盘上由用户决定 */
     ttsOfflineVoice: '',   /* 离线档主音色（系统语音名）：空＝自动挑中文本地语音 */
@@ -124,7 +125,7 @@ BF.settings = (function () {
     aiPromptMode: true, aiConcurrency: 4, aiRetries: 2,
     aiSummaryLevel: 'standard', aiAskTurns: 6, aiContextSegs: 4,
     aiAgent: false, aiRefBook: true,
-    aiProvider: 'tokenriver', aiEndpoint: '', aiModel: '', aiApiKey: '' , aiLock: false,
+    aiProvider: 'xinghuo', aiEndpoint: '', aiModel: '', aiApiKey: '' , aiLock: false,
     /* 密钥原文在界面上怎么露：ask=每次点「显示」问一句（默认）/ allow=直接显示、10 秒后自动打码 /
        mask=永不显示（公共设备）。打码态下输入框里本来就没有明文，这一项只管「要不要显示」。 */
     keyReveal: 'ask',
@@ -134,6 +135,12 @@ BF.settings = (function () {
        aiModelMode=回复结构档（auto / tools / plain，自动＝探测到支持才用工具调用）。
        三者都可手动锁，锁了就不再自动改。 */
     aiTransport: 'auto', aiProxyBase: '', aiModelMode: 'auto',
+    /* 模型规模档：auto=按模型名自动分大/小模型（未知保守按小），small/large=手动锁定。
+       小模型走精简 prompt + 收紧循环/预算 + 强收尾文本协议；大模型放开原生工具与多轮。 */
+    aiModelTier: 'auto',
+    /* 模型能力画像（按 provider:model 缓存探测结论：tools/stream/jsonMode + 时间 + 来源）。
+       不含密钥、可随备份分享；reset 会清空以重新探测。见 BF.ai.capProbe。 */
+    aiModelCaps: {},
     readGoal: 30, desktopNoti: true, privacyMode: false, remoteImg: false, captureLog: false, consoleEcho: false, notiMute: false, notiSeenAt: 0,
     captureLogDays: 7, pinLock: false, pinHash: '', pinSalt: '',
     storageBackend: 'auto',   /* 存储后端：auto=优先新层(OPFS+IDB)，任一操作失败逐操作回落原层；legacy=强制原层；next=强制新层 */
@@ -185,7 +192,7 @@ BF.settings = (function () {
 
   /* load() 归一化时会保留的键（不在 DEFAULTS 但属于合法 schema）。
      set() 的「重启后会丢」告警与这里共用一份名单，不各写一套。 */
-  const KEPT_KEYS = ['aiApiKey', 'mimoApiKey', 'aiProvider', 'aiEndpoint', 'aiModel', 'aiPrompts', 'aiPresets'];
+  const KEPT_KEYS = ['aiApiKey', 'mimoApiKey', 'aiProvider', 'aiEndpoint', 'aiModel', 'aiCustomProviders', 'aiPrompts', 'aiPresets', 'aiProxyAuto'];
   function load() {
     const _rawSaved = BF.store.lsGet(BF.store.K.SETTINGS, {});
     /* 存档若被外部写坏成 null / 数组 / 字符串（手工改 localStorage、旧版本残留），
@@ -477,6 +484,9 @@ BF.settings = (function () {
       return _s[k];
     }
     _s[k] = _cv;
+    /* 转发地址被清空（任何路径：设置页 / DSL / 代码）⇒ 关掉「自动接入」标记，
+       下次启动器启动不再回填，尊重用户「我不要代理」的选择。非空写入不动标记。 */
+    if (k === 'aiProxyBase' && !String(_cv || '').trim()) _s.aiProxyAuto = 'off';
     /* 视图类开关（隐藏滚动条 / 极简 / 仅阅读时显示 / 减少动效）的唯一落点在 BF.theme.apply，
        而那一层过去只在换肤等路径被调用 ⇒ 从非设置面板入口改这四项，class 不跟着改，
        表现为「设置改了没反应」。改这几项就把应用视图重新走一遍（幂等：全是 toggle 与属性赋值）。 */
@@ -505,7 +515,7 @@ BF.settings = (function () {
   function reset() {
     /* 保留私有密钥：恢复默认不受影响用户已配置的 API 密钥（重置前先备份，重置后再回写）。
        否则 reset 会静默清掉用户粘贴的 aiApiKey/mimoApiKey，且无任何提示。 */
-    const PRIV = ['aiApiKey', 'mimoApiKey', 'aiProvider', 'aiEndpoint', 'aiModel'];
+    const PRIV = ['aiApiKey', 'mimoApiKey', 'aiProvider', 'aiEndpoint', 'aiModel', 'aiCustomProviders'];
     /* aiPresets 是用户自建的配置预设（用户数据，非密钥）：恢复默认不应把用户存的预设清空 */
     const _keep = PRIV.concat(['aiPresets', 'aiPrompts']);
     const keep = {};

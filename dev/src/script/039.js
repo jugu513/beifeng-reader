@@ -33,6 +33,17 @@ BF.shelf = (function () {
   }
   /* 归属计数（筛选条与组管理列表都读这个，别再抄第二份统计） */
   function countOf(groupId) { return bookIdsIn(groupId).length; }
+  /* 一次遍历算出全组计数：筛选条原来对每组调 countOf，而 countOf 又走 bookIdsIn
+     全表扫一遍 ⇒ 组数×书数，筛选条刷新时白扫好几轮。这里一次扫描得全表，
+     取值口径与 countOf 完全一致（同一份 items、同一套去空 g），只是把重复遍历合并。 */
+  function countAll() {
+    const m = items(), out = {};
+    Object.keys(m).forEach(function (b) {
+      const gs = Array.isArray(m[b]) ? m[b] : [];
+      for (let i = 0; i < gs.length; i++) { if (!gs[i]) continue; out[gs[i]] = (out[gs[i]] || 0) + 1; }
+    });
+    return out;
+  }
 
   function writeItems(mut) {
     return BF.store.mutate(IK, function (cur) {
@@ -269,7 +280,7 @@ BF.shelf = (function () {
     });
   }
 
-  return { groups, items, groupsOf, bookIdsIn, countOf, create, rename, remove, setBook, setBookGroups: setBook, applyDiff, purgeBook, audit, openPicker, openManage };
+  return { groups, items, groupsOf, bookIdsIn, countOf, countAll, create, rename, remove, setBook, setBookGroups: setBook, applyDiff, purgeBook, audit, openPicker, openManage };
 })();
 
 /* 悬空筛选对账：删组、删标签或最后一本带该标签的书被删之后，
@@ -315,6 +326,15 @@ BF.library.shelfVisible = function () {
   if (BF.library.__groupFilter) {
     const _gm = BF.shelf.items();
     books = books.filter(b => b && Array.isArray(_gm[String(b.id)]) && _gm[String(b.id)].indexOf(BF.library.__groupFilter) >= 0);
+  }
+  /* 阅读状态筛选（轮14）：复用 shelfState 三态判定，判据只此一处。
+     all（默认）早退零开销；取记录走 recFor 的同一口径，卡面徽章与筛选永远一致。 */
+  const _sf = BF.library.__stateFilter;
+  if (_sf && _sf !== 'all' && typeof BF.library.shelfState === 'function') {
+    books = books.filter(function (b) {
+      const rec = typeof BF.reader.recFor === 'function' ? BF.reader.recFor(b) : null;
+      return BF.library.shelfState(b, rec) === _sf;
+    });
   }
   const searchEl = document.getElementById('book-search');
   const sq = searchEl ? searchEl.value.trim().toLowerCase() : '';

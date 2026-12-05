@@ -14,6 +14,11 @@ BF.statsPanel = (function () {
       const rows = ['日期,阅读分钟,专注分钟'].concat(keys.map(function (k) {
         return k + ',' + Math.round((daily[k] || 0) / 60) + ',' + Math.round((fd[k] || 0) / 60);
       }));
+      /* 汇总行（第21轮）：连续天数是用户最想留底的成就感指标，
+         导出的 CSV 末尾附上，便于自己存档或贴到笔记里。 */
+      const _si = BF.stats.streakInfo ? BF.stats.streakInfo() : { current: BF.stats.streak(), best: 0 };
+      rows.push('');
+      rows.push('汇总,当前连续 ' + _si.current + ' 天,最佳连续 ' + _si.best + ' 天');
       const blob = new Blob(['\ufeff' + rows.join('\r\n')], { type: 'text/csv;charset=utf-8' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
@@ -43,11 +48,15 @@ BF.statsPanel = (function () {
          两个数并存时各自标注，不让用户误以为矛盾。 */
       const _wk = BF.stats.periodSum(daily, 'week');
       const _mo = BF.stats.periodSum(daily, 'month');
+      /* 当前连续与最佳连续并列（第21轮）：断签后当前归零，但历史最好成绩
+         不该跟着消失。一次 streakInfo 取全，两处口径同源。 */
+      const _si = BF.stats.streakInfo ? BF.stats.streakInfo() : { current: BF.stats.streak(), best: 0 };
       const _fmtH = function (sec) { return sec >= 3600 ? (Math.round(sec / 360) / 10) + 'h' : Math.round(sec / 60) + 'm'; };
       nums.innerHTML = '<div style="display:flex;gap:20px;flex-wrap:wrap"><div><span style="font-family:var(--mono);font-size:20px">' + totalTxt + '</span> ' + totalUnit + '</div>' +
         '<div><span style="font-family:var(--mono);font-size:20px">' + Math.round(weekSec / 60) + '</span> 分钟近7天</div>' +
         '<div><span style="font-family:var(--mono);font-size:20px">' + BF.stats.todayDisplay() + '</span> 分钟今天</div></div>' +
-        '<div class="stat-periods" aria-label="自然周期汇总">' +
+        '<div class="stat-periods" aria-label="连续阅读与自然周期汇总">' +
+        '<span>当前连续 ' + _si.current + ' 天 · 最佳 ' + _si.best + ' 天</span>' +
         '<span>本周（自然周）' + _fmtH(_wk.sec) + ' · ' + _wk.activeDays + '/' + _wk.days + ' 天</span>' +
         '<span>本月 ' + _fmtH(_mo.sec) + ' · ' + _mo.activeDays + '/' + _mo.days + ' 天</span></div>';
     }

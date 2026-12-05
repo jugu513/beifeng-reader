@@ -831,9 +831,19 @@ BF.annAcross = (function () {
      同名会令测试锚点漂移——本函数刻意避撞 */
   function _gather() {
     const books = BF.store.lsGetArray(BF.store.K.BOOKS_META, []) || [];
+    /* titleOf 在渲染热路径每条标注都调一次（_shown.map / 分组），原来每次
+       books.find 线性扫整库——100 本书 × 200 条标注 = 2 万次比较。
+       预建 id→title 表把每次落为 O(1)。重复 id 时 find 取**第一个**，
+       故只在键不存在时 set，保持与线性查找完全相同的输出。 */
+    const _titleById = new Map();
+    (books || []).forEach(function (x) {
+      /* 只收真值的 x，且首次出现者胜出——与 find 取第一个完全对齐。
+         id 为 undefined 也要收（bid 可能未关联），Map 支持 undefined 键。 */
+      if (x && !_titleById.has(x.id)) _titleById.set(x.id, x.title);
+    });
     const titleOf = function (bid) {
-      const b = books.find(function (x) { return x && x.id === bid; });
-      return (b && b.title) || '（未知书）';
+      const t = _titleById.get(bid);
+      return t || '（未知书）';
     };
     const items = [];
     (BF.store.lsGetArray(BF.store.K.HIGHLIGHTS, []) || []).forEach(function (x) {
