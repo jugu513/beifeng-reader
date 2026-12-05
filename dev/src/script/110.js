@@ -1,5 +1,38 @@
 /* ================= A2. 网关：并发 + 熔断 + 重试 + 超时 + SSE ================= */
 BF.ai.gateway = (function () {
+  /* tool_calls 同形化：非流式从 message.tool_calls 提，流式按 index 增量拼 arguments。
+     抽成纯函数是为了能单独回归——工具调用是 Agent 的地基，解析错了上层全废。
+     流式分片形状：{index, id?, type?, function?:{name?, arguments?}}；
+     arguments 是分多次吐的 JSON 片段，必须按 index 累加而不是覆盖。 */
+  function _toolCallsOf(msg) {
+    const tc = msg && msg.tool_calls;
+    if (!Array.isArray(tc)) return [];
+    return tc.filter(function (c) { return c && c.function; }).map(function (c) {
+      return { id: c.id || '', type: c.type || 'function', function: { name: c.function.name || '', arguments: c.function.arguments || '' } };
+    });
+  }
+  function _mergeToolDelta(out, deltas) {
+    if (!out) out = {};
+    if (!out.toolCalls) out.toolCalls = [];
+    if (!Array.isArray(deltas)) return out;
+    for (let i = 0; i < deltas.length; i++) {
+      const d = deltas[i];
+      if (!d) continue;
+      const idx = (typeof d.index === 'number' && d.index >= 0) ? d.index : 0;
+      let slot = out.toolCalls[idx];
+      if (!slot) {
+        slot = { id: '', type: 'function', function: { name: '', arguments: '' } };
+        out.toolCalls[idx] = slot;
+      }
+      if (d.id) slot.id = d.id;
+      if (d.type) slot.type = d.type;
+      if (d.function) {
+        if (d.function.name) slot.function.name += d.function.name;
+        if (d.function.arguments) slot.function.arguments += d.function.arguments;
+      }
+    }
+    return out;
+  }
   let _queue = 0;
   /* 熔断与失败计数按服务商分开：全局单键时，一家坏了会把别家一起锁住
      （DeepSeek 连错三次，OpenAI 那边也「暂时停用」）。
@@ -162,11 +195,17 @@ BF.ai.gateway = (function () {
   }
   function _effectiveEndpoint() {
     const p = _effectiveProvider();
+    /* 老的单条「自定义」（id=custom）仍读全局 aiEndpoint，兼容旧存档；
+       新的多条自定义服务商（custom:true，id=cust_xxx）的端点存在项内 p.base。 */
     if (p && p.id === 'custom') return BF.settings.get('aiEndpoint') || '';
     return p ? p.base : '';
   }
   function _effectiveKey() {
     const p = _effectiveProvider();
+    /* 自定义服务商的密钥存在项内、与全局 aiApiKey 隔离：选中某个自定义服务商时
+       先用它自己的 key，没有再回退全局（老 custom 与内置档仍走全局/内置逻辑）。
+       这样多个自定义服务商各有密钥，切换不会串号。 */
+    if (p && p.custom && p.key) return p.key;
     /* 降级中优先用目标 provider 的内置 key。saved（用户配给原服务商的
        key）若优先 → 被带到降级端点 → 必 401，"自动切换"沦为"从 401 切到另一个 401"。
        仅当降级目标无内置 key（如 custom）时，才允许用户 saved key。 */
@@ -217,6 +256,39 @@ BF.ai.gateway = (function () {
          用户只会以为是密钥或参数错。
          rec 是否在目录内可逐家核对。 */
       if (!model) throw new Error('未指定模型：到设置 → AI 服务填模型名（这家服务商没有内置推荐模型）');
+      /* 官方内置 AI 硬锁：内置凭据只授权免费 lite 一档。
+         判据是「当前服务商自带内置 key」且「调用用的正是这把内置 key」——即用户没有
+         在设置里填自己的 aiApiKey、也没通过 opts.key 覆盖。实测这把 key 也能调
+         generalv3.5/pro 付费档，若不锁死，用户手填付费模型名就会悄悄计费，
+         与「官方内置=免费」的承诺冲突。这里把范围钉死在 builtinModel；要付费档
+         就自己填密钥，届时这把内置 key 不再参与，锁自然解除。 */
+      try {
+        const _prov = _effectiveProvider() || {};
+        const _usesBuiltin = _prov.key && !BF.settings.get('aiApiKey') && !opts.key && key === _prov.key;
+        if (_usesBuiltin && _prov.builtinModel && model !== _prov.builtinModel) {
+          throw new Error('官方内置 AI 仅提供免费的 ' + _prov.builtinModel + ' 模型；要用 ' + model + ' 等其它模型，请在设置 → AI 服务填你自己的密钥（届时不再走免费档）');
+        }
+      } catch (e) { if (e && e.message && /官方内置 AI 仅提供/.test(e.message)) throw e; }
+      /* 能力画像观察：用这次本就要发的请求顺带探测该模型的能力，不需要额外请求。
+         只在「本次确实带 tools 去问过」时才把有没有回 tool_calls 当作工具能力证据——
+         没带 tools 的普通对话不能据此断言模型不支持工具（它可能只是没被问）。
+         流式能力则只要这次 stream 请求成功返回就算探明。全部交给 BF.ai.capProbe
+         持久化缓存（按 provider:model，7 天有效），探测不到不影响功能、只是走文本兜底。 */
+      const _askedTools = !!(opts.body && opts.body.tools);
+      const _observeCaps = function (ret) {
+        try {
+          if (!BF.ai.capProbe || typeof BF.ai.capProbe.observe !== 'function') return;
+          const obs = {};
+          if (_askedTools) {
+            const tcs = (ret && ret.tool_calls) || [];
+            obs.tools = tcs.length > 0;
+          }
+          if (opts.stream) obs.stream = true;
+          if (Object.prototype.hasOwnProperty.call(obs, 'tools') || Object.prototype.hasOwnProperty.call(obs, 'stream')) {
+            BF.ai.capProbe.observe(BF.ai.capProbe.keyOf(_pid, model), obs);
+          }
+        } catch (e) {}
+      };
       const tries = opts.tries != null ? opts.tries : _retries();
       let lastErr = null;
       /* 调用日志：模型/端点/消息数/字符数，密钥不入日志 */
@@ -244,7 +316,13 @@ BF.ai.gateway = (function () {
       function _policyReject() {
         if (!_policyRetried) {
           _policyRetried = true;
-          if (!_forceProxy && BF.net.noteBlocked(_target)) { _forceProxy = true; return 'reroute'; }
+          if (!_forceProxy && BF.net.noteBlocked(_target)) {
+            _forceProxy = true;
+            /* 自动预案留痕：直连被浏览器跨域策略挡下，已自动改走本机转发重试。
+               用户不用懂 CORS，但值得在「设置→自动预案」看到系统替他做了什么。 */
+            try { if (BF.plans && BF.plans.note) BF.plans.note('ai-reroute', 'AI 线路切换', '直连被拦，已自动改走本机转发', true); } catch (e) {}
+            return 'reroute';
+          }
         }
         netPolicy = true;
         return 'break';
@@ -405,14 +483,15 @@ BF.ai.gateway = (function () {
                `.choices[0].message.content`；抄漏一处就静默失效 —— AI 分章、打标签、
                导入摘要增强四处正是读 `.content` 却拿到 undefined，整条链一次也没跑过。
                raw 保留原始响应体，需要 usage/id/模型名等原字段的调用方不必改读法。 */
-            const _ret = { content: content, reasoning: (msg.reasoning_content || ''), usage: j.usage || null, model: j.model || model, done: true, raw: j };
+            const _ret = { content: content, reasoning: (msg.reasoning_content || ''), usage: j.usage || null, model: j.model || model, done: true, raw: j, tool_calls: _toolCallsOf(msg) };
+            _observeCaps(_ret);       /* 顺带探明该模型能力画像（带 tools 才记工具位） */
             BF.ai._trackCost(_ret);   /* 成本估算记账（usage 缺失时如实跳过） */
             return _ret;
           }
           const reader = res.body.getReader();
           const decoder = new TextDecoder();
           let buf = '';
-          const out = { content: '', reasoning: '', done: false };
+          const out = { content: '', reasoning: '', done: false, toolCalls: [] };
           let _streamUsage = null;   /* 流式末帧回报的 token 用量（include_usage），无则保持 null */
           const emit = opts.onDelta || function () {};
           /* 单行解析抽成函数，循环内复用，并在流结束后对残留 buf 再做一次 flush。 */
@@ -430,6 +509,9 @@ BF.ai.gateway = (function () {
               if (delta) {
                 if (delta.reasoning_content) { out.reasoning += delta.reasoning_content; emit({ type: 'reasoning', text: delta.reasoning_content }); }
                 if (delta.content) { out.content += delta.content; emit({ type: 'content', text: delta.content }); }
+                /* 支持工具调用的流式模型：delta.tool_calls 按 index 分片吐出，
+                   增量拼进 out.toolCalls，与非流式的 tool_calls 字段同形返回。 */
+                if (delta.tool_calls) { _mergeToolDelta(out, delta.tool_calls); }
               }
             } catch (e) { _badFrames++; }
           };
@@ -448,9 +530,12 @@ BF.ai.gateway = (function () {
           if (buf && buf.trim()) { const _tail = buf; buf = ''; processLine(_tail); }
           out.done = true;   /* 正常 EOF 即视为完整（不依赖服务端发 [DONE]） */
           _clearIdle();
+          /* 把拼好的工具调用同形化到 tool_calls（与非流式同名），供 agentRun 统一读取 */
+          out.tool_calls = _toolCallsOf({ tool_calls: out.toolCalls });
           /* 流式跑完却一个字都没有＝失败。服务商不认 stream 参数时就是这个形态，
-             让它带着空内容「成功」返回，上层会把空摘要写进库、还记一次模型成功。 */
-          if (!out.content && !out.reasoning) {
+             让它带着空内容「成功」返回，上层会把空摘要写进库、还记一次模型成功。
+             例外：模型选择调用工具时本就不吐正文、只吐 tool_calls，这不算空响应。 */
+          if (!out.content && !out.reasoning && !out.tool_calls.length) {
             const err = new Error('未收到内容（该服务商可能不支持流式返回' + (_badFrames ? '，另有 ' + _badFrames + ' 帧无法解析' : '') + '）');
             err.__bfNoRetry = true;
             throw err;
@@ -459,6 +544,7 @@ BF.ai.gateway = (function () {
           try { BF.ai.smart.record('aiModel', model, { ok: true, ms: Date.now() - t0 }); } catch (e) {}
           _jobEndOk();
           out.usage = _streamUsage; out.model = model; out.raw = null;   /* 与非流式同形：usage 取流式末帧回报（不支持的服务商保持 null） */
+          _observeCaps(out);       /* 顺带探明能力画像（流式成功即记 stream=true） */
           BF.ai._trackCost(out);   /* 流式成本记账：usage 缺失时如实跳过（_trackCost 内部判空） */
           return out;
         } catch (e) {
@@ -542,16 +628,27 @@ BF.ai.gateway = (function () {
       const res = await fetch(await BF.net.route(url), { method: 'GET', headers: hdrs, signal: ac.signal });
       if (!res.ok) {
         const st = res.status;
-        return { ok: false, status: st, error: (st === 401 || st === 403) ? '密钥无效或没有列模型权限'
-          : st === 404 ? '这家服务商不提供模型列表接口（404）' : ('HTTP ' + st) };
+        /* 内置这一家拉不到列表也不是死路：它固定只有内置免费模型，直接填那个名即可。
+           给一句能照做的兜底，而不是让用户对着 404 干瞪眼。 */
+        const hint = p.builtinModel ? '（内置免费档固定用 ' + p.builtinModel + '，无需拉取，模型框留空即可）' : '';
+        return { ok: false, status: st, error: (st === 401 || st === 403) ? '密钥无效或没有列模型权限' + hint
+          : st === 404 ? '这家服务商不提供模型列表接口（404）' + hint : ('HTTP ' + st + hint) };
       }
       const js = await res.json().catch(function () { return null; });
       let arr = [];
       if (js && Array.isArray(js.data)) arr = js.data.map(function (x) { return (x && (x.id || x.name)) || ''; });
       else if (js && Array.isArray(js.models)) arr = js.models.map(function (x) { return (x && (x.id || x.name || x)) || ''; });
       arr = arr.filter(function (s) { return typeof s === 'string' && s; }).sort();
+      /* 内置模型置顶：官方内置这一家拉取后把免费档排在最前，用户一眼看到「开箱即用」的那个。
+         同时保留去重，个别网关 /models 会重复列同一模型。 */
+      arr = arr.filter(function (s, i) { return arr.indexOf(s) === i; });
+      if (p.builtinModel) arr.sort(function (a, b) {
+        if (a === p.builtinModel) return -1;
+        if (b === p.builtinModel) return 1;
+        return 0;
+      });
       if (!arr.length) return { ok: false, error: '接口有响应但解析不出模型名（可能不是 OpenAI 兼容格式）' };
-      return { ok: true, models: arr, provider: p.id || '' };
+      return { ok: true, models: arr, provider: p.id || '', builtinModel: p.builtinModel || '' };
     } catch (e) {
       const aborted = e && e.name === 'AbortError';
       return { ok: false, error: aborted ? '拉取超时（12s），可重试'
@@ -559,5 +656,5 @@ BF.ai.gateway = (function () {
     } finally { if (_slot) _releaseSlot(); try { t(); } catch (e3) {} }
   }
 
-  return { call, listModels: listModels, queueLength: function () { return queue.length; }, failCount: function (id) { return id ? _ck(id).fail : _totalFail(); }, circuitWait: function (id) { return _checkCircuit(id || _pidNow()); }, resetCircuit: function () { _resetGate(); }, providersCircuit: function () { const o = {}; for (const k in _circuits) o[k] = { fail: _circuits[k].fail, waitSec: _checkCircuit(k) }; return o; }, degradedTo: function () { return _degradedTo; }, refuseDegrade: refuseDegrade, autoDegradeOn: function () { return _autoDegradeOn(); } };
+  return { call, listModels: listModels, queueLength: function () { return queue.length; }, failCount: function (id) { return id ? _ck(id).fail : _totalFail(); }, circuitWait: function (id) { return _checkCircuit(id || _pidNow()); }, resetCircuit: function () { _resetGate(); }, providersCircuit: function () { const o = {}; for (const k in _circuits) o[k] = { fail: _circuits[k].fail, waitSec: _checkCircuit(k) }; return o; }, degradedTo: function () { return _degradedTo; }, refuseDegrade: refuseDegrade, autoDegradeOn: function () { return _autoDegradeOn(); }, _toolCallsOf, _mergeToolDelta };
 })();

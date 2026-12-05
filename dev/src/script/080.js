@@ -55,8 +55,10 @@ BF.reader.copySel = function () {
   });
   BF.reader.hideSel();
 };
-BF.reader.searchSel = function () {
-  const t = BF.reader.__lastSelText || (window.getSelection() || {}).toString();
+BF.reader.searchSel = function (text) {
+  /* 可选 text：右键菜单弹出时选区字符串是现取的，直接传进来更可靠，不依赖
+     __lastSelText 的赋值时序；选中工具条无参调用时仍走原备份/活动选区逻辑。 */
+  const t = (typeof text === 'string' && text.trim()) || BF.reader.__lastSelText || (window.getSelection() || {}).toString();
   if (!t) return;
   BF.reader.openDrawer('search');
   setTimeout(function () {

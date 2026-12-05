@@ -340,7 +340,13 @@ BF.ai.tools = {
   exportBackup: function () { BF.bk.exportWithAsk(); return '已触发导出备份（可能弹出加密询问或文件下载）'; },
   listBackups: function () {
     const a = BF.bk.list() || [];
-    return _bfAgentList(a.map(function (x, i) { return i + ':' + String((x && (x.time || x.at || x.created)) || '?'); }), 12);
+    /* 书数一并列出（第29轮）：DSL 里也能一眼看出每份备份全不全，
+       与基地面板口径一致。旧备份无 books 字段就不补 0。 */
+    return _bfAgentList(a.map(function (x, i) {
+      const t = String((x && (x.time || x.at || x.created)) || '?');
+      const n = (x && typeof x.books === 'number' && x.books > 0) ? x.books + ' 本' : '书数未知';
+      return i + ':' + t + ' · ' + n;
+    }), 12);
   },
   restoreBackup: async function (i) {
     const n = parseInt(i, 10);
@@ -1146,9 +1152,24 @@ BF.ai.showStoragePlan = function () {
 BF.ai.AGENT_MAX_LOOP = BF.CONFIG.AGENT_MAX_LOOP;
 /* Agent 的系统提示词只有这一份：AI 中心那张 Agent 卡与终端 agent 动词共用
    （工具协议、设置建议、以及「没拿到工具结果前不许说已改好」这条底线）。 */
-BF.ai.agentSystemPrompt = function (bookName) {
+BF.ai.agentSystemPrompt = function (bookName, level) {
   const tools = (BF.ai.AGENT_TOOLS || Object.keys(BF.ai.tools || {})).slice();
   const adviceKeys = Object.keys(BF.ai.SETTING_ADVICE || {}).join('、');
+  /* 详略按档：不传 level 时按当前模型档自动取。小模型上下文短，长 prompt 会把它
+     挤到丢指令——实测 lite 在长清单下更容易吐协议变体；精简版只保留「协议纪律 +
+     高频工具名 + 收尾要求」，完整分组说明留给大模型。 */
+  const _lv = level || (BF.ai.agentProfile ? BF.ai.agentProfile().promptLevel : 'full');
+  if (_lv === 'brief') {
+    return '你是《' + (bookName || '当前书') + '》的阅读助手，能调用本地工具完成界面上几乎全部操作。' +
+      '需要工具时只输出一段 [[tool:工具名:参数]]（一次一个；参数可省略，多项用 | 分隔），' +
+      '拿到结果后用中文直接给出完整答复。\n' +
+      '可用工具（' + tools.length + '个）：' + tools.join('、') + '。\n' +
+      '破坏操作（删书/清空回收站/恢复备份/重新分章）与导入导出会沿用界面确认框，工具不替用户点确认，' +
+      '回执说「未成功」就如实转达。设置建议用 [[tool:adviseSettings:键=值]]，只是建议、会弹窗让用户勾选，' +
+      '用户点头前绝不能说「已改好」。' +
+      '工具调用严格写成 [[tool:工具名:参数]]：tool 前缀、两个方括号、冒号都不能省，没参数也写 [[tool:工具名:]]；' +
+      '不要用中文「工具」代替 tool，不要用圆括号传参。';
+  }
   const G = [
     ['阅读导航', 'getBook、gotoChapter(1基章号)、nextChapter、prevChapter、getChapterText(可给字数上限)、getChapterMeta、getToc、getProgress、openDrawer(目录/书签/笔记/生词/搜索/标注)、closeDrawer、toggleMicroread、findInPage(词)、searchBook(词)、searchAcrossBooks(词)、gotoPage(1基页码)、updateRemain'],
     ['标注便签', 'addNote(文本)、addBookmark、addVocab(词)、listAnnotations(hl划线/bm书签/note便签/vocab生词)、removeNote(id)、listNoteTags'],
@@ -1173,19 +1194,298 @@ BF.ai.agentSystemPrompt = function (bookName) {
     '这只是建议，会弹窗让用户勾选授权，用户可能全部拒绝；' +
     '所以在收到「已应用」之前，回答里绝不能说「已帮你改好设置」或「方案已生效」。' +
     '删除书籍、清空回收站、彻底删除、恢复备份、重新分章等破坏操作与导入导出都会沿用界面原有的确认框/文件框，' +
-    '工具只负责触发，不会替用户点确认；工具回执说「未成功」时必须如实转达，不许说成已办妥。';
+    '工具只负责触发，不会替用户点确认；工具回执说「未成功」时必须如实转达，不许说成已办妥。' +
+    '工具调用严格写成 [[tool:工具名:参数]]：tool 这个前缀和两个方括号都不能省，' +
+    '就算没有参数也要保留冒号写成 [[tool:工具名:]]；不要用中文「工具」代替 tool，' +
+    '也不要用圆括号传参（写成 [[tool:名(参)]] 会被当成没调用工具）。';
+};
+/* 工具调用解析：模型（尤其内置免费 lite）输出的协议格式五花八门，
+   实测见过 [[tool:getProgress]]（省第二冒号）、[[getProgress]]（省前缀）、
+   [[工具:deleteBook]]（中文前缀）、[[tool:importURL(url)]]（圆括号传参）。
+   旧正则只认三段齐全的 [[tool:名:参]]，把这些全判成「没调工具」，
+   于是原样吐给用户——Agent 看起来就像坏了。这里统一容错，规则：
+   ① 前缀 tool / 工具 / 无前缀都认，大小写不敏感；
+   ② 参数段可省、可用冒号或圆括号；多项仍按 prompt 约定用 | 分隔；
+   ③ 工具名必须在白名单内才认——正文里出现同形文本不会被误判成工具。
+   返回 { name, args, raw } 或 null。agentRun 会再做一次白名单+归属校验。 */
+BF.ai.parseToolCall = function (text) {
+  if (typeof text !== 'string') return null;
+  const wl = BF.ai.AGENT_TOOLS || [];
+  /* 依次尝试：带前缀（冒号/圆括号）→ 无前缀（冒号/圆括号） */
+  const pats = [
+    /\[\[\s*(?:tool|工具)\s*[:：]\s*([a-zA-Z_][\w]*)\s*(?:[:：]\s*([^\]]*)|[（(]\s*([^）)]*)\s*[）)])?\s*\]\]/i,
+    /\[\[\s*([a-zA-Z_][\w]*)\s*(?:[:：]\s*([^\]]*)|[（(]\s*([^）)]*)\s*[）)])?\s*\]\]/,
+  ];
+  for (let i = 0; i < pats.length; i++) {
+    const m = text.match(pats[i]);
+    if (!m) continue;
+    const name = m[1];
+    /* 带明确 tool/工具 前缀的：几乎不可能是正文，解析即返回，
+       白名单交给 agentRun 的「不存在工具」回灌分支，好让模型自我纠正；
+       无前缀的 [[名]] 才要求白名单，防正文里的同形文本被误判成工具。 */
+    if (i === 1 && wl.indexOf(name) < 0) return null;
+    let args = '';
+    if (m[2] !== undefined && m[2] !== null) args = m[2];
+    else if (m[3] !== undefined && m[3] !== null) args = m[3];
+    return { name: name, args: String(args).trim(), raw: m[0] };
+  }
+  return null;
+};
+/* ===== 模型能力画像：按模型自动探测 + 持久化缓存 =====
+   动机：能不能用原生 tool_calls、流式、结构化返回，是「模型」的属性，不是「服务商」
+   的属性——同一家服务商的不同模型表现可能完全不同。原先只有 BF.net 按 origin 存的
+   内存态 cap（5 分钟、关掉就没），且从没被真正写入过。这里升级为按「服务商:模型」粒度、
+   落 settings.aiModelCaps 的持久画像，一次探测、长期复用，重启/换对话都还在。
+   画像不含密钥（只存能力位+时间+来源），可随备份分享；隐私键名单不收它。
+   设计纪律：
+     · 探测「不额外烧配额」——复用 agentRun/gateway 本就要发的那次请求，观察响应回填画像；
+     · 不确定的一律记 unknown，走保守文本轨，不因为一次没回 tool_calls 就断言「不支持」
+       （模型可能只是这轮不需要工具）；连续多轮都没回才落定 false；
+     · 自定义模型（拉不到 /models 列表的）同样按本画像走，探测不到也能用，只是解析质量差。 */
+BF.ai.capProbe = (function () {
+  const KEY = 'aiModelCaps';
+  const TTL = 7 * 24 * 3600 * 1000;      /* 能力不常变，7 天内复用；过期才重探 */
+  const NEG_CONFIRM = 2;                  /* 连续 N 轮没回 tool_calls 才落定 tools=false */
+  function _all() {
+    let o = null;
+    try { o = BF.settings.get(KEY); } catch (e) {}
+    return (o && typeof o === 'object' && !Array.isArray(o)) ? o : {};
+  }
+  function _save(o) { try { BF.settings.set(KEY, o); } catch (e) {} }
+  function keyOf(providerId, model) {
+    return String(providerId || '?') + ':' + String(model || '?');
+  }
+  function currentKey() {
+    let pid = '', model = '';
+    try { const p = BF.ai.currentProvider && BF.ai.currentProvider(); pid = (p && p.id) || ''; } catch (e) {}
+    try { model = String(BF.settings.get('aiModel') || ''); } catch (e) {}
+    if (!model) { try { const p = BF.ai.currentProvider && BF.ai.currentProvider(); model = (p && (p.builtinModel || p.rec)) || ''; } catch (e) {} }
+    return keyOf(pid, model);
+  }
+  /* 读画像；freshOnly=true 时过期的当作没有（触发重探） */
+  function get(k, freshOnly) {
+    const o = _all();
+    const p = o[k || currentKey()];
+    if (!p || typeof p !== 'object') return null;
+    if (freshOnly && (!p.at || Date.now() - p.at > TTL)) return null;
+    return p;
+  }
+  /* 观察一次真实响应，增量回填画像。obs = { tools?:boolean, stream?:boolean, jsonMode?:boolean }
+     约定：src='observed'（实测），调用方手动声明用 declare()。 */
+  function observe(k, obs) {
+    k = k || currentKey();
+    obs = obs || {};
+    const o = _all();
+    const prev = (o[k] && typeof o[k] === 'object') ? o[k] : {};
+    const p = Object.assign({}, prev);
+    let changed = false;
+    if (obs.tools === true) {
+      /* 实测到 tool_calls：一次即足以证明支持，直接落定 true */
+      if (p.tools !== true) { p.tools = true; changed = true; }
+      p.toolsNeg = 0;
+    } else if (obs.tools === false) {
+      /* 没回 tool_calls：不能一次就断言不支持，累计负证据到阈值才落定 */
+      if (p.tools !== true) {
+        const neg = (p.toolsNeg || 0) + 1;
+        if (neg !== p.toolsNeg) { p.toolsNeg = neg; changed = true; }
+        if (neg >= NEG_CONFIRM && p.tools !== false) { p.tools = false; changed = true; }
+      }
+    }
+    if (typeof obs.stream === 'boolean' && p.stream !== obs.stream) { p.stream = obs.stream; changed = true; }
+    if (typeof obs.jsonMode === 'boolean' && p.jsonMode !== obs.jsonMode) { p.jsonMode = obs.jsonMode; changed = true; }
+    if (changed) {
+      p.at = Date.now();
+      p.src = 'observed';
+      o[k] = p;
+      _save(o);
+    }
+    return p;
+  }
+  /* 手动声明：自定义服务商勾选了「支持工具调用」等，直接落画像、免探测。
+     patch 里 undefined 的键不动，避免把已探明的能力擦掉。 */
+  function declare(k, patch) {
+    k = k || currentKey();
+    patch = patch || {};
+    const o = _all();
+    const prev = (o[k] && typeof o[k] === 'object') ? o[k] : {};
+    const p = Object.assign({}, prev);
+    ['tools', 'stream', 'jsonMode'].forEach(function (f) {
+      if (typeof patch[f] === 'boolean') p[f] = patch[f];
+    });
+    p.at = Date.now();
+    p.src = 'manual';
+    if (typeof patch.note === 'string') p.note = String(patch.note).slice(0, 80);
+    o[k] = p;
+    _save(o);
+    return p;
+  }
+  /* 画像是否「已探明工具能力」：observed/manual 且 tools 有明确布尔值且未过期 */
+  function toolsKnown(k) {
+    const p = get(k, true);
+    return !!(p && (p.tools === true || p.tools === false));
+  }
+  /* 供选轨读取：返回 true/false/null（null=未知，走保守文本） */
+  function toolsOf(k) {
+    const p = get(k, true);
+    return (p && (p.tools === true || p.tools === false)) ? p.tools : null;
+  }
+  function all() { return _all(); }
+  function clear(k) {
+    const o = _all();
+    if (k) delete o[k]; else Object.keys(o).forEach(function (x) { delete o[x]; });
+    _save(o);
+  }
+  function status() {
+    const o = _all();
+    return Object.keys(o).map(function (k) {
+      const p = o[k];
+      const age = p && p.at ? Math.max(0, Date.now() - p.at) : -1;
+      return k + ' tools=' + (p && p.tools === undefined ? '?' : (p && p.tools)) +
+        ' src=' + (p && p.src || '?') + ' age=' + (age < 0 ? '?' : Math.round(age / 60000) + 'm');
+    });
+  }
+  return { KEY, TTL, all, get, keyOf, currentKey, observe, declare, toolsKnown, toolsOf, clear, status };
+})();
+/* ===== 模型规模分档：兼容大模型与小模型 =====
+   同一个 Agent 协议在「算力/上下文/指令遵循」差一个量级的模型上表现完全不同：
+   小模型（内置免费 lite 等）上下文短、爱输出协议变体、连调不收尾，需要精简 prompt、
+   收紧循环与预算、强收尾；大模型（deepseek-chat/gpt-4o 等）能吃长 schema、会稳定用
+   原生 tool_calls，放开多轮与预算才划算。这里把「是哪种模型」判一次、派生一套参数，
+   后面 prompt / agentRun / 选轨统一读这套参数 —— 而不是在每个功能点各猜一遍。
+   判错方向代价不对称：把大模型当小模型＝浪费能力（能忍），把小模型当大模型＝
+   长 prompt 塞爆上下文、连调烧配额（功能失败）。所以未知一律按 small 保守处理。 */
+BF.ai.modelTier = function () {
+  /* 显式档优先：设置里 aiModelTier = auto / small / large，手动锁了就不再猜 */
+  let ex = '';
+  try { ex = String(BF.settings.get('aiModelTier') || ''); } catch (e) {}
+  if (ex === 'small' || ex === 'large') return ex;
+  /* 当前模型名：用户显式填的 aiModel > 服务商推荐 rec > 内置 builtinModel */
+  let name = '';
+  try { name = String(BF.settings.get('aiModel') || '').trim(); } catch (e) {}
+  if (!name) {
+    try {
+      const p = BF.ai.currentProvider && BF.ai.currentProvider();
+      name = String((p && (p.builtinModel || p.rec)) || '').trim();
+    } catch (e) {}
+  }
+  const n = name.toLowerCase();
+  if (!n) return 'small';
+  /* 小模型特征：lite/mini/flash/小参数量(8b/7b/3b…)/turbo/air 等 */
+  if (/(lite|mini|flash|nano|micro|turbo|8b|7b|4b|3b|1\.5b|0\.5b|air|swift)/.test(n)) return 'small';
+  /* 大模型特征：推理/旗舰/plus/pro/max 等（顺序在小模型之后，避免 "gpt-4o-mini" 被当大类） */
+  if (/(reasoner|reasoning|opus|sonnet|o1|o3|r1|plus|max|ultra|pro|deepseek-chat|gpt-4o|gpt-4\.1|claude-3)/.test(n)) return 'large';
+  /* 认识别的模型名一律保守当小模型 —— 宁可浪费能力，不可塞爆上下文 */
+  return 'small';
+};
+/* 由档位派生一组运行参数。CONFIG 三值是「大模型档」的上限，小模型档在它基础上收紧。 */
+BF.ai.agentProfile = function () {
+  const tier = BF.ai.modelTier ? BF.ai.modelTier() : 'small';
+  const C = BF.CONFIG || {};
+  if (tier === 'large') {
+    return {
+      tier: 'large',
+      maxLoop: C.AGENT_MAX_LOOP || 3,
+      tokenBudget: C.AGENT_TOKEN_BUDGET || 20000,
+      repeatLimit: C.AGENT_REPEAT_LIMIT || 3,
+      strongFinal: false,     /* 大模型会自行收尾，不必每轮都压「别再调工具」 */
+      promptLevel: 'full',
+    };
+  }
+  return {
+    tier: 'small',
+    maxLoop: Math.max(1, (C.AGENT_MAX_LOOP || 3) - 1),
+    tokenBudget: Math.min(C.AGENT_TOKEN_BUDGET || 20000, 8000),
+    repeatLimit: Math.max(1, (C.AGENT_REPEAT_LIMIT || 3) - 1),
+    strongFinal: true,       /* 每轮回灌都强调直接收尾，治「连调三轮不落地」 */
+    promptLevel: 'brief',
+  };
+};
+/* Agent 选轨：判断当前模型能否走原生 function calling（tool_calls）。
+   优先级由强到弱：手动 tools/plain 档 > 持久化能力画像（跨会话、按模型）>
+   自定义服务商 tools 标记 > 网络层内存 cap > 未探明走文本。
+   画像放在靠前位置，是因为它是实测结论且跨会话有效——GLM-4-Flash 这类名字带 flash
+   但支持原生函数调用的模型，探过一次后以后每次都直接走原生，不再重复试探。 */
+BF.ai.agentNativeTools = function () {
+  const mode = (BF.net && typeof BF.net.toolsMode === 'function') ? BF.net.toolsMode() : 'auto';
+  if (mode === 'tools') return true;
+  if (mode === 'plain') return false;
+  /* ① 持久化画像（按 provider:model，实测/手动声明，7 天内有效） */
+  try {
+    if (BF.ai.capProbe && typeof BF.ai.capProbe.toolsOf === 'function') {
+      const t = BF.ai.capProbe.toolsOf();
+      if (t === true) return true;
+      if (t === false) return false;
+    }
+  } catch (e) {}
+  /* ② 自定义服务商 tools 标记（用户显式声明，等价于手动画像） */
+  try {
+    const p = BF.ai.currentProvider && BF.ai.currentProvider();
+    if (p && p.custom && p.tools === true) return true;
+    if (p && p.custom && p.tools === false) return false;
+  } catch (e) {}
+  /* ③ 网络层内存 cap（同一会话内的即时结论，TTL 5 分钟） */
+  try {
+    const ep = BF.ai.providerBase && BF.ai.providerBase();
+    if (ep && BF.net && typeof BF.net.capOf === 'function') {
+      const c = BF.net.capOf(ep);
+      if (c === true) return true;
+      if (c === false) return false;
+    }
+  } catch (e) {}
+  return false;
+};
+/* 生成 OpenAI function-calling schema：83 个工具各一条。参数是灵活字符串，
+   所以用宽松 object（properties 空、additionalProperties 放开），细节靠 system prompt；
+   描述取工具名本身 + 一句通用说明，避免给小模型过长的 schema 吃掉上下文。 */
+BF.ai.agentToolSchemas = function () {
+  const tools = BF.ai.AGENT_TOOLS || [];
+  return tools.map(function (n) {
+    return { type: 'function', function: {
+      name: n,
+      description: '调用北风阅读器本地工具：' + n,
+      parameters: { type: 'object', properties: {}, additionalProperties: true },
+    } };
+  });
 };
 BF.ai.agentRun = async function (messages, opt) {
   opt = opt || {};
   const setResult = opt.setResult || function () {};
   let msgs = messages.slice();
+  /* 双轨：支持工具调用的流式模型走原生 tool_calls，其余走文本协议 [[tool:...]]。
+     两条轨共用下面的白名单执行、重复检测、token 预算与可解释终止，只有
+     「怎么表达工具调用」和「怎么回灌结果」不同。 */
+  /* 选轨与规模档解耦：规模档只管 prompt 详略/循环/预算/收尾强度，不管能不能用原生工具。
+     实测 GLM-4-Flash 名字带 flash 被归 small，却完整支持原生 tool_calls——按规模强制文本
+     会白白浪费它的能力。所以选轨只看能力探测（手动档 / 自定义 tools 标记 / 实测结论）。 */
+  const profile = BF.ai.agentProfile ? BF.ai.agentProfile() : null;
+  let native = BF.ai.agentNativeTools ? BF.ai.agentNativeTools() : false;
+  /* 能力探测闭环：auto 档且该模型工具能力尚未探明（持久画像里没有明确结论）时，
+     首轮带 tools schema 去「问」模型——回了 tool_calls 即由 gateway 把 tools=true 写进画像，
+     本次余下轮次与后续对话都走原生。已探明的模型（含自定义/拉不到列表的）直接按画像走，
+     不再重复试探。lite 会忽略 tools 正常回文本，连续几轮后画像落定 false，也不再问。 */
+  const _modeNow = (BF.net && BF.net.toolsMode) ? BF.net.toolsMode() : 'auto';
+  const _epNow = (BF.ai.providerBase && BF.ai.providerBase()) || '';
+  const _capKnown = !!(BF.ai.capProbe && typeof BF.ai.capProbe.toolsKnown === 'function' && BF.ai.capProbe.toolsKnown());
+  const _unprobed = _modeNow === 'auto' && _epNow && !_capKnown;
+  /* schema 要在「已是原生轨」或「auto 待探测」两种情况下都生成：探测轮 native=false，
+     但必须把 schema 放进去才问得出模型到底支不支持——漏这点探测闭环就是空转。 */
+  const _schemas = (native || _unprobed) ? BF.ai.agentToolSchemas() : null;
+  /* 调用选项：原生轨带 tools schema；流式开关与增量回调透传给网关。
+     tool_choice 用 auto，让模型自己决定调工具还是直接答。 */
+  const _callOpts = function (extra) {
+    const o = Object.assign({ stream: !!opt.stream, signal: opt.signal }, extra || {});
+    if (opt.onDelta) o.onDelta = opt.onDelta;
+    /* 原生轨带 schema；auto 未探明时首轮也带，去「问」模型支不支持（探测闭环） */
+    if ((native || _unprobed) && _schemas && !extra) o.body = { tools: _schemas, tool_choice: 'auto' };
+    return o;
+  };
   /* token 预算 + 工具重复调用环检测。
      两条终止都走「可解释终止」——把原因作为一条 user 消息注入对话，
      再调一次 gateway 让模型自己收尾给出最终回答，而不是在循环里硬切
      （硬切的结果是模型停在半句话上，用户看到的是「答非所问的残句」，
      且不知道发生了什么）。 */
-  const _budget = BF.CONFIG.AGENT_TOKEN_BUDGET || 20000;
-  const _repLimit = BF.CONFIG.AGENT_REPEAT_LIMIT || 3;
+  const _budget = profile && profile.tokenBudget ? profile.tokenBudget : (BF.CONFIG.AGENT_TOKEN_BUDGET || 20000);
+  const _repLimit = profile && profile.repeatLimit ? profile.repeatLimit : (BF.CONFIG.AGENT_REPEAT_LIMIT || 3);
   let _used = 0;
   let _usageMissing = false;      /* usage 字段读不到时置位，只 warn 一次 */
   const _sigs = {};               /* 工具签名 → 连续次数 */
@@ -1208,50 +1508,97 @@ BF.ai.agentRun = async function (messages, opt) {
     try { setResult(finalText); } catch (e) {}
     return finalText;
   };
-  for (let loop = 0; loop < BF.ai.AGENT_MAX_LOOP; loop++) {
-    const out = await BF.ai.gateway.call(msgs, { stream: false, signal: opt.signal });
+  const _maxLoop = profile && profile.maxLoop ? profile.maxLoop : BF.ai.AGENT_MAX_LOOP;
+  for (let loop = 0; loop < _maxLoop; loop++) {
+    const out = await BF.ai.gateway.call(msgs, _callOpts());
     _used += _readUsage(out);
     if (_usageMissing && !BF.log._agentUsageWarned) {
       try { BF.log._agentUsageWarned = true; BF.log.warn('agentRun：网关未返回 usage（total_tokens / totalTokens 均缺失），token 预算按 0 计 —— 预算可能无法触发'); } catch (e) {}
     }
     if (_used > _budget) return await _stop('已超出本次问答的 token 预算（' + _used + ' > ' + _budget + '）');
     const content = (out && out.content) || '';   /* 网关两种传输形态同形，读 .content */
-    if (!content) break;
-    try { setResult(content); } catch (e) {}
-    const m = content.match(/\[\[tool:([a-zA-Z_][\w]*):([^\]]*)\]\]/);
-    if (!m) return content;
-    const name = m[1];
-    /* 白名单校验：必须同时满足「是自己拥有的工具函数」与「在 AGENT_TOOLS 名单内」 */
-    const allowed = BF.ai.AGENT_TOOLS.indexOf(name) !== -1;
-    const fn = (allowed && Object.prototype.hasOwnProperty.call(BF.ai.tools, name)) ? BF.ai.tools[name] : null;
-    if (typeof fn !== 'function') {
-      msgs = msgs.concat([
-        { role: 'assistant', content: content },
-        { role: 'user', content: '工具结果：不存在工具 ' + name + '。请直接给出最终回答。' },
-      ]);
-      continue;
+    /* 能力探测闭环：画像由 gateway.call 统一观察回填（对话/Agent 全覆盖、天然去重），
+       这里只负责「探测轮回了 tool_calls 就切原生轨」的运行时决策。 */
+    const _hasTc = !!(out && out.tool_calls && out.tool_calls.length);
+    if (_unprobed && _hasTc) {
+      native = true;
+      try { if (BF.net && BF.net.setCap && _epNow) BF.net.setCap(_epNow, true); } catch (e) {}
     }
-    let result;
-    /* 同工具同参数连续调用检测：模型陷入「查了再查同样的东西」的死循环时，
-       每轮都是一次真实计费。签名取工具名 + 前 120 字参数（截断避免超长
-       参数让签名各不相同而检不出重复）。计数连续，中途换了参数即归零。 */
-    const _sig = name + ':' + String(m[2] || '').slice(0, 120);
-    _sigs[_sig] = (_sigs[_sig] || 0) + 1;
-    if (_sigs[_sig] > _repLimit) {
-      return await _stop('检测到重复调用同一工具「' + name + '」连续 ' + _sigs[_sig] + ' 次，判定为调用环路');
+    /* 统一成待执行的调用列表：原生轨读 out.tool_calls（可多条），文本轨读 [[tool:...]]（一次一条） */
+    let calls = [];
+    if (native) {
+      const tcs = (out && out.tool_calls) || [];
+      calls = tcs.map(function (c) {
+        let args = (c.function && c.function.arguments) || '';
+        try { const j = JSON.parse(args); if (j && typeof j === 'object' && !Array.isArray(j)) {
+          args = Object.keys(j).map(function (k) { return k + '=' + (typeof j[k] === 'string' ? j[k] : JSON.stringify(j[k])); }).join(' | ');
+        } } catch (e) {}
+        return { name: (c.function && c.function.name) || '', args: String(args), id: c.id || '' };
+      }).filter(function (c) { return !!c.name; });
+    } else {
+      const one = BF.ai.parseToolCall(content);
+      if (one) calls = [{ name: one.name, args: one.args, id: '' }];
     }
-    /* 必须 await：建议通道要等用户在弹窗里点选，是 Promise。
-       不 await 的话会走 JSON.stringify(Promise) 得到 "{}"，
-       模型收到空结果就会以为设置已生效，然后对着没生效的界面胡说。 */
-    try { result = await fn(m[2]); } catch (e) { result = '工具调用失败：' + (e && e.message || e); }
-    try { result = typeof result === 'string' ? result : JSON.stringify(result); } catch (e) { result = String(result); }
-    msgs = msgs.concat([
-      { role: 'assistant', content: content },
-      { role: 'user', content: '工具结果：' + String(result).slice(0, 1000) + '\n请继续（若任务完成，直接给出最终回答）' },
-    ]);
+    if (!calls.length) {
+      /* 没有工具调用：模型已给出最终答复。native 轨下 content 可能为空（模型只回了 tool_calls 之外的空），
+         但 tool_calls 为空说明它不想调工具，content 就是答复。 */
+      if (content) try { setResult(content); } catch (e) {}
+      return content;
+    }
+    if (content) try { setResult(content); } catch (e) {}
+
+    /* 逐条执行，收集回灌。原生轨回灌 assistant.tool_calls + 多条 role:'tool'；
+       文本轨沿用原来的 user「工具结果：」消息（弱模型靠它学会收尾）。 */
+    const assistantToolCalls = native ? (out.tool_calls || []).map(function (c) {
+      return { id: c.id || '', type: 'function', function: { name: c.function.name, arguments: c.function.arguments || '' } };
+    }) : null;
+    const toolMsgs = [];
+    for (let ci = 0; ci < calls.length; ci++) {
+      const name = calls[ci].name;
+      const argStr = calls[ci].args;
+      /* 白名单校验：必须同时满足「是自己拥有的工具函数」与「在 AGENT_TOOLS 名单内」 */
+      const allowed = BF.ai.AGENT_TOOLS.indexOf(name) !== -1;
+      const fn = (allowed && Object.prototype.hasOwnProperty.call(BF.ai.tools, name)) ? BF.ai.tools[name] : null;
+      let result;
+      if (typeof fn !== 'function') {
+        result = '不存在工具 ' + name + '。请直接给出最终回答。';
+      } else {
+        /* 同工具同参数连续调用检测：每轮都是一次真实计费。签名取工具名 + 前 120 字参数，
+           计数连续，中途换了参数即归零。原生轨一次多条也算多次。 */
+        const _sig = name + ':' + String(argStr || '').slice(0, 120);
+        _sigs[_sig] = (_sigs[_sig] || 0) + 1;
+        if (_sigs[_sig] > _repLimit) {
+          return await _stop('检测到重复调用同一工具「' + name + '」连续 ' + _sigs[_sig] + ' 次，判定为调用环路');
+        }
+        /* 必须 await：建议通道要等用户在弹窗里点选，是 Promise。 */
+        try { result = await fn(argStr); } catch (e) { result = '工具调用失败：' + (e && e.message || e); }
+        try { result = typeof result === 'string' ? result : JSON.stringify(result); } catch (e) { result = String(result); }
+      }
+      const safe = String(result).slice(0, 1000);
+      if (native) {
+        toolMsgs.push({ role: 'tool', tool_call_id: calls[ci].id, content: safe });
+      } else {
+        /* 收尾强度按档：小模型每轮都压「直接答、别再调」，治连调不落地；
+           大模型只在结果不足时才继续，避免把它啰嗦成只会一轮答。 */
+        const _strong = profile && profile.strongFinal;
+        toolMsgs.push({ role: 'user', content: '工具结果：' + safe +
+          (_strong
+            ? '\n现在必须停止调用工具，直接给出最终中文答复——不要再调用任何工具。'
+            : '\n已经拿到这一步的结果，通常可以直接回答用户了：默认给出最终中文答复，不要再调用工具。' +
+              '只有当这个结果明显不足以回答、且确实需要另一个工具补齐信息时，才继续调用下一个工具。') });
+      }
+    }
+    if (native) {
+      /* 原生协议要求：assistant 消息带 tool_calls，随后每条 role:'tool' 用 tool_call_id 对应 */
+      msgs = msgs.concat([{ role: 'assistant', content: content || '', tool_calls: assistantToolCalls }]).concat(toolMsgs);
+    } else {
+      msgs = msgs.concat([{ role: 'assistant', content: content }]).concat(toolMsgs);
+    }
   }
+  /* 循环用尽（多半是模型反复调工具）：再要一次收尾。
+     收尾不带 tools（避免它又想调工具），也不流式——直接给最终答复。 */
   const last = await BF.ai.gateway.call(msgs, { stream: false, signal: opt.signal });
-  const finalText = (last && last.content) || '';  /* 网关已同形化为 .content，读 choices 是失效路径（答复恒为空） */
+  const finalText = (last && last.content) || '';
   try { setResult(finalText); } catch (e) {}
   return finalText;
 };

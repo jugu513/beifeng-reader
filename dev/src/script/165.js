@@ -46,7 +46,10 @@ BF.noti = (function () {
        而是在原卡上累加 ×N 并刷新停留时长，避免刷屏。
        去重收起的只是重复卡片：历史与角标照记（早退吞掉它们 = 用户以为只发生过一次）。 */
     const _key = type + ' ' + message;
-    if (_live[_key] && _live[_key].parentNode) {
+    /* 已进退场动画的卡（_removed=true）不能再当去重目标（第24轮）：
+       它的倒计时/动画在跑，此时累加 ×N、重排定时器，会出现一张正在消失却标着
+       ×2 的幽灵卡，且新的一次反馈等于没弹。跳过它走新卡路径。 */
+    if (_live[_key] && _live[_key].parentNode && !_live[_key]._removed) {
       const ec = _live[_key];
       ec._n = (ec._n || 1) + 1;
       let cnt = ec.querySelector('.n-count');
@@ -134,6 +137,12 @@ BF.noti = (function () {
         const oldest = wrap.firstElementChild;
         if (!oldest) break;
         if (oldest._cancel) { try { oldest._cancel(); } catch (e) {} oldest._cancel = null; }
+        /* 超上限摘卡必须同步删 _live 键（第24轮）：只从 DOM 移除时，
+           去重表里残留一个 parentNode=null 的陈旧_card 引用。批量导出几十本
+           会连续触发摘卡，_live 键只增不减，长期运行累积泄漏。
+           与 remove() 里的清理同一口径，条件也一致（只删指向自身的键）。 */
+        if (oldest._key && _live[oldest._key] === oldest) delete _live[oldest._key];
+        if (oldest._removeFn) oldest._removeFn = null;
         if (oldest.parentNode) oldest.parentNode.removeChild(oldest);
       }
       wrap.appendChild(card);

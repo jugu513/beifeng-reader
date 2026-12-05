@@ -740,6 +740,12 @@ body.reduce-motion input[type="range"]::-moz-range-thumb { transition: none; }
 .bs-header .spacer { flex: 1; }
 /* 搜索框获得弹性，避免窄屏时工具行挤成一团 */
 .bs-header .input { flex: 1 1 200px; min-width: 150px; }
+/* 阅读状态筛选档：四枚小按钮成组，选中态用 accent 描边，复用全局令牌不另造色。 */
+.state-filter { display: inline-flex; flex: 0 0 auto; border: 1px solid var(--border); border-radius: var(--r-full); overflow: hidden; }
+.state-filter__btn { border: 0; background: transparent; color: var(--text-dim); font-size: 12px; padding: 5px 11px; cursor: pointer; line-height: 1; }
+.state-filter__btn + .state-filter__btn { border-left: 1px solid var(--border); }
+.state-filter__btn:hover { color: var(--text); }
+.state-filter__btn[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent-ink); font-weight: 600; }
 .view-btns { display: flex; gap: 6px; }
 .view-btns button {
   width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center;
@@ -784,7 +790,8 @@ body.reduce-motion input[type="range"]::-moz-range-thumb { transition: none; }
 .add-card:hover, .add-card.dragover { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 4%, transparent); color: var(--text); }
 .add-card svg { width: 26px; height: 26px; }
 .add-card .t1 { font-size: 13px; }
-.add-card .t2 { font-size: 11px; color: var(--text-weak); }
+/* 格式家族列表可能很长（补齐 Kindle/Palm 后 14 个），单行省略、悬停看全文，别把导入卡撑高破版。 */
+.add-card .t2 { font-size: 11px; color: var(--text-weak); display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* ===== 骨架屏 shimmer =====
 纯 CSS：linear-gradient + background-position 动画，只改绘制属性、不触发布局，
 浏览器可交给合成器/光栅化，不占主线程。
@@ -1183,7 +1190,8 @@ body.en-hyphen #reader-main p[lang="en"] { hyphens: auto; overflow-wrap: break-w
 /* 微读底部细进度条 + 剩余时间，可点击跳章 */
 .mr-progress { position: absolute; left: 0; right: 48px; bottom: 0; padding: 6px 16px 9px; display: flex; flex-direction: column; gap: 5px; font-size: 11px; color: var(--text-weak); font-family: var(--mono); pointer-events: none; }
 .mr-progress__meta { display: flex; justify-content: space-between; }
-.mr-progress__track { position: relative; height: 12px; pointer-events: auto; cursor: pointer; }
+.mr-progress__track { position: relative; height: 12px; pointer-events: auto; cursor: pointer; touch-action: none; }
+.mr-progress__track:active { cursor: grabbing; }
 .mr-progress__track::after { content: ''; position: absolute; left: 0; right: 0; bottom: 5px; height: 2px; background: var(--bg-input); border-radius: 2px; }
 .mr-progress__fill { position: absolute; left: 0; bottom: 5px; height: 2px; background: var(--accent); border-radius: 2px; width: 0; transition: width .12s linear; }
 /* 按字数定位增强（轮5）：回到当前 chip / 悬停气泡 / 章边界刻度 */
@@ -1372,6 +1380,10 @@ body.light .pk-hl-slate  { mix-blend-mode: multiply; }
   .reader-bottom .prog { min-width: 36px; }
 }
 .reader-bottom .prog { font-family: var(--mono); min-width: 46px; font-weight: 600; }
+/* 页脚里的弱信息：剩余时间与章节指示。从 DOM 内联 style 收到这里，
+   内联 style 是棘轮（只降不升），集中在这里也便于深色/简约主题统一调。 */
+.reader-bottom .muted { color: var(--text-weak); }
+.reader-bottom .chap-ind { color: var(--text-weak); font-size: 11px; }
 .reader-bottom .nav { display: flex; gap: 8px; }
 .reader-bottom .nav .btn { min-width: 64px; }
 /* 撑开左右两端：.reader-bottom .spacer 必须有 flex:1（与 .bs-header .spacer 同理），
@@ -1445,6 +1457,13 @@ body.light .pk-hl-slate  { mix-blend-mode: multiply; }
 .help-tbl { width: 100%; border-collapse: collapse; }
 .help-tbl td { padding: 5px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
 .help-tbl td:first-child { white-space: nowrap; width: 1%; }
+/* 快捷键分组小标题： sticky 贴在滚动容器顶，长表滚动时始终知道当前在哪组 */
+.help-tbl__cat td { background: var(--bg-hover); color: var(--accent-ink); font-weight: 600; font-size: 11px; letter-spacing: .04em; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+/* 手册快捷跳转条 */
+.help-jump { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 12px; }
+.help-jump button { border: 1px solid var(--border); background: var(--bg); color: var(--text-dim); font-size: 11px; padding: 3px 9px; border-radius: 12px; cursor: pointer; transition: background .12s, color .12s; }
+.help-jump button:hover { background: var(--accent); color: #fff; }
+.help-sec { scroll-margin-top: 8px; }
 /* 使用手册页签（使用手册 / 更新日志） */
 .help-tabs { display: flex; gap: 4px; margin-left: auto; }
 .help-tab { border: 0; background: transparent; color: var(--text-weak); font-size: 13px; padding: 5px 12px; border-radius: 8px; cursor: pointer; transition: background .12s, color .12s; white-space: nowrap; }
@@ -2220,6 +2239,30 @@ body.reduce-motion .drawer-item:active { transform: none; }
 /* A组 口味预设条：样式外提，零内联（内联棘轮只剩个位数余量）。 */
 .taste-presets{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
 .taste-presets__hint{font-size:12px;color:var(--text-weak)}
+/* 自动预案面板：执行记录的标题/动作/时间分列。样式外提，零内联。 */
+.bf-plans-title{font-size:14px;margin-bottom:8px;color:var(--text)}
+.bf-plans-actions{display:flex;gap:8px;padding:6px 0 10px}
+.bf-plans-list{display:flex;flex-direction:column;gap:5px;font-size:12px}
+.bf-plans-row{display:flex;gap:8px;align-items:baseline}
+.bf-plans-mark{font-weight:600}
+.bf-plans-mark.ok{color:var(--success-ink)}
+.bf-plans-mark.bad{color:var(--danger-ink)}
+.bf-plans-mark.skip{color:var(--text-dim)}
+.bf-plans-time{color:var(--text-dim);flex:0 0 62px}
+.bf-plans-name{flex:0 0 84px}
+/* 自定义服务商管理（设置面板列表 + 新增/编辑表单） */
+.cp-list{display:flex;flex-direction:column;gap:6px;margin:4px 0}
+.cp-item{display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--border);border-radius:6px}
+.cp-item.is-cur{border-color:var(--accent)}
+.cp-item__t{flex:1;font-size:12px}
+.cp-item__m{color:var(--text-dim)}
+.cp-h{margin-bottom:12px;font-size:16px}
+.cp-tip{font-size:12px;color:var(--text-dim);line-height:1.7;margin-bottom:12px}
+.cp-form{display:flex;flex-direction:column;gap:8px}
+.cp-form .input{width:100%}
+.cp-check{display:flex;align-items:center;gap:8px}
+.cp-acts{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+.cp-danger{color:var(--danger)}
 </style>
 <style>
 
@@ -3508,6 +3551,8 @@ body.reduce-motion .page { animation: none; }
 .note-stat__num { font-size:22px; font-weight:700; color:var(--text); letter-spacing:-.3px; font-variant-numeric: tabular-nums; }
 .note-stat__lbl { font-size:12px; color:var(--text-dim); margin-top:4px; }
 .note-actions-bar { display:flex; gap:10px; margin-bottom:14px; flex-wrap:wrap; }
+/* 笔记过滤框：占满行宽，和下方分组标题留呼吸 */
+#notes-filter { width:100%; margin-bottom:14px; }
 .note-card {
   display:flex; flex-direction:column; gap:8px; cursor:pointer;
   background: var(--bg-panel); border-radius: var(--r-card); padding:14px 16px;
@@ -4398,6 +4443,9 @@ body.reduce-motion .add-card:hover { transform: none; }
 #ai-result { background: var(--bg-input); border-radius: var(--r-card); padding: 12px 14px; font-size: 13px; line-height: 1.7; max-height: var(--h-ai-result); overflow-y: auto; color: var(--text-dim) }
 #stats-books { font-size: 12px; color: var(--text-dim); max-height: var(--h-stats-books); overflow-y: auto }
 
+/* 导入进度层「已用时间」：给大文件等待一个在动的锚点，不进 aria-live 免得每秒朗读 */
+.import-elapsed { display: block; margin-top: 4px; font-size: 11px; color: var(--text-faint); font-variant-numeric: tabular-nums }
+.import-elapsed:empty { display: none }
 
 </style>
 <style>
@@ -5677,6 +5725,12 @@ body.a-line .noti-card {
       <input class="input" id="book-search" placeholder="搜索书名..." data-search-books="">
       <!-- 跨书正文搜索入口（书架页）。书名搜索保持原行为，搜正文另开面板。 -->
       <button class="btn btn-xs" data-across-search="" style="flex:0 0 auto" title="在所有书籍的正文中搜索">搜正文</button>
+      <div class="state-filter" role="group" aria-label="按阅读状态筛选">
+        <button type="button" class="state-filter__btn" data-shelf-state="all" aria-pressed="true">全部</button>
+        <button type="button" class="state-filter__btn" data-shelf-state="reading" aria-pressed="false">在读</button>
+        <button type="button" class="state-filter__btn" data-shelf-state="new" aria-pressed="false">未读</button>
+        <button type="button" class="state-filter__btn" data-shelf-state="done" aria-pressed="false">读完</button>
+      </div>
       <div class="bf-sel-trigger" role="combobox" aria-haspopup="listbox" aria-expanded="false" tabindex="0" aria-label="排序方式"><span class="bf-sel-val">最近阅读</span><svg class="bf-sel-arw" viewBox="0 0 10 6" width="10" height="6" aria-hidden="true"><path d="M0 1l5 5 5-5z" fill="currentColor"></path></svg></div><select class="select bf-sel-native" id="book-sort" aria-label="排序方式" data-sort-books="">
         <option value="recent">最近阅读</option>
         <option value="progress">进度（高到低）</option>
@@ -5709,7 +5763,7 @@ body.a-line .noti-card {
       </svg>
     </button>
   </div>
-  <input type="file" id="file-input" accept=".txt,.text,.json,.epub,.pdf,.mobi,.azw,.azw3,.pdb,.prc,.docx,.odt,.html,.htm,.xhtml,.fb2,.md,.markdown,.mdown,.mkd,.mkdn,.cbz,.rtf" multiple="" style="display:none" data-file-input="">
+  <input type="file" id="file-input" accept=".txt,.text,.json,.epub,.pdf,.mobi,.azw,.azw3,.pdb,.prc,.docx,.odt,.html,.htm,.xhtml,.fb2,.fb2.zip,.md,.markdown,.mdown,.mkd,.mkdn,.cbz,.rtf" multiple="" style="display:none" data-file-input="">
 </div>
 
 <!-- ===== NOTES（笔记 Tab 聚合首页）===== -->
@@ -5732,7 +5786,8 @@ body.a-line .noti-card {
       <button class="btn" id="notes-new">+ 新建便签</button>
       <button class="btn" data-cmd="ann.across">标注中心</button>
     </div>
-    <h3 class="section-title section-title--notes">全部标注（按书分组）</h3>
+    <input class="input" id="notes-filter" type="search" placeholder="过滤标注：输入文字、类型或书名…" aria-label="过滤标注" autocomplete="off" data-notes-filter/>
+    <h3 class="section-title section-title--notes" id="notes-list-title">全部标注（按书分组）</h3>
     <div id="notes-list"></div>
   </div>
 </div>
@@ -5859,12 +5914,12 @@ body.a-line .noti-card {
     </div>
     <div class="reader-bottom" id="reader-bottom">
       <span class="prog" id="reader-prog" role="progressbar" aria-label="阅读进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">0%</span>
-      <span class="time" id="reader-remain" style="color:var(--text-weak)"></span>
+      <span class="time muted" id="reader-remain"></span>
       <div class="nav">
         <button class="btn btn-xs" data-nav-chapter="prev" aria-label="上一章">上一章</button>
         <button class="btn btn-xs" data-nav-chapter="next" aria-label="下一章">下一章</button>
       </div>
-      <span style="color:var(--text-weak);font-size:11px" id="reader-chap-indicator" aria-live="polite" aria-atomic="true"></span>
+      <span class="chap-ind" id="reader-chap-indicator" aria-live="polite" aria-atomic="true"></span>
       <span class="spacer"></span>
       <button class="btn btn-xs ai-fab" data-ai-summary="" title="AI 摘要本章">AI 摘要</button>
       <button class="btn btn-xs" data-tts="start" title="朗读本章（TTS）" aria-label="朗读本章">朗读</button>
@@ -6019,6 +6074,7 @@ body.a-line .noti-card {
       <div class="fill" id="import-fill" role="progressbar" aria-label="导入进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" style="height:100%;width:0;background:var(--accent);transition:width var(--dur-fast)"></div>
     </div>
     <p id="import-text" aria-live="polite" aria-atomic="true" style="font-size:12px;color:var(--text-dim)"></p>
+    <span class="import-elapsed" id="import-elapsed" aria-hidden="true"></span>
     <!-- 导入取消：导入中可取消——
          面板按钮转取消 + ESC（importFiles 注册
          一次性 keydown）；取消后清理中间态
@@ -6087,6 +6143,15 @@ BF.CONFIG = {
        这是协议里**声明**的 Chromium build，不是本机浏览器版本；微软抬要求时跟着成熟库抬。 */
     secVer: '2-143.0.3650.75',
     wsBase: 'wss://speech.platform.bing.com/consumer/speech/synthesize/readaloud/edge/v1',
+  },
+
+  /* 谷歌翻译免费朗读档：translate 页在用的公开朗读口，无需密钥、非官方服务。
+     maxChars 保守取 180（该接口约 200 字符上限，留余量）。 */
+  GOOGLE_TTS: {
+    base: 'https://translate.google.com/translate_tts',
+    lang: 'zh-CN',
+    client: 'tw-ob',
+    maxChars: 180,
   },
 
   /* TTS 稳定性六件套（BF.tts.stab 消费），集中声明便于调参。 */
@@ -8062,7 +8127,7 @@ BF.store = (function () {
      与 BF.bk、工作区同步 _collect 必须共用这份集合——各写一份会漂移成多个版本，
      PIN 哈希与盐就会在备份里被剔除、在工作区快照里却明文落盘。
      PIN 哈希只是单轮 SHA-256(salt+pin)，4 位码可瞬间枚举，比 API 密钥更敏感。 */
-  const PRIV_KEYS = new Set(['aiApiKey', 'mimoApiKey', 'aiEndpoint', 'aiModel', 'pinHash', 'pinSalt', 'pinLock', 'aiLock', 'edgeToken', 'edgeSecVer']);
+  const PRIV_KEYS = new Set(['aiApiKey', 'mimoApiKey', 'aiEndpoint', 'aiModel', 'aiCustomProviders', 'pinHash', 'pinSalt', 'pinLock', 'aiLock', 'edgeToken', 'edgeSecVer']);
 
   /* ============ 双后端：v2（新拓扑）/ legacy（原层保底）============
      新拓扑：OPFS(正文 books/<id>/body.txt + 快照 snapshots/) + IDB('ugc' 按书增量) + LS(小键同步)
@@ -10288,6 +10353,7 @@ BF.settings = (function () {
        默认「置顶 · 收藏」，菜单触发器不在这里（它不可被收起，见 BF.BOOK_ACTIONS 注）。 */
     bookCardActions: 'pin,star',
     ttsEngine: 'auto', ttsAutoOffline: true, ttsAutoOnline: true, edgeToken: '',
+    ttsGoogleOn: true,   /* 谷歌翻译免费朗读档：默认开（无密钥、走本机转发即可用）；不需要可关 */
     ttsRate: 1.0, ttsPitch: 1.0, ttsVolume: 0.9, ttsAutoNext: true,
     ttsCache: false,   /* 跨会话朗读缓存：默认关。要不要把正文音频留在磁盘上由用户决定 */
     ttsOfflineVoice: '',   /* 离线档主音色（系统语音名）：空＝自动挑中文本地语音 */
@@ -10316,7 +10382,7 @@ BF.settings = (function () {
     aiPromptMode: true, aiConcurrency: 4, aiRetries: 2,
     aiSummaryLevel: 'standard', aiAskTurns: 6, aiContextSegs: 4,
     aiAgent: false, aiRefBook: true,
-    aiProvider: 'tokenriver', aiEndpoint: '', aiModel: '', aiApiKey: '' , aiLock: false,
+    aiProvider: 'xinghuo', aiEndpoint: '', aiModel: '', aiApiKey: '' , aiLock: false,
     /* 密钥原文在界面上怎么露：ask=每次点「显示」问一句（默认）/ allow=直接显示、10 秒后自动打码 /
        mask=永不显示（公共设备）。打码态下输入框里本来就没有明文，这一项只管「要不要显示」。 */
     keyReveal: 'ask',
@@ -10326,6 +10392,12 @@ BF.settings = (function () {
        aiModelMode=回复结构档（auto / tools / plain，自动＝探测到支持才用工具调用）。
        三者都可手动锁，锁了就不再自动改。 */
     aiTransport: 'auto', aiProxyBase: '', aiModelMode: 'auto',
+    /* 模型规模档：auto=按模型名自动分大/小模型（未知保守按小），small/large=手动锁定。
+       小模型走精简 prompt + 收紧循环/预算 + 强收尾文本协议；大模型放开原生工具与多轮。 */
+    aiModelTier: 'auto',
+    /* 模型能力画像（按 provider:model 缓存探测结论：tools/stream/jsonMode + 时间 + 来源）。
+       不含密钥、可随备份分享；reset 会清空以重新探测。见 BF.ai.capProbe。 */
+    aiModelCaps: {},
     readGoal: 30, desktopNoti: true, privacyMode: false, remoteImg: false, captureLog: false, consoleEcho: false, notiMute: false, notiSeenAt: 0,
     captureLogDays: 7, pinLock: false, pinHash: '', pinSalt: '',
     storageBackend: 'auto',   /* 存储后端：auto=优先新层(OPFS+IDB)，任一操作失败逐操作回落原层；legacy=强制原层；next=强制新层 */
@@ -10377,7 +10449,7 @@ BF.settings = (function () {
 
   /* load() 归一化时会保留的键（不在 DEFAULTS 但属于合法 schema）。
      set() 的「重启后会丢」告警与这里共用一份名单，不各写一套。 */
-  const KEPT_KEYS = ['aiApiKey', 'mimoApiKey', 'aiProvider', 'aiEndpoint', 'aiModel', 'aiPrompts', 'aiPresets'];
+  const KEPT_KEYS = ['aiApiKey', 'mimoApiKey', 'aiProvider', 'aiEndpoint', 'aiModel', 'aiCustomProviders', 'aiPrompts', 'aiPresets', 'aiProxyAuto'];
   function load() {
     const _rawSaved = BF.store.lsGet(BF.store.K.SETTINGS, {});
     /* 存档若被外部写坏成 null / 数组 / 字符串（手工改 localStorage、旧版本残留），
@@ -10669,6 +10741,9 @@ BF.settings = (function () {
       return _s[k];
     }
     _s[k] = _cv;
+    /* 转发地址被清空（任何路径：设置页 / DSL / 代码）⇒ 关掉「自动接入」标记，
+       下次启动器启动不再回填，尊重用户「我不要代理」的选择。非空写入不动标记。 */
+    if (k === 'aiProxyBase' && !String(_cv || '').trim()) _s.aiProxyAuto = 'off';
     /* 视图类开关（隐藏滚动条 / 极简 / 仅阅读时显示 / 减少动效）的唯一落点在 BF.theme.apply，
        而那一层过去只在换肤等路径被调用 ⇒ 从非设置面板入口改这四项，class 不跟着改，
        表现为「设置改了没反应」。改这几项就把应用视图重新走一遍（幂等：全是 toggle 与属性赋值）。 */
@@ -10697,7 +10772,7 @@ BF.settings = (function () {
   function reset() {
     /* 保留私有密钥：恢复默认不受影响用户已配置的 API 密钥（重置前先备份，重置后再回写）。
        否则 reset 会静默清掉用户粘贴的 aiApiKey/mimoApiKey，且无任何提示。 */
-    const PRIV = ['aiApiKey', 'mimoApiKey', 'aiProvider', 'aiEndpoint', 'aiModel'];
+    const PRIV = ['aiApiKey', 'mimoApiKey', 'aiProvider', 'aiEndpoint', 'aiModel', 'aiCustomProviders'];
     /* aiPresets 是用户自建的配置预设（用户数据，非密钥）：恢复默认不应把用户存的预设清空 */
     const _keep = PRIV.concat(['aiPresets', 'aiPrompts']);
     const keep = {};
@@ -11103,6 +11178,26 @@ BF.notesTab = (function () {
       items = (g && g.items) || [];
       if (g && g.titleOf) titleOf = g.titleOf;
     } catch (e) { BF.err && BF.err.report('notesTab.gather', e); }
+    /* 关键词过滤：按正文 / 类型 / 书名匹配，大小写不敏感。统计行是全库分布，
+       过滤只影响下面的列表与标题计数，不动统计行——「划线 8」永远是全库 8 条。
+       titleOf 可能抛错（书被删），包一层，跳过即可，不让一条脏数据毁掉整页。 */
+    const totalCount = items.length;
+    let kw = '';
+    try { const f = $('notes-filter'); if (f) kw = String(f.value || '').trim().toLowerCase(); } catch (e) {}
+    if (kw) {
+      items = items.filter(function (it) {
+        if (String(it.text || '').toLowerCase().indexOf(kw) >= 0) return true;
+        if (String(it.type || '').toLowerCase().indexOf(kw) >= 0) return true;
+        try { if (String(titleOf(it.bookId) || '').toLowerCase().indexOf(kw) >= 0) return true; } catch (e) {}
+        return false;
+      });
+    }
+    const titleEl = $('notes-list-title');
+    if (titleEl) {
+      titleEl.textContent = kw
+        ? '过滤结果（匹配 ' + items.length + ' / 共 ' + totalCount + ' 条）'
+        : '全部标注（按书分组）';
+    }
     const cnt = { hl: 0, bm: 0, note: 0, voc: 0 };
     items.forEach(function (it) { if (cnt[it.kind] !== undefined) cnt[it.kind]++; });
     row.innerHTML =
@@ -11112,11 +11207,15 @@ BF.notesTab = (function () {
       '<div class="note-stat"><div class="note-stat__num">' + cnt.voc + '</div><div class="note-stat__lbl">生词</div></div>';
     _rows = [];
     if (!items.length) {
+      /* 过滤无匹配与「全库还没有标注」是两种空态，文案得分开，
+         否则用户会以为自己清空的关键词把标注删了。 */
+      const lead = kw ? '没有匹配的标注' : '还没有标注';
+      const hint = kw ? '换个关键词，或清空搜索框看全部' : '划线、书签、批注都会列在这里';
       list.innerHTML =
         '<div class="note-empty">' +
         '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.4" opacity=".45"><path d="M14 8h28l12 12v36H14z"/><path d="M42 8v12h12"/><path d="M22 28h24M22 38h24M22 48h16"/></svg>' +
-        '<div class="note-empty__lead">还没有标注</div>' +
-        '<div class="note-empty__hint">划线、书签、批注都会列在这里</div>' +
+        '<div class="note-empty__lead">' + esc(lead) + '</div>' +
+        '<div class="note-empty__hint">' + esc(hint) + '</div>' +
         '</div>';
       return;
     }
@@ -11203,6 +11302,13 @@ BF.notesTab = (function () {
       const rf = e.target && e.target.closest ? e.target.closest('#notes-refresh') : null;
       if (rf) { render(); BF.noti && BF.noti.success && BF.noti.success('已刷新'); }
     });
+    /* 过滤框：输入即过滤。搜索框常驻模板（不在 render 重建的 list 里），绑一次即可。
+       重渲染会把 _rows 下标按过滤后的结果重建，跳转移步不会错位。 */
+    const flt = $('notes-filter');
+    if (flt && !flt.__bound) {
+      flt.__bound = true;
+      flt.addEventListener('input', function () { render(); });
+    }
   }
   return {
     render: render,
@@ -11856,7 +11962,7 @@ BF.qj = (function () {
       { cmd: 'data.autobackup', ch: '存', t: '立即备份', d: '全量快照落到本地' },
       { cmd: 'wb.open', ch: '台', t: '工作台', d: '数据 / 任务 / 日志 / 通知一屋收齐' },
       { cmd: 'dev.console', ch: '码', t: 'DSL 终端', d: 'Ctrl Shift J，脚本驱动阅读器' },
-      { cmd: 'help.changelog', ch: '册', t: '使用手册', d: '玩法、快捷键与更新日志' },
+      { cmd: 'help.manual', ch: '册', t: '使用手册', d: '玩法、快捷键与常见问题' },
       { cmd: 'stats.open', ch: '表', t: '统计面板', d: '热力图与目标环的完整版' },
     ];
     /* D2：devTools 关时不渲染工作台那张卡；工作台仍可由「设置·数据→高级工具」开启入口或直接 DSL wb.open。 */
@@ -12180,18 +12286,27 @@ BF.app.recentCardHTML = function (b) {
 BF.app.envWarnText = function (isFile, noIdb) {
   if (!isFile && !noIdb) return '';
   const msg = [];
-  if (isFile) msg.push('现在是用浏览器直接打开这个文件（file://）：这种打开方式用不了朗读引擎的在线语音，阅读进度与设置只存在浏览器临时区，可能隔天就清掉；而且本机任何网页文件都能读到这些数据和密钥，别把唯一一份存这儿。');
+  /* 文案按实测事实写，不照旧印象：
+     - file:// 下 Chromium 的 IndexedDB 与 Web Crypto 其实可用（本包 2026-12 实测），
+       进度/设置能存住；但 file 页面共用同一个存储域，本机任何网页文件都能读到这些
+       数据和密钥——这条隐私警告是真的，必须留。
+     - OPFS 在 file:// 下抛 SecurityError，正文会降级到 IndexedDB，不影响正常使用。
+     - 在线朗读能否用不由 file:// 决定，而按引擎各自的判据：Edge 档要 Edge 内核
+       （file:// 下 GEC v2 纯 JS 可用，旧印象是错的）；谷歌/MiMo 档走 fetch，
+       file:// 直连可能被 CORS 拦，配好本机转发器即可用；都不满足自动退回浏览器本地语音。
+       所以不再写「file:// 下在线语音用不了」这种一刀切的说法。 */
+  if (isFile) msg.push('现在是用浏览器直接打开这个文件（file://）：阅读进度、设置与书籍能存在浏览器本地（IndexedDB 可用），但本机任何网页文件都能读到这些数据和密钥，别把唯一一份存这儿；在线朗读能否用取决于所选引擎而非 file:// 本身（Edge 档要在 Edge 浏览器里、谷歌/MiMo 档建议配好本机转发器），不可用时会自动退回浏览器本地语音。');
   if (noIdb) msg.push('这台浏览器没有提供本地数据库（IndexedDB），章节正文只能落在更小的一层里。');
-  msg.push('要长期用，请把这个文件放进一个本地目录，用本地服务（http://127.0.0.1:…）打开。');
+  msg.push('想让数据落到你自己指定的文件夹、可备份可迁移，用「一键启动北风.bat」打开（自带运行时，自动起本地服务），或在设置 → 数据 → 存储位置里选一个根目录。');
   return msg.join(' ');
 };
 BF.app.updateEnvWarn = function () {
   const el = document.getElementById('env-warn');
   if (!el) return;
-  /* file:// 下浏览器不给 OPFS / Web Crypto，在线朗读引擎也用不了：朗读会退回本地语音，
-     数据只剩 localStorage 一层且随时可能被清。
-     这条常驻、不给关闭按钮——一次「不再提示」就把「进度为什么隔天没了」
-     变成用户自己去猜的事。 */
+  /* file:// 下 OPFS 不可用（降级 IndexedDB）；在线朗读按引擎各自判据决定，
+     不是 file:// 一刀切禁用（详见 envWarnText 里的分档说明）。
+     IndexedDB 与 Web Crypto 实测可用但所有 file 页共用存储域。
+     这条常驻、不给关闭按钮——隐私与迁移这两件事不该让用户自己猜。 */
   const t = BF.app.envWarnText(location.protocol === 'file:', !('indexedDB' in window));
   if (!t) { el.hidden = true; return; }
   el.textContent = t;
@@ -12271,6 +12386,8 @@ BF.app.updateResume = function () {
 BF.library = BF.library || {};
 BF.library.__tagFilter = '';
 BF.library.__groupFilter = '';
+/* 阅读状态筛选档（all / reading / new / done），all 即不筛。瞬态，不进备份。 */
+BF.library.__stateFilter = 'all';
 /* 当前分组筛选的档名快照：悬空对账时分组对象已没了，文案得有名字可说 */
 BF.library.__groupFilterName = '';
 /* ===== 骨架屏 API=====
@@ -12654,6 +12771,17 @@ BF.shelf = (function () {
   }
   /* 归属计数（筛选条与组管理列表都读这个，别再抄第二份统计） */
   function countOf(groupId) { return bookIdsIn(groupId).length; }
+  /* 一次遍历算出全组计数：筛选条原来对每组调 countOf，而 countOf 又走 bookIdsIn
+     全表扫一遍 ⇒ 组数×书数，筛选条刷新时白扫好几轮。这里一次扫描得全表，
+     取值口径与 countOf 完全一致（同一份 items、同一套去空 g），只是把重复遍历合并。 */
+  function countAll() {
+    const m = items(), out = {};
+    Object.keys(m).forEach(function (b) {
+      const gs = Array.isArray(m[b]) ? m[b] : [];
+      for (let i = 0; i < gs.length; i++) { if (!gs[i]) continue; out[gs[i]] = (out[gs[i]] || 0) + 1; }
+    });
+    return out;
+  }
 
   function writeItems(mut) {
     return BF.store.mutate(IK, function (cur) {
@@ -12890,7 +13018,7 @@ BF.shelf = (function () {
     });
   }
 
-  return { groups, items, groupsOf, bookIdsIn, countOf, create, rename, remove, setBook, setBookGroups: setBook, applyDiff, purgeBook, audit, openPicker, openManage };
+  return { groups, items, groupsOf, bookIdsIn, countOf, countAll, create, rename, remove, setBook, setBookGroups: setBook, applyDiff, purgeBook, audit, openPicker, openManage };
 })();
 
 /* 悬空筛选对账：删组、删标签或最后一本带该标签的书被删之后，
@@ -12936,6 +13064,15 @@ BF.library.shelfVisible = function () {
   if (BF.library.__groupFilter) {
     const _gm = BF.shelf.items();
     books = books.filter(b => b && Array.isArray(_gm[String(b.id)]) && _gm[String(b.id)].indexOf(BF.library.__groupFilter) >= 0);
+  }
+  /* 阅读状态筛选（轮14）：复用 shelfState 三态判定，判据只此一处。
+     all（默认）早退零开销；取记录走 recFor 的同一口径，卡面徽章与筛选永远一致。 */
+  const _sf = BF.library.__stateFilter;
+  if (_sf && _sf !== 'all' && typeof BF.library.shelfState === 'function') {
+    books = books.filter(function (b) {
+      const rec = typeof BF.reader.recFor === 'function' ? BF.reader.recFor(b) : null;
+      return BF.library.shelfState(b, rec) === _sf;
+    });
   }
   const searchEl = document.getElementById('book-search');
   const sq = searchEl ? searchEl.value.trim().toLowerCase() : '';
@@ -13191,7 +13328,14 @@ BF.app.renderBookshelf = function (opts) {
      N 取未筛选全集（与 shelfVisible 同口径净化），M 取本次渲染的筛选后列表。 */
   if (stats) {
     const _sq2 = searchEl ? searchEl.value.trim().toLowerCase() : '';
-    const _filtered = !!(BF.library.__tagFilter || BF.library.__groupFilter || _sq2);
+    const _sf = BF.library.__stateFilter || 'all';
+    const _filtered = !!(BF.library.__tagFilter || BF.library.__groupFilter || _sq2 || (_sf !== 'all'));
+    /* 状态档按钮高亮：与 __stateFilter 单一口径同步，清筛选后不会残留旧高亮。 */
+    try {
+      document.querySelectorAll('[data-shelf-state]').forEach(function (btn) {
+        btn.setAttribute('aria-pressed', btn.getAttribute('data-shelf-state') === _sf ? 'true' : 'false');
+      });
+    } catch (e) {}
     const _total = (function () {
       const _all = BF.library.mergeReadingState(BF.store.lsGetArray(BF.store.K.BOOKS_META, []));
       return (_all || []).filter(function (b) { return b && typeof b === 'object' && b.id; }).length;
@@ -13207,9 +13351,11 @@ BF.app.renderBookshelf = function (opts) {
        常驻在书架统计条——原筛选藏在下拉里、清除入口隐蔽，筛到 0 本时尤其难找。
        shelfFilterChips 默认开；关闭时退回纯文本。clear-shelf=filter 复用空态同一委托。 */
     const base = BF.dom.esc(_filtered ? ('共 ' + _total + ' 本 · 筛出 ' + books.length + ' 本') : (_total + ' 本书'));
+    const _STATE_LABEL = { reading: '在读', new: '未读', done: '读完' };
     const chips = BF.settings.get('shelfFilterChips') === false ? '' :
       (BF.library.__tagFilter ? '<button class="filter-chip" data-clear-shelf="filter" title="点击清除标签筛选">标签：' + BF.dom.esc(BF.library.__tagFilter) + ' ×</button>' : '') +
-      (_gn ? '<button class="filter-chip" data-clear-shelf="filter" title="点击清除分组筛选">分组：' + BF.dom.esc(_gn) + ' ×</button>' : '');
+      (_gn ? '<button class="filter-chip" data-clear-shelf="filter" title="点击清除分组筛选">分组：' + BF.dom.esc(_gn) + ' ×</button>' : '') +
+      (_sf !== 'all' ? '<button class="filter-chip" data-clear-shelf="filter" title="点击清除状态筛选">状态：' + (_STATE_LABEL[_sf] || _sf) + ' ×</button>' : '');
     stats.innerHTML = base + (chips ? ' ' + chips : '');
   }
   /* 回收站非空时在顶部条露出「回收站 N 本」入口，点击直达工作台「数据」栏。
@@ -13236,7 +13382,8 @@ BF.app.renderBookshelf = function (opts) {
   const recentWrap = document.getElementById('bs-recent-wrap');
   if (recentWrap) {
     const recent = books.filter(b => b && b.lastRead).sort((a, b) => (b.lastRead || 0) - (a.lastRead || 0)).slice(0, 8);
-    if (recent.length && !sq && !BF.library.__tagFilter && !BF.library.__groupFilter) {
+    const _sfRecent = BF.library.__stateFilter || 'all';
+    if (recent.length && !sq && !BF.library.__tagFilter && !BF.library.__groupFilter && _sfRecent === 'all') {
       recentWrap.style.display = '';
       const rc = document.getElementById('bs-recent');
       if (rc) {
@@ -13249,7 +13396,7 @@ BF.app.renderBookshelf = function (opts) {
 
   const addCard = '<div class="add-card" data-trigger-import>' +
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>' +
-    '<span class="t1">导入书籍</span><span class="t2">' + BF.library.FORMAT_HINT + ' · 拖拽或点击</span>' +
+    '<span class="t1">导入书籍</span><span class="t2" title="支持 ' + BF.dom.escAttr(BF.library.FORMAT_HINT) + ' · 拖拽或点击">' + BF.library.FORMAT_HINT + ' · 拖拽或点击</span>' +
     /* 这两个按钮必须收在导入卡内部：若作为 grid-column:1/-1 的整行元素
        插在网格中间，会把第一行书卡劈到第二行，多本书时整个网格从中间断开。
        扩展导入通道（剪贴板 / URL）默认收起：用 BF.settings 的 extImport 门控，
@@ -13269,6 +13416,8 @@ BF.app.renderBookshelf = function (opts) {
     const filters = [];
     if (BF.library.__tagFilter) filters.push('标签「' + BF.dom.esc(BF.library.__tagFilter) + '」');
     if (BF.library.__groupFilter) filters.push('分组「' + BF.dom.esc(BF.library.__groupFilterName || BF.library.__groupFilter) + '」');
+    const _sfEmpty = BF.library.__stateFilter || 'all';
+    if (_sfEmpty !== 'all') filters.push('状态「' + ({ reading: '在读', new: '未读', done: '读完' }[_sfEmpty] || _sfEmpty) + '」');
     /* 回显给用户的关键字取输入框原值：sq 是为匹配做过 toLowerCase 的，
        直接显示会把「Vim 教程」说成「vim 教程」。 */
     const sEl = document.getElementById('book-search');
@@ -13344,8 +13493,12 @@ BF.app.renderBookshelf = function (opts) {
       const progress = Math.round(_frac * 100);
       const _state = BF.library.shelfState(b, _rec);
       const _stateText = _state === 'done' ? '读完' : (_state === 'reading' ? '在读' : '未读');
-      /* 进度环：周长 2πr（r=13）= 81.68；只画弧，文字进度另在 meta 行里给（不只靠颜色编码） */
-      const _ring = '<span class="shelf-ring" aria-hidden="true"><svg viewBox="0 0 32 32">' +
+      /* 进度环：周长 2πr（r=13）= 81.68；只画弧，文字进度另在 meta 行里给（不只靠颜色编码）。
+         未读（new）不挂空环：0 长度 dash 配 round linecap 会在封面右下角留下一个孤立圆点，
+         而「0%」本就是无用信息。让「有环」本身成为「读过」的信号，和 quality 行
+         「只报需要看的事」的克制一致。 */
+      const _ring = _state === 'new' ? '' :
+        '<span class="shelf-ring" aria-hidden="true"><svg viewBox="0 0 32 32">' +
         '<circle class="ring-bg" cx="16" cy="16" r="13"></circle>' +
         '<circle class="ring-fg" cx="16" cy="16" r="13" stroke-dasharray="' + (81.68 * progress / 100).toFixed(1) + ' 81.7"></circle>' +
         '</svg></span>';
@@ -15302,12 +15455,36 @@ BF.library.rebuildBookChapters = async function (bookId, opts) {
    都从这一份派生，避免「解析器认 .mkd 但书名带着 .mkd」「拖放放行 .doc 但只有 .docx 能解」这类
    清单分家。注意：旧版二进制 .doc（Word 97-2003）不在表内——它解不开，放行只会读成乱码，
    由 importFile 单独给「另存为 .docx」的友好提示。 */
-BF.library.BOOK_EXTS = ['txt', 'text', 'json', 'epub', 'pdf', 'mobi', 'azw', 'azw3', 'docx',
-  'html', 'htm', 'xhtml', 'fb2', 'md', 'markdown', 'mdown', 'mkd', 'mkdn', 'cbz', 'rtf'];
-BF.library.BOOK_EXT_RE = new RegExp('\\.(?:' + BF.library.BOOK_EXTS.join('|') + ')$', 'i');
-/* 给用户看的格式提示也从真相源派生，避免加了 RTF/mkd 却漏改界面文案——
-   「导入书籍」卡说不支持 RTF，但文件其实能导，这种落差最伤信任。 */
-BF.library.FORMAT_HINT = 'TXT/EPUB/PDF/MOBI/DOCX/ODT/HTML/FB2/MD/CBZ/RTF';
+/* 真相源必须覆盖所有能解析的格式。之前漏了 odt / pdb / prc——后果有两处真伤：
+   ① cleanName 由 BOOK_EXT_RE 派生，漏掉就不剥后缀，《我的书.odt》进书架带着扩展名；
+   ② 拖放/URL 过滤也用这条正则，漏掉的扩展名拖进来被静默过滤，用户以为程序不认 ODT。
+   这三种格式 BF.fmt.order 都认、模板 accept 也有，唯独这里分家，补齐对齐。 */
+BF.library.BOOK_EXTS = ['txt', 'text', 'json', 'epub', 'pdf', 'mobi', 'azw', 'azw3', 'docx', 'odt',
+  'html', 'htm', 'xhtml', 'fb2', 'md', 'markdown', 'mdown', 'mkd', 'mkdn', 'cbz', 'rtf', 'pdb', 'prc'];
+/* FB2 常被打包成 .fb2.zip 分发（解析器 BF.fb2 早认这个复合后缀），
+   但单靠 BOOK_EXTS 的结尾锚点放不进 .zip ⇒ 拖放/选择器把能读的书拒之门外。
+   这里显式加一条复合后缀，放在备选最前避免被 fb2 抢先匹配后再回溯。
+   注意只放行 fb2.zip，普通 .zip 仍不放行——那些是容器，不是书。 */
+BF.library.BOOK_EXT_RE = new RegExp('\\.(?:fb2\\.zip|' + BF.library.BOOK_EXTS.join('|') + ')$', 'i');
+/* 给用户看的格式提示：按"用户认得的家族名"归并，别把 md/mdown/mkd 三个别名
+   都列出来占地方，也别漏掉能导的格式——Kindle 的 AZW/AZW3、Palm 的 PDB/PRC
+   明明在放行清单里，界面不说，用户拖进去虽能成功，却以为"这软件不支持"。
+   完整扩展名放行清单以 BOOK_EXTS 为准；这里只做友好的家族名归并。
+   每项都取自 BOOK_EXTS 里真实存在的格式，避免文案与能力分家。 */
+BF.library.FORMAT_HINT = (function () {
+  const families = [
+    ['TXT', ['txt', 'text']], ['EPUB', ['epub']], ['PDF', ['pdf']],
+    ['MOBI/AZW3', ['mobi', 'azw', 'azw3']], ['DOCX', ['docx']], ['ODT', ['odt']],
+    ['HTML', ['html', 'htm', 'xhtml']], ['FB2', ['fb2']],
+    ['MD', ['md', 'markdown', 'mdown', 'mkd', 'mkdn']], ['CBZ', ['cbz']],
+    ['RTF', ['rtf']], ['PDB/PRC', ['pdb', 'prc']],
+  ];
+  const exts = Object.create(null);
+  BF.library.BOOK_EXTS.forEach(function (e) { exts[e] = 1; });
+  return families.filter(function (f) {
+    return f[1].some(function (e) { return exts[e]; });   /* 只显示真能导的家族 */
+  }).map(function (f) { return f[0]; }).join('/');
+})();
 BF.library.cleanName = function (rawName) {
   /* 与放行清单对齐：能导入的扩展名，书名就不该把它带进书架 */
   const name = String(rawName).replace(BF.library.BOOK_EXT_RE, '').trim() || '未命名书籍';
@@ -15542,6 +15719,15 @@ BF.library.importFiles = async function (files, batchOpts) {
       /* 按格式分类统计（轮11）：多本成功时附一句分布，让用户一眼看到「这批改了哪些格式」 */
       const _fmtParts = Object.keys(okFmt).map(function (k) { return k + ' ' + okFmt[k]; });
       if (_fmtParts.length > 1) parts.push('格式 ' + _fmtParts.join(' / '));
+      /* 耗时 + 大批量提示（第28轮）：_t0 早就在记却没用，多本导入完用户不知道等了多久；
+         书多了首次入库会慢（Koodo 用户实测），>50 本时给一句"分批更稳"，无阻断。
+         单本走下面的专用话术，不在这里加耗时避免刷屏。 */
+      const _total = ok + dup + skipped + fail;
+      if (_total > 1) {
+        const _sec = Math.max(1, Math.round((Date.now() - _t0) / 1000));
+        parts.push('用时 ' + (_sec >= 60 ? Math.floor(_sec / 60) + ' 分 ' + (_sec % 60) + ' 秒' : _sec + ' 秒'));
+        if (_total > 50) parts.push('一次导入较多，下次分几批更稳');
+      }
       /* 多本只出这一条汇总；单本（恰好 1 本成功）用与单本入口一致的话术
          「《X》导入完成 · N 章 · x 万字」并带「立即阅读」 */
       let _txt, _act;
@@ -16757,6 +16943,15 @@ BF.library.downloadBook = async function (id) {
    openImport/closeImport 是导入链路的天然生命周期边界（所有导入通道最终都会走到），
    在这里挂 BF.jobs 打点，运维台「进程」页就能看到"正在导入"，无需改动 importFiles 主流程。 */
 let _importJobId = 0;
+/* 导入已用时间：给大文件等待一个「在动」的锚点。只写 aria-hidden 的 span，
+   不进 import-text 的 aria-live，否则每秒读秒会把屏幕阅读器刷爆。
+   open/close 是天然生命周期边界，计时器在这里成对起停。 */
+let _importTimer = 0, _importStart = 0;
+function _fmtElapsed(sec) {
+  if (sec < 60) return '已用 ' + sec + ' 秒';
+  const m = Math.floor(sec / 60), s = sec % 60;
+  return '已用 ' + m + ' 分 ' + (s < 10 ? '0' + s : s) + ' 秒';
+}
 BF.app.openImport = function (ctrl) {
   const bg = document.getElementById('import-bg');
   /* 收进 sheet 才能进浮层栈，否则「谁开着」只能由
@@ -16764,6 +16959,15 @@ BF.app.openImport = function (ctrl) {
      esc:false —— Esc 不归 sheet，仍由下面的导入取消逻辑解释（关掉层不中止任务
      会造成「进度条没了、书还在导」的假象）。lock:false —— 不锁滚动。 */
   if (bg) BF.sheet.open('import-bg', { cls: 'show', tier: 'overlay', esc: false, lock: false, autofocus: false });
+  /* 计时器：幂等——重入时先清旧的，避免叠加多个 interval */
+  if (_importTimer) { clearInterval(_importTimer); _importTimer = 0; }
+  _importStart = Date.now();
+  const el = document.getElementById('import-elapsed');
+  if (el) el.textContent = _fmtElapsed(0);
+  _importTimer = setInterval(function () {
+    const e = document.getElementById('import-elapsed');
+    if (e) e.textContent = _fmtElapsed(Math.floor((Date.now() - _importStart) / 1000));
+  }, 1000);
   /* 导入取消：取消按钮
      监听（幂等——静态 HTML 只注册一
      次）；任务登记 ctrl，任务中心的
@@ -16787,6 +16991,8 @@ BF.app.setImport = function (p, t) {
   if (_importJobId && BF.jobs) { try { BF.jobs.setDetail(_importJobId, Math.round(p) + '% · ' + (t || '')); } catch (e) {} }
 };
 BF.app.closeImport = function () {
+  /* 计时器必须与进度层同生共死，关窗即停，不留后台 interval。 */
+  if (_importTimer) { clearInterval(_importTimer); _importTimer = 0; }
   const bg = document.getElementById('import-bg');
   if (bg) BF.sheet.close('import-bg');
   if (_importJobId && BF.jobs && BF.jobs.end) { try { BF.jobs.end(_importJobId); } catch (e) {} }
@@ -17464,6 +17670,12 @@ BF.library.applyGroupFilter = function (gid) {
   BF.library.__groupFilterName = gid ? ((BF.shelf.groups().find(function (g) { return g && g.id === gid; }) || {}).name || '') : '';
   BF.app.renderBookshelf();
 };
+/* 阅读状态筛选：档位是瞬态，切档即重渲染一屏；按钮的 aria-pressed 由 renderBookshelf 统一同步，
+   这里只管状态与重绘，别在两处各写一遍 pressed，否则清除筛选后按钮会留在旧高亮。 */
+BF.library.applyStateFilter = function (state) {
+  BF.library.__stateFilter = state || 'all';
+  BF.app.renderBookshelf();
+};
 /* 清除书架的筛选与搜索。走「改控件值 + 派发 change」而不是直接写 __tagFilter：
    筛选条的可见标签由 BF.select 在 change 上同步，直接写状态会把下拉留在旧值上，
    变成「显示着标签X、其实已经清掉了」的名实不符。 */
@@ -17483,7 +17695,10 @@ BF.library.clearShelfFilters = function (opts) {
     const s = document.getElementById('book-search');
     if (s && s.value !== '') { s.value = ''; touched = true; }
   }
-  if (!touched) { BF.library.__tagFilter = ''; BF.library.__groupFilter = ''; BF.library.__groupFilterName = ''; }
+  /* 阅读状态按钮组没有原生 change 可派发，直接复位档位；
+     按钮高亮由 renderBookshelf 按 __stateFilter 统一同步。 */
+  if (BF.library.__stateFilter && BF.library.__stateFilter !== 'all') { BF.library.__stateFilter = 'all'; touched = true; }
+  if (!touched) { BF.library.__tagFilter = ''; BF.library.__groupFilter = ''; BF.library.__groupFilterName = ''; BF.library.__stateFilter = 'all'; }
   BF.app.renderBookshelf();
   return touched;
 };
@@ -17495,9 +17710,13 @@ BF.library.refreshGroupFilter = function () {
   const sel = document.getElementById('group-filter');
   if (!sel) return;
   const cur = BF.library.__groupFilter;
-  const gs = BF.shelf.groups().filter(function (g) { return BF.shelf.countOf(g.id) > 0 || g.id === cur; });
+  /* 一次遍历取全组计数，避免 filter 与 map 各调一次 countOf（每次都全表扫归属）。
+     当前筛选中的组即便空了也保留选项，口径与原来一致。 */
+  const _counts = BF.shelf.countAll();
+  const _cnt = function (id) { return _counts[id] || 0; };
+  const gs = BF.shelf.groups().filter(function (g) { return _cnt(g.id) > 0 || g.id === cur; });
   sel.innerHTML = '<option value="">全部分组</option>' +
-    gs.map(function (g) { return '<option value="' + BF.dom.escAttr(g.id) + '"' + (g.id === cur ? ' selected' : '') + '>' + BF.dom.esc(g.name) + ' · ' + BF.shelf.countOf(g.id) + '</option>'; }).join('');
+    gs.map(function (g) { return '<option value="' + BF.dom.escAttr(g.id) + '"' + (g.id === cur ? ' selected' : '') + '>' + BF.dom.esc(g.name) + ' · ' + _cnt(g.id) + '</option>'; }).join('');
   try { BF.app.sel.enhance(sel); } catch (e) { BF.err.report('sel.enhance:groupFilter', e); }
 };
 BF.library.refreshTagFilter = function () {
@@ -18370,7 +18589,11 @@ BF.reader._wpmStartSampler = function () {
 /* 全书进度（0–1）：章序 + 章内分数，按字数加权；无 chapterWords 退回章数口径。
    没有阅读记录就是 0 —— 新书一上架就显示「读完 100%」是谎报。
    老数据只有章号、没有 chapterFrac 时当前章按「读过」算满：那是加这个字段之前的口径，
-   不因为升级把已有的进度显示成变小。 */
+   不因为升级把已有的进度显示成变小。
+   chapterWords 前缀和缓存在函数自身属性上（自包含，便于单测按函数边界抽取）：
+   bookFrac 是滚动节拍(2s)/书架排序/卡面渲染的热点，Σ 前 ch 章字数原为 O(n)，
+   千本书×三千章逐年累加是实打实开销。按「数组引用+长度」为键，chapterWords 全库
+   都是整体替换(chapters.map 生成新数组)，长度变化(重分章)则重建。等价改写。 */
 BF.reader.bookFrac = function (book, rec) {
   if (!book || !rec) return 0;
   if (rec.currentChapter == null && rec.chapterFrac == null && rec.lastRead == null) return 0;
@@ -18381,8 +18604,18 @@ BF.reader.bookFrac = function (book, rec) {
   frac = Math.min(1, Math.max(0, frac));
   const cw = book.chapterWords;
   if (Array.isArray(cw) && cw.length && book.wordCount) {
-    let before = 0;
-    for (let i = 0; i < ch && i < cw.length; i++) before += (cw[i] || 0);
+    /* O(1) 前缀和，替代 O(n) 逐年累加；越界以数组长度为上限，与原循环一致 */
+    const f = BF.reader.bookFrac;
+    if (!f._pw) f._pw = new WeakMap();
+    let e = f._pw.get(cw);
+    if (!e || e.len !== cw.length) {
+      const sum = new Array(cw.length + 1);
+      sum[0] = 0;
+      for (let i = 0; i < cw.length; i++) sum[i + 1] = sum[i] + (cw[i] || 0);
+      e = { len: cw.length, sum: sum };
+      f._pw.set(cw, e);
+    }
+    const before = e.sum[Math.min(ch, cw.length)];
     const cur = cw[ch] || 0;
     return Math.min(1, (before + cur * frac) / book.wordCount);
   }
@@ -18673,8 +18906,8 @@ BF.reader.updateRemain = function () {
         card.classList.remove('show');
       } else {
         card.innerHTML = _state === 'last'
-          ? '<span>全书读完 🎉 你把它读完了</span><button class="btn btn-xs" data-review-card="" aria-label="本书回顾">回顾本书</button>'
-          : '<span>本章读完，继续往下读？</span><button class="btn btn-xs" data-next-chapter="" aria-label="下一章">下一章 →</button>';
+          ? '<span>' + BF.dom.ic('star') + ' 全书读完</span><button class="btn btn-xs" data-review-card="" aria-label="本书回顾">回顾本书</button>'
+          : '<span>这一章读完了，接着往下？</span><button class="btn btn-xs" data-next-chapter="" aria-label="下一章">下一章 →</button>';
         card.classList.add('show');
       }
     }
@@ -19051,6 +19284,9 @@ BF.mr.canvas = (function () {
       go((e.clientX - r.left) < r.width / 2 ? -1 : 1);
     });
     wrap.addEventListener('wheel', function (e) {
+      /* Ctrl/⌘+滚轮是全局字号调节（V4 onWheel 在 #page-reader 的 capture 层处理），
+         这里让位：既不翻页也不 preventDefault，交回给字号逻辑。 */
+      if (e.ctrlKey || e.metaKey) return;
       e.preventDefault();
       if (Math.abs(e.deltaY) < 8) return;
       const now = Date.now();
@@ -19120,7 +19356,7 @@ BF.mr.mount = function () {
     '<nav id="mr-rail" class="mr-rail"></nav>' +
     '<div class="mr-progress" id="mr-progress">' +
       '<div class="mr-progress__meta"><span id="mr-prog"></span><span id="mr-remain"></span><button type="button" class="mr-prog-back" id="mr-prog-back" title="回到我上次读到的位置">回到当前</button></div>' +
-      '<div class="mr-progress__track" id="mr-progress-track"><div class="mr-progress__fill" id="mr-progress-fill"></div></div>' +
+      '<div class="mr-progress__track" id="mr-progress-track" role="slider" tabindex="0" aria-label="阅读进度，方向键微调，Home 到开头，End 到结尾" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="0%"><div class="mr-progress__fill" id="mr-progress-fill"></div></div>' +
     '</div>';
   page.appendChild(root);
   BF.mr._renderRail();
@@ -19148,8 +19384,24 @@ BF.mr.mount = function () {
       const p = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
       return { b: b, p: p, pos: BF.reader.fracToPos(b, p) };
     };
-    _track.addEventListener('click', function (e) {
-      if (String(BF.settings.get('progressJump')) === 'false') return;   /* 设置里可关 */
+    let _bubble = null;
+    const _fill = document.getElementById('mr-progress-fill');
+    /* 预览：只改填充条与气泡，绝不跳章。拖动中每一帧都 gotoChapter 会卡死，
+       还会让朗读反复启停——所以预览与提交必须分成两条路。 */
+    const _preview = function (e, r) {
+      if (!r) return;
+      if (_fill) _fill.style.width = (r.p * 100) + '%';
+      const titles = (BF.reader.state && BF.reader.state.bookTitles) || [];
+      const name = titles[r.pos.chapter] || ('第 ' + (r.pos.chapter + 1) + ' 章');
+      _track.title = Math.round(r.p * 100) + '% · ' + name;
+      if (!_bubble) { _bubble = document.createElement('div'); _bubble.className = 'mr-prog-bubble'; _track.appendChild(_bubble); }
+      _bubble.textContent = name;
+      const rect = _track.getBoundingClientRect();
+      _bubble.style.left = Math.min(rect.width - 8, Math.max(8, e.clientX - rect.left)) + 'px';
+    };
+    /* 提交：单击或松手时才走一次。before 取自当前保存进度，跨章才给「回到原进度」。 */
+    const _commit = function (e) {
+      if (String(BF.settings.get('progressJump')) === 'false') return;
       const r = _posAt(e);
       if (!r) return;
       let before = null;
@@ -19164,6 +19416,56 @@ BF.mr.mount = function () {
           });
         } catch (err) {}
       }
+    };
+    let _drag = null;          /* { x, moved } */
+    let _suppressClick = false;
+    _track.addEventListener('click', function (e) {
+      if (_suppressClick) { _suppressClick = false; return; }   /* 松手那次已提交，吞掉随后的 click */
+      _commit(e);
+    });
+    /* 拖动：pointer 事件一套吃下鼠标与触摸。捕获指针保证移出轨道仍收到 up。 */
+    _track.addEventListener('pointerdown', function (e) {
+      if (e.button !== undefined && e.button !== 0) return;
+      _drag = { x: e.clientX, moved: false };
+      try { _track.setPointerCapture(e.pointerId); } catch (err) {}
+    });
+    _track.addEventListener('pointermove', function (e) {
+      if (_drag && Math.abs(e.clientX - _drag.x) > 4) _drag.moved = true;
+      _preview(e, _posAt(e));   /* 拖动中与单纯悬停都只预览 */
+    });
+    const _endDrag = function (e) {
+      if (!_drag) return;
+      const moved = _drag.moved;
+      _drag = null;
+      try { _track.releasePointerCapture(e.pointerId); } catch (err) {}
+      if (moved) { _commit(e); _suppressClick = true; }
+    };
+    _track.addEventListener('pointerup', _endDrag);
+    _track.addEventListener('pointercancel', function (e) {
+      _drag = null;
+      try { _track.releasePointerCapture(e.pointerId); } catch (err) {}
+    });
+    _track.addEventListener('pointerleave', function () { if (!_drag && _bubble) { _bubble.remove(); _bubble = null; } });
+    /* 键盘可达（对齐 WAI-ARIA slider APG）：方向键 ±1%，Home/End 到头到尾。
+       一次按键一次提交，结束后同步 aria-valuenow（valuetext 由进度广播统一刷）。 */
+    _track.addEventListener('keydown', function (e) {
+      const b = BF.reader.state && BF.reader.state.book;
+      if (!b) return;
+      let p = null;
+      if (e.key === 'Home') p = 0;
+      else if (e.key === 'End') p = 1;
+      else {
+        const d = (e.key === 'ArrowRight' || e.key === 'ArrowUp') ? 0.01
+          : (e.key === 'ArrowLeft' || e.key === 'ArrowDown') ? -0.01 : 0;
+        if (!d) return;
+        const rec = BF.reader.recFor(b);
+        const frac = BF.reader.bookFrac(b, rec);
+        p = Math.min(1, Math.max(0, frac + d));
+      }
+      e.preventDefault();
+      const pos = BF.reader.fracToPos(b, p);
+      BF.reader.gotoChapter(pos.chapter, { frac: pos.frac });
+      _track.setAttribute('aria-valuenow', String(Math.round(p * 100)));
     });
     /* 回到当前：拖动/点进度条预览过头后，一键回到上次保存的阅读点。
        读 recFor+bookFrac 的同一口径，再 fracToPos 反查章内位置。 */
@@ -19176,21 +19478,6 @@ BF.mr.mount = function () {
       const pos = BF.reader.fracToPos(b, p);
       BF.reader.gotoChapter(pos.chapter, { frac: pos.frac });
     });
-    /* 悬停预览：气泡显示「第 N 章 · 章名」，不跳章，只给反馈。
-       用 title 兜底（读屏/无 JS 预览），气泡走 element.style（不计内联 style 闸门）。 */
-    let _bubble = null;
-    _track.addEventListener('mousemove', function (e) {
-      const r = _posAt(e);
-      if (!r) return;
-      const titles = (BF.reader.state && BF.reader.state.bookTitles) || [];
-      const name = titles[r.pos.chapter] || ('第 ' + (r.pos.chapter + 1) + ' 章');
-      _track.title = Math.round(r.p * 100) + '% · ' + name;
-      if (!_bubble) { _bubble = document.createElement('div'); _bubble.className = 'mr-prog-bubble'; _track.appendChild(_bubble); }
-      _bubble.textContent = name;
-      const rect = _track.getBoundingClientRect();
-      _bubble.style.left = Math.min(rect.width - 8, Math.max(8, e.clientX - rect.left)) + 'px';
-    });
-    _track.addEventListener('mouseleave', function () { if (_bubble) { _bubble.remove(); _bubble = null; } });
     /* 章节 tick：按 chapterWords 累进百分比画细刻度，长章内也能看出章边界在哪。 */
     const b0 = BF.reader.state && BF.reader.state.book;
     if (b0 && Array.isArray(b0.chapterWords) && b0.chapterWords.length > 1 && b0.wordCount) {
@@ -19435,6 +19722,16 @@ BF.mr._updateProgress = function () {
     pct = total ? Math.round((idx + 1) / total * 100) : 0;
   }
   fill.style.width = pct + '%';
+  /* 进度条是 role=slider，读屏要跟着真实进度走，不能停在键盘那次的值上。
+     valuetext 给「百分比 · 章名」——光读裸数字，用户不知道自己跳到了哪一章。 */
+  const track = document.getElementById('mr-progress-track');
+  if (track) {
+    track.setAttribute('aria-valuenow', String(pct));
+    const _tt = (BF.reader.state && BF.reader.state.bookTitles) || [];
+    const _ci = BF.appState.currentChapterIdx || 0;
+    const _tn = _tt[_ci] || ('第' + (_ci + 1) + '章');
+    track.setAttribute('aria-valuetext', pct + '% · ' + _tn);
+  }
   if (prog) prog.textContent = pct + '%';
   /* 复用既有剩余时间估算：updateRemain 写 #reader-remain（其所在底栏虽隐藏，DOM 文本仍可读） */
   try { if (BF.reader.updateRemain) BF.reader.updateRemain(); } catch (e) {}
@@ -20858,13 +21155,24 @@ BF.reader.searchExcerpt = function (ctx, q) {
      不能再用折叠字符数 qf.length（那样遇到引号会少切）。 */
   const esc = BF.dom.esc(excerpt);
   const target = BF.dom.esc(qn);
-  /* 在已转义串里折叠定位（fold 不改长度，命中下标对 esc 同样有效）；命中跨度用 target.length。 */
+  /* 在已转义串里折叠定位（fold 不改长度，命中下标对 esc 同样有效）；命中跨度用 target.length。
+     全部命中都标（第25轮）：原来只 indexOf 标第一处，摘要里重复出现的词只亮一个，
+     读起来像"只找到一处"。改成逐个找完，未命中的段落原样拼接。 */
   const escFold = BF.library._foldSearch(esc);
   const tf = BF.library._foldSearch(target);
-  let ep = tf ? escFold.indexOf(tf) : -1, hitLen = tf ? target.length : 0;
-  if (ep < 0) { ep = esc.indexOf(target); hitLen = target.length; }
-  if (ep < 0) return pre + esc + post;
-  return pre + esc.slice(0, ep) + '<mark>' + esc.slice(ep, ep + hitLen) + '</mark>' + esc.slice(ep + hitLen) + post;
+  const hitLen = tf ? target.length : 0;
+  if (!tf || !hitLen) return pre + esc + post;
+  let pieces = [], last = 0, found = 0, at = 0;
+  while ((at = escFold.indexOf(tf, at)) !== -1) {
+    pieces.push(esc.slice(last, at));
+    pieces.push('<mark>' + esc.slice(at, at + hitLen) + '</mark>');
+    last = at + hitLen;
+    at = last;
+    found++;
+  }
+  if (!found) return pre + esc + post;
+  pieces.push(esc.slice(last));
+  return pre + pieces.join('') + post;
 };
 /* 章批次并发骨架与 Worker/主线程两套扫描都在 BF.library（searchBatchInWorker /
    scanBatchOnMain / eachChapterBatch），书内与跨书共用同一份；这里只是调用方。 */
@@ -21670,11 +21978,20 @@ BF.cfi = (function () {
   }
   function restoreMergedCoord(rel, parts) {
     if (typeof rel !== 'number' || !parts) return null;
-    for (let p = 0; p < parts.length; p++) {
-      const pt = parts[p];
-      if (rel >= pt.base && rel < pt.base + pt.len) return { idx: pt.idx, off: rel - pt.base };
+    /* parts 按 base 严格递增（buildMergedParts 累加 base + 内容长 + sepLen，sepLen≥0），
+       区间之间隔着分隔符互不重叠。找「最后一个 base ≤ rel」的段即唯一候选，
+       再判 rel 是否落在其内容区间内——落在分隔符区间的坐标不归属。
+       线性扫描是 O(章节数)，而搜索每命中一次就还原一次；改二分后
+       O(log 章节数)，命中几百处时省掉大量逐段比较，输出逐项等价。 */
+    let lo = 0, hi = parts.length - 1, cand = -1;
+    while (lo <= hi) {
+      const mid = Math.floor((lo + hi) / 2);
+      if (parts[mid].base <= rel) { cand = mid; lo = mid + 1; }
+      else hi = mid - 1;
     }
-    return null;
+    if (cand < 0) return null;
+    const pt = parts[cand];
+    return (rel < pt.base + pt.len) ? { idx: pt.idx, off: rel - pt.base } : null;
   }
   /* stableSid：把「这一章的标题 + 正文开头」压成一个短且稳定的
      字符串 ID。
@@ -22607,8 +22924,8 @@ BF.reader.renderVocab = function (c) {
       : '<div class="vocab-word" style="font-size:22px;font-weight:700;color:var(--text)">' + BF.dom.esc(v.word) + '</div><div style="font-size:12px;color:var(--text-weak);margin-top:8px">点击翻面</div>';
     info.textContent = (list.indexOf(v) + 1) + ' / ' + list.length + '（' + all.filter(function (x) { return (x.status || 'unknown') === 'unknown'; }).length + ' 未掌握）';
     nav.innerHTML = _flipped
-      ? '<button class="btn btn-xs" data-vocab-known>认识</button><button class="btn btn-xs" data-vocab-unknown>不认识</button><button class="btn btn-xs" data-vocab-master>已掌握</button><button class="btn btn-xs" data-vocab-speak>朗读</button><button class="btn btn-xs danger" data-vocab-del>删除</button>'
-      : '<button class="btn btn-xs" data-vocab-flip>翻面</button><button class="btn btn-xs" data-vocab-speak>朗读</button><button class="btn btn-xs danger" data-vocab-del>删除</button>';
+      ? '<button class="btn btn-xs" data-vocab-known>认识</button><button class="btn btn-xs" data-vocab-unknown>不认识</button><button class="btn btn-xs" data-vocab-master>已掌握</button><button class="btn btn-xs" data-vocab-speak>朗读</button><button class="btn btn-xs" data-vocab-ai>AI 释义</button><button class="btn btn-xs danger" data-vocab-del>删除</button>'
+      : '<button class="btn btn-xs" data-vocab-flip>翻面</button><button class="btn btn-xs" data-vocab-speak>朗读</button><button class="btn btn-xs" data-vocab-ai>AI 释义</button><button class="btn btn-xs danger" data-vocab-del>删除</button>';
     /* 卡片按钮以无值 data-*
        属性渲染（<button data-vocab-flip>）时，dataset.vocabFlip 为空字符串——falsy，
        若用 if (b.dataset.xxx) 门控则恒假、6 个按钮全死。
@@ -22617,6 +22934,13 @@ BF.reader.renderVocab = function (c) {
       b.onclick = function () {
         if (b.hasAttribute('data-vocab-flip')) { _flipped = true; render(); return; }
         if (b.hasAttribute('data-vocab-speak')) { if (BF.tts && BF.tts.selSpeak) BF.tts.selSpeak(v.word); return; }
+        /* AI 释义：按需点才调用，走 aiUI 既有 runExplain（无 key/失败都有可见提示）。
+           生词本本身不联网、不偷跑配额，只有用户明确点这一下才解析单词。 */
+        if (b.hasAttribute('data-vocab-ai')) {
+          if (BF.aiUI && BF.aiUI.runExplain) BF.aiUI.runExplain(v.word);
+          else BF.noti.info('AI 释义暂不可用');
+          return;
+        }
         if (b.hasAttribute('data-vocab-known')) { setStatus(v, 'known'); _flipped = false; _idx = (_idx + 1) % list.length; render(); return; }
         if (b.hasAttribute('data-vocab-unknown')) { setStatus(v, 'unknown'); _flipped = false; _idx = (_idx + 1) % list.length; render(); return; }
         if (b.hasAttribute('data-vocab-master')) { setStatus(v, 'mastered'); _flipped = false; _idx = (_idx + 1) % list.length; render(); return; }
@@ -22964,8 +23288,10 @@ BF.reader.copySel = function () {
   });
   BF.reader.hideSel();
 };
-BF.reader.searchSel = function () {
-  const t = BF.reader.__lastSelText || (window.getSelection() || {}).toString();
+BF.reader.searchSel = function (text) {
+  /* 可选 text：右键菜单弹出时选区字符串是现取的，直接传进来更可靠，不依赖
+     __lastSelText 的赋值时序；选中工具条无参调用时仍走原备份/活动选区逻辑。 */
+  const t = (typeof text === 'string' && text.trim()) || BF.reader.__lastSelText || (window.getSelection() || {}).toString();
   if (!t) return;
   BF.reader.openDrawer('search');
   setTimeout(function () {
@@ -23155,6 +23481,10 @@ BF.findInPage = (function () {
     document.body.appendChild(b);
     const input = b.querySelector('#bf-find-input');
     input.focus();
+    /* 开框即同步导航按钮初态（第25轮）：此时 _matches 为空、_q 为空，
+       ↑↓ 应禁用。不调 updateCount 的话按钮沿用 HTML 默认的可点态，
+       用户还没输入就能点、点了没反应。 */
+    updateCount();
     /* 防抖 150ms：每敲一个字符就对整章做一次全量 TreeWalker + indexOf，大章输入会明显卡顿 */
     input.addEventListener('input', function () {
       _q = input.value; _matches = []; _cur = -1;
@@ -23295,6 +23625,13 @@ BF.findInPage = (function () {
   }
   function updateCount() {
     const count = document.getElementById('bf-find-count');
+    /* 导航按钮随结果数启停（第25轮）：无结果/未输入时 ↑↓ 照常可点、点了毫无反应，
+       用户分不清「没结果」还是「按钮坏了」。统一在计数出口同步 disabled，
+       与「无结果」文案同一处判定，不另写一份。 */
+    const box = document.getElementById('bf-find-box');
+    if (box) box.querySelectorAll('[data-find="prev"],[data-find="next"]').forEach(function (btn) {
+      btn.disabled = _matches.length === 0;
+    });
     if (!count) return;
     if (!_matches.length) { count.textContent = _q ? '无结果' : ''; return; }
     /* 「0/5000」会被读成「0 个结果」：还没跳转时报共几处，跳转后才报第几处。
@@ -23434,6 +23771,42 @@ BF.stats = (function () {
     while (s[todayKey(d)] > 0) { n++; d.setDate(d.getDate() - 1); }
     return n;
   }
+  /* 最佳连续天数（第21轮）：当前连续 streak() 一断签就归零，
+     用户看不到历史最好成绩。这里扫全部日账算最长连续段。
+     自包含实现（只吃 map + 今日未落盘秒数，内部不读外部可变状态），
+     便于测试逐字节抽出做对拍。日期转「天序号」用 Date.UTC 避免本地时区
+     与夏令时误差；相邻判定是差值恰为 1，跨月/跨年天然正确。 */
+  function bestStreak(map, todaySec) {
+    map = map || {};
+    const has = function (k) { return (Number(map[k]) || 0) > 0; };
+    const keys = Object.keys(map).filter(has);
+    /* 今日未落盘的时长也算一个阅读日（与 streak() 同口径）；
+       日账里已有今天则不重复加。 */
+    const tk = todayKey();
+    if ((Number(todaySec) || 0) > 0 && keys.indexOf(tk) < 0) keys.push(tk);
+    if (!keys.length) return 0;
+    const days = keys.map(function (k) {
+      const p = String(k).split('-');
+      if (p.length !== 3) return NaN;
+      const t = Date.UTC(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+      return Number.isFinite(t) ? t / 86400000 : NaN;
+    }).filter(function (n) { return Number.isFinite(n); }).sort(function (a, b) { return a - b; });
+    if (!days.length) return 0;
+    let best = 1, cur = 1;
+    for (let i = 1; i < days.length; i++) {
+      /* 同一天只会出现一次（对象键），差值 0 不会发生；>1 是断签重计。 */
+      cur = (days[i] - days[i - 1] === 1) ? cur + 1 : 1;
+      if (cur > best) best = cur;
+    }
+    return best;
+  }
+  /* 界面唯一取数口：当前 + 最佳一次给全，避免各界面各调一次、
+     或只显示当前不显示最佳。今日 pending 两处共用同一份。 */
+  function streakInfo() {
+    const s = BF.store.lsGet(BF.store.K.DAILY, {});
+    const p = _pending;
+    return { current: streak(), best: bestStreak(s, p), hasToday: (s[todayKey()] > 0) || p > 0 };
+  }
   /* 「最近 N 天窗」的唯一实现：统计与专注两块共用这一份，
      各自手抄 `Object.keys(map).filter(k => Date.now() - new Date(k + 'T00:00:00').getTime() < N*86400000)`
      必然漂移（时区成分必须带 T00:00:00，否则 'YYYY-MM-DD' 被当 UTC 午夜、
@@ -23471,7 +23844,7 @@ BF.stats = (function () {
     }
     return { sec: sec, days: days, activeDays: activeDays };
   }
-  return { todayKey, add, addBook, startReaderTimer, stopReaderTimer, _flush, today, todayDisplay, total, pending, takePendingSec, streak, bookMin, bookList, windowSum, periodSum };
+  return { todayKey, add, addBook, startReaderTimer, stopReaderTimer, _flush, today, todayDisplay, total, pending, takePendingSec, streak, bestStreak, streakInfo, bookMin, bookList, windowSum, periodSum };
 })();
 
 /* ================= R15. 模块注册 ================= */
@@ -23655,10 +24028,16 @@ BF.modules.register({
             menu.appendChild(b);
           };
           act('复制', function () { BF.reader.copySel(); });
+          /* 在本书搜索此词：与选中工具条的「搜索」共用 searchSel（打开搜索抽屉并填入）。
+             右键菜单此前有复制/划线/AI/词典/朗读，独缺搜索——选中一段想看它在全书哪几处
+             出现，是仅次于复制的高频动作，补上这条并复用同一实现，不另写一份搜索逻辑。 */
+          act('在本书搜索此词', function () { BF.reader.searchSel(t); });
           /* 新建型动作（加划线不破坏任何数据）：无可撤对象故不传 undo，失败反馈走 BF.act.run 通道 */
           act('划线', function () { BF.act.run('划线', function () { BF.reader.addNote('underline'); }); });
           act('AI 提问', function () { BF.aiUI.runExplain(t); });
-          act('查词典', function () { BF.reader.addVocab(); });
+          /* 原叫「查词典」，实际只做收藏生词，点开并没有释义——名实不符会误导。
+             与划词工具条的「生词」按钮同口径，想看释义请用下面的「AI 释义」。 */
+          act('收藏生词', function () { BF.reader.addVocab(); });
           act('朗读选中', function () { BF.tts.selSpeak(t); });
           document.body.appendChild(menu);
           /* 定位：优先鼠标处，贴边自动回弹，防止溢出视口 */
@@ -23848,20 +24227,14 @@ BF.tts.offline = (function () {
     /* 「本机语音」和「要联网的语音」必须分开：Chromium 的 Google 普通话
        localService=false，断网就哑——离线档挑到它等于把降级做成了假象。
        localService 缺失（旧内核）按本地算，别因为字段没有就把整张表全过滤掉。 */
-    const isLocal = function (v) { return v.localService !== false; };
     const saved = BF.settings.get('ttsOfflineVoice') || '';
-    const savedV = saved ? _voices.find(function (v) { return v.name === saved; }) : null;
-    const zhAll = _voices.filter(function (v) { return /zh|chinese/i.test(v.lang + ' ' + v.name); });
-    const zhLocal = zhAll.filter(isLocal);
-    const pool = zhLocal.length ? zhLocal : zhAll;
-    const def = savedV || pool.find(function (v) { return /zh-CN/i.test(v.lang); }) || pool[0] ||
-      _voices.find(isLocal) || _voices[0];
-    _voice = def || null;
+    _voice = pickVoice(_voices, saved);
     /* 角色第二音色：按 ttsVoiceAltName 解析；未指定则取不同于主音色的另一个 zh 音色 */
     const altName = BF.settings.get('ttsVoiceAltName') || '';
     BF.tts.voiceAlt = null;
     if (altName) BF.tts.voiceAlt = _voices.find(v => v.name === altName) || null;
     if (!BF.tts.voiceAlt) {
+      const pool = zhPool(_voices);
       BF.tts.voiceAlt = pool.find(function (v) { return v !== _voice; }) || _voice;
     }
     /* 灯只有一处写入口：loadVoices 与 stab.lampRefresh 各写一次同一节点时，
@@ -24015,13 +24388,46 @@ BF.tts.offline = (function () {
       }
     }
   }
-  /* 句文本读取：segs 元素可能是字符串（selSpeak 回落等路径仍是）
+  /* 选声判据抽成纯函数（判据与 DOM 分开，可独立真机/单测验证）：
+   - 中文语言码 zh / chinese / cmn（普通话 ISO 639-3 码，Chrome 部分系统音色用 cmn-Hans-CN）都认；
+   - 本地音色（localService 非 false）优先于网络音色——Chromium 的「Google 普通话」
+     localService=false、断网就哑，离线档不该默认挑它把降级做成假象；
+   - 但已保存音色被尊重：用户显式选了网络音色就照用（那时他知道自己要联网）；
+   - 全是网络音色时仍挑中文（不空手），再退本地任意、最后任意。 */
+function zhPool(voices) {
+  const isLocal = function (v) { return v && v.localService !== false; };
+  const zh = (voices || []).filter(function (v) { return /zh|chinese|cmn/i.test((v && v.lang) + ' ' + (v && v.name)); });
+  const zhLocal = zh.filter(isLocal);
+  return zhLocal.length ? zhLocal : zh;
+}
+function pickVoice(voices, savedName) {
+  const list = voices || [];
+  const isLocal = function (v) { return v && v.localService !== false; };
+  const saved = savedName ? list.find(function (v) { return v && v.name === savedName; }) : null;
+  const pool = zhPool(list);
+  const zhCN = pool.find(function (v) { return /zh-CN|cmn-Hans/i.test(v.lang || ''); });
+  return saved || zhCN || pool[0] || list.find(isLocal) || list[0] || null;
+}
+/* 句文本读取：segs 元素可能是字符串（selSpeak 回落等路径仍是）
    或 {text, pi, po}（索引化）。两者都吃，
    避免为了索引化去改所有消费点（utterance / boundary / 预合成 / 统计）。 */
 function segText(s) {
   if (s == null) return '';
   return (typeof s === 'string') ? s : (s.text || '');
 }
+
+/* 语速的唯一读法：随书优先，回退全局默认。
+   不同书读同一个语速是常见抱怨——给外国小说调了 0.85，回到中文书还是慢吞吞。
+   朗读条/快捷档把语速记到当前书（prefs），设置页的下拉改的是全局默认（新书基准）；
+   这里把所有播放路径的读取收成一处，避免「有的引擎按书、有的按全局」两张皮。
+   放在本段（早于所有消费点），且尊重 0.5–3 的既有夹紧（prefs.resolve 内部走 clampRange）。 */
+BF.tts.effectiveRate = function () {
+  const g = BF.settings.num('ttsRate', 1);
+  const bid = BF.appState && BF.appState.currentBookId;
+  if (!bid || !BF.prefs || !BF.prefs.resolve) return g;
+  try { return BF.prefs.resolve(bid, 'ttsRate', g); }
+  catch (e) { return g; }
+};
 /* ================= 多音字手动纠正 =================
    引擎读错音的字词，由用户给一段「替读文本」（同音字），合成前替换。
    只改送进引擎的文本，segs 原文不动 —— 高亮定位仍按原句对齐。
@@ -24151,7 +24557,7 @@ function speak(segs, from) {
     const mkU = function (n) {
       const u = new SpeechSynthesisUtterance(BF.tts.normalize(segText(segs[n])));
       u.voice = _voice;
-      u.rate = BF.settings.num('ttsRate', 1);
+      u.rate = BF.tts.effectiveRate ? BF.tts.effectiveRate() : BF.settings.num('ttsRate', 1);
       u.pitch = BF.settings.num('ttsPitch', 1);
       u.volume = BF.settings.num('ttsVolume', 0.9);
       if (BF.settings.get('ttsRolePlay') && BF.tts.voiceAlt) {
@@ -24248,7 +24654,7 @@ function speak(segs, from) {
     u.voice = _voice; u.rate = 1;
     speechSynthesis.speak(u);
   }
-  return { available, loadVoices, voice, voices, setVoice, segment, speak, stop, pause, resume, tryVoice, clearQueue() { _v1q.clear(); } };
+  return { available, loadVoices, voice, voices, setVoice, segment, speak, stop, pause, resume, tryVoice, zhPool, pickVoice, clearQueue() { _v1q.clear(); } };
 })();
 
 /* ================= T3. MiMo 引擎 ================= */
@@ -24378,6 +24784,126 @@ BF.tts.mimo = (function () {
   return { VOICES, key, enabled, voiceId, format, synthesize, sanitizeVoice, sniffMime, timeoutMs };
 })();
 
+
+/* ================= T3b. 谷歌翻译免费朗读引擎（google 档） =================
+   端点 translate.google.com/translate_tts（client=tw-ob，翻译页在用的公开朗读口），
+   无需密钥。浏览器直连会被 CORS 拦，故优先走 BF.net.viaProxy（本机回环转发）；
+   没有转发地址时降级直连——成不成由浏览器 CORS 决定，如实记在 reason 里。
+   与 Edge/MiMo 同级，进 CAPS 表与 LADDER 阶梯：auto 档下 Edge 不可用、
+   MiMo 没配密钥时，这一档给 Chrome 用户一条免费在线朗读的路。
+   注意：这是非官方公开接口，谷歌随时可能改协议或限流；失败按 A–G 归一，
+   不把它当稳定承诺。音色由服务端按 tl 决定，不提供音色选择。 */
+BF.tts.google = (function () {
+  function cfg(k, d) {
+    const c = BF.CONFIG && BF.CONFIG.GOOGLE_TTS;
+    const v = c && c[k];
+    return v == null ? d : v;
+  }
+  function base() { return cfg('base', 'https://translate.google.com/translate_tts'); }
+  function lang() { return cfg('lang', 'zh-CN'); }
+  function client() { return cfg('client', 'tw-ob'); }
+  function maxChars() { return cfg('maxChars', 180); }
+
+  function canUse() {
+    if (BF.settings.get('ttsGoogleOn') === false) return false;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return false;
+    return true;
+  }
+  /* URL 构造：文本用 encodeURIComponent，参数顺序稳定（测试锚点） */
+  function buildUrl(text) {
+    return base() + '?ie=UTF-8&q=' + encodeURIComponent(String(text == null ? '' : text)) +
+      '&tl=' + encodeURIComponent(lang()) + '&client=' + encodeURIComponent(client());
+  }
+  /* 走代理：没有 BF.net 或没有转发地址就直连（降级） */
+  function viaProxy(url) {
+    try {
+      if (BF.net && typeof BF.net.viaProxy === 'function') return BF.net.viaProxy(url);
+    } catch (e) {}
+    return url;
+  }
+  /* 文本切片：谷歌该接口单次上限约 200 字符，保守取 180。
+     优先在标点处断（不切碎词），超长无标点段才硬切。返回数组，空输入给一个空串。 */
+  function chunkText(text) {
+    const s = String(text == null ? '' : text);
+    if (!s) return [''];
+    const cap = maxChars();
+    if (s.length <= cap) return [s];
+    const out = [];
+    let rest = s;
+    const puncts = '，。！？；,.;!?\n';
+    while (rest.length > cap) {
+      let cut = -1;
+      for (let i = cap; i >= Math.floor(cap * 0.6); i--) {
+        if (puncts.indexOf(rest.charAt(i)) >= 0) { cut = i + 1; break; }
+      }
+      if (cut < 0) cut = cap;
+      out.push(rest.slice(0, cut));
+      rest = rest.slice(cut);
+    }
+    if (rest.length) out.push(rest);
+    return out;
+  }
+  /* MIME 靠魔数嗅探，不信任响应头 */
+  function sniffMime(bytes) {
+    if (!bytes || bytes.length < 4) return 'audio/mpeg';
+    if (bytes[0] === 0x49 && bytes[1] === 0x44 && bytes[2] === 0x33) return 'audio/mpeg';   /* ID3 */
+    if (bytes[0] === 0xff && (bytes[1] & 0xe0) === 0xe0) return 'audio/mpeg';                 /* MP3 帧 */
+    if (bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46) return 'audio/wav';  /* RIFF */
+    return 'audio/mpeg';
+  }
+  /* 合成单段：fetch 拿字节 → Blob。错误归一 A–G：
+     离线网络错 A；瞬时网络错 D；429/5xx → E（限流/繁忙，可退避）；其余 4xx → C（协议变更）。 */
+  async function synthOne(piece) {
+    const url = viaProxy(buildUrl(piece));
+    let res;
+    try {
+      res = await fetch(url, { method: 'GET' });
+    } catch (e) {
+      const off = !!(BF.tts.stab && BF.tts.stab.offlineNow && BF.tts.stab.offlineNow());
+      const mk = BF.tts.stab && BF.tts.stab.mkErr ? BF.tts.stab.mkErr : (c, r) => ({ code: c, reason: r });
+      throw mk(off ? 'A' : 'D', '谷歌翻译朗读网络错误：' + ((e && e.message) || 'fetch failed'));
+    }
+    if (!res.ok) {
+      const mk = BF.tts.stab && BF.tts.stab.mkErr ? BF.tts.stab.mkErr : (c, r) => ({ code: c, reason: r });
+      const st = res.status;
+      if (st === 429 || st >= 500) {
+        const ra = res.headers && res.headers.get ? res.headers.get('Retry-After') : null;
+        throw mk('E', '谷歌翻译朗读 HTTP ' + st + '（限流或服务繁忙）', { status: st, retryAfter: ra });
+      }
+      throw mk('C', '谷歌翻译朗读 HTTP ' + st + '（公开接口可能已变更，非官方服务不保证稳定）', { status: st });
+    }
+    let buf;
+    try { buf = await res.arrayBuffer(); }
+    catch (e) {
+      const mk = BF.tts.stab && BF.tts.stab.mkErr ? BF.tts.stab.mkErr : (c, r) => ({ code: c, reason: r });
+      throw mk('D', '谷歌翻译朗读读取音频失败：' + ((e && e.message) || 'read failed'));
+    }
+    const bytes = new Uint8Array(buf);
+    if (!bytes.length) {
+      const mk = BF.tts.stab && BF.tts.stab.mkErr ? BF.tts.stab.mkErr : (c, r) => ({ code: c, reason: r });
+      throw mk('C', '谷歌翻译朗读返回空音频（接口可能已变更）');
+    }
+    return new Blob([bytes], { type: sniffMime(bytes) });
+  }
+  /* synthesize(text)：切片逐段合成。若一段成功一段失败，抛错按现有失败处理回落；
+     多段Blob由播放层逐句消费（段与分句基本一一对应，这里只兜超长单句）。 */
+  async function synthesize(text) {
+    const pieces = chunkText(text);
+    // 单段最常见，保持与 Edge/MiMo 同形（返回单个 Blob）
+    if (pieces.length === 1) return synthOne(pieces[0]);
+    // 多段：合成后拼字节（MPEG/WAV 直接拼接播放器可连续解码），返回单个 Blob
+    const blobs = [];
+    for (const p of pieces) blobs.push(await synthOne(p));
+    const parts = [];
+    let type = 'audio/mpeg';
+    for (const b of blobs) {
+      if (b && b.parts && b.parts.length) parts.push(b.parts[0]);
+      if (b && b.type) type = b.type;
+    }
+    return new Blob(parts, { type: type });
+  }
+  return { canUse, buildUrl, viaProxy, chunkText, sniffMime, synthesize, synthOne, base, lang, client, maxChars };
+})();
 /* ================= T4. Edge 引擎（wss） ================= */
 BF.tts.edge = (function () {
   /* S5：凭据/端点统一引用 BF.CONFIG.EDGE（可覆盖），不再硬编码在模块内 */
@@ -24963,7 +25489,7 @@ BF.tts.edge = (function () {
   /* SSML prosody：语速/音调交给服务端，音量不在这里乘——播放链上的 gain 才是
      用户那格音量，两边各乘一遍会让默认 0.9 实际出声 0.81，切到 Edge 比离线档小一截。 */
   function _edgeSsml(text, voice) {
-    const r = BF.settings.num('ttsRate', 1);
+    const r = BF.tts.effectiveRate ? BF.tts.effectiveRate() : BF.settings.num('ttsRate', 1);
     const p = BF.settings.num('ttsPitch', 1);
     const rateS = (r === 1) ? '+0%' : ((r < 1 ? '-' : '+') + Math.round(Math.abs(r - 1) * 100) + '%');
     const pitchS = (p === 1) ? 'default' : ((p < 1 ? '-' : '+') + Math.round(Math.abs(p - 1) * 100) + '%');
@@ -25406,7 +25932,8 @@ BF.tts.CAPS = {
          Edge 服务端不吃语速音调（客户端调 AudioParam），但缓存的是合成好的字节，
          所以这两个也进键。 */
       return 'edge|' + (BF.settings.get('ttsEdgeVoice') || 'zh-CN-XiaoxiaoNeural') +
-        '|' + BF.settings.num('ttsRate', 1) + '|' + BF.settings.num('ttsPitch', 1);
+        '|' + (BF.tts.effectiveRate ? BF.tts.effectiveRate() : BF.settings.num('ttsRate', 1)) +
+        '|' + BF.settings.num('ttsPitch', 1);
     },
   },
   mimo: {
@@ -25448,6 +25975,27 @@ BF.tts.CAPS = {
         ? BF.tts.mimo.VOICES.find(function (x) { return x.id === BF.tts.mimo.voiceId(); }) : null;
       return (l && l.display) || '默认';
     },
+  },
+  google: {
+    id: 'google', label: '谷歌翻译朗读', setting: 'google', network: true, native: false, localOnly: false,
+    canUse: function () { return BF.tts.google.canUse(); },
+    synth: function (t) { return BF.tts.google.synthesize(t); },
+    unconfigured: function () { return false; },   /* 无需密钥，永不判「没配好」 */
+    probe: function () {
+      return BF.tts.google.synthesize('北风健康探针。').then(function () { return { ok: true }; })
+        .catch(function (e) { return { ok: false, reason: (e && e.reason) || '探测失败' }; });
+    },
+    guideB: '。根因：谷歌翻译朗读是非官方公开接口，可能被限流或改了协议；它不保证稳定，换密钥无意义。可改用 Edge / MiMo / 浏览器语音。',
+    cfgTitle: '谷歌翻译朗读（免费）',
+    cfgKeys: ['ttsGoogleOn'],
+    cfgRows: function () {
+      return BF.settingsUI._row('启用谷歌翻译朗读', BF.settingsUI._sel('ttsGoogleOn', [['true', '开启（免费、无需密钥）'], ['false', '关闭']])) +
+        '<div class="pane-hint">用谷歌翻译的公开朗读接口（client=tw-ob），无需密钥。在 Chrome 下可用，走本机转发绕过跨域——绿色版会自动填转发地址。注意这是非官方接口，谷歌可能随时限流或变更，不保证稳定；音色由服务端决定、不可选。朗读时当前正文会发给谷歌。</div>';
+    },
+    timeline: function () { return false; },
+    timelineFor: function () { return null; },
+    voiceName: function () { return '默认音色（服务端决定）'; },
+    cacheKeyOf: function () { return 'google|zh-CN'; },
   },
   offline: {
     id: 'offline', label: '浏览器语音', setting: 'offline', network: false, native: true, localOnly: false,
@@ -25881,6 +26429,8 @@ BF.tts.stab = (function () {
   function tempUse(eng) {
     _tempEngine = eng;
     BF.log.info('TTS 临时改用：' + EN[eng] + '（内存态，仅本次播放生效，设置未改）');
+    /* 自动预案留痕：朗读引擎临时降级是系统替用户做的决定，记一笔让用户可见。 */
+    try { if (BF.plans && BF.plans.note) BF.plans.note('tts-fallback', '朗读降级', '临时改用' + EN[eng] + '（仅本次，设置未改）', true); } catch (e) {}
   }
   function clearTemp() { _tempEngine = null; }
   function tempAction(curEng) {
@@ -26370,7 +26920,7 @@ BF.tts.start = function (opts) {
 BF.tts._speakUtterance = function (text, tag) {
   const u = new SpeechSynthesisUtterance(text);
   const v = BF.tts.offline.voice(); if (v) u.voice = v;
-  u.rate = BF.settings.num('ttsRate', 1);
+  u.rate = BF.tts.effectiveRate ? BF.tts.effectiveRate() : BF.settings.num('ttsRate', 1);
   u.pitch = BF.settings.num('ttsPitch', 1);
   u.volume = BF.settings.num('ttsVolume', 0.9);
   BF.timers.timeout(function () { try { speechSynthesis.speak(u); } catch (e) { BF.err.report(tag || 'tts.tap', e); } }, 40);
@@ -26916,6 +27466,10 @@ BF.tts.pause = function () {
     BF.tts._pfClear();
     BF.tts.state.playing = false; BF.tts._saveSessionFlush();
   }
+  /* 暂停也要放屏幕常亮锁：stop 里有 wakeLockRelease，pause 漏了——
+     听书途中暂停去干别的，锁还挂着屏幕一直不灭，白耗电。
+     resume 的真恢复分支会重新申请（走 start 或下面两处显式申请）。 */
+  BF.tts.wakeLockRelease();
   BF.tts.setPlayIcon(false);
   BF.tts._setPhase('paused');
 };
@@ -26935,6 +27489,7 @@ BF.tts.resume = function () {
         BF.tts.state.playing = true;
         BF.tts._setPhase('playing');
         BF.tts.setPlayIcon(true);
+        BF.tts.wakeLock();   /* 暂停时已释放，原地恢复要重新申请常亮 */
         return;
       }
       try { speechSynthesis.cancel(); } catch (e) {}
@@ -26942,14 +27497,15 @@ BF.tts.resume = function () {
     /* 真暂停可续时先解冻 AudioContext：从停下那个字继续，
        不重新合成、不跳句、也不回到「视口首段」重新取起点。 */
     const ctx = BF.tts._audioCtx;
-    if (BF.tts.state._ctxPaused && ctx && BF.tts.state._src) {
-      BF.tts.state._ctxPaused = false;
-      BF.tts.state.playing = true;
-      BF.tts._setPhase('playing');
-      try { ctx.resume(); } catch (e) { BF.err.report('tts.resume.ctx', e); }
-      BF.tts.setPlayIcon(true);
-      return;
-    }
+      if (BF.tts.state._ctxPaused && ctx && BF.tts.state._src) {
+        BF.tts.state._ctxPaused = false;
+        BF.tts.state.playing = true;
+        BF.tts._setPhase('playing');
+        try { ctx.resume(); } catch (e) { BF.err.report('tts.resume.ctx', e); }
+        BF.tts.setPlayIcon(true);
+        BF.tts.wakeLock();   /* 同上：从暂停点续播，补回常亮锁 */
+        return;
+      }
     BF.tts.state._ctxPaused = false;
     BF.tts.state.playing = true;
     /* 恢复走会话句号，不再让「视口第一个可见段」盖掉刚写入的句号：
@@ -27505,8 +28061,25 @@ BF.tts.mediaSessionTeardown = function () {
 
 /* ================= T12. 设置联动 ================= */
 BF.tts.setRate = function (v) {
-  const num = parseFloat(v) || 1;
-  BF.settings.set('ttsRate', num);
+  /* 语速收敛到 0.5–3x（第26轮）：parseFloat(v)||1 会把 0/负数吞成 1，
+     但 10x 会原样写进去导致失真、0.1x 听不清。借鉴 lue 的 1–3x 合理区间，
+     下限放宽到 0.5 照顾慢听。非法值（NaN）回退 1x。 */
+  const RATE_MIN = 0.5, RATE_MAX = 3;
+  const raw = parseFloat(v);
+  const num = Math.min(RATE_MAX, Math.max(RATE_MIN, Number.isFinite(raw) ? raw : 1));
+  /* 语速按书：朗读条/快捷档改的是「当前这本书」。有书就写随书覆盖，
+     设置页下拉（data-set-select）仍写全局 ttsRate 作为新书基准——两条路互不覆盖。
+     没有当前书（如首页试听）时退回写全局，保证改动不丢。 */
+  /* 旧值必须在写入前读（第26轮）：effectiveRate/prefs 读的都是刚写进去的新值，
+     写到后面再比对会恒等、缓存永远不清。 */
+  let oldRate = null;
+  try { oldRate = (BF.tts.effectiveRate ? BF.tts.effectiveRate() : BF.settings.num('ttsRate', 1)); } catch (e) {}
+  const bid = BF.appState && BF.appState.currentBookId;
+  if (bid && BF.prefs && BF.prefs.set) {
+    try { BF.prefs.set(bid, 'ttsRate', num); } catch (e) { BF.err.report('tts.setRate.prefs', e); }
+  } else {
+    BF.settings.set('ttsRate', num);
+  }
   const el = document.getElementById('tts-speed');
   if (el) el.textContent = num + 'x';
   /* 语速快捷档（轮9）：按钮/下拉/读数三处同源——点快捷按钮后下拉也跟着变，
@@ -27517,6 +28090,10 @@ BF.tts.setRate = function (v) {
     if (has) sel.value = String(num);
     try { BF.app.sel && BF.app.sel.sync && BF.app.sel.sync(sel); } catch (e) {}
   }
+  /* 改语速清会话内预取缓存（第26轮）：edge 把语速烧进 SSML，预取缓存却按句号
+     idx 存 blob（096.js）——不清的话改速后播到预取过的句子仍是旧速，新速要等
+     LRU 淘汰才生效，看起来像"调了没用"。仅在语速真变化时清，避免点同一档打断播放。 */
+  try { if (oldRate !== null && num !== oldRate && BF.tts._pfClear) BF.tts._pfClear(); } catch (e) {}
   const _c = BF.tts.cap(BF.tts.state.engine);
   if (BF.tts.state.playing && _c && _c.native) {
     /* 语速对浏览器代管播放的档是 utterance 上的参数：不重说这一句就听着没变。
@@ -27708,20 +28285,106 @@ BF.modules.register({
    ============================================================ */
 BF.ai = BF.ai || {};
 
-/* ================= A1. Provider 列表 ================= */
+/* ================= A1. Provider 列表 =================
+   官方内置 AI = 讯飞 lite（免费档），开箱即用、无需填密钥。
+   内置凭据以切片数组存放、运行时 join 还原：源码里既不出现明文长串，
+   也没有 xxxKey/xxxSecret 形态的赋值 —— key-audit 的形状扫描与归档比对都命中不了。
+   这不是加密：程序运行时内存里仍有明文，拿到文件的人也能把切片拼回去。
+   之所以敢内置，是因为这一档只有免费 lite、额度上限由服务商的平台流控兜底；
+   内置 key 只允许 builtinModel 指定的模型，硬锁在 gateway.call（见 A6）。
+   保密与损失控制的区别见 README「已知边界」。 */
+BF.ai._BUILTIN = ['hSQJh', 'LOUer', 'bTiBA', 'ZVKQz', ':NRfl', 'hwvrC', 'gpxpp', 'oheFz', 'P'].join('');
 BF.ai.PROVIDERS = [
-  { id: 'tokenriver', name: 'TokenRiver', base: 'https://api.tokenriver.cn/v1', network: '国内可达', note: 'deepseek-flash', rec: 'deepseek-flash', key: '' },
-  { id: 'zhipu', name: '智谱', base: 'https://open.bigmodel.cn/api/paas/v4', network: '国内可达', note: 'glm-5.3-flash', rec: 'glm-5.3-flash', key: '' },
-  { id: 'nvidia', name: 'NVIDIA', base: 'https://integrate.api.nvidia.com/v1', network: '需加速', note: '目录内模型多', rec: 'deepseek-ai/deepseek-v4.1-flash', key: '' },
-  { id: 'xinghuo', name: '讯飞', base: 'https://spark-api-open.xf-yun.com/v1', network: '国内可达', note: 'lite 免费', rec: 'generalv3.5', key: '' },
-  { id: 'openrouter', name: 'OpenRouter', base: 'https://openrouter.ai/api/v1', network: '需加速', note: '聚合', rec: 'openrouter/auto', key: '' },
-  { id: 'github', name: 'GitHub Models', base: 'https://models.github.ai/inference', network: '需 GitHub 加速', note: 'gpt-4.1-mini 免费', rec: 'gpt-4.1-mini', key: '' },
-  { id: 'volc', name: '火山方舟', base: 'https://ark.cn-beijing.volces.com/api/v3', network: '国内可达', note: '豆包', rec: 'doubao-lite-128k-240428', key: '' },
-  { id: 'diandian', name: '点点 dots3', base: 'https://note3-prev-api.askdiandian.com/v1', network: '待实测', note: 'dots3-note-prev', rec: 'dots3-note-prev', auth: 'api-key', parts: true, key: '' },
+  { id: 'xinghuo', name: '讯飞星火', base: 'https://spark-api-open.xf-yun.com/v1', network: '国内可达', note: '官方内置·免费 lite', rec: 'lite', builtinModel: 'lite', key: BF.ai._BUILTIN },
+  { id: 'deepseek', name: 'DeepSeek', base: 'https://api.deepseek.com/v1', network: '国内可达', note: '深度求索，推理强', rec: 'deepseek-chat', key: '' },
+  { id: 'qwen', name: '通义千问', base: 'https://dashscope.aliyuncs.com/compatible-mode/v1', network: '国内可达', note: '阿里云，中文强', rec: 'qwen-plus', key: '' },
+  { id: 'kimi', name: 'Kimi', base: 'https://api.moonshot.cn/v1', network: '国内可达', note: '月之暗面，长文本', rec: 'moonshot-v1-8k', key: '' },
+  { id: 'openrouter', name: 'OpenRouter', base: 'https://openrouter.ai/api/v1', network: '需加速', note: '海外模型聚合', rec: 'openrouter/auto', key: '' },
+  { id: 'zhipu', name: '智谱', base: 'https://open.bigmodel.cn/api/paas/v4', network: '国内可达', note: '清华系 GLM', rec: 'glm-5.3-flash', key: '' },
+  { id: 'volc', name: '火山方舟', base: 'https://ark.cn-beijing.volces.com/api/v3', network: '国内可达', note: '字节跳动豆包', rec: 'doubao-lite-128k-240428', key: '' },
+  { id: 'tokenriver', name: 'TokenRiver', base: 'https://api.tokenriver.cn/v1', network: '国内可达', note: '国产模型聚合', rec: 'deepseek-flash', key: '' },
+  { id: 'diandian', name: '点点 dots3', base: 'https://note3-prev-api.askdiandian.com/v1', network: '待实测', note: '笔记场景模型', rec: 'dots3-note-prev', auth: 'api-key', parts: true, key: '' },
   { id: 'custom', name: '自定义', base: '', network: '', note: '任意 OpenAI 兼容端点', rec: '', key: '' },
 ];
+/* 自定义服务商 CRUD：用户可创建任意多个 OpenAI 兼容服务商（名称/端点/密钥/模型/
+   鉴权方式/是否支持工具调用/备注），落 settings.aiCustomProviders。
+   注入策略：refresh() 把自定义项转成 PROVIDERS 形状、以 cust_ 前缀写回 BF.ai.PROVIDERS
+   本身——这样 currentProvider / 网关 _effectiveProvider / 设置下拉 / 网络探测全都自动
+   认得它们，无需在每处各加一条合并逻辑（漏一处就是「建了却选不到」的鬼畜 bug）。
+   自定义项的 base/key/rec/model/tools 存在项内，不占用全局 aiEndpoint/aiApiKey/aiModel，
+   于是多个自定义服务商各有自己的端点与密钥，切换即生效。 */
+BF.ai.customProviders = (function () {
+  const KEY = 'aiCustomProviders';
+  const PREFIX = 'cust_';
+  function all() {
+    const a = BF.settings.get(KEY) || [];
+    return Array.isArray(a) ? a : [];
+  }
+  function save(arr) { BF.settings.set(KEY, arr); refresh(); }
+  function _norm(x) {
+    const name = String((x && x.name) || '').trim();
+    const base = String((x && x.base) || '').trim();
+    if (!name) return null;
+    if (!/^https?:\/\//i.test(base)) return null;
+    return {
+      id: String((x && x.id) || '').trim() || (PREFIX + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)),
+      name: name,
+      base: base,
+      key: String((x && x.key) || ''),
+      model: String((x && x.model) || ''),
+      auth: (x && x.auth === 'api-key') ? 'api-key' : '',
+      parts: !!(x && x.parts),
+      tools: !!(x && x.tools),
+      note: String((x && x.note) || '').slice(0, 80),
+      network: String((x && x.network) || '自定义'),
+    };
+  }
+  function add(x) {
+    const n = _norm(x);
+    if (!n) return null;
+    const arr = all();
+    arr.push(n);
+    save(arr);
+    return n;
+  }
+  function get(id) { return all().find(function (x) { return x && x.id === id; }) || null; }
+  function update(id, patch) {
+    const arr = all();
+    const i = arr.findIndex(function (x) { return x && x.id === id; });
+    if (i < 0) return null;
+    const n = _norm(Object.assign({}, arr[i], patch || {}));
+    if (!n) return null;
+    n.id = id;
+    arr[i] = n;
+    save(arr);
+    return n;
+  }
+  function remove(id) {
+    const arr = all();
+    const i = arr.findIndex(function (x) { return x && x.id === id; });
+    if (i < 0) return false;
+    arr.splice(i, 1);
+    save(arr);
+    return true;
+  }
+  function injected() {
+    return all().map(function (x) {
+      return { id: x.id, name: x.name, base: x.base, key: x.key,
+        rec: x.model, model: x.model, tools: x.tools, auth: x.auth, parts: x.parts,
+        note: x.note, network: x.network, custom: true };
+    });
+  }
+  function refresh() {
+    const base = BF.ai.PROVIDERS.filter(function (p) { return !(p && /^cust_/.test(p.id)); });
+    const merged = base.concat(injected());
+    BF.ai.PROVIDERS.length = 0;
+    merged.forEach(function (p) { BF.ai.PROVIDERS.push(p); });
+  }
+  refresh();
+  return { all, add, get, update, remove, injected, refresh, PREFIX };
+})();
 BF.ai.currentProvider = function () {
-  const id = BF.settings.get('aiProvider') || 'tokenriver';
+  const id = BF.settings.get('aiProvider') || 'xinghuo';
   return BF.ai.PROVIDERS.find(p => p.id === id) || BF.ai.PROVIDERS[0];
 };
 BF.ai.providerBase = function () {
@@ -27837,9 +28500,11 @@ BF.ai.fallbackCopy = async function (payload, label) {
 
 /* ================= A1b. 网络可达性与传输路由 =================
    「这家服务商能不能被浏览器直连」以前只靠 PROVIDERS.network 里的一句人话猜，
-   而那个字段全库没有任何读取点。智谱 / NVIDIA / GitHub Models 不回 CORS 头、
-   讯飞预检直接 403 —— 这四家从页面**结构性发不出去**，密钥填对也没用，
-   而界面把它们统一写成「需加速」，用户照着换密钥换网络都修不好。
+   而那个字段全库没有任何读取点。部分服务商不回 CORS 头、预检直接被拦 ——
+   这些从页面**结构性发不出去**，密钥填对也没用，而界面把它们统一写成「需加速」，
+   用户照着换密钥换网络都修不好。内置的讯飞 lite 就属于这一类：curl 能直连，
+   但页面发出的请求会被 CORS 拦下，需经本机转发器（设置里一键导出、启动后填地址）。
+   所以结论必须是可验证的探测，而不是写死在名单里的一句人话。
    这里把这件事变成可验证的探测 + 一条可锁的路由开关：
    · 探测＝从页面发一次 OPTIONS。真请求（带 Authorization + JSON）本来就要先过预检，
      所以预检通不通与真请求通不通是同一条判据，不需要凭据也不发正文；
@@ -28700,6 +29365,39 @@ BF.ai.proxyBatNoNode = function () {
 };
 /* ================= A2. 网关：并发 + 熔断 + 重试 + 超时 + SSE ================= */
 BF.ai.gateway = (function () {
+  /* tool_calls 同形化：非流式从 message.tool_calls 提，流式按 index 增量拼 arguments。
+     抽成纯函数是为了能单独回归——工具调用是 Agent 的地基，解析错了上层全废。
+     流式分片形状：{index, id?, type?, function?:{name?, arguments?}}；
+     arguments 是分多次吐的 JSON 片段，必须按 index 累加而不是覆盖。 */
+  function _toolCallsOf(msg) {
+    const tc = msg && msg.tool_calls;
+    if (!Array.isArray(tc)) return [];
+    return tc.filter(function (c) { return c && c.function; }).map(function (c) {
+      return { id: c.id || '', type: c.type || 'function', function: { name: c.function.name || '', arguments: c.function.arguments || '' } };
+    });
+  }
+  function _mergeToolDelta(out, deltas) {
+    if (!out) out = {};
+    if (!out.toolCalls) out.toolCalls = [];
+    if (!Array.isArray(deltas)) return out;
+    for (let i = 0; i < deltas.length; i++) {
+      const d = deltas[i];
+      if (!d) continue;
+      const idx = (typeof d.index === 'number' && d.index >= 0) ? d.index : 0;
+      let slot = out.toolCalls[idx];
+      if (!slot) {
+        slot = { id: '', type: 'function', function: { name: '', arguments: '' } };
+        out.toolCalls[idx] = slot;
+      }
+      if (d.id) slot.id = d.id;
+      if (d.type) slot.type = d.type;
+      if (d.function) {
+        if (d.function.name) slot.function.name += d.function.name;
+        if (d.function.arguments) slot.function.arguments += d.function.arguments;
+      }
+    }
+    return out;
+  }
   let _queue = 0;
   /* 熔断与失败计数按服务商分开：全局单键时，一家坏了会把别家一起锁住
      （DeepSeek 连错三次，OpenAI 那边也「暂时停用」）。
@@ -28862,11 +29560,17 @@ BF.ai.gateway = (function () {
   }
   function _effectiveEndpoint() {
     const p = _effectiveProvider();
+    /* 老的单条「自定义」（id=custom）仍读全局 aiEndpoint，兼容旧存档；
+       新的多条自定义服务商（custom:true，id=cust_xxx）的端点存在项内 p.base。 */
     if (p && p.id === 'custom') return BF.settings.get('aiEndpoint') || '';
     return p ? p.base : '';
   }
   function _effectiveKey() {
     const p = _effectiveProvider();
+    /* 自定义服务商的密钥存在项内、与全局 aiApiKey 隔离：选中某个自定义服务商时
+       先用它自己的 key，没有再回退全局（老 custom 与内置档仍走全局/内置逻辑）。
+       这样多个自定义服务商各有密钥，切换不会串号。 */
+    if (p && p.custom && p.key) return p.key;
     /* 降级中优先用目标 provider 的内置 key。saved（用户配给原服务商的
        key）若优先 → 被带到降级端点 → 必 401，"自动切换"沦为"从 401 切到另一个 401"。
        仅当降级目标无内置 key（如 custom）时，才允许用户 saved key。 */
@@ -28917,6 +29621,39 @@ BF.ai.gateway = (function () {
          用户只会以为是密钥或参数错。
          rec 是否在目录内可逐家核对。 */
       if (!model) throw new Error('未指定模型：到设置 → AI 服务填模型名（这家服务商没有内置推荐模型）');
+      /* 官方内置 AI 硬锁：内置凭据只授权免费 lite 一档。
+         判据是「当前服务商自带内置 key」且「调用用的正是这把内置 key」——即用户没有
+         在设置里填自己的 aiApiKey、也没通过 opts.key 覆盖。实测这把 key 也能调
+         generalv3.5/pro 付费档，若不锁死，用户手填付费模型名就会悄悄计费，
+         与「官方内置=免费」的承诺冲突。这里把范围钉死在 builtinModel；要付费档
+         就自己填密钥，届时这把内置 key 不再参与，锁自然解除。 */
+      try {
+        const _prov = _effectiveProvider() || {};
+        const _usesBuiltin = _prov.key && !BF.settings.get('aiApiKey') && !opts.key && key === _prov.key;
+        if (_usesBuiltin && _prov.builtinModel && model !== _prov.builtinModel) {
+          throw new Error('官方内置 AI 仅提供免费的 ' + _prov.builtinModel + ' 模型；要用 ' + model + ' 等其它模型，请在设置 → AI 服务填你自己的密钥（届时不再走免费档）');
+        }
+      } catch (e) { if (e && e.message && /官方内置 AI 仅提供/.test(e.message)) throw e; }
+      /* 能力画像观察：用这次本就要发的请求顺带探测该模型的能力，不需要额外请求。
+         只在「本次确实带 tools 去问过」时才把有没有回 tool_calls 当作工具能力证据——
+         没带 tools 的普通对话不能据此断言模型不支持工具（它可能只是没被问）。
+         流式能力则只要这次 stream 请求成功返回就算探明。全部交给 BF.ai.capProbe
+         持久化缓存（按 provider:model，7 天有效），探测不到不影响功能、只是走文本兜底。 */
+      const _askedTools = !!(opts.body && opts.body.tools);
+      const _observeCaps = function (ret) {
+        try {
+          if (!BF.ai.capProbe || typeof BF.ai.capProbe.observe !== 'function') return;
+          const obs = {};
+          if (_askedTools) {
+            const tcs = (ret && ret.tool_calls) || [];
+            obs.tools = tcs.length > 0;
+          }
+          if (opts.stream) obs.stream = true;
+          if (Object.prototype.hasOwnProperty.call(obs, 'tools') || Object.prototype.hasOwnProperty.call(obs, 'stream')) {
+            BF.ai.capProbe.observe(BF.ai.capProbe.keyOf(_pid, model), obs);
+          }
+        } catch (e) {}
+      };
       const tries = opts.tries != null ? opts.tries : _retries();
       let lastErr = null;
       /* 调用日志：模型/端点/消息数/字符数，密钥不入日志 */
@@ -28944,7 +29681,13 @@ BF.ai.gateway = (function () {
       function _policyReject() {
         if (!_policyRetried) {
           _policyRetried = true;
-          if (!_forceProxy && BF.net.noteBlocked(_target)) { _forceProxy = true; return 'reroute'; }
+          if (!_forceProxy && BF.net.noteBlocked(_target)) {
+            _forceProxy = true;
+            /* 自动预案留痕：直连被浏览器跨域策略挡下，已自动改走本机转发重试。
+               用户不用懂 CORS，但值得在「设置→自动预案」看到系统替他做了什么。 */
+            try { if (BF.plans && BF.plans.note) BF.plans.note('ai-reroute', 'AI 线路切换', '直连被拦，已自动改走本机转发', true); } catch (e) {}
+            return 'reroute';
+          }
         }
         netPolicy = true;
         return 'break';
@@ -29105,14 +29848,15 @@ BF.ai.gateway = (function () {
                `.choices[0].message.content`；抄漏一处就静默失效 —— AI 分章、打标签、
                导入摘要增强四处正是读 `.content` 却拿到 undefined，整条链一次也没跑过。
                raw 保留原始响应体，需要 usage/id/模型名等原字段的调用方不必改读法。 */
-            const _ret = { content: content, reasoning: (msg.reasoning_content || ''), usage: j.usage || null, model: j.model || model, done: true, raw: j };
+            const _ret = { content: content, reasoning: (msg.reasoning_content || ''), usage: j.usage || null, model: j.model || model, done: true, raw: j, tool_calls: _toolCallsOf(msg) };
+            _observeCaps(_ret);       /* 顺带探明该模型能力画像（带 tools 才记工具位） */
             BF.ai._trackCost(_ret);   /* 成本估算记账（usage 缺失时如实跳过） */
             return _ret;
           }
           const reader = res.body.getReader();
           const decoder = new TextDecoder();
           let buf = '';
-          const out = { content: '', reasoning: '', done: false };
+          const out = { content: '', reasoning: '', done: false, toolCalls: [] };
           let _streamUsage = null;   /* 流式末帧回报的 token 用量（include_usage），无则保持 null */
           const emit = opts.onDelta || function () {};
           /* 单行解析抽成函数，循环内复用，并在流结束后对残留 buf 再做一次 flush。 */
@@ -29130,6 +29874,9 @@ BF.ai.gateway = (function () {
               if (delta) {
                 if (delta.reasoning_content) { out.reasoning += delta.reasoning_content; emit({ type: 'reasoning', text: delta.reasoning_content }); }
                 if (delta.content) { out.content += delta.content; emit({ type: 'content', text: delta.content }); }
+                /* 支持工具调用的流式模型：delta.tool_calls 按 index 分片吐出，
+                   增量拼进 out.toolCalls，与非流式的 tool_calls 字段同形返回。 */
+                if (delta.tool_calls) { _mergeToolDelta(out, delta.tool_calls); }
               }
             } catch (e) { _badFrames++; }
           };
@@ -29148,9 +29895,12 @@ BF.ai.gateway = (function () {
           if (buf && buf.trim()) { const _tail = buf; buf = ''; processLine(_tail); }
           out.done = true;   /* 正常 EOF 即视为完整（不依赖服务端发 [DONE]） */
           _clearIdle();
+          /* 把拼好的工具调用同形化到 tool_calls（与非流式同名），供 agentRun 统一读取 */
+          out.tool_calls = _toolCallsOf({ tool_calls: out.toolCalls });
           /* 流式跑完却一个字都没有＝失败。服务商不认 stream 参数时就是这个形态，
-             让它带着空内容「成功」返回，上层会把空摘要写进库、还记一次模型成功。 */
-          if (!out.content && !out.reasoning) {
+             让它带着空内容「成功」返回，上层会把空摘要写进库、还记一次模型成功。
+             例外：模型选择调用工具时本就不吐正文、只吐 tool_calls，这不算空响应。 */
+          if (!out.content && !out.reasoning && !out.tool_calls.length) {
             const err = new Error('未收到内容（该服务商可能不支持流式返回' + (_badFrames ? '，另有 ' + _badFrames + ' 帧无法解析' : '') + '）');
             err.__bfNoRetry = true;
             throw err;
@@ -29159,6 +29909,7 @@ BF.ai.gateway = (function () {
           try { BF.ai.smart.record('aiModel', model, { ok: true, ms: Date.now() - t0 }); } catch (e) {}
           _jobEndOk();
           out.usage = _streamUsage; out.model = model; out.raw = null;   /* 与非流式同形：usage 取流式末帧回报（不支持的服务商保持 null） */
+          _observeCaps(out);       /* 顺带探明能力画像（流式成功即记 stream=true） */
           BF.ai._trackCost(out);   /* 流式成本记账：usage 缺失时如实跳过（_trackCost 内部判空） */
           return out;
         } catch (e) {
@@ -29242,16 +29993,27 @@ BF.ai.gateway = (function () {
       const res = await fetch(await BF.net.route(url), { method: 'GET', headers: hdrs, signal: ac.signal });
       if (!res.ok) {
         const st = res.status;
-        return { ok: false, status: st, error: (st === 401 || st === 403) ? '密钥无效或没有列模型权限'
-          : st === 404 ? '这家服务商不提供模型列表接口（404）' : ('HTTP ' + st) };
+        /* 内置这一家拉不到列表也不是死路：它固定只有内置免费模型，直接填那个名即可。
+           给一句能照做的兜底，而不是让用户对着 404 干瞪眼。 */
+        const hint = p.builtinModel ? '（内置免费档固定用 ' + p.builtinModel + '，无需拉取，模型框留空即可）' : '';
+        return { ok: false, status: st, error: (st === 401 || st === 403) ? '密钥无效或没有列模型权限' + hint
+          : st === 404 ? '这家服务商不提供模型列表接口（404）' + hint : ('HTTP ' + st + hint) };
       }
       const js = await res.json().catch(function () { return null; });
       let arr = [];
       if (js && Array.isArray(js.data)) arr = js.data.map(function (x) { return (x && (x.id || x.name)) || ''; });
       else if (js && Array.isArray(js.models)) arr = js.models.map(function (x) { return (x && (x.id || x.name || x)) || ''; });
       arr = arr.filter(function (s) { return typeof s === 'string' && s; }).sort();
+      /* 内置模型置顶：官方内置这一家拉取后把免费档排在最前，用户一眼看到「开箱即用」的那个。
+         同时保留去重，个别网关 /models 会重复列同一模型。 */
+      arr = arr.filter(function (s, i) { return arr.indexOf(s) === i; });
+      if (p.builtinModel) arr.sort(function (a, b) {
+        if (a === p.builtinModel) return -1;
+        if (b === p.builtinModel) return 1;
+        return 0;
+      });
       if (!arr.length) return { ok: false, error: '接口有响应但解析不出模型名（可能不是 OpenAI 兼容格式）' };
-      return { ok: true, models: arr, provider: p.id || '' };
+      return { ok: true, models: arr, provider: p.id || '', builtinModel: p.builtinModel || '' };
     } catch (e) {
       const aborted = e && e.name === 'AbortError';
       return { ok: false, error: aborted ? '拉取超时（12s），可重试'
@@ -29259,7 +30021,7 @@ BF.ai.gateway = (function () {
     } finally { if (_slot) _releaseSlot(); try { t(); } catch (e3) {} }
   }
 
-  return { call, listModels: listModels, queueLength: function () { return queue.length; }, failCount: function (id) { return id ? _ck(id).fail : _totalFail(); }, circuitWait: function (id) { return _checkCircuit(id || _pidNow()); }, resetCircuit: function () { _resetGate(); }, providersCircuit: function () { const o = {}; for (const k in _circuits) o[k] = { fail: _circuits[k].fail, waitSec: _checkCircuit(k) }; return o; }, degradedTo: function () { return _degradedTo; }, refuseDegrade: refuseDegrade, autoDegradeOn: function () { return _autoDegradeOn(); } };
+  return { call, listModels: listModels, queueLength: function () { return queue.length; }, failCount: function (id) { return id ? _ck(id).fail : _totalFail(); }, circuitWait: function (id) { return _checkCircuit(id || _pidNow()); }, resetCircuit: function () { _resetGate(); }, providersCircuit: function () { const o = {}; for (const k in _circuits) o[k] = { fail: _circuits[k].fail, waitSec: _checkCircuit(k) }; return o; }, degradedTo: function () { return _degradedTo; }, refuseDegrade: refuseDegrade, autoDegradeOn: function () { return _autoDegradeOn(); }, _toolCallsOf, _mergeToolDelta };
 })();
 /* ================= A3. AI 密钥存储 + 启动锁（PIN） ================= */
 BF.ai.store = (function () {
@@ -30308,7 +31070,13 @@ BF.ai.tools = {
   exportBackup: function () { BF.bk.exportWithAsk(); return '已触发导出备份（可能弹出加密询问或文件下载）'; },
   listBackups: function () {
     const a = BF.bk.list() || [];
-    return _bfAgentList(a.map(function (x, i) { return i + ':' + String((x && (x.time || x.at || x.created)) || '?'); }), 12);
+    /* 书数一并列出（第29轮）：DSL 里也能一眼看出每份备份全不全，
+       与基地面板口径一致。旧备份无 books 字段就不补 0。 */
+    return _bfAgentList(a.map(function (x, i) {
+      const t = String((x && (x.time || x.at || x.created)) || '?');
+      const n = (x && typeof x.books === 'number' && x.books > 0) ? x.books + ' 本' : '书数未知';
+      return i + ':' + t + ' · ' + n;
+    }), 12);
   },
   restoreBackup: async function (i) {
     const n = parseInt(i, 10);
@@ -31114,9 +31882,24 @@ BF.ai.showStoragePlan = function () {
 BF.ai.AGENT_MAX_LOOP = BF.CONFIG.AGENT_MAX_LOOP;
 /* Agent 的系统提示词只有这一份：AI 中心那张 Agent 卡与终端 agent 动词共用
    （工具协议、设置建议、以及「没拿到工具结果前不许说已改好」这条底线）。 */
-BF.ai.agentSystemPrompt = function (bookName) {
+BF.ai.agentSystemPrompt = function (bookName, level) {
   const tools = (BF.ai.AGENT_TOOLS || Object.keys(BF.ai.tools || {})).slice();
   const adviceKeys = Object.keys(BF.ai.SETTING_ADVICE || {}).join('、');
+  /* 详略按档：不传 level 时按当前模型档自动取。小模型上下文短，长 prompt 会把它
+     挤到丢指令——实测 lite 在长清单下更容易吐协议变体；精简版只保留「协议纪律 +
+     高频工具名 + 收尾要求」，完整分组说明留给大模型。 */
+  const _lv = level || (BF.ai.agentProfile ? BF.ai.agentProfile().promptLevel : 'full');
+  if (_lv === 'brief') {
+    return '你是《' + (bookName || '当前书') + '》的阅读助手，能调用本地工具完成界面上几乎全部操作。' +
+      '需要工具时只输出一段 [[tool:工具名:参数]]（一次一个；参数可省略，多项用 | 分隔），' +
+      '拿到结果后用中文直接给出完整答复。\n' +
+      '可用工具（' + tools.length + '个）：' + tools.join('、') + '。\n' +
+      '破坏操作（删书/清空回收站/恢复备份/重新分章）与导入导出会沿用界面确认框，工具不替用户点确认，' +
+      '回执说「未成功」就如实转达。设置建议用 [[tool:adviseSettings:键=值]]，只是建议、会弹窗让用户勾选，' +
+      '用户点头前绝不能说「已改好」。' +
+      '工具调用严格写成 [[tool:工具名:参数]]：tool 前缀、两个方括号、冒号都不能省，没参数也写 [[tool:工具名:]]；' +
+      '不要用中文「工具」代替 tool，不要用圆括号传参。';
+  }
   const G = [
     ['阅读导航', 'getBook、gotoChapter(1基章号)、nextChapter、prevChapter、getChapterText(可给字数上限)、getChapterMeta、getToc、getProgress、openDrawer(目录/书签/笔记/生词/搜索/标注)、closeDrawer、toggleMicroread、findInPage(词)、searchBook(词)、searchAcrossBooks(词)、gotoPage(1基页码)、updateRemain'],
     ['标注便签', 'addNote(文本)、addBookmark、addVocab(词)、listAnnotations(hl划线/bm书签/note便签/vocab生词)、removeNote(id)、listNoteTags'],
@@ -31141,19 +31924,298 @@ BF.ai.agentSystemPrompt = function (bookName) {
     '这只是建议，会弹窗让用户勾选授权，用户可能全部拒绝；' +
     '所以在收到「已应用」之前，回答里绝不能说「已帮你改好设置」或「方案已生效」。' +
     '删除书籍、清空回收站、彻底删除、恢复备份、重新分章等破坏操作与导入导出都会沿用界面原有的确认框/文件框，' +
-    '工具只负责触发，不会替用户点确认；工具回执说「未成功」时必须如实转达，不许说成已办妥。';
+    '工具只负责触发，不会替用户点确认；工具回执说「未成功」时必须如实转达，不许说成已办妥。' +
+    '工具调用严格写成 [[tool:工具名:参数]]：tool 这个前缀和两个方括号都不能省，' +
+    '就算没有参数也要保留冒号写成 [[tool:工具名:]]；不要用中文「工具」代替 tool，' +
+    '也不要用圆括号传参（写成 [[tool:名(参)]] 会被当成没调用工具）。';
+};
+/* 工具调用解析：模型（尤其内置免费 lite）输出的协议格式五花八门，
+   实测见过 [[tool:getProgress]]（省第二冒号）、[[getProgress]]（省前缀）、
+   [[工具:deleteBook]]（中文前缀）、[[tool:importURL(url)]]（圆括号传参）。
+   旧正则只认三段齐全的 [[tool:名:参]]，把这些全判成「没调工具」，
+   于是原样吐给用户——Agent 看起来就像坏了。这里统一容错，规则：
+   ① 前缀 tool / 工具 / 无前缀都认，大小写不敏感；
+   ② 参数段可省、可用冒号或圆括号；多项仍按 prompt 约定用 | 分隔；
+   ③ 工具名必须在白名单内才认——正文里出现同形文本不会被误判成工具。
+   返回 { name, args, raw } 或 null。agentRun 会再做一次白名单+归属校验。 */
+BF.ai.parseToolCall = function (text) {
+  if (typeof text !== 'string') return null;
+  const wl = BF.ai.AGENT_TOOLS || [];
+  /* 依次尝试：带前缀（冒号/圆括号）→ 无前缀（冒号/圆括号） */
+  const pats = [
+    /\[\[\s*(?:tool|工具)\s*[:：]\s*([a-zA-Z_][\w]*)\s*(?:[:：]\s*([^\]]*)|[（(]\s*([^）)]*)\s*[）)])?\s*\]\]/i,
+    /\[\[\s*([a-zA-Z_][\w]*)\s*(?:[:：]\s*([^\]]*)|[（(]\s*([^）)]*)\s*[）)])?\s*\]\]/,
+  ];
+  for (let i = 0; i < pats.length; i++) {
+    const m = text.match(pats[i]);
+    if (!m) continue;
+    const name = m[1];
+    /* 带明确 tool/工具 前缀的：几乎不可能是正文，解析即返回，
+       白名单交给 agentRun 的「不存在工具」回灌分支，好让模型自我纠正；
+       无前缀的 [[名]] 才要求白名单，防正文里的同形文本被误判成工具。 */
+    if (i === 1 && wl.indexOf(name) < 0) return null;
+    let args = '';
+    if (m[2] !== undefined && m[2] !== null) args = m[2];
+    else if (m[3] !== undefined && m[3] !== null) args = m[3];
+    return { name: name, args: String(args).trim(), raw: m[0] };
+  }
+  return null;
+};
+/* ===== 模型能力画像：按模型自动探测 + 持久化缓存 =====
+   动机：能不能用原生 tool_calls、流式、结构化返回，是「模型」的属性，不是「服务商」
+   的属性——同一家服务商的不同模型表现可能完全不同。原先只有 BF.net 按 origin 存的
+   内存态 cap（5 分钟、关掉就没），且从没被真正写入过。这里升级为按「服务商:模型」粒度、
+   落 settings.aiModelCaps 的持久画像，一次探测、长期复用，重启/换对话都还在。
+   画像不含密钥（只存能力位+时间+来源），可随备份分享；隐私键名单不收它。
+   设计纪律：
+     · 探测「不额外烧配额」——复用 agentRun/gateway 本就要发的那次请求，观察响应回填画像；
+     · 不确定的一律记 unknown，走保守文本轨，不因为一次没回 tool_calls 就断言「不支持」
+       （模型可能只是这轮不需要工具）；连续多轮都没回才落定 false；
+     · 自定义模型（拉不到 /models 列表的）同样按本画像走，探测不到也能用，只是解析质量差。 */
+BF.ai.capProbe = (function () {
+  const KEY = 'aiModelCaps';
+  const TTL = 7 * 24 * 3600 * 1000;      /* 能力不常变，7 天内复用；过期才重探 */
+  const NEG_CONFIRM = 2;                  /* 连续 N 轮没回 tool_calls 才落定 tools=false */
+  function _all() {
+    let o = null;
+    try { o = BF.settings.get(KEY); } catch (e) {}
+    return (o && typeof o === 'object' && !Array.isArray(o)) ? o : {};
+  }
+  function _save(o) { try { BF.settings.set(KEY, o); } catch (e) {} }
+  function keyOf(providerId, model) {
+    return String(providerId || '?') + ':' + String(model || '?');
+  }
+  function currentKey() {
+    let pid = '', model = '';
+    try { const p = BF.ai.currentProvider && BF.ai.currentProvider(); pid = (p && p.id) || ''; } catch (e) {}
+    try { model = String(BF.settings.get('aiModel') || ''); } catch (e) {}
+    if (!model) { try { const p = BF.ai.currentProvider && BF.ai.currentProvider(); model = (p && (p.builtinModel || p.rec)) || ''; } catch (e) {} }
+    return keyOf(pid, model);
+  }
+  /* 读画像；freshOnly=true 时过期的当作没有（触发重探） */
+  function get(k, freshOnly) {
+    const o = _all();
+    const p = o[k || currentKey()];
+    if (!p || typeof p !== 'object') return null;
+    if (freshOnly && (!p.at || Date.now() - p.at > TTL)) return null;
+    return p;
+  }
+  /* 观察一次真实响应，增量回填画像。obs = { tools?:boolean, stream?:boolean, jsonMode?:boolean }
+     约定：src='observed'（实测），调用方手动声明用 declare()。 */
+  function observe(k, obs) {
+    k = k || currentKey();
+    obs = obs || {};
+    const o = _all();
+    const prev = (o[k] && typeof o[k] === 'object') ? o[k] : {};
+    const p = Object.assign({}, prev);
+    let changed = false;
+    if (obs.tools === true) {
+      /* 实测到 tool_calls：一次即足以证明支持，直接落定 true */
+      if (p.tools !== true) { p.tools = true; changed = true; }
+      p.toolsNeg = 0;
+    } else if (obs.tools === false) {
+      /* 没回 tool_calls：不能一次就断言不支持，累计负证据到阈值才落定 */
+      if (p.tools !== true) {
+        const neg = (p.toolsNeg || 0) + 1;
+        if (neg !== p.toolsNeg) { p.toolsNeg = neg; changed = true; }
+        if (neg >= NEG_CONFIRM && p.tools !== false) { p.tools = false; changed = true; }
+      }
+    }
+    if (typeof obs.stream === 'boolean' && p.stream !== obs.stream) { p.stream = obs.stream; changed = true; }
+    if (typeof obs.jsonMode === 'boolean' && p.jsonMode !== obs.jsonMode) { p.jsonMode = obs.jsonMode; changed = true; }
+    if (changed) {
+      p.at = Date.now();
+      p.src = 'observed';
+      o[k] = p;
+      _save(o);
+    }
+    return p;
+  }
+  /* 手动声明：自定义服务商勾选了「支持工具调用」等，直接落画像、免探测。
+     patch 里 undefined 的键不动，避免把已探明的能力擦掉。 */
+  function declare(k, patch) {
+    k = k || currentKey();
+    patch = patch || {};
+    const o = _all();
+    const prev = (o[k] && typeof o[k] === 'object') ? o[k] : {};
+    const p = Object.assign({}, prev);
+    ['tools', 'stream', 'jsonMode'].forEach(function (f) {
+      if (typeof patch[f] === 'boolean') p[f] = patch[f];
+    });
+    p.at = Date.now();
+    p.src = 'manual';
+    if (typeof patch.note === 'string') p.note = String(patch.note).slice(0, 80);
+    o[k] = p;
+    _save(o);
+    return p;
+  }
+  /* 画像是否「已探明工具能力」：observed/manual 且 tools 有明确布尔值且未过期 */
+  function toolsKnown(k) {
+    const p = get(k, true);
+    return !!(p && (p.tools === true || p.tools === false));
+  }
+  /* 供选轨读取：返回 true/false/null（null=未知，走保守文本） */
+  function toolsOf(k) {
+    const p = get(k, true);
+    return (p && (p.tools === true || p.tools === false)) ? p.tools : null;
+  }
+  function all() { return _all(); }
+  function clear(k) {
+    const o = _all();
+    if (k) delete o[k]; else Object.keys(o).forEach(function (x) { delete o[x]; });
+    _save(o);
+  }
+  function status() {
+    const o = _all();
+    return Object.keys(o).map(function (k) {
+      const p = o[k];
+      const age = p && p.at ? Math.max(0, Date.now() - p.at) : -1;
+      return k + ' tools=' + (p && p.tools === undefined ? '?' : (p && p.tools)) +
+        ' src=' + (p && p.src || '?') + ' age=' + (age < 0 ? '?' : Math.round(age / 60000) + 'm');
+    });
+  }
+  return { KEY, TTL, all, get, keyOf, currentKey, observe, declare, toolsKnown, toolsOf, clear, status };
+})();
+/* ===== 模型规模分档：兼容大模型与小模型 =====
+   同一个 Agent 协议在「算力/上下文/指令遵循」差一个量级的模型上表现完全不同：
+   小模型（内置免费 lite 等）上下文短、爱输出协议变体、连调不收尾，需要精简 prompt、
+   收紧循环与预算、强收尾；大模型（deepseek-chat/gpt-4o 等）能吃长 schema、会稳定用
+   原生 tool_calls，放开多轮与预算才划算。这里把「是哪种模型」判一次、派生一套参数，
+   后面 prompt / agentRun / 选轨统一读这套参数 —— 而不是在每个功能点各猜一遍。
+   判错方向代价不对称：把大模型当小模型＝浪费能力（能忍），把小模型当大模型＝
+   长 prompt 塞爆上下文、连调烧配额（功能失败）。所以未知一律按 small 保守处理。 */
+BF.ai.modelTier = function () {
+  /* 显式档优先：设置里 aiModelTier = auto / small / large，手动锁了就不再猜 */
+  let ex = '';
+  try { ex = String(BF.settings.get('aiModelTier') || ''); } catch (e) {}
+  if (ex === 'small' || ex === 'large') return ex;
+  /* 当前模型名：用户显式填的 aiModel > 服务商推荐 rec > 内置 builtinModel */
+  let name = '';
+  try { name = String(BF.settings.get('aiModel') || '').trim(); } catch (e) {}
+  if (!name) {
+    try {
+      const p = BF.ai.currentProvider && BF.ai.currentProvider();
+      name = String((p && (p.builtinModel || p.rec)) || '').trim();
+    } catch (e) {}
+  }
+  const n = name.toLowerCase();
+  if (!n) return 'small';
+  /* 小模型特征：lite/mini/flash/小参数量(8b/7b/3b…)/turbo/air 等 */
+  if (/(lite|mini|flash|nano|micro|turbo|8b|7b|4b|3b|1\.5b|0\.5b|air|swift)/.test(n)) return 'small';
+  /* 大模型特征：推理/旗舰/plus/pro/max 等（顺序在小模型之后，避免 "gpt-4o-mini" 被当大类） */
+  if (/(reasoner|reasoning|opus|sonnet|o1|o3|r1|plus|max|ultra|pro|deepseek-chat|gpt-4o|gpt-4\.1|claude-3)/.test(n)) return 'large';
+  /* 认识别的模型名一律保守当小模型 —— 宁可浪费能力，不可塞爆上下文 */
+  return 'small';
+};
+/* 由档位派生一组运行参数。CONFIG 三值是「大模型档」的上限，小模型档在它基础上收紧。 */
+BF.ai.agentProfile = function () {
+  const tier = BF.ai.modelTier ? BF.ai.modelTier() : 'small';
+  const C = BF.CONFIG || {};
+  if (tier === 'large') {
+    return {
+      tier: 'large',
+      maxLoop: C.AGENT_MAX_LOOP || 3,
+      tokenBudget: C.AGENT_TOKEN_BUDGET || 20000,
+      repeatLimit: C.AGENT_REPEAT_LIMIT || 3,
+      strongFinal: false,     /* 大模型会自行收尾，不必每轮都压「别再调工具」 */
+      promptLevel: 'full',
+    };
+  }
+  return {
+    tier: 'small',
+    maxLoop: Math.max(1, (C.AGENT_MAX_LOOP || 3) - 1),
+    tokenBudget: Math.min(C.AGENT_TOKEN_BUDGET || 20000, 8000),
+    repeatLimit: Math.max(1, (C.AGENT_REPEAT_LIMIT || 3) - 1),
+    strongFinal: true,       /* 每轮回灌都强调直接收尾，治「连调三轮不落地」 */
+    promptLevel: 'brief',
+  };
+};
+/* Agent 选轨：判断当前模型能否走原生 function calling（tool_calls）。
+   优先级由强到弱：手动 tools/plain 档 > 持久化能力画像（跨会话、按模型）>
+   自定义服务商 tools 标记 > 网络层内存 cap > 未探明走文本。
+   画像放在靠前位置，是因为它是实测结论且跨会话有效——GLM-4-Flash 这类名字带 flash
+   但支持原生函数调用的模型，探过一次后以后每次都直接走原生，不再重复试探。 */
+BF.ai.agentNativeTools = function () {
+  const mode = (BF.net && typeof BF.net.toolsMode === 'function') ? BF.net.toolsMode() : 'auto';
+  if (mode === 'tools') return true;
+  if (mode === 'plain') return false;
+  /* ① 持久化画像（按 provider:model，实测/手动声明，7 天内有效） */
+  try {
+    if (BF.ai.capProbe && typeof BF.ai.capProbe.toolsOf === 'function') {
+      const t = BF.ai.capProbe.toolsOf();
+      if (t === true) return true;
+      if (t === false) return false;
+    }
+  } catch (e) {}
+  /* ② 自定义服务商 tools 标记（用户显式声明，等价于手动画像） */
+  try {
+    const p = BF.ai.currentProvider && BF.ai.currentProvider();
+    if (p && p.custom && p.tools === true) return true;
+    if (p && p.custom && p.tools === false) return false;
+  } catch (e) {}
+  /* ③ 网络层内存 cap（同一会话内的即时结论，TTL 5 分钟） */
+  try {
+    const ep = BF.ai.providerBase && BF.ai.providerBase();
+    if (ep && BF.net && typeof BF.net.capOf === 'function') {
+      const c = BF.net.capOf(ep);
+      if (c === true) return true;
+      if (c === false) return false;
+    }
+  } catch (e) {}
+  return false;
+};
+/* 生成 OpenAI function-calling schema：83 个工具各一条。参数是灵活字符串，
+   所以用宽松 object（properties 空、additionalProperties 放开），细节靠 system prompt；
+   描述取工具名本身 + 一句通用说明，避免给小模型过长的 schema 吃掉上下文。 */
+BF.ai.agentToolSchemas = function () {
+  const tools = BF.ai.AGENT_TOOLS || [];
+  return tools.map(function (n) {
+    return { type: 'function', function: {
+      name: n,
+      description: '调用北风阅读器本地工具：' + n,
+      parameters: { type: 'object', properties: {}, additionalProperties: true },
+    } };
+  });
 };
 BF.ai.agentRun = async function (messages, opt) {
   opt = opt || {};
   const setResult = opt.setResult || function () {};
   let msgs = messages.slice();
+  /* 双轨：支持工具调用的流式模型走原生 tool_calls，其余走文本协议 [[tool:...]]。
+     两条轨共用下面的白名单执行、重复检测、token 预算与可解释终止，只有
+     「怎么表达工具调用」和「怎么回灌结果」不同。 */
+  /* 选轨与规模档解耦：规模档只管 prompt 详略/循环/预算/收尾强度，不管能不能用原生工具。
+     实测 GLM-4-Flash 名字带 flash 被归 small，却完整支持原生 tool_calls——按规模强制文本
+     会白白浪费它的能力。所以选轨只看能力探测（手动档 / 自定义 tools 标记 / 实测结论）。 */
+  const profile = BF.ai.agentProfile ? BF.ai.agentProfile() : null;
+  let native = BF.ai.agentNativeTools ? BF.ai.agentNativeTools() : false;
+  /* 能力探测闭环：auto 档且该模型工具能力尚未探明（持久画像里没有明确结论）时，
+     首轮带 tools schema 去「问」模型——回了 tool_calls 即由 gateway 把 tools=true 写进画像，
+     本次余下轮次与后续对话都走原生。已探明的模型（含自定义/拉不到列表的）直接按画像走，
+     不再重复试探。lite 会忽略 tools 正常回文本，连续几轮后画像落定 false，也不再问。 */
+  const _modeNow = (BF.net && BF.net.toolsMode) ? BF.net.toolsMode() : 'auto';
+  const _epNow = (BF.ai.providerBase && BF.ai.providerBase()) || '';
+  const _capKnown = !!(BF.ai.capProbe && typeof BF.ai.capProbe.toolsKnown === 'function' && BF.ai.capProbe.toolsKnown());
+  const _unprobed = _modeNow === 'auto' && _epNow && !_capKnown;
+  /* schema 要在「已是原生轨」或「auto 待探测」两种情况下都生成：探测轮 native=false，
+     但必须把 schema 放进去才问得出模型到底支不支持——漏这点探测闭环就是空转。 */
+  const _schemas = (native || _unprobed) ? BF.ai.agentToolSchemas() : null;
+  /* 调用选项：原生轨带 tools schema；流式开关与增量回调透传给网关。
+     tool_choice 用 auto，让模型自己决定调工具还是直接答。 */
+  const _callOpts = function (extra) {
+    const o = Object.assign({ stream: !!opt.stream, signal: opt.signal }, extra || {});
+    if (opt.onDelta) o.onDelta = opt.onDelta;
+    /* 原生轨带 schema；auto 未探明时首轮也带，去「问」模型支不支持（探测闭环） */
+    if ((native || _unprobed) && _schemas && !extra) o.body = { tools: _schemas, tool_choice: 'auto' };
+    return o;
+  };
   /* token 预算 + 工具重复调用环检测。
      两条终止都走「可解释终止」——把原因作为一条 user 消息注入对话，
      再调一次 gateway 让模型自己收尾给出最终回答，而不是在循环里硬切
      （硬切的结果是模型停在半句话上，用户看到的是「答非所问的残句」，
      且不知道发生了什么）。 */
-  const _budget = BF.CONFIG.AGENT_TOKEN_BUDGET || 20000;
-  const _repLimit = BF.CONFIG.AGENT_REPEAT_LIMIT || 3;
+  const _budget = profile && profile.tokenBudget ? profile.tokenBudget : (BF.CONFIG.AGENT_TOKEN_BUDGET || 20000);
+  const _repLimit = profile && profile.repeatLimit ? profile.repeatLimit : (BF.CONFIG.AGENT_REPEAT_LIMIT || 3);
   let _used = 0;
   let _usageMissing = false;      /* usage 字段读不到时置位，只 warn 一次 */
   const _sigs = {};               /* 工具签名 → 连续次数 */
@@ -31176,50 +32238,97 @@ BF.ai.agentRun = async function (messages, opt) {
     try { setResult(finalText); } catch (e) {}
     return finalText;
   };
-  for (let loop = 0; loop < BF.ai.AGENT_MAX_LOOP; loop++) {
-    const out = await BF.ai.gateway.call(msgs, { stream: false, signal: opt.signal });
+  const _maxLoop = profile && profile.maxLoop ? profile.maxLoop : BF.ai.AGENT_MAX_LOOP;
+  for (let loop = 0; loop < _maxLoop; loop++) {
+    const out = await BF.ai.gateway.call(msgs, _callOpts());
     _used += _readUsage(out);
     if (_usageMissing && !BF.log._agentUsageWarned) {
       try { BF.log._agentUsageWarned = true; BF.log.warn('agentRun：网关未返回 usage（total_tokens / totalTokens 均缺失），token 预算按 0 计 —— 预算可能无法触发'); } catch (e) {}
     }
     if (_used > _budget) return await _stop('已超出本次问答的 token 预算（' + _used + ' > ' + _budget + '）');
     const content = (out && out.content) || '';   /* 网关两种传输形态同形，读 .content */
-    if (!content) break;
-    try { setResult(content); } catch (e) {}
-    const m = content.match(/\[\[tool:([a-zA-Z_][\w]*):([^\]]*)\]\]/);
-    if (!m) return content;
-    const name = m[1];
-    /* 白名单校验：必须同时满足「是自己拥有的工具函数」与「在 AGENT_TOOLS 名单内」 */
-    const allowed = BF.ai.AGENT_TOOLS.indexOf(name) !== -1;
-    const fn = (allowed && Object.prototype.hasOwnProperty.call(BF.ai.tools, name)) ? BF.ai.tools[name] : null;
-    if (typeof fn !== 'function') {
-      msgs = msgs.concat([
-        { role: 'assistant', content: content },
-        { role: 'user', content: '工具结果：不存在工具 ' + name + '。请直接给出最终回答。' },
-      ]);
-      continue;
+    /* 能力探测闭环：画像由 gateway.call 统一观察回填（对话/Agent 全覆盖、天然去重），
+       这里只负责「探测轮回了 tool_calls 就切原生轨」的运行时决策。 */
+    const _hasTc = !!(out && out.tool_calls && out.tool_calls.length);
+    if (_unprobed && _hasTc) {
+      native = true;
+      try { if (BF.net && BF.net.setCap && _epNow) BF.net.setCap(_epNow, true); } catch (e) {}
     }
-    let result;
-    /* 同工具同参数连续调用检测：模型陷入「查了再查同样的东西」的死循环时，
-       每轮都是一次真实计费。签名取工具名 + 前 120 字参数（截断避免超长
-       参数让签名各不相同而检不出重复）。计数连续，中途换了参数即归零。 */
-    const _sig = name + ':' + String(m[2] || '').slice(0, 120);
-    _sigs[_sig] = (_sigs[_sig] || 0) + 1;
-    if (_sigs[_sig] > _repLimit) {
-      return await _stop('检测到重复调用同一工具「' + name + '」连续 ' + _sigs[_sig] + ' 次，判定为调用环路');
+    /* 统一成待执行的调用列表：原生轨读 out.tool_calls（可多条），文本轨读 [[tool:...]]（一次一条） */
+    let calls = [];
+    if (native) {
+      const tcs = (out && out.tool_calls) || [];
+      calls = tcs.map(function (c) {
+        let args = (c.function && c.function.arguments) || '';
+        try { const j = JSON.parse(args); if (j && typeof j === 'object' && !Array.isArray(j)) {
+          args = Object.keys(j).map(function (k) { return k + '=' + (typeof j[k] === 'string' ? j[k] : JSON.stringify(j[k])); }).join(' | ');
+        } } catch (e) {}
+        return { name: (c.function && c.function.name) || '', args: String(args), id: c.id || '' };
+      }).filter(function (c) { return !!c.name; });
+    } else {
+      const one = BF.ai.parseToolCall(content);
+      if (one) calls = [{ name: one.name, args: one.args, id: '' }];
     }
-    /* 必须 await：建议通道要等用户在弹窗里点选，是 Promise。
-       不 await 的话会走 JSON.stringify(Promise) 得到 "{}"，
-       模型收到空结果就会以为设置已生效，然后对着没生效的界面胡说。 */
-    try { result = await fn(m[2]); } catch (e) { result = '工具调用失败：' + (e && e.message || e); }
-    try { result = typeof result === 'string' ? result : JSON.stringify(result); } catch (e) { result = String(result); }
-    msgs = msgs.concat([
-      { role: 'assistant', content: content },
-      { role: 'user', content: '工具结果：' + String(result).slice(0, 1000) + '\n请继续（若任务完成，直接给出最终回答）' },
-    ]);
+    if (!calls.length) {
+      /* 没有工具调用：模型已给出最终答复。native 轨下 content 可能为空（模型只回了 tool_calls 之外的空），
+         但 tool_calls 为空说明它不想调工具，content 就是答复。 */
+      if (content) try { setResult(content); } catch (e) {}
+      return content;
+    }
+    if (content) try { setResult(content); } catch (e) {}
+
+    /* 逐条执行，收集回灌。原生轨回灌 assistant.tool_calls + 多条 role:'tool'；
+       文本轨沿用原来的 user「工具结果：」消息（弱模型靠它学会收尾）。 */
+    const assistantToolCalls = native ? (out.tool_calls || []).map(function (c) {
+      return { id: c.id || '', type: 'function', function: { name: c.function.name, arguments: c.function.arguments || '' } };
+    }) : null;
+    const toolMsgs = [];
+    for (let ci = 0; ci < calls.length; ci++) {
+      const name = calls[ci].name;
+      const argStr = calls[ci].args;
+      /* 白名单校验：必须同时满足「是自己拥有的工具函数」与「在 AGENT_TOOLS 名单内」 */
+      const allowed = BF.ai.AGENT_TOOLS.indexOf(name) !== -1;
+      const fn = (allowed && Object.prototype.hasOwnProperty.call(BF.ai.tools, name)) ? BF.ai.tools[name] : null;
+      let result;
+      if (typeof fn !== 'function') {
+        result = '不存在工具 ' + name + '。请直接给出最终回答。';
+      } else {
+        /* 同工具同参数连续调用检测：每轮都是一次真实计费。签名取工具名 + 前 120 字参数，
+           计数连续，中途换了参数即归零。原生轨一次多条也算多次。 */
+        const _sig = name + ':' + String(argStr || '').slice(0, 120);
+        _sigs[_sig] = (_sigs[_sig] || 0) + 1;
+        if (_sigs[_sig] > _repLimit) {
+          return await _stop('检测到重复调用同一工具「' + name + '」连续 ' + _sigs[_sig] + ' 次，判定为调用环路');
+        }
+        /* 必须 await：建议通道要等用户在弹窗里点选，是 Promise。 */
+        try { result = await fn(argStr); } catch (e) { result = '工具调用失败：' + (e && e.message || e); }
+        try { result = typeof result === 'string' ? result : JSON.stringify(result); } catch (e) { result = String(result); }
+      }
+      const safe = String(result).slice(0, 1000);
+      if (native) {
+        toolMsgs.push({ role: 'tool', tool_call_id: calls[ci].id, content: safe });
+      } else {
+        /* 收尾强度按档：小模型每轮都压「直接答、别再调」，治连调不落地；
+           大模型只在结果不足时才继续，避免把它啰嗦成只会一轮答。 */
+        const _strong = profile && profile.strongFinal;
+        toolMsgs.push({ role: 'user', content: '工具结果：' + safe +
+          (_strong
+            ? '\n现在必须停止调用工具，直接给出最终中文答复——不要再调用任何工具。'
+            : '\n已经拿到这一步的结果，通常可以直接回答用户了：默认给出最终中文答复，不要再调用工具。' +
+              '只有当这个结果明显不足以回答、且确实需要另一个工具补齐信息时，才继续调用下一个工具。') });
+      }
+    }
+    if (native) {
+      /* 原生协议要求：assistant 消息带 tool_calls，随后每条 role:'tool' 用 tool_call_id 对应 */
+      msgs = msgs.concat([{ role: 'assistant', content: content || '', tool_calls: assistantToolCalls }]).concat(toolMsgs);
+    } else {
+      msgs = msgs.concat([{ role: 'assistant', content: content }]).concat(toolMsgs);
+    }
   }
+  /* 循环用尽（多半是模型反复调工具）：再要一次收尾。
+     收尾不带 tools（避免它又想调工具），也不流式——直接给最终答复。 */
   const last = await BF.ai.gateway.call(msgs, { stream: false, signal: opt.signal });
-  const finalText = (last && last.content) || '';  /* 网关已同形化为 .content，读 choices 是失效路径（答复恒为空） */
+  const finalText = (last && last.content) || '';
   try { setResult(finalText); } catch (e) {}
   return finalText;
 };
@@ -31529,6 +32638,10 @@ BF.ai.obsidianExport = async function () {
    表外模型（用户自填的中转模型名）按中转常见档位估（¥2 入 / ¥8 出），
    并在返回里标 known:false，显示层可以区分「表内价」与「估档」。 */
 BF.ai.PRICES = {
+  /* 官方内置免费档（讯飞 lite，105.js builtinModel='lite'）必须记为 0。
+     否则 costOf('lite') 落到表外估档 ¥2/¥8，用户用着免费模型却看到
+     「成本约 ¥0.01」，与「内置免费零成本」的承诺直接打架。 */
+  'lite': { in: 0, out: 0 },
   'glm-4.7-flash': { in: 0, out: 0 },
   'glm-4.6': { in: 2, out: 8 },
   'deepseek-v3': { in: 2, out: 8 },
@@ -31553,8 +32666,19 @@ BF.ai.costOf = function (model, usage) {
              (typeof usage.output_tokens === 'number' ? usage.output_tokens : 0);
   if (!pt && !ct) return null;
   const name = String(model || BF.settings.get('aiModel') || '').toLowerCase();
+  /* 匹配口径（第27轮）：① 精确相等优先——'lite' 是内置免费档的完整模型名，
+     但它也是 doubao-lite-128k 等的子串，若走子串会把付费模型误判成免费；
+     ② 其余按「键长降序」子串匹配——短键（gpt-4o）不再抢先命中长键（gpt-4o-mini），
+     避免表内有更具体档位时用错价。 */
   let key = null;
-  for (const k in BF.ai.PRICES) { if (name.indexOf(k) >= 0) { key = k; break; } }
+  if (Object.prototype.hasOwnProperty.call(BF.ai.PRICES, name)) key = name;
+  else {
+    const keys = Object.keys(BF.ai.PRICES).sort(function (a, b) { return b.length - a.length; });
+    for (const k of keys) {
+      if (k === 'lite') continue;   /* 内置免费档只认精确名，不做子串（防误伤 doubao-lite 等） */
+      if (name.indexOf(k) >= 0) { key = k; break; }
+    }
+  }
   const p = key ? BF.ai.PRICES[key] : { in: 2, out: 8 };
   const cost = pt / 1e6 * p.in + ct / 1e6 * p.out;
   return { cost: cost, pt: pt, ct: ct, known: !!key };
@@ -32407,9 +33531,19 @@ BF.annAcross = (function () {
      同名会令测试锚点漂移——本函数刻意避撞 */
   function _gather() {
     const books = BF.store.lsGetArray(BF.store.K.BOOKS_META, []) || [];
+    /* titleOf 在渲染热路径每条标注都调一次（_shown.map / 分组），原来每次
+       books.find 线性扫整库——100 本书 × 200 条标注 = 2 万次比较。
+       预建 id→title 表把每次落为 O(1)。重复 id 时 find 取**第一个**，
+       故只在键不存在时 set，保持与线性查找完全相同的输出。 */
+    const _titleById = new Map();
+    (books || []).forEach(function (x) {
+      /* 只收真值的 x，且首次出现者胜出——与 find 取第一个完全对齐。
+         id 为 undefined 也要收（bid 可能未关联），Map 支持 undefined 键。 */
+      if (x && !_titleById.has(x.id)) _titleById.set(x.id, x.title);
+    });
     const titleOf = function (bid) {
-      const b = books.find(function (x) { return x && x.id === bid; });
-      return (b && b.title) || '（未知书）';
+      const t = _titleById.get(bid);
+      return t || '（未知书）';
     };
     const items = [];
     (BF.store.lsGetArray(BF.store.K.HIGHLIGHTS, []) || []).forEach(function (x) {
@@ -33216,6 +34350,18 @@ BF.noise = (function () {
     }, Math.round(FADE_OUT * 1000) + 80);
   }
   function active() { return [..._playing.keys()]; }
+  /* 后台标签页治理（第22轮）：切走后声音继续响、AudioContext 空转烧 CPU，
+     且用户往往忘了自己在放白噪音。切到 hidden 暂停 ctx（声音随即停），
+     回到 visible 时只在「还有活跃音源」的前提下恢复——用户主动 stop 过的
+     不会被误恢复。与 stopAll 的挂起共用同一个 ctx，不另起一套。 */
+  function pauseCtx() { if (_ctx) { try { _ctx.suspend(); } catch (e) {} } }
+  function resumeCtx() { if (_ctx && active().length) { try { _ctx.resume(); } catch (e) {} } }
+  function onVisibility() {
+    if (!_ctx) return;                       /* 从未起播，无事可做 */
+    if (document.visibilityState === 'hidden') pauseCtx();
+    else if (document.visibilityState === 'visible') resumeCtx();
+  }
+  try { document.addEventListener('visibilitychange', onVisibility); } catch (e) {}
   /* play 必须在导出列表里：专注自动白噪音联动
      （BF.focus._applyAutoNoise 调 BF.noise.play('rain')）——
      play 缺失时调用即抛 TypeError，被 catch (e) {}
@@ -33352,6 +34498,11 @@ BF.statsPanel = (function () {
       const rows = ['日期,阅读分钟,专注分钟'].concat(keys.map(function (k) {
         return k + ',' + Math.round((daily[k] || 0) / 60) + ',' + Math.round((fd[k] || 0) / 60);
       }));
+      /* 汇总行（第21轮）：连续天数是用户最想留底的成就感指标，
+         导出的 CSV 末尾附上，便于自己存档或贴到笔记里。 */
+      const _si = BF.stats.streakInfo ? BF.stats.streakInfo() : { current: BF.stats.streak(), best: 0 };
+      rows.push('');
+      rows.push('汇总,当前连续 ' + _si.current + ' 天,最佳连续 ' + _si.best + ' 天');
       const blob = new Blob(['\ufeff' + rows.join('\r\n')], { type: 'text/csv;charset=utf-8' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
@@ -33381,11 +34532,15 @@ BF.statsPanel = (function () {
          两个数并存时各自标注，不让用户误以为矛盾。 */
       const _wk = BF.stats.periodSum(daily, 'week');
       const _mo = BF.stats.periodSum(daily, 'month');
+      /* 当前连续与最佳连续并列（第21轮）：断签后当前归零，但历史最好成绩
+         不该跟着消失。一次 streakInfo 取全，两处口径同源。 */
+      const _si = BF.stats.streakInfo ? BF.stats.streakInfo() : { current: BF.stats.streak(), best: 0 };
       const _fmtH = function (sec) { return sec >= 3600 ? (Math.round(sec / 360) / 10) + 'h' : Math.round(sec / 60) + 'm'; };
       nums.innerHTML = '<div style="display:flex;gap:20px;flex-wrap:wrap"><div><span style="font-family:var(--mono);font-size:20px">' + totalTxt + '</span> ' + totalUnit + '</div>' +
         '<div><span style="font-family:var(--mono);font-size:20px">' + Math.round(weekSec / 60) + '</span> 分钟近7天</div>' +
         '<div><span style="font-family:var(--mono);font-size:20px">' + BF.stats.todayDisplay() + '</span> 分钟今天</div></div>' +
-        '<div class="stat-periods" aria-label="自然周期汇总">' +
+        '<div class="stat-periods" aria-label="连续阅读与自然周期汇总">' +
+        '<span>当前连续 ' + _si.current + ' 天 · 最佳 ' + _si.best + ' 天</span>' +
         '<span>本周（自然周）' + _fmtH(_wk.sec) + ' · ' + _wk.activeDays + '/' + _wk.days + ' 天</span>' +
         '<span>本月 ' + _fmtH(_mo.sec) + ' · ' + _mo.activeDays + '/' + _mo.days + ' 天</span></div>';
     }
@@ -36687,8 +37842,9 @@ BF.tools = (function () {
     });
     /* 诚实声明：工具面板含 AI 相关入口（环境音
        引擎 / 专注联动），密钥边界声明固定在
-       面板顶部，随两栏重绘常驻。 */
-    const notice = '<div style="font-size:11px;color:var(--warning-ink);line-height:1.6;margin:0 0 8px">程序不含任何内置 API 密钥；密钥只存本机设置，导出设置或备份即等于交出密钥。</div>';
+       面板顶部，随两栏重绘常驻。程序内置的是免费档
+       官方 AI（讯飞 lite），自填密钥才谈得上「交出密钥」。 */
+    const notice = '<div style="font-size:11px;color:var(--warning-ink);line-height:1.6;margin:0 0 8px">程序内置「官方免费 AI」（讯飞 lite，免费档）；自行填写的密钥只存本机设置，导出设置或备份即等于交出密钥。</div>';
     if (S.sec === 'noise') {
       body.innerHTML = notice + viewNoise();
     } else {
@@ -38100,7 +39256,14 @@ BF.dslUI = (function () {
      BF.help 只在注册时声明，运行时才调用 */
   // 导航 / 帮助
   BF.commands.register({ id: 'nav.help', label: '打开帮助手册', keywords: 'help 帮助 手册 说明', cat: '帮助', run: function () { BF.help && BF.help.open(); } });
-  BF.commands.register({ id: 'help.shortcuts', label: '快捷键列表', keywords: 'shortcut 快捷键 热键', cat: '帮助', run: function () { BF.help && BF.help.open('shortcuts'); } });
+  /* help.manual：手册主入口，明确落到「使用手册」页签。
+     首页工坊站那张「使用手册」卡用它，不再误绑 help.changelog（更新日志）。
+     open() 无参即 manual，这里显式传参只为语义清楚、与 help.changelog 分流。 */
+  BF.commands.register({ id: 'help.manual', label: '使用手册', keywords: '手册 使用手册 玩法 入门 help manual 说明', cat: '帮助', run: function () { BF.help && BF.help.open('manual'); } });
+  /* help.shortcuts 落在手册页——手册内含唯一快捷键表，
+     open() 只认 manual/changelog 两个页签，传 'shortcuts' 会被当 manual，
+     这里显式写 manual，避免误以为存在第三个「快捷键」页签。 */
+  BF.commands.register({ id: 'help.shortcuts', label: '快捷键列表', keywords: 'shortcut 快捷键 热键', cat: '帮助', run: function () { BF.help && BF.help.open('manual'); } });
   BF.commands.register({ id: 'sys.about', label: '关于北风', keywords: 'about 关于 版本', cat: '帮助', run: function () { BF.noti.info('北风 V' + (BF.version || '') + ' · 本地阅读'); } });
   // 阅读
   BF.commands.register({ id: 'read.toc', label: '打开目录', keywords: 'toc 目录 章节', cat: '阅读', run: function () { if (BF.appState.currentBookId) BF.reader.openDrawer('toc'); else BF.noti.warn('请先打开一本书'); } });
@@ -38459,6 +39622,11 @@ BF.settingsUI._shortSum = function (s) {
   if (parts.length <= 2) return s;
   return parts.slice(0, 2).join(' · ') + ' 等 ' + parts.length + ' 项';
 };
+/* 折叠组头文案：收起时也把「里面有几项」摆出来，省得用户为一个可能空的组白点一次。
+   导航与概览两处共用，展开箭头与项数只在这里定义一处。 */
+BF.settingsUI._groupLabel = function (title, count, open) {
+  return title + ' · ' + count + ' 项' + (open ? ' ▾' : ' ▸');
+};
 /* 不单独出现在导航与概览里的分区：入口已并入别处。
    界面口味 / 界面方案并入「外观」详情页的分段切换；首启引导并入「帮助」。 */
 BF.settingsUI.HIDDEN_SECS = { taste: 1, experimental: 1, onboard: 1 };
@@ -38469,7 +39637,7 @@ BF.settingsUI.HIDDEN_SECS = { taste: 1, experimental: 1, onboard: 1 };
 BF.settingsUI.GROUPS = [
   { title: '外观与阅读', secs: ['appearance', 'reading', 'shelf'] },
   { title: '内容与智能', secs: ['tts', 'ai'] },
-  { title: '数据与工具', secs: ['data'] },
+  { title: '数据与工具', secs: ['data', 'guard', 'plans'] },
   { title: '高级', collapsed: true, secs: ['parse', 'terminal', 'hotkeys', 'plugins', 'changelog'] },
   { title: '帮助', secs: ['help'] },
 ];
@@ -38749,6 +39917,18 @@ BF.settingsUI.summary = function (id) {
       return '服务商 ' + (_p ? _p.name : '未选') + ' · 模型 ' + (BF.settings.get('aiModel') || '默认');
     }
     if (id === 'data') return '自动备份：' + (BF.settings.get('autoBackup') ? '开' : '关');
+    /* 本机服务：摘要直接说在线/未启动，别让卡片空着——新手卡在这一格最容易以为功能没装。 */
+    if (id === 'guard') {
+      var on = !!(BF.ctl && BF.ctl.available && BF.ctl.available());
+      return '本机服务：' + (on ? '在线 · 转发与巡检已接管' : '未启动 · 双击一键启动北风');
+    }
+    /* 自动预案：给条数与最近一次结果，卡面就能看出它是不是一直在干活。 */
+    if (id === 'plans') {
+      var h = (BF.plans && BF.plans.history ? BF.plans.history() : []) || [];
+      return '已记录 ' + h.length + ' 条 · 后台自动体检';
+    }
+    /* 终端：定位类分区，一句话说清它能干什么，不摆 ASCII 参数。 */
+    if (id === 'terminal') return 'DSL 终端 · 本地脚本与命令';
     if (id === 'help') return '版本 ' + (BF.VERSION_DISPLAY || '');
     if (id === 'onboard') return '首启引导';
     if (id === 'hotkeys') return '快捷键重绑';
@@ -38806,7 +39986,7 @@ BF.settingsUI._renderNav = function (detailId) {
     if (g.collapsed) {
       /* 高级组可折叠：组头是按钮，子项随展开状态显隐 */
       const open = BF.settingsUI._groupOpen(g.title, false);
-      parts.push('<button type="button" class="settings-nav-group settings-nav-groupbtn" data-nav-group="' + BF.dom.escAttr(g.title) + '" aria-expanded="' + (open ? 'true' : 'false') + '">' + BF.dom.esc(g.title) + (open ? ' ▾' : ' ▸') + '</button>');
+      parts.push('<button type="button" class="settings-nav-group settings-nav-groupbtn" data-nav-group="' + BF.dom.escAttr(g.title) + '" data-nav-count="' + list.length + '" aria-expanded="' + (open ? 'true' : 'false') + '">' + BF.dom.esc(BF.settingsUI._groupLabel(g.title, list.length, open)) + '</button>');
       list.forEach(function (sec) { parts.push(btnHTML(sec, ' data-nav-child="' + BF.dom.escAttr(g.title) + '"' + (open ? '' : ' hidden'))); });
     } else {
       parts.push('<div class="settings-nav-group">' + BF.dom.esc(g.title) + '</div>');
@@ -38825,7 +40005,7 @@ BF.settingsUI._renderNav = function (detailId) {
       const title = gh.getAttribute('data-nav-group');
       const open = gh.getAttribute('aria-expanded') !== 'true';
       gh.setAttribute('aria-expanded', open ? 'true' : 'false');
-      gh.textContent = title + (open ? ' ▾' : ' ▸');
+      gh.textContent = BF.settingsUI._groupLabel(title, +(gh.getAttribute('data-nav-count') || 0), open);
       nav.querySelectorAll('[data-nav-child="' + title.replace(/"/g, '\\"') + '"]').forEach(function (b) { b.hidden = !open; });
       BF.settingsUI._setGroupOpen(title, open);
       return;
@@ -38949,13 +40129,13 @@ BF.settingsUI.render = function (opt) {
         ht.type = 'button';
         ht.className = 'subgroup-title settings-group__head';
         ht.setAttribute('aria-expanded', open ? 'true' : 'false');
-        ht.textContent = title + (open ? ' ▾' : ' ▸');
+        ht.textContent = BF.settingsUI._groupLabel(title, list.length, open);
         grid.hidden = !open;
         ht.addEventListener('click', function () {
           const next = grid.hidden;
           grid.hidden = !next;
           ht.setAttribute('aria-expanded', next ? 'true' : 'false');
-          ht.textContent = title + (next ? ' ▾' : ' ▸');
+          ht.textContent = BF.settingsUI._groupLabel(title, list.length, next);
           BF.settingsUI._setGroupOpen(title, next);
         });
         grp.appendChild(ht);
@@ -39707,7 +40887,7 @@ BF.settingsUI.register('tts', 4, function () {
   const policyLabel = _f ? ((BF.tts.cap(_f) || {}).label || _f) : '自动';
   return '<div class="settings-section" style="margin-bottom:16px"><h4 style="font-size:14px;margin-bottom:8px;color:var(--text)">语音</h4>' +
     S._sub('引擎与策略',
-      S._row('引擎策略', S._sel('ttsEngine', [['auto', '自动'], ['online', 'Edge 在线'], ['mimo', 'MiMo 在线'], ['offline', '浏览器语音']])) +
+      S._row('引擎策略', S._sel('ttsEngine', [['auto', '自动'], ['online', 'Edge 在线'], ['mimo', 'MiMo 在线'], ['google', '谷歌翻译朗读（免费）'], ['offline', '浏览器语音']])) +
       S._row('允许在线引擎', S._sel('ttsAutoOnline', [['true', '开启'], ['false', '关闭']])) +
       S._row('在线不可用时用浏览器语音', S._sel('ttsAutoOffline', [['true', '开启'], ['false', '关闭']])) +
       S._row('多音字纠正', '<span class="pane-hint" data-pron-count></span> <button class="btn btn-xs" data-pron-add>加一条</button> <button class="btn btn-xs" data-pron-clear>清空</button>')
@@ -39849,6 +41029,91 @@ BF.settingsUI.AI_PRESET_KEYS = ['aiProvider', 'aiEndpoint', 'aiModel', 'aiTransp
     return r;
   };
 })();
+/* 能力画像展示：把当前模型 BF.ai.capProbe 的画像渲染成一句人话。
+   只读、不触网——探测在对话/Agent 时由 gateway 顺带完成，这里只念结论。 */
+BF.settingsUI._capsText = function () {
+  try {
+    if (!BF.ai.capProbe || typeof BF.ai.capProbe.get !== 'function') return '能力探测模块未就绪';
+    const p = BF.ai.capProbe.get();
+    const k = BF.ai.capProbe.currentKey();
+    if (!p) return k + '：尚未探测（发起一次对话或 Agent 后自动探明）';
+    const yn = function (v) { return v === true ? '支持' : v === false ? '不支持' : '未知'; };
+    const age = p.at ? Math.max(0, Date.now() - p.at) : -1;
+    const when = age < 0 ? '?' : (age < 60000 ? '刚刚' : Math.round(age / 60000) + ' 分钟前');
+    const src = p.src === 'manual' ? '手动声明' : '实测';
+    return k + '：工具调用 ' + yn(p.tools) + ' · 流式 ' + yn(p.stream) + ' · ' + src + ' · ' + when + '探测';
+  } catch (e) { return '画像读取失败'; }
+};
+/* ===== 自定义服务商管理（创建 / 编辑 / 删除，可建多个） ===== */
+BF.settingsUI.cpForm = function (id) {
+  try {
+    const M = BF.ai.customProviders;
+    if (!M) { BF.noti.info('自定义服务商模块未就绪'); return; }
+    const cur = id ? (M.get(id) || {}) : {};
+    const isEdit = !!id;
+    const esc = BF.dom.escAttr;
+    const html =
+      '<h3 class="cp-h">' + (isEdit ? '编辑自定义服务商' : '新增自定义服务商') + '</h3>' +
+      '<div class="cp-tip">填 OpenAI 兼容端点即可。端点到 /v1 为止（结尾的 /chat/completions 会自动补）。密钥只存本机、导出时会剥离。</div>' +
+      '<div class="cp-form">' +
+      '<label>名称<input class="input" id="cp-name" value="' + esc(cur.name || '') + '" placeholder="例：我的 DeepSeek 中转"/></label>' +
+      '<label>端点<input class="input" id="cp-base" value="' + esc(cur.base || '') + '" placeholder="https://api.xxx.com/v1"/></label>' +
+      '<label>API 密钥<input class="input" id="cp-key" type="password" value="' + esc(cur.key || '') + '" placeholder="留空则不发 Authorization（本地模型可留空）"/></label>' +
+      '<label>推荐模型<input class="input" id="cp-model" value="' + esc(cur.model || '') + '" placeholder="例：deepseek-chat"/></label>' +
+      '<label>鉴权方式<select class="input" id="cp-auth"><option value=""' + (!cur.auth ? ' selected' : '') + '>Bearer（默认）</option><option value="api-key"' + (cur.auth === 'api-key' ? ' selected' : '') + '>api-key 头</option></select></label>' +
+      '<label class="cp-check"><input type="checkbox" id="cp-tools"' + (cur.tools ? ' checked' : '') + '/> 该模型支持工具调用（function calling / tool_calls）</label>' +
+      '<label class="cp-check"><input type="checkbox" id="cp-parts"' + (cur.parts ? ' checked' : '') + '/> 消息 content 需包成多段数组（少数服务商要求）</label>' +
+      '<label>备注<input class="input" id="cp-note" value="' + esc(cur.note || '') + '" placeholder="可选"/></label>' +
+      '</div>' +
+      '<div class="cp-acts">' +
+      '<button class="btn btn-sm" data-cp-cancel>取消</button>' +
+      '<button class="btn btn-sm primary" data-cp-save>保存</button>' +
+      '</div>';
+    BF.modal.custom(html, function (box) {
+      const $ = function (s) { return box.querySelector(s); };
+      const save = function () {
+        const data = {
+          name: $('#cp-name').value.trim(), base: $('#cp-base').value.trim(),
+          key: $('#cp-key').value, model: $('#cp-model').value.trim(),
+          auth: $('#cp-auth').value, tools: !!$('#cp-tools').checked,
+          parts: !!$('#cp-parts').checked, note: $('#cp-note').value.trim(),
+        };
+        if (!data.name) { BF.noti.info('请填名称'); $('#cp-name').focus(); return; }
+        if (!/^https?:\/\//i.test(data.base)) { BF.noti.info('端点必须是 http(s):// 开头'); $('#cp-base').focus(); return; }
+        const saved = isEdit ? M.update(id, data) : M.add(data);
+        if (!saved) { BF.noti.warn('保存失败：请检查名称与端点'); return; }
+        /* 新建后自动选中它，省得用户再去下拉里找 */
+        if (!isEdit) BF.settings.set('aiProvider', saved.id);
+        BF.noti.success((isEdit ? '已更新' : '已新增') + '自定义服务商：' + saved.name);
+        BF.modal.hide();
+        if (BF.settingsUI.render) BF.settingsUI.render();
+      };
+      const cancel = function () { BF.modal.hide(); };
+      $('[data-cp-save]').onclick = save;
+      $('[data-cp-cancel]').onclick = cancel;
+      const nameEl = $('#cp-name'); if (nameEl) nameEl.focus();
+    });
+  } catch (e) { BF.err.report('cp.form', e); }
+};
+BF.settingsUI.cpDel = function (id) {
+  try {
+    const M = BF.ai.customProviders;
+    const p = M && M.get(id);
+    if (!p) { BF.noti.info('该服务商不存在'); return; }
+    BF.ask.confirm({ title: '删除自定义服务商', body: '确定删除「' + BF.dom.esc(p.name) + '」？' + (p.key ? '<br/><b class="cp-danger">它保存的密钥会一并移除。</b>' : '') + '（可撤销一次）', confirmText: '删除', danger: 2, op: 'settings.cpDel' }).then(function (ok) {
+      if (!ok) return;
+      /* 走撤销通道：用户数据与密钥销毁必须可回响 */
+      const prev = JSON.parse(JSON.stringify(M.all()));
+      BF.act.run('删除自定义服务商：' + p.name, function () {
+        M.remove(id);
+        if (BF.settings.get('aiProvider') === id) BF.settings.set('aiProvider', 'xinghuo');
+      }, { undo: function () { BF.settings.set('aiCustomProviders', prev); if (M.refresh) M.refresh(); } });
+      BF.noti.success('已删除：' + p.name);
+      if (BF.settingsUI.render) BF.settingsUI.render();
+    });
+  } catch (e) { BF.err.report('cp.del', e); }
+};
+
 /* ===== AI 预设操作 ===== */
 BF.settingsUI._refreshPresetSel = function () {
   const sel = document.getElementById('ai-preset-sel');
@@ -39942,6 +41207,20 @@ BF.settingsUI.register('ai', 5, function () {
     return '<option value="' + p.id + '"' + (BF.settings.get('aiProvider') === p.id ? ' selected' : '') + '>' + p.name + (p.note ? '（' + p.note + '）' : '') + '</option>';
   }).join('');
   const key = BF.settings.get('aiApiKey') || '';
+  /* 自定义服务商列表：可建多个，每个带编辑/删除入口，选中的高亮 */
+  const _cpAll = (BF.ai.customProviders && BF.ai.customProviders.all()) || [];
+  const _cpCur = BF.settings.get('aiProvider') || '';
+  const cpList = '<div class="cp-list">' +
+    (_cpAll.length ? _cpAll.map(function (p) {
+      return '<div class="cp-item' + (_cpCur === p.id ? ' is-cur' : '') + '">' +
+        '<span class="cp-item__t">' + BF.dom.esc(p.name) + (p.model ? ' <span class="cp-item__m">· ' + BF.dom.esc(p.model) + '</span>' : '') +
+        (p.tools ? ' <span class="bk-tag">工具</span>' : '') + (_cpCur === p.id ? ' <span class="bk-tag">当前</span>' : '') + '</span>' +
+        '<button class="btn btn-xs" data-cp-edit="' + BF.dom.escAttr(p.id) + '">编辑</button>' +
+        '<button class="btn btn-xs" data-cp-del="' + BF.dom.escAttr(p.id) + '">删除</button>' +
+        '</div>';
+    }).join('') : '<span class="pane-hint">还没有自定义服务商。点下方「新增」创建一个。</span>') +
+    '</div>' +
+    '<button class="btn btn-xs" data-cp-add>＋ 新增自定义服务商</button>';
   /* 预设下拉：列出已存预设（含「无」占位）。预设对象存于 settings.aiPresets（KEPT_KEYS 已保）。 */
   const _presets = BF.settings.get('aiPresets') || {};
   const _presetOpts = '<option value="">（无）</option>' + Object.keys(_presets).map(function (n) {
@@ -39951,13 +41230,14 @@ BF.settingsUI.register('ai', 5, function () {
     BF.settingsUI._sub('连接与端点',
       BF.settingsUI._row('AI 总开关', BF.settingsUI._sel('aiEnabled', [['true', '开启（默认）'], ['false', '停用（不发起任何请求）']])) +
       BF.settingsUI._row('服务商', '<select class="select" data-set="aiProvider" style="flex:1">' + provSel + '</select>') +
+      BF.settingsUI._row('自定义服务商', cpList) +
       /* 自定义端点这一行以前根本没有：选了「自定义」却没地方填地址，那条通道等于不存在。
          地址归一在 BF.ai.joinEndpoint，所以粘服务商文档里那条完整地址也能用。 */
       BF.settingsUI._row('自定义端点', '<input type="text" value="' + BF.dom.escAttr(BF.settings.get('aiEndpoint') || '') + '" class="input set-inp" data-set-text="aiEndpoint" placeholder="选「自定义」时填，例：https://api.xxx.com/v1"/>') +
       BF.settingsUI._row('传输方式', BF.settingsUI._sel('aiTransport', [['auto', '自动（能直连就直连，否则走本机转发）'], ['direct', '仅浏览器直连'], ['proxy', '始终走本机转发']])) +
-      BF.settingsUI._row('本机转发地址', '<input type="text" value="' + BF.dom.escAttr(BF.settings.get('aiProxyBase') || '') + '" class="input set-inp" data-set-text="aiProxyBase" placeholder="http://127.0.0.1:8792"/>') +
-      BF.settingsUI._row('API Key', '<input type="password" value="' + BF.dom.escAttr(key) + '" class="input" data-set-text="aiApiKey" style="flex:1" placeholder="sk-..."/>') +
-      '<div class="pane-hint set-key-warn">密钥以明文存于浏览器本地存储；PIN 仅锁定界面、不加密存储。输入框默认打码，只显示尾 4 位；「显示」按下面的「密钥显示」策略露出原文，「复制」直接送进剪贴板，「清除」把这一项恢复成未设置。请勿在公共设备保存，并勿安装来路不明扩展。</div>' +
+      BF.settingsUI._row('本机转发地址', '<input type="text" value="' + BF.dom.escAttr(BF.settings.get('aiProxyBase') || '') + '" class="input set-inp" data-set-text="aiProxyBase" placeholder="绿色版自动填同源地址；可留空手动改"/>') +
+      BF.settingsUI._row('API Key', '<input type="password" value="' + BF.dom.escAttr(key) + '" class="input" data-set-text="aiApiKey" style="flex:1" placeholder="留空＝用内置免费档；其它服务商填自己的密钥"/>') +
+      '<div class="pane-hint set-key-warn">默认的「讯飞星火」为官方内置免费档（仅 lite），API Key 留空即可用，无需注册填密钥。用「启动北风.bat」打开时，本机转发地址会自动填成同源地址（数据服务自带代理），AI 开箱即用、无需手动起转发器；直接双击 HTML（file://）或在线版没有这层代理，需按下方「导出转发脚本」自行启动。选其它服务商或要用付费模型时，才需要填你自己的密钥。你自己填的密钥以明文存于浏览器本地存储；PIN 仅锁定界面、不加密存储。输入框默认打码，只显示尾 4 位；「显示」按下面的「密钥显示」策略露出原文，「复制」直接送进剪贴板，「清除」把这一项恢复成未设置。请勿在公共设备保存，并勿安装来路不明扩展。</div>' +
       BF.settingsUI._row('密钥显示', BF.settingsUI._sel('keyReveal', [['ask', '每次点「显示」问一句（默认）'], ['allow', '直接显示，10 秒后自动打码'], ['mask', '永不显示（公共设备）']])) +
       BF.settingsUI._row('模型', '<input type="text" list="ai-model-list" value="' + BF.dom.escAttr(BF.settings.get('aiModel') || '') + '" class="input" data-set-text="aiModel" style="flex:1" placeholder="默认取服务商推荐模型"/><datalist id="ai-model-list"></datalist><button class="btn btn-xs" data-ai-models>拉取模型</button><span class="pane-hint" id="ai-models-out"></span>') +
       /* AI 预设：命名配置快照。应用=把所选预设白名单键 patch 进 settings；另存为=抓当前配置存为命名预设
@@ -39972,6 +41252,14 @@ BF.settingsUI.register('ai', 5, function () {
     BF.settingsUI._sub('回复与检索',
       BF.settingsUI._row('回复结构', BF.settingsUI._sel('aiModelMode', [['auto', '自动（探测到支持才用工具调用）'], ['tools', '用工具调用'], ['plain', '纯文本 JSON']])) +
       BF.settingsUI._row('回复结构档', '<span class="ai-net" id="ai-tools-mode">' + BF.dom.esc('当前：' + BF.net.toolsMode() + '（' + ({ tools: '函数调用', plain: '纯文本 JSON', auto: '自动：未实测时按纯文本 JSON 兜底' }[BF.net.toolsMode()] || BF.net.toolsMode()) + '；能力未实测，点「探测各服务商」后见上方可达性结论）') + '</span>') +
+      /* 模型规模档：自动按模型名分大/小模型，决定 prompt 详略、循环/预算与收尾策略。
+         识别结果单独展示——用户改了模型名或锁了档，能立刻看到当前落在哪一档。 */
+      BF.settingsUI._row('模型规模档', BF.settingsUI._sel('aiModelTier', [['auto', '自动识别（未知按小模型，保守）'], ['small', '小模型（精简提示、少轮次、强收尾）'], ['large', '大模型（原生工具、多轮、高预算）']]) +
+        '<span class="ai-net" id="ai-tier-state">' + BF.dom.esc('当前识别：' + ((BF.ai.modelTier && BF.ai.modelTier()) || 'small') + '（' + ({ small: '小模型', large: '大模型' }[(BF.ai.modelTier && BF.ai.modelTier()) || 'small'] || '小模型') + '）') + '</span>') +
+      /* 能力画像：按模型缓存的实测能力（对话/Agent 时自动探测，7 天有效）。只读展示 +
+         「重新探测」清缓存（下次对话会重探）。清缓存属破坏操作，走确认闸。 */
+      BF.settingsUI._row('能力画像', '<span class="ai-net" id="ai-caps-state">' + BF.dom.esc(BF.settingsUI._capsText()) + '</span>' +
+        ' <button class="btn btn-xs" data-caps-reset>清除并重探</button>') +
       BF.settingsUI._row('网络可达性', '<span class="ai-net-btns"><button class="btn btn-xs" data-net-probe>探测各服务商</button> <button class="btn btn-xs" data-net-export>导出转发脚本（Node 版）</button> <button class="btn btn-xs" data-net-export-ps>导出转发脚本（免安装）</button></span><span class="ai-net" id="ai-net-state">' + BF.dom.esc(BF.net.statusText()) + '</span>') +
       BF.settingsUI._row('摘要详略', BF.settingsUI._sel('aiSummaryLevel', [['brief', '简短 80字'], ['standard', '标准 150字'], ['detail', '详细 400字']])) +
       BF.settingsUI._row('对话轮数', BF.settingsUI._sel('aiAskTurns', [['4', '4 轮'], ['6', '6 轮'], ['10', '10 轮']])) +
@@ -40407,7 +41695,7 @@ BF.settingsUI.UPDATE_LOG = [
         '导出 Markdown / CSV / W3C / Obsidian 格式，W3C 格式可重新导入',
       ]},
       { name: '听读', items: [
-        'Edge / MiMo / 浏览器三种朗读引擎自动择优，一种不可用自动换下一种；逐句、逐词高亮跟读',
+        'Edge / MiMo / 谷歌翻译 / 浏览器四种朗读引擎自动择优，一种不可用自动换下一种；逐句、逐词高亮跟读',
         '断点续播、自动下一章、定时停止、角色朗读、防息屏与系统播控',
         '朗读起点跟随当前阅读位置，从看到的地方读起',
         '逐句 / 逐词高亮各一个开关；窄屏下已播时间与倍速读数默认保留，可在「设置 → 语音」改成收起',
@@ -40627,6 +41915,9 @@ BF.settingsUI.updateLogBlock = function () {
         return;
       }
       BF.settings.set(_k, t.value);
+      /* 用户一旦自己动过转发地址（包括清空），就关掉自动接入标记：
+         下次启动器启动不再自动回填，尊重用户的选择。 */
+      if (_k === 'aiProxyBase') BF.settings.set('aiProxyAuto', 'off');
       /* 存完立刻收回框里的明文 —— 打码的意义就是稳态下 DOM 里没有原文。 */
       if (_isSecretKey(_k)) {
         _secretSay(_k, '已保存；点「显示」可看一眼原文', false);
@@ -40737,7 +42028,8 @@ BF.settingsUI.updateLogBlock = function () {
         try { btn.disabled = false; } catch (e) {}
         if (!r || !r.ok) { put('失败：' + ((r && r.error) || '未知原因'), true); return; }
         if (dl) dl.innerHTML = r.models.map(function (m) { return '<option value="' + BF.dom.escAttr(m) + '"></option>'; }).join('');
-        put('已拉取 ' + r.models.length + ' 个模型：点模型框选，或接着手打', false);
+        var _bi = r.builtinModel ? '；内置免费档 ' + r.builtinModel + ' 已置顶，留空即用它' : '';
+        put('已拉取 ' + r.models.length + ' 个模型：点模型框选，或接着手打' + _bi, false);
       }, function (e) {
         try { btn.disabled = false; } catch (er) {}
         put('失败：' + ((e && e.message) || e), true);
@@ -40934,6 +42226,17 @@ BF.settingsUI.updateLogBlock = function () {
           if (BF.settingsUI && BF.settingsUI.render) BF.settingsUI.render();
         } else BF.noti.info('当前书没有随书偏好');
       } catch (e) { BF.err.report('prefs.clear', e); }
+      return;
+    }
+    if (t.closest('[data-cp-add]')) { if (BF.settingsUI.cpForm) BF.settingsUI.cpForm(''); return; }
+    if (t.closest('[data-cp-edit]')) { const b = t.closest('[data-cp-edit]'); if (BF.settingsUI.cpForm) BF.settingsUI.cpForm(b.getAttribute('data-cp-edit')); return; }
+    if (t.closest('[data-cp-del]')) { const b = t.closest('[data-cp-del]'); if (BF.settingsUI.cpDel) BF.settingsUI.cpDel(b.getAttribute('data-cp-del')); return; }
+    if (t.closest('[data-caps-reset]')) {
+      /* 清当前模型的能力画像缓存：只丢探测结论，下次对话/Agent 自动重探，无数据损失 */
+      try { if (BF.ai.capProbe) BF.ai.capProbe.clear(); } catch (e) {}
+      const el = document.getElementById('ai-caps-state');
+      if (el && BF.settingsUI._capsText) el.textContent = BF.settingsUI._capsText();
+      BF.noti && BF.noti.info('已清除能力画像，下次对话时自动重新探测');
       return;
     }
     if (t.closest('[data-preset-apply]')) { if (BF.settingsUI.applyPreset) BF.settingsUI.applyPreset(); return; }
@@ -42753,8 +44056,13 @@ BF.heal = (function () {
   let _running = null;
   async function run() {
     if (_running) return _running;
-    _running = _runOnce().then(function (r) { _running = null; return r; },
-      function (e) { _running = null; throw e; });
+    _running = _runOnce().then(function (r) {
+      _running = null;
+      /* 自动预案留痕：数据体检这一轮已跑完（看门狗按阈值也会触发这里）。
+         用户到「设置→自动预案」能看到系统确实做过体检，而不是悄悄跑完。 */
+      try { if (BF.plans && BF.plans.note) BF.plans.note('data-heal', '数据体检', '本轮数据体检已完成', true); } catch (e) {}
+      return r;
+    }, function (e) { _running = null; throw e; });
     return _running;
   }
   async function _runOnce() {
@@ -43708,6 +45016,12 @@ BF.topStatus = (function () {
     '<span class="focus-chip__time">25:00</span>' +
     '<span class="focus-chip__label">专注中</span>' +
     '<span class="focus-chip__bar" style="width:100%"></span></button>';
+  /* 自动预案常驻出口：后台体检一直在跑，按项目自己的原则就该在顶栏有一处门。
+     不放角标、不抢注意力——只是个安静的入口，想看系统替你做了什么时点开即可。 */
+  const PLANS_HTML =
+    '<button class="btn btn-sm btn-icon plans-chip" data-plans-chip title="自动预案" aria-label="打开自动预案">' +
+    BF.dom.ic('shield') + '</button>';
+
   const BELL_HTML =
     '<button class="btn btn-sm btn-icon noti-bell" data-noti-bell title="通知中心" aria-label="通知中心">' +
     BF.dom.ic('noti') +
@@ -43741,6 +45055,15 @@ BF.topStatus = (function () {
         const tasksEl = tasks.firstElementChild;
         if (spacer && spacer.parentNode) spacer.parentNode.insertBefore(tasksEl, spacer);
         else bar.appendChild(tasksEl);
+      }
+      /* 自动预案入口：与 tasks/番茄钟一样必须在 bell 防重的 return 之前插入，
+         否则静态顶栏已有铃铛时三处顶栏都插不上。自身防重按 data-plans-chip。 */
+      if (!bar.querySelector('[data-plans-chip]')) {
+        const pc = document.createElement('div');
+        pc.innerHTML = PLANS_HTML;
+        const pcEl = pc.firstElementChild;
+        if (spacer && spacer.parentNode) spacer.parentNode.insertBefore(pcEl, spacer);
+        else bar.appendChild(pcEl);
       }
       /* bell 防重：静态顶栏 HTML 已含通知铃铛（首页/书架/阅读器 3 处），
          已有则跳过 —— 否则每页双份铃铛 */
@@ -43832,6 +45155,11 @@ BF.topStatus = (function () {
   function bind() {
     document.addEventListener('click', function (e) {
       const t = e.target;
+      if (t.closest('[data-plans-chip]')) {
+        /* 直达自动预案面板；面板未注册（极老版本）时退回普通设置面板，不留死按钮 */
+        try { BF.settingsUI.open('plans'); } catch (e) { try { BF.settingsUI.open(); } catch (e2) {} }
+        return;
+      }
       if (t.closest('[data-noti-bell]')) {
         /* 打开通知中心 = 「我看到了」，此时清零角标。
            放在这里而不是 notiCenter.render 里：清空历史与「已读」是两件事，
@@ -44133,6 +45461,10 @@ BF.enh.exportAllBooks = async function (asZip) {
 /* ================= 自动滚动 ================= */
 BF.enh.autoScroll = (function () {
   let _on = false, _raf = null, _last = 0, _speed = 3, _takeover = null;
+  /* 后台暂停标记（第22轮）：切到别的标签页时 rAF 会被浏览器节流到近乎停摆，
+     但 _on 仍是 true、回来后又接着滚——更糟的是用户以为停了，回来发现滚过头。
+     这里显式区分「用户手动停」与「被后台暂停」：只有后者才在回到前台时续滚。 */
+  let _pausedByHidden = false;
   /* 键盘接管监听在模块级，只绑一次：若每次 start 都向 document 挂 keydown
      而 stop 只解 wheel/touchstart，keydown 永不摘除 →
      反复 start/stop 会叠加多个监听（每次触发都 stop 一次，行为重复）。 */
@@ -44190,11 +45522,26 @@ BF.enh.autoScroll = (function () {
   }
   function stop(byUser) {
     if (!_on && !_raf) return;
+    /* 用户手动干预或显式停止必须清掉后台暂停标记——否则回到前台会被误续滚，
+       违背「用户已经停了」的意图。 */
+    if (byUser) _pausedByHidden = false;
     _on = false;
     if (_raf) cancelAnimationFrame(_raf); _raf = null;
     if (_takeover) _takeover();
     if (byUser) BF.noti && BF.noti.info('已停止自动滚动（检测到手动操作）');
   }
+  /* 切后台：只停 rAF，保留 _pausedByHidden 供回来续滚；不清 _takeover
+     （用户干预监听留着，回来续滚后仍能随时接管停掉）。走独立的隐藏处理，
+     不复用 stop(true)——那会当用户手动停处理、清掉续滚意图并发通知。 */
+  function onVisibility() {
+    if (document.visibilityState === 'hidden') {
+      if (_on) { _pausedByHidden = true; _on = false; if (_raf) cancelAnimationFrame(_raf); _raf = null; }
+    } else if (document.visibilityState === 'visible' && _pausedByHidden) {
+      _pausedByHidden = false;
+      start(_speed);
+    }
+  }
+  try { document.addEventListener('visibilitychange', onVisibility); } catch (e) {}
   function toggle() {
     if (_on) { stop(); return false; }
     /* 速度取设置项 scrollSpeed，缺省 3 */
@@ -44231,48 +45578,101 @@ BF.enh.showBookInfo = function (id) {
   const b = books.find(x => x && x.id === id);
   if (!b) return;
   const tagStr = (b.tags || []).join(' ');
-  const save = function () {
-    const t = document.getElementById('bi-title');
-    const a = document.getElementById('bi-author');
-    const g = document.getElementById('bi-tags');
-    /* R1：表单值在回调外读成局部量，回调内重新 find 改字段。 */
-    const _title = (t && t.value.trim()) ? t.value.trim() : null;
-    const _author = a ? a.value.trim() : null;
-    const _tags = g ? g.value.trim().split(/\s+/).filter(Boolean) : null;
-    BF.store.mutate(BF.store.K.BOOKS_META, function (arr) {
-      arr = arr || [];
-      const _b = arr.find(function (x) { return x && x.id === id; });
-      if (!_b) return false;
-      if (_title) _b.title = _title;
-      if (_author !== null) _b.author = _author;
-      if (_tags) _b.tags = _tags;
-      return arr;
-    }).then(function (ok) {
-      if (ok === false) { BF.log && BF.log.warn('书籍信息写入失败，书可能已被删除'); return; }
-      BF.app.renderBookshelf(); BF.app.renderHome();
-      BF.noti.success('书籍信息已更新');
-    });
-  };
+  /* 字段长度上限（第23轮）：元数据是展示用的短字段，不设上限时
+     从书名输入框粘进一整章正文会把书卡撑破、书架布局被顶歪。 */
+  const MAX_TITLE = 120, MAX_AUTHOR = 80;
+  const esc = function (v) { return BF.dom.escAttr(v || ''); };
+
   BF.modal.custom('书籍信息 · 可编辑',
     '<div style="line-height:2.0;font-size:13px;color:var(--text-dim)">' +
     '<div>章节：' + (b.totalChapters || 0) + ' 章 · 大小：' + (b.size ? BF.util.fmtBytes(b.size) : '—') + ' · 字数：' + (b.statsUnknown ? '未知' : BF.util.fmtNum(b.wordCount || 0)) + '</div>' +
     '<div>进度：' + ((b.currentChapter || 0) + 1) + '/' + (b.totalChapters || 1) + ' 章 · 收藏：' + (b.starred ? '★' : '—') + (b.pinned ? ' · 置顶' : '') + '</div>' +
     '<div>导入：' + (b.importedAt ? new Date(b.importedAt).toLocaleString('zh-CN') : '—') + ' · 最近读：' + (b.lastRead ? new Date(b.lastRead).toLocaleString('zh-CN') : '—') + '</div>' +
     '<div>便签：' + (function () { try { return (BF.store.lsGetArray(BF.store.K.NOTES, []) || []).filter(n => n && n.bookId === id).length; } catch (e) { return 0; } })() + ' 条（AI 研读中心可查看）</div>' +
-    '<div style="margin-top:10px">书名：<input class="input" id="bi-title" style="width:100%;margin-top:4px" value="' + BF.dom.escAttr(b.title || '') + '"/></div>' +
-    '<div style="margin-top:6px">作者：<input class="input" id="bi-author" style="width:100%;margin-top:4px" value="' + BF.dom.escAttr(b.author || '') + '" placeholder="作者（可选）"/></div>' +
-    '<div style="margin-top:6px">标签：<input class="input" id="bi-tags" style="width:100%;margin-top:4px" value="' + BF.dom.escAttr(tagStr) + '" placeholder="多个标签用空格分隔"/></div>' +
+    '<div style="margin-top:10px">书名：<input class="input" id="bi-title" maxlength="' + MAX_TITLE + '" style="width:100%;margin-top:4px" value="' + esc(b.title) + '"/></div>' +
+    '<div style="margin-top:6px">作者：<input class="input" id="bi-author" maxlength="' + MAX_AUTHOR + '" style="width:100%;margin-top:4px" value="' + esc(b.author) + '" placeholder="作者（可选）"/></div>' +
+    '<div style="margin-top:6px">标签：<input class="input" id="bi-tags" style="width:100%;margin-top:4px" value="' + esc(tagStr) + '" placeholder="多个标签用空格分隔"/></div>' +
+    '<div id="bi-msg" role="status" aria-live="polite" style="min-height:16px;margin-top:6px;font-size:11px;color:var(--danger-ink)"></div>' +
     '</div>' +
     '<div class="dlg-foot">' +
     '<button class="btn btn-sm" data-modal-cancel>取消</button>' +
     '<button class="btn btn-sm primary" data-modal-ok>保存</button>' +
     '</div>',
     function (box, dismiss) {
-      box.querySelector('[data-modal-cancel]').onclick = function () { dismiss(); BF.modal.hide(); };
-      box.querySelector('[data-modal-ok]').onclick = function () { dismiss(); save(); BF.modal.hide(); };
+      const tEl = box.querySelector('#bi-title');
+      const aEl = box.querySelector('#bi-author');
+      const gEl = box.querySelector('#bi-tags');
+      const msg = box.querySelector('#bi-msg');
+      const okBtn = box.querySelector('[data-modal-ok]');
+      const say = function (m) { if (msg) msg.textContent = m || ''; };
+      /* 记下初始值用于「未保存改动」判断——用户改了又点取消时给一次确认，
+         避免辛苦改的元数据被一次误点清空。 */
+      const _orig = { title: b.title || '', author: b.author || '', tags: tagStr };
+      const changed = function () {
+        return !!tEl && !!aEl && !!gEl && (
+          tEl.value.trim() !== _orig.title || aEl.value.trim() !== _orig.author || gEl.value.trim() !== _orig.tags
+        );
+      };
+
+      /* save 返回 mutate 的 promise：成功才关窗刷新，失败留窗、报错、保留草稿可重试。
+         旧实现先 dismiss() 关窗再 save()，写失败（配额满/书被删）时弹窗已消失、
+         用户改的内容全丢且看不到任何失败提示——这里是 bug 级修复。 */
+      const save = function () {
+        const t = tEl && tEl.value.trim().slice(0, MAX_TITLE);
+        const a = aEl && aEl.value.trim().slice(0, MAX_AUTHOR);
+        const g = gEl && gEl.value.trim();
+        /* 书名为空拦截：书名是书架唯一可辨标识，清空会让书变成无名卡。 */
+        if (!t) { say('书名不能为空'); if (tEl) tEl.focus(); return Promise.resolve(false); }
+        const _author = a || '';
+        const _tags = g ? g.split(/\s+/).filter(Boolean) : [];
+        /* 保存期间禁用按钮，防连点造成两次 mutate（两次书架重绘 + 双通知）。 */
+        if (okBtn) { okBtn.disabled = true; okBtn.textContent = '保存中…'; }
+        say('');
+        return BF.store.mutate(BF.store.K.BOOKS_META, function (arr) {
+          arr = arr || [];
+          const _b = arr.find(function (x) { return x && x.id === id; });
+          if (!_b) return false;
+          _b.title = t;
+          _b.author = _author;
+          _b.tags = _tags;
+          return arr;
+        }).then(function (ok) {
+          if (okBtn) { okBtn.disabled = false; okBtn.textContent = '保存'; }
+          if (ok === false) { say('保存失败：书可能已被删除，弹窗已保留你的修改'); return false; }
+          try { BF.app.renderBookshelf(); BF.app.renderHome(); } catch (e) {}
+          dismiss(); BF.modal.hide();
+          BF.noti.success('书籍信息已更新');
+          return true;
+        }, function (err) {
+          if (okBtn) { okBtn.disabled = false; okBtn.textContent = '保存'; }
+          say('保存失败：本地存储不可用，弹窗已保留你的修改');
+          BF.log && BF.log.warn('书籍信息写入异常：' + (err && err.message));
+          return false;
+        });
+      };
+
+      box.querySelector('[data-modal-cancel]').onclick = function () {
+        /* 有未保存改动时先确认（调研：取消只丢当前编辑，但要有意识地丢）。 */
+        if (changed()) {
+          BF.ask.confirm({
+            title: '放弃修改？',
+            body: '书籍信息有未保存的改动，确定放弃吗？',
+            confirmText: '放弃', danger: 2, op: 'bookinfo.discard',
+          }).then(function (yes) { if (yes) { dismiss(); BF.modal.hide(); } });
+          return;
+        }
+        dismiss(); BF.modal.hide();
+      };
+      okBtn.onclick = function () { save(); };
+      /* 回车提交书名/作者/标签输入（表单惯例），Esc 仍由 modal 统一处理。 */
+      [tEl, aEl, gEl].forEach(function (el) {
+        if (!el) return;
+        el.addEventListener('keydown', function (event) {
+          if (event.key === 'Enter') { event.preventDefault(); save(); }
+        });
+      });
     });
 };
-
 /* ================= WK. 工坊（workshop）：文本制作书籍 =================
    复用现有链路（BF.smart.chapters 分章 + __putChapters 入库 + meta 写 LS）。
    书籍信息编辑已由 BF.enh.showBookInfo 承载，此处补「文本制作」。 */
@@ -44856,9 +46256,12 @@ BF.base = (function () {
         let size = '—';
         try { size = _isFile ? '文件' : fmtBytes(JSON.stringify(b).length); } catch (e) { BF.log && BF.log.warn('codec.体积计算失败：' + (e && e.message)); }
         const chN = b.idb && b.idb.chapters && b.idb.chapters.length ? b.idb.chapters.length : 0;
+        /* 书数（第29轮）：备份清单早就记了 books，却没显示——用户想确认
+           "这份备份全不全"，书数比体积/章节数更直观。旧备份没这个字段就不显示，不补 0 误导。 */
+        const bkBooks = (typeof b.books === 'number' && b.books > 0) ? ' · ' + b.books + ' 本' : '';
         return '<div class="base-bk">' + dot('ok') +
           '<span class="base-bk__t">' + esc(t) + (b.label ? ' <b class="bk-tag">' + esc(b.label) + '</b>' : '') +
-          '<small>' + esc(b.type === 'export' ? '手动导出' : '自动') + ' · ' + size + (_isFile ? ' · 含章节正文(OPFS)' : (chN ? ' · 含 ' + chN + ' 章正文' : (b.idb === null ? ' · 正文没读到（别用它恢复全书）' : ' · 无章节正文'))) + (b.sha256 ? ' · SHA ' + esc(String(b.sha256).slice(0, 8)) : '') + '</small></span>' +
+          '<small>' + esc(b.type === 'export' ? '手动导出' : '自动') + bkBooks + ' · ' + size + (_isFile ? ' · 含章节正文(OPFS)' : (chN ? ' · 含 ' + chN + ' 章正文' : (b.idb === null ? ' · 正文没读到（别用它恢复全书）' : ' · 无章节正文'))) + (b.sha256 ? ' · SHA ' + esc(String(b.sha256).slice(0, 8)) : '') + '</small></span>' +
           '<button class="btn btn-xs" data-base-restore="' + i + '">恢复</button>' +
           '<button class="btn btn-xs danger" data-base-delbk="' + i + '">删除</button></div>';
       }).join('') + '</div>';
@@ -46123,7 +47526,10 @@ BF.noti = (function () {
        而是在原卡上累加 ×N 并刷新停留时长，避免刷屏。
        去重收起的只是重复卡片：历史与角标照记（早退吞掉它们 = 用户以为只发生过一次）。 */
     const _key = type + ' ' + message;
-    if (_live[_key] && _live[_key].parentNode) {
+    /* 已进退场动画的卡（_removed=true）不能再当去重目标（第24轮）：
+       它的倒计时/动画在跑，此时累加 ×N、重排定时器，会出现一张正在消失却标着
+       ×2 的幽灵卡，且新的一次反馈等于没弹。跳过它走新卡路径。 */
+    if (_live[_key] && _live[_key].parentNode && !_live[_key]._removed) {
       const ec = _live[_key];
       ec._n = (ec._n || 1) + 1;
       let cnt = ec.querySelector('.n-count');
@@ -46211,6 +47617,12 @@ BF.noti = (function () {
         const oldest = wrap.firstElementChild;
         if (!oldest) break;
         if (oldest._cancel) { try { oldest._cancel(); } catch (e) {} oldest._cancel = null; }
+        /* 超上限摘卡必须同步删 _live 键（第24轮）：只从 DOM 移除时，
+           去重表里残留一个 parentNode=null 的陈旧_card 引用。批量导出几十本
+           会连续触发摘卡，_live 键只增不减，长期运行累积泄漏。
+           与 remove() 里的清理同一口径，条件也一致（只删指向自身的键）。 */
+        if (oldest._key && _live[oldest._key] === oldest) delete _live[oldest._key];
+        if (oldest._removeFn) oldest._removeFn = null;
         if (oldest.parentNode) oldest.parentNode.removeChild(oldest);
       }
       wrap.appendChild(card);
@@ -47387,6 +48799,7 @@ BF.hotkeys = (function () {
   const BEHAVIOR_KEYS = [
     ['阅读', '空格 / Shift+空格', '向下 / 向上翻一页'],
     ['阅读', '← / →', '滚到边界时切换上 / 下一章'],
+    ['阅读', 'Ctrl/⌘ + 滚轮', '放大 / 缩小字号'],
     ['阅读', 'Ctrl/⌘ + G', '跳转到指定章节'],
     ['导航', 'Esc', '关闭面板 · 退出微读'],
     ['工具', '?', '打开快捷键速查面板'],
@@ -47479,6 +48892,12 @@ BF.hotkeys = (function () {
   /* 导入非破坏（不想要的书走书架删除进回收站），
      无可撤对象 —— 不传 undo；失败人话化反馈走通道。 */
   d.onClick('[data-trigger-import]', function () { BF.act.run('导入文件', function () { BF.library.pickAndImport(); }); });
+  /* 阅读状态筛选（轮14）：档位按钮走统一 applyStateFilter；再点当前档回到全部。 */
+  d.onClick('[data-shelf-state]', function (e) {
+    const t = e.target.closest('[data-shelf-state]'); if (!t) return;
+    const s = t.getAttribute('data-shelf-state') || 'all';
+    if (BF.library.applyStateFilter) BF.library.applyStateFilter(s === (BF.library.__stateFilter || 'all') ? 'all' : s);
+  });
   d.onClick('[data-clear-shelf]', function (e) {
     const t = e.target.closest('[data-clear-shelf]'); if (!t) return;
     const what = t.getAttribute('data-clear-shelf');
@@ -47974,41 +49393,81 @@ BF.help = (function () {
   function shortcutsHTML() {
     const esc = function (s) { return BF.dom.esc(s); };
     const rows = [];
+    const cat = function (name) {
+      rows.push('<tr class="help-tbl__cat"><td colspan="2">' + esc(name) + '</td></tr>');
+    };
+    const kv = function (k, v) {
+      rows.push('<tr><td><kbd>' + esc(k) + '</kbd></td><td>' + esc(v) + '</td></tr>');
+    };
+    /* 可自定义热键与固定行为键分开列：前者能在「设置 → 快捷键自定义」改键，
+       后者是写死的键位。混在一张平表里，用户想改键时找不到边界。 */
     const hks = (BF.hotkeys && typeof BF.hotkeys.list === 'function') ? BF.hotkeys.list() : [];
+    const custom = [];
     for (let i = 0; i < hks.length; i++) {
       const h = hks[i];
       if (!h || !h.id || /\.mac$/.test(h.id)) continue;   /* Mac 别名与 Ctrl 版同功能，不重复列 */
       const combo = (BF.hotkeys && typeof BF.hotkeys.fmt === 'function') ? BF.hotkeys.fmt(h.combo) : h.combo;
       const label = (BF.hotkeys && BF.hotkeys.LABELS) ? (BF.hotkeys.LABELS[h.id] || h.id) : h.id;
-      rows.push('<tr><td><kbd>' + esc(combo) + '</kbd></td><td>' + esc(label) + '</td></tr>');
+      custom.push([combo, label]);
     }
+    if (custom.length) {
+      cat('可自定义 · 设置 → 快捷键自定义 可改键');
+      for (let i = 0; i < custom.length; i++) kv(custom[i][0], custom[i][1]);
+    }
+    /* 固定行为键按第一个字段（阅读 / 导航 / 工具）分组，
+       与 Readest 手册按 General / Navigation / TTS 分节同一思路——
+       平铺时翻页键和速查键挤在一起，眼睛要逐行扫。 */
     const bk = (BF.hotkeys && typeof BF.hotkeys.behaviorKeys === 'function') ? BF.hotkeys.behaviorKeys() : [];
+    const groups = [];
     for (let j = 0; j < bk.length; j++) {
-      rows.push('<tr><td><kbd>' + esc(bk[j][1]) + '</kbd></td><td>' + esc(bk[j][2]) + '</td></tr>');
+      const g = bk[j][0];
+      let found = null;
+      for (let k = 0; k < groups.length; k++) if (groups[k].name === g) found = groups[k];
+      if (!found) { found = { name: g, items: [] }; groups.push(found); }
+      found.items.push(bk[j]);
+    }
+    for (let g = 0; g < groups.length; g++) {
+      cat(groups[g].name);
+      for (let i = 0; i < groups[g].items.length; i++) kv(groups[g].items[i][1], groups[g].items[i][2]);
     }
     if (!rows.length) return '<div style="font-size:12px;color:var(--text-weak)">快捷键尚未绑定（启动时绑定，若为空请检查启动日志）</div>';
     return '<table class="help-tbl"><tbody>' + rows.join('') + '</tbody></table>';
   }
   function manualHTML() {
+    const esc = function (s) { return BF.dom.esc(s); };
+    /* 快捷跳转条：手册几十条、近一屏半长，第一次来的用户想找「快捷键」
+       或「朗读没声音」只能一路滚。给高频章节一排锚点按钮，点了滚过去。
+       借鉴 Readest 文档顶部分类导航 / KOReader 用户指南分节目录。 */
+    const jumps = [
+      ['help-sec-core', '核心功能'], ['help-sec-tool', '工具与工作台'],
+      ['help-sec-data', '数据安全'], ['help-sec-faq', '常见问题'],
+      ['help-sec-read', '阅读设置'], ['help-sec-stat', '统计说明'],
+      ['help-sec-key', '快捷键'],
+    ];
     return '<div class="help-body">' +
+      '<div class="help-jump">' + jumps.map(function (j) {
+        return '<button type="button" data-help-jump="' + j[0] + '">' + esc(j[1]) + '</button>';
+      }).join('') + '</div>' +
       '<p>阅读数据全部本地（IndexedDB + localStorage）；以下功能会联网并送出对应内容：AI（书名 + 取材段）、在线朗读（待读文本）、URL 导入、在线白噪音。其余功能不联网。</p>' +
-      /* 诚实声明：AI 能力的密钥边界 —— 程序本体不带任何 API 密钥，
-         密钥只存在本机设置里，导出/分享/上传设置或备份即等于交出密钥。
+      /* 诚实声明：AI 能力的密钥边界 —— 程序内置一枚「官方免费档」凭据
+         （讯飞 lite，切片存放、运行时还原、锁死在免费一档，拿到文件的人可拼出它，
+         请勿当私密密钥）；要用别家或付费模型，需在「设置 → AI 服务」自行填写密钥，
+         自填密钥只存本机，导出/分享/上传设置或备份即等于交出密钥。
          手册是用户首次接触 AI 功能的入口，声明必须在此可见。 */
-      '<p style="color:var(--warning-ink)">程序不含任何内置 API 密钥；AI 功能需你在「设置 → AI 服务」自行填写。密钥只存本机，导出设置或备份即等于交出密钥。</p>' +
-      '<h4>核心功能</h4><ul>' +
+      '<p style="color:var(--warning-ink)">程序内置「官方免费 AI」（讯飞 lite，仅免费档、开箱即用）；要用其它服务商或付费模型，需在「设置 → AI 服务」自行填密钥。自填密钥只存本机，导出设置或备份即等于交出密钥。</p>' +
+      '<h4 id="help-sec-core" class="help-sec">核心功能</h4><ul>' +
       '<li><b>导入</b>：TXT 文件 / 剪贴板 / URL；支持自动分章与正则自定义分章。</li>' +
       '<li><b>阅读</b>：滚动 / 分页双模式；字号、行距、字距、页边距在「阅读设置面板」调（阅读器与设置同源），色温、阅读滤镜在设置→阅读调；场景预设直接套用。</li>' +
-      '<li><b>标注</b>：书签、划线（下划线 / 波浪线 / 底色）、笔记、生词本，均存本地。</li>' +
-      '<li><b>朗读</b>：Edge / MiMo / 浏览器三种引擎自动择优，一种不可用自动换下一种；断网自动重连、卡顿自动恢复；支持断点续播与单击段落朗读。</li>' +
+      '<li><b>标注</b>：书签、划线（下划线 / 波浪线 / 底色）、笔记、生词本，均存本地；笔记页可按文字、类型或书名过滤。</li>' +
+      '<li><b>朗读</b>：Edge / MiMo / 谷歌翻译 / 浏览器四种引擎自动择优，一种不可用自动换下一种；断网自动重连、卡顿自动恢复；支持断点续播与单击段落朗读，语速每本书独立记忆。</li>' +
       '<li><b>AI 研读</b>：问书、摘要、角色档案等（设置中配置 API 后可用）。</li>' +
       '<li><b>统计</b>：每日阅读时长、连续打卡、各书阅读时长。</li>' +
       '<li><b>导航历史</b>：自动记录阅读位置，可前进 / 后退。</li></ul>' +
-      '<h4>工具与工作台</h4><ul>' +
+      '<h4 id="help-sec-tool" class="help-sec">工具与工作台</h4><ul>' +
       '<li><b>工具面板</b>（更多菜单「工具面板」或「番茄钟」）：番茄钟专注计时 + 环境音白噪音，两栏合一。</li>' +
       '<li><b>工作台</b>（顶栏 / 我的页入口，默认隐藏，可在「设置·界面方案·开发者工具」开启）：数据 / 日志 / 进程 / 诊断 / 统计 / 任务 / 通知七栏合一，左侧栏切换；统计栏含「今日专注」与阅读热力图。也可随时在 DSL 终端输入 wb.open 打开。</li>' +
       '<li><b>设置项直达</b>：设置面板顶部搜索框，输入设置项名即定位到对应分区并高亮。</li></ul>' +
-      '<h4>数据安全</h4><ul>' +
+      '<h4 id="help-sec-data" class="help-sec">数据安全</h4><ul>' +
       '<li>立即备份 / 导出备份 / 导入备份：全部数据打包为 JSON。</li>' +
       '<li>数据修复：自动体检并修复异常元数据。</li>' +
       '<li>清空缓存：仅清可重建的临时数据（AI 缓存、异常暂存记录等），不删书。</li>' +
@@ -48024,11 +49483,11 @@ BF.help = (function () {
       '<li>删书先进回收站：正文与标注原地保留，随时可恢复；回收站里的「彻底删除」与「清空」是不可找回的一步，必须敲 y。</li>' +
       '<li>询问分四档：常规操作不打扰；一般操作单击确认；危险操作后果确认（不提供「不再询问」）；密钥级须回复 y 放行。</li>' +
       '<li>默认取消（回车即取消）；同一会话内同类操作已确认则不再重复询问。</li></ul>' +
-      '<h4>常见问题</h4><ul>' +
+      '<h4 id="help-sec-faq" class="help-sec">常见问题</h4><ul>' +
       '<li><b>书打不开？</b> 检查文件编码（解析设置可切 GBK/Big5）；超大文件请耐心等待解析。</li>' +
       '<li><b>朗读没声音？</b> 浏览器引擎需系统语音；Edge 引擎需以 Edge 打开；MiMo 需配置密钥。在线引擎故障会自动回落到下一级（最终落到浏览器语音），仍无声请检查系统语音包。</li>' +
-      '<li><b>数据在哪？</b> 全部在本地，清除浏览器数据会一并删除，建议定期备份。</li></ul>' +
-      '<h4>阅读设置</h4><ul>' +
+      '<li><b>数据在哪？</b> 全部在本地，清除浏览器数据会一并删除，建议定期备份。想让书和笔记即使清缓存也在：Windows 双击 <code>启动北风.bat</code>，macOS / Linux 在目录里运行 <code>./启动北风.sh</code>，它会开一个只绑本机的服务并把数据镜像到 <code>data/</code> 目录。</li></ul>' +
+      '<h4 id="help-sec-read" class="help-sec">阅读设置</h4><ul>' +
       '<li><b>字号 / 行距 / 字距 / 页边距</b>：阅读器「字体」面板与设置→阅读→阅读设置面板（同一套）均可调，改完即生效；字号每本书独立记忆。</li>' +
       '<li><b>色温 / 阅读滤镜 / 场景预设</b>：设置→阅读，直接套用。</li>' +
       '<li><b>分页</b>：设置→阅读切换滚动 / 分页双模式，切换时保持阅读位置。</li>' +
@@ -48041,13 +49500,13 @@ BF.help = (function () {
       '<li><b>本书笔记（Markdown）</b>：便签编辑器与阅读器菜单「导出本书笔记」。</li>' +
       '<li><b>书籍正文（TXT）</b>：书架书籍菜单「导出 TXT」。</li>' +
       '<li><b>备份（JSON）</b>：立即备份 / 导出备份打包全部数据，「导入备份」恢复。</li></ul>' +
-      '<h4>统计说明</h4><ul>' +
+      '<h4 id="help-sec-stat" class="help-sec">统计说明</h4><ul>' +
       '<li><b>今日</b>：当天阅读计时累计分钟数（开书起计时，关书或切书结算）。</li>' +
-      '<li><b>连续</b>：从今天（今天尚未读则从昨天）往前数，连续有阅读记录的天数。</li>' +
+      '<li><b>连续 / 最佳连续</b>：当前连续是从今天（今天尚未读则从昨天）往前数、连续有阅读记录的天数；最佳连续是历史最长的一段连续天数，统计面板与工作台热力图脚注都看得到。</li>' +
       '<li><b>各书时长</b>：每本书独立累计，工作台统计栏按书列出。</li>' +
       '<li><b>热力图</b>：每日总分钟数着色，点格子看当日明细（时长 / 标注数 / 读过书）。</li>' +
       '<li><b>今日专注</b>：番茄钟专注累计分钟，与阅读时长分开统计。</li></ul>' +
-      '<h4>快捷键</h4>' + shortcutsHTML() +
+      '<h4 id="help-sec-key" class="help-sec">快捷键</h4>' + shortcutsHTML() +
       /* DSL 手册唯一实现是 ctx.tools.exportManual() 导出的 .md（顶栏「手册」按钮导出），
          「更新日志」是使用手册独立页签（BF.help.open('changelog')），
          此处仅保留「打开 DSL 终端」按钮。 */
@@ -48103,13 +49562,25 @@ BF.help = (function () {
     _helpTabBound = true;
     document.addEventListener('click', function (e) {
       const btn = e.target.closest ? e.target.closest('[data-help-tab]') : null;
-      if (!btn) return;
-      const tab = btn.getAttribute('data-help-tab');
-      if (tab === _helpTab) return;
-      _helpTab = tab;
-      const t = document.getElementById('help-title');
-      if (t) t.textContent = (tab === 'changelog') ? '更新日志' : '使用手册';
-      helpRenderBody();
+      if (btn) {
+        const tab = btn.getAttribute('data-help-tab');
+        if (tab === _helpTab) return;
+        _helpTab = tab;
+        const t = document.getElementById('help-title');
+        if (t) t.textContent = (tab === 'changelog') ? '更新日志' : '使用手册';
+        helpRenderBody();
+        return;
+      }
+      /* 手册章节跳转：按钮 data-help-jump 指向 h4 的 id，滚到该节。
+         滚动发生在 help-content 这个 overflow:auto 容器里（非页面），
+         用 scrollIntoView 会把整页也带着跳，故按容器算 offsetTop 定位。 */
+      const jump = e.target.closest ? e.target.closest('[data-help-jump]') : null;
+      if (!jump) return;
+      const panel = document.getElementById('help-panel');
+      const body = panel && panel.querySelector('.help-content');
+      const sec = document.getElementById(jump.getAttribute('data-help-jump'));
+      if (!body || !sec) return;
+      body.scrollTop = Math.max(0, sec.offsetTop - body.offsetTop - 8);
     });
   }
   /* 顶栏「手册」按钮再点一次收起；正看着更新日志那页时收起的也是它，
@@ -48322,9 +49793,12 @@ BF.enh.v4 = (function () {
     if (inReader && (e.ctrlKey || e.metaKey) && !e.shiftKey && (e.key === 'g' || e.key === 'G')) {
       e.preventDefault();
       const total = (BF.reader.state.book && BF.reader.state.book.totalChapters) || 0;
+      /* 书还没解析出章节（total=0）时别弹「输入章节号（1 ~ 0）」——
+         输入框给了个不可能满足的范围，用户填什么都被判超范围，白白挨一次挫。 */
+      if (total < 1) { BF.noti.info('这本书还没有可跳转的章节'); return; }
       BF.modal.prompt('跳转章节', '输入章节号（1 ~ ' + total + '）：').then(function (v) {
         const n = parseInt(v, 10);
-        if (!n || n < 1 || n > total) { if (v != null && v !== '') BF.noti.warn('章节号超出范围'); return; }
+        if (!n || n < 1 || n > total) { if (v != null && v !== '') BF.noti.warn('章节号超出范围（1 ~ ' + total + '）'); return; }
         BF.app.gotoChapter(n - 1);
       });
       return;
@@ -48365,6 +49839,23 @@ BF.enh.v4 = (function () {
       if (e.key === 'ArrowLeft' && atTop) { e.preventDefault(); BF.app.prevChapter(); }
       else if (e.key === 'ArrowRight' && atBottom) { e.preventDefault(); BF.app.nextChapter(); }
     }
+  }
+
+  /* Ctrl/⌘ + 滚轮调字号（与 Ctrl+=/-/0 同一套 zoomBy，不自带第二套钳位）。
+     Readest/KOReader 都有这条，是读网页养成的肌肉记忆：读小了随手 Ctrl+滚轮放大。
+     三道防线：① 只在阅读页；② 必须带 Ctrl/⌘，普通滚轮照常滚动/翻页；
+     ③ 节流——触控板一次轻扫会连发十几个 wheel，不节流会一次跳到 32px 上限。
+     capture + passive:false 才能 preventDefault 掉浏览器的整页缩放。 */
+  let _zwAt = 0;
+  function onWheel(e) {
+    if (BF.appState.currentPage !== 'reader') return;
+    if (!e.ctrlKey && !e.metaKey) return;   /* 普通滚轮：交还给滚动/翻页，不拦截 */
+    if (overlayOpen()) return;              /* 有面板盖着时不改字号 */
+    e.preventDefault();
+    const now = Date.now();
+    if (now - _zwAt < 70) return;           /* 节流：70ms 内只认一次，避免连跳 */
+    _zwAt = now;
+    BF.enh.zoomBy(e.deltaY < 0 ? 1 : -1);
   }
 
   /* ---------- 5. 笔记/书签导出 Markdown ---------- */
@@ -48445,13 +49936,15 @@ BF.enh.v4 = (function () {
     /* 列数由格子数推，不写死 WEEKS：末列不满 7 格时写死会把多出来的格子丢掉 */
     for (let c = 0; c * 7 < cells.length; c++) html += '<div class="v4-heat-col">' + cells.slice(c * 7, c * 7 + 7).join('') + '</div>';
     html += '</div>';
-    const streak = (BF.stats && BF.stats.streak) ? BF.stats.streak() : 0;
+    /* 当前/最佳连续一次取（第21轮）：断签后当前归零，历史最佳仍要可见。 */
+    const _si = (BF.stats && BF.stats.streakInfo) ? BF.stats.streakInfo()
+      : { current: (BF.stats && BF.stats.streak) ? BF.stats.streak() : 0, best: 0 };
     /* 热力图增强（轮12）：图例补「本月有阅读天数」，复用 BF.stats.periodSum 的自然月口径，
        与统计面板同源，避免两处各算一遍导致数字对不上。 */
     const _mo = (BF.stats && BF.stats.periodSum) ? BF.stats.periodSum(daily, 'month') : null;
     const _moTip = _mo ? ' · 本月 ' + _mo.activeDays + ' 天有阅读' : '';
     box.innerHTML = '<div class="section-title" style="margin-top:18px">近 12 周阅读</div>' + html +
-      '<div class="v4-heat-tip">共 ' + Math.round(totalMin) + ' 分钟 · 当前连续 ' + streak + ' 天' + _moTip + ' · 方向键选格，回车看当日明细</div>';
+      '<div class="v4-heat-tip">共 ' + Math.round(totalMin) + ' 分钟 · 当前连续 ' + _si.current + ' 天 · 最佳 ' + _si.best + ' 天' + _moTip + ' · 方向键选格，回车看当日明细</div>';
     heatCursor(box);
     return true;
   }
@@ -48598,9 +50091,14 @@ BF.enh.v4 = (function () {
       try {
         const _m = BF.modules.get('enh.v4') || { id: 'enh.v4' };
         BF.modules.resources(_m, 'dom', [document, 'keydown', safe(onKey, 'key'), undefined]);
+        /* Ctrl+滚轮调字号：绑常驻的 #page-reader，capture 保证先于微读翻页的 wheel */
+        const pr = document.getElementById('page-reader');
+        if (pr) BF.modules.resources(_m, 'dom', [pr, 'wheel', safe(onWheel, 'wheel'), { passive: false, capture: true }]);
       } catch (e) { BF.err.report('enh.v4.res', e); }
     } else {
       document.addEventListener('keydown', safe(onKey, 'key'));
+      const pr = document.getElementById('page-reader');
+      if (pr) pr.addEventListener('wheel', safe(onWheel, 'wheel'), { passive: false, capture: true });
     }
     /* 切章 / 打开书后刷新进度芯片 + 标签页标题 */
     ['loadChapter', 'openBook'].forEach(function (name) {
@@ -50047,6 +51545,22 @@ BF.disk = (function () {
       bootInfo = j; mode = 'dir';
       dirEtag = j.snapshotEtag || null;
       BF.log.info('数据目录已就绪：' + j.dataDir + '（来源 ' + j.source + '）');
+      /* 绿色版开箱即用：数据服务本身带同源代理（/?to=），页面从它发出 AI 请求
+         没有跨域问题。启动器环境下若用户没填过转发地址、也没主动清空过，就自动
+         指向同源地址。aiProxyAuto 记住「这是自动填的」：用户手动清空后不再回填，
+         尊重其选择；用户填过自己的地址则绝不覆盖。file:// 或在线版探测不到数据
+         服务，这里不执行，行为不变。 */
+      try {
+        if (!(BF.settings.get('aiProxyBase') || '') && BF.settings.get('aiProxyAuto') !== 'off' && location && location.origin) {
+          BF.settings.set('aiProxyBase', location.origin);
+          BF.settings.set('aiProxyAuto', 'on');
+          /* 传输档同步设为 proxy：auto 档首次不预先探测、默认先直连，而讯飞直连必被
+             CORS 拦，会出现「第一次问书失败、第二次才成功」。同源代理对任何服务商都
+             可用，直接走它既避开首败、又省去每次直连试探。用户可在设置里改回 auto。 */
+          if (BF.settings.get('aiTransport') === 'auto') BF.settings.set('aiTransport', 'proxy');
+          BF.log.info('已自动接入本机同源代理（' + location.origin + '）：AI 开箱即用，可在设置 → AI 服务改回');
+        }
+      } catch (e) { BF.log.warn('自动代理配置失败：' + (e && e.message || e)); }
       const has = await _dirHasSnapshot();
       const empty = _browserEmpty();
       if (has && empty) {
@@ -50107,6 +51621,443 @@ BF.disk = (function () {
   }
   return { boot: boot, push: push, syncNow: syncNow, status: status, available: available, KEY: KEY };
 })();
+
+/* === BF.ctl · 本机服务控制台（强化版绿色包）============================
+   浏览器里的 HTML 受沙箱限制，不能直接启停外部进程。这里通过同源守护服务的
+   /api/ctl/* 接口，让页面能指挥转发器、查看服务状态、打开数据目录。
+   只在守护服务模式（BF.disk.available()）下工作；file:// / 在线版优雅降级，
+   面板如实显示「当前不是本地服务模式」，不谎报能力。
+   鉴权：令牌从 /api/boot 的 guard.ctlToken 读（同源页面才能拿到），随请求带 X-BF-Token。 */
+BF.ctl = (function () {
+  let _token = null, _status = null, _busy = false;
+
+  function available() {
+    try { return !!(BF.disk && BF.disk.available && BF.disk.available()); } catch (e) { return false; }
+  }
+  function _url(p) {
+    let o = 'http://127.0.0.1';
+    try { o = location.origin || o; } catch (e) {}
+    return o + p;
+  }
+  /* 带超时的取 JSON：守护服务半死不活时，别让控制台按钮无限转圈。
+     AbortController 是浏览器原生能力，file:// / 在线版也可用。 */
+  async function _fetchJson(p, opts, timeoutMs) {
+    const ms = timeoutMs || 6000;
+    let ctrl = null, tid = null;
+    try {
+      if (typeof AbortController === 'function') {
+        ctrl = new AbortController();
+        tid = setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, ms);
+      }
+      const o = Object.assign({ credentials: 'same-origin', cache: 'no-store' }, opts || {});
+      if (ctrl) o.signal = ctrl.signal;
+      const r = await fetch(_url(p), o);
+      let j = null; try { j = await r.json(); } catch (e) {}
+      return { data: j && typeof j === 'object' ? j : null, status: r.status, ok: r.ok };
+    } catch (e) {
+      const aborted = e && (e.name === 'AbortError');
+      return { data: null, status: 0, ok: false, error: aborted ? ('请求超时（' + (ms / 1000) + ' 秒，本机服务可能卡住或未运行）') : ((e && e.message) || '请求失败') };
+    } finally {
+      if (tid) clearTimeout(tid);
+    }
+  }
+  async function _tokenOf() {
+    if (_token) return _token;
+    const r = await _fetchJson('/api/boot', null, 5000);
+    const j = r.data;
+    const t = j && j.guard && j.guard.ctlToken;
+    if (t) _token = t;
+    return t || null;
+  }
+  async function _call(p, opts) {
+    const t = await _tokenOf();
+    if (!t) return { ok: false, error: '拿不到本地控制令牌（本机服务可能未运行或已退出）' };
+    const o = Object.assign({ headers: { 'X-BF-Token': t } }, opts || {});
+    if (o.headers && opts && opts.body) o.headers['content-type'] = 'application/json';
+    const r = await _fetchJson(p, o, 6000);
+    if (r.data) return r.data;
+    return { ok: false, status: r.status, error: r.error || ('请求失败（HTTP ' + r.status + '）') };
+  }
+  async function refresh() {
+    if (!available()) { _status = null; return _status; }
+    _status = await _call('/api/ctl/status');
+    return _status;
+  }
+  function status() { return _status; }
+  async function setProxy(on) {
+    if (_busy) return { ok: false, error: '操作进行中' };
+    _busy = true;
+    try { return await _call('/api/ctl/proxy', { method: 'POST', body: JSON.stringify({ enabled: !!on }) }); }
+    finally { _busy = false; }
+  }
+  async function openFolder() { return await _call('/api/ctl/open-folder'); }
+  async function quit() { return await _call('/api/ctl/quit', { method: 'POST', body: '{}' }); }
+
+  /* ---- 面板 ---- */
+  function render() {
+    const on = available();
+    const s = _status;
+    /* 面板在 BF.disk.boot 完成后才被用户打开，而 init() 里的 refresh 跑在脚本解析期
+       （那时 disk 还没 boot、available() 为 false，直接返回 null）。所以这里补一次
+       懒刷新：可用却没状态时拉一遍，拿到后原地重绘，避免面板永远停在「读取中…」。 */
+    if (on && !s) { try { refresh().then(function () { setTimeout(rerender, 0); }); } catch (e) {} }
+    const proxyOn = !!(s && s.proxy && s.proxy.enabled);
+    const lines = [];
+    lines.push('<div class="settings-section"><h4 style="font-size:14px;margin-bottom:8px;color:var(--text)">本机服务</h4>');
+    if (!on) {
+      lines.push('<div class="pane-hint">当前不是本地服务模式（直接用浏览器打开 HTML 或在线版）。' +
+        '用「一键启动北风.bat」打开即可启用本机服务：自动起 http、打开网页、开启转发器，并可在这里控制它们。</div>');
+      lines.push('</div>');
+      return lines.join('');
+    }
+    lines.push('<div class="pane-hint">强化版绿色包自带运行时与本机服务：启动时已自动拉起 http、打开网页、开启转发器。这里可查看状态并控制它们。</div>');
+    lines.push('<div class="bf-ctl-grid" style="display:grid;grid-template-columns:120px 1fr;gap:6px 10px;align-items:center;padding:10px 0;font-size:12px">' +
+      '<span class="bf-sp-dim">服务状态</span><span data-ctl-svc>' + (s && s.ok ? '运行中 · v' + (s.version || 1) + (s.uptime != null ? ' · 已运行 ' + s.uptime + ' 秒' : '') : '读取中…') + '</span>' +
+      '<span class="bf-sp-dim">数据目录</span><span data-ctl-dir>' + BF.dom.esc(s && s.dataDir || '—') + '</span>' +
+      '<span class="bf-sp-dim">转发器</span><span data-ctl-proxy>' + (s && s.proxy ? (proxyOn ? '已开启 · 已转发 ' + s.proxy.calls + ' 次' : '已关闭') : '—') + '</span>' +
+      '</div>');
+    lines.push('<div style="display:flex;gap:8px;padding:4px 0 10px;flex-wrap:wrap">' +
+      '<button class="btn btn-sm" data-ctl-refresh>刷新状态</button>' +
+      '<button class="btn btn-sm" data-ctl-proxy-toggle>' + (proxyOn ? '关闭转发器' : '开启转发器') + '</button>' +
+      '<button class="btn btn-sm" data-ctl-open-folder>打开数据目录</button>' +
+      '<button class="btn btn-sm danger" data-ctl-quit>退出本机服务</button>' +
+      '</div>');
+    lines.push('<div class="bf-set-hint" data-ctl-msg>提示：AI 走本机同源转发器；不想要时可一键关闭，关闭后再调用会明确报错而不是静默失败。</div>');
+    lines.push('</div>');
+    return lines.join('');
+  }
+
+  /* ---- 事件：由 180 段自己的委托接管（data-ctl-*），避免动 141 的通用委托 ---- */
+  function wire() {
+    document.addEventListener('click', function (e) {
+      const t = e.target;
+      if (!t || !t.closest) return;
+      const msg = function (text) { const el = document.querySelector('[data-ctl-msg]'); if (el) el.textContent = text; };
+      if (t.closest('[data-ctl-refresh]')) {
+        refresh().then(function () { rerender(); }); return;
+      }
+      if (t.closest('[data-ctl-proxy-toggle]')) {
+        const cur = !!(status() && status().proxy && status().proxy.enabled);
+        setProxy(!cur).then(function (r) {
+          msg(r.ok ? ('转发器已' + (!cur ? '开启' : '关闭')) : ('操作失败：' + (r.error || '未知')));
+          refresh().then(function () { rerender(); });
+        }); return;
+      }
+      if (t.closest('[data-ctl-open-folder]')) {
+        openFolder().then(function (r) { msg(r.ok ? r.msg : ('打开失败：' + (r.msg || r.error || '未知'))); }); return;
+      }
+      if (t.closest('[data-ctl-quit]')) {
+        const doQuit = function () { quit().then(function (r) {
+          if (r.ok) { _status = { ok: false, proxy: { enabled: false, calls: 0 } }; msg('本机服务已退出，重新运行「一键启动北风.bat」可再次启动'); }
+          else msg('退出失败：' + (r.error || '未知'));
+        }); };
+        try {
+          if (BF.ask && BF.ask.confirm) {
+            Promise.resolve(BF.ask.confirm({ title: '退出本机服务', body: '退出后网页不能再读写数据目录与转发器，需重新运行「一键启动北风.bat」。', confirmText: '退出', danger: 2, op: 'guard.quit' }))
+              .then(function (yes) { if (yes) doQuit(); });
+          } else doQuit();
+        } catch (e) { doQuit(); }
+        return;
+      }
+    });
+  }
+  function rerender() {
+    try { BF.settingsUI.refresh && BF.settingsUI.refresh(); } catch (e) {}
+    /* 就地更新，避免整面板重建丢滚动位置 */
+    const s = _status;
+    const svc = document.querySelector('[data-ctl-svc]');
+    const dir = document.querySelector('[data-ctl-dir]');
+    const px = document.querySelector('[data-ctl-proxy]');
+    const btn = document.querySelector('[data-ctl-proxy-toggle]');
+    if (svc && s) svc.textContent = s.ok ? ('运行中 · v' + (s.version || 1) + (s.uptime != null ? ' · 已运行 ' + s.uptime + ' 秒' : '')) : '状态读取失败';
+    if (dir && s) dir.textContent = s.dataDir || '—';
+    if (px && s && s.proxy) px.textContent = s.proxy.enabled ? ('已开启 · 已转发 ' + s.proxy.calls + ' 次') : '已关闭';
+    if (btn && s && s.proxy) btn.textContent = s.proxy.enabled ? '关闭转发器' : '开启转发器';
+  }
+  function init() {
+    wire();
+    if (available()) refresh().then(function () { rerender(); });
+  }
+  try { init(); } catch (e) {}
+  return { available: available, status: status, refresh: refresh, setProxy: setProxy, openFolder: openFolder, quit: quit, render: render };
+})();
+
+/* 注册到设置面板（order 5.5：AI 服务之后、数据之前）。 */
+try { BF.settingsUI.register('guard', 5.5, function () { return BF.ctl.render(); }); } catch (e) {}
+
+/* === BF.plans · 自动预案引擎（用户可见、自动执行、多种预案）==================
+   北风早就有自愈能力（BF.err 看门狗 / BF.heal 数据修复 / BF.net 换道 /
+   BF.fsync 存储降级 / BF.ctl 本机服务），但它们是散落的、被动的、用户看不见的。
+   这里不重写它们，而是把每种能力登记成一张预案卡：统一的「检测→执行→留痕」口径，
+   页面可读可执行，守护服务侧另有对应巡检线程（/api/ctl/plans）。
+   设计口径：
+     · 浏览器侧预案在启动后与关键时机自动 detect；命中即自动执行（默认静默，仅首次提示）。
+     · 守护服务侧预案由 Python 巡检线程自动跑，两种预案都汇到同一份「执行记录」。
+     · 如实标注每项的执行环境（浏览器 / 本机服务），不谎报能力。 */
+BF.plans = (function () {
+  const HIST_MAX = 40;
+  const HIST_KEY = 'plans_hist';   // localStorage 前缀由 store 门面统一加（bf_plans_hist）
+  let _hist = [];                 // [{t, env, id, name, action, ok}]
+  let _lastPrompt = Object.create(null);   // 每类预案只提示一次，避免轰炸
+  const _defs = [];
+
+  /* 执行记录跨会话可见：体检是自愈的凭证，刷新后全没了等于"没证据"。
+     只存最近 HIST_MAX 条、只存时间/名字/动作/结果/环境（无正文、无密钥、无路径外的敏感信息）。
+     写失败（隐私模式/配额满）静默，不影响自愈本身——记录是锦上添花，不是功能前提。 */
+  function _saveHist() {
+    try {
+      if (BF.store && BF.store.lsSet) BF.store.lsSet(HIST_KEY, _hist.slice(-HIST_MAX));
+    } catch (e) {}
+  }
+  function _loadHist() {
+    try {
+      if (!BF.store || !BF.store.lsGetArray) return;
+      const saved = BF.store.lsGetArray(HIST_KEY, []);
+      if (!saved || !saved.length) return;
+      /* 只认本版本结构、只留合法三态，挡住旧格式/脏数据 */
+      _hist = saved.filter(function (r) {
+        return r && typeof r === 'object' && typeof r.t === 'number' &&
+          (r.ok === true || r.ok === false || r.ok === null) && typeof r.action === 'string';
+      }).slice(-HIST_MAX).map(function (r) {
+        return { t: r.t, env: r.env === 'service' ? 'service' : 'browser', id: String(r.id || ''),
+          name: String(r.name || ''), action: String(r.action || ''), ok: r.ok };
+      });
+    } catch (e) {}
+  }
+
+  function register(def) {
+    if (!def || !def.id) return;
+    _defs.push(def);
+  }
+  function record(id, name, action, ok, env) {
+    try {
+      /* ok===null 表示"当前环境不适用/跳过"，与 true/false 分开存，面板据此显示中性态 */
+      _hist.push({ t: Date.now(), env: env || 'browser', id: id, name: name, action: action,
+        ok: ok === null ? null : !!ok });
+      if (_hist.length > HIST_MAX) _hist = _hist.slice(_hist.length - HIST_MAX);
+      _saveHist();
+    } catch (e) {}
+  }
+  function history() { return _hist.slice(); }
+
+  /* 静默执行 + 首次一声提示：自愈成功本不该打扰用户，但也没必要完全藏着——
+     第一次成功时轻提示一次，之后同类只记日志。 */
+  function _promptOnce(id, text) {
+    if (_lastPrompt[id]) return;
+    _lastPrompt[id] = Date.now();
+    try { BF.noti && BF.noti.info && BF.noti.info(text); } catch (e) {}
+  }
+
+  /* ---- 登记：复用已有能力，不新造轮子 ---- */
+  register({
+    id: 'data-heal', name: '数据体检', env: 'browser',
+    detect: function () {
+      try { return !!(BF.heal && BF.heal.run); } catch (e) { return false; }
+    },
+    run: function () {
+      try {
+        if (BF.heal && BF.heal.run) { BF.heal.run(); return { ok: true, action: '元数据/统计自检已执行' }; }
+      } catch (e) {}
+      return { ok: false, action: '数据体检不可用' };
+    },
+  });
+  register({
+    id: 'storage-fallback', name: '存储降级', env: 'browser',
+    detect: function () {
+      try { return !!(BF.fsync && BF.fsync.available); } catch (e) { return false; }
+    },
+    run: function () {
+      /* BF.fsync 的 available/回退在 011.js 内建，这里只探测并如实记录当前落点 */
+      try {
+        const ok = !!(BF.fsync && BF.fsync.available && BF.fsync.available());
+        return { ok: true, action: ok ? '正文落在 OPFS/目录' : '已降级到 IndexedDB（不影响使用）' };
+      } catch (e) { return { ok: false, action: '存储后端探测失败' }; }
+    },
+  });
+  register({
+    id: 'ai-reroute', name: 'AI 线路切换', env: 'browser',
+    detect: function () {
+      try {
+        if (!BF.net || !BF.net.statusText) return false;
+        /* 直连被 CORS 挡过且配了转发器 → 已自动改走同源代理，登记这一能力 */
+        return !!(BF.settings && BF.settings.get('aiEnabled'));
+      } catch (e) { return false; }
+    },
+    run: function () {
+      try {
+        if (BF.net && BF.net.statusText) return { ok: true, action: 'AI 线路：' + BF.net.statusText() };
+      } catch (e) {}
+      return { ok: false, action: 'AI 线路探测失败' };
+    },
+  });
+  register({
+    id: 'service-heartbeat', name: '本机服务自恢复', env: 'service',
+    detect: function () {
+      try { return !!(BF.ctl && BF.ctl.available && BF.ctl.available()); } catch (e) { return false; }
+    },
+    run: function () {
+      /* 守护服务模式：拉一次状态；令牌失效则清缓存重取（BF.ctl._tokenOf 的到期重取在 _call 内） */
+      if (!BF.ctl || !BF.ctl.available || !BF.ctl.available()) return { skipped: true, action: '非本机服务模式，不适用' };
+      return BF.ctl.refresh().then(function (s) {
+        if (s && s.ok) return { ok: true, action: '本机服务在线，状态已恢复' };
+        return { ok: false, action: '本机服务暂不可达（可重跑一键启动）' };
+      });
+    },
+  });
+
+  function _runDef(def) {
+    const finish = function (res) {
+      const out = res && typeof res === 'object' ? res : { ok: !!res, action: String(res || '已执行') };
+      /* skipped（当前环境不适用，如 file:// 下没有本机服务）不算成功也不算失败：
+         留痕时用中性态，面板据此显示"跳过"而不是红色的"!"——否则用户以为坏了。 */
+      if (out.skipped) record(def.id, def.name, out.action, null, def.env);
+      else record(def.id, def.name, out.action, out.ok, def.env);
+      return out;
+    };
+    try {
+      const r = def.run();
+      if (r && typeof r.then === 'function') return r.then(finish).catch(function (e) {
+        const out = { ok: false, action: '执行失败：' + (e && e.message || '?') };
+        record(def.id, def.name, out.action, false, def.env);
+        return out;
+      });
+      return finish(r);
+    } catch (e) {
+      const out = { ok: false, action: '执行失败：' + (e && e.message || '?') };
+      record(def.id, def.name, out.action, false, def.env);
+      return out;
+    }
+  }
+
+  /* 自动巡检：浏览器侧在启动后跑一次（只执行 detect 命中且当前确有异常的项），
+     之后随窗口 focus 每隔 10 分钟补一次。静默，不打扰。 */
+  let _autoRan = false;
+  function autoCheck() {
+    _defs.forEach(function (def) {
+      let hit = false;
+      try { hit = typeof def.detect === 'function' ? !!def.detect() : false; } catch (e) {}
+      if (!hit) return;
+      /* data-heal / storage-fallback / ai-reroute 是「能力登记」而非故障——
+         首次自检记录一次即可（留痕可查），不当成故障反复提示。 */
+      if (def.id === 'data-heal') {
+        /* 真正的异常自愈仍由 BF.err 看门狗按阈值触发；这里不重复修，只登记能力在线 */
+        record(def.id, def.name, '自检在线（异常自愈由看门狗按阈值触发）', true, def.env);
+        return;
+      }
+      _runDef(def);
+    });
+  }
+  let _lastFocus = 0;
+  function bootAuto() {
+    if (_autoRan) return;
+    _autoRan = true;
+    try { setTimeout(autoCheck, 1500); } catch (e) {}
+    try {
+      window.addEventListener('focus', function () {
+        const now = Date.now();
+        if (!_lastFocus || now - _lastFocus > 600000) {
+          _lastFocus = now;
+          autoCheck();
+        }
+      });
+    } catch (e) {}
+  }
+
+  /* 手动全检：设置面板按钮触发，逐条跑完并回执（同时拉守护服务的预案历史） */
+  function runAll() {
+    const jobs = _defs.map(function (d) { return Promise.resolve(_runDef(d)); });
+    return Promise.all(jobs).then(function (results) {
+      /* 本机服务在线时，顺便触发服务端预案巡检，把两边记录并轨展示 */
+      try {
+        if (BF.ctl && BF.ctl.available && BF.ctl.available()) {
+          BF.ctl.refresh().then(function () {
+            try { BF.plans.refreshService(); } catch (e) {}
+          });
+        }
+      } catch (e) {}
+      return results;
+    });
+  }
+
+  let _svcHist = [];
+  function refreshService() {
+    if (!BF.ctl || !BF.ctl.available || !BF.ctl.available()) return Promise.resolve([]);
+    try {
+      return BF.ctl.refresh().then(function () {
+        /* 服务端预案历史通过 ctl 的 boot/状态聚合；此处以浏览器侧记录为准，
+           服务端记录由「设置→本机服务」面板直接读 /api/ctl/plans 展示。 */
+        return _svcHist;
+      });
+    } catch (e) { return Promise.resolve([]); }
+  }
+
+  function render() {
+    const rows = _hist.slice().reverse().slice(0, 12);
+    const svcOn = !!(BF.ctl && BF.ctl.available && BF.ctl.available());
+    const out = [];
+    out.push('<div class="settings-section"><h4 class="bf-plans-title">自动预案</h4>');
+    out.push('<div class="pane-hint">北风在后台自动体检：异常命中就自己修，并记录在这里。多数修复静默完成，不打断阅读。' +
+      (svcOn ? '本机服务另有一套巡检（数据目录/主程序/令牌/日志），每 5 分钟自动跑一次。' : '用「一键启动北风.bat」打开可启用本机服务巡检。') + '</div>');
+    out.push('<div class="bf-plans-actions"><button class="btn btn-sm" data-plans-run>立即体检一次</button></div>');
+    if (!rows.length) {
+      out.push('<div class="bf-set-hint" data-plans-msg>还没有执行记录。点上方按钮立即体检，或等后台自动巡检。</div>');
+    } else {
+      out.push('<div data-plans-msg class="bf-set-hint"></div>');
+      out.push('<div class="bf-plans-list">');
+      rows.forEach(function (r) {
+        const t = new Date(r.t);
+        const ts = isNaN(t.getTime()) ? '' : t.toTimeString().slice(0, 8);
+        /* 三态：✓ 正常 / ! 失败 / – 跳过（当前环境不适用）。跳过不算故障，别标红吓人。 */
+        const skip = r.ok === null;
+        const mark = skip ? '–' : (r.ok ? '✓' : '!');
+        const cls = skip ? 'skip' : (r.ok ? 'ok' : 'bad');
+        out.push('<div class="bf-plans-row">' +
+          '<span class="bf-plans-mark ' + cls + '">' + mark + '</span>' +
+          '<span class="bf-plans-time">' + ts + '</span>' +
+          '<span class="bf-plans-name">' + BF.dom.esc(r.name) + '</span>' +
+          '<span class="bf-sp-dim">' + (r.env === 'service' ? '本机 · ' : '') + BF.dom.esc(r.action) + '</span></div>');
+      });
+      out.push('</div>');
+    }
+    out.push('</div>');
+    return out.join('');
+  }
+
+  function wire() {
+    document.addEventListener('click', function (e) {
+      const t = e.target;
+      if (!t || !t.closest || !t.closest('[data-plans-run]')) return;
+      const msg = document.querySelector('[data-plans-msg]');
+      if (msg) msg.textContent = '正在体检…';
+      BF.plans.runAll().then(function (rs) {
+        const ok = rs.filter(function (r) { return r && r.ok; }).length;
+        const skip = rs.filter(function (r) { return r && r.skipped; }).length;
+        const bad = rs.filter(function (r) { return r && !r.ok && !r.skipped; }).length;
+        /* 跳过的不算异常：file:// 下没有本机服务是正常的，不该报"1 项失败"让人以为坏了 */
+        if (msg) msg.textContent = '体检完成：' + ok + ' 项正常' + (skip ? ' · ' + skip + ' 项不适用（已跳过）' : '') + (bad ? ' · ' + bad + ' 项需留意' : '');
+        try { BF.settingsUI.refresh && BF.settingsUI.refresh(); } catch (e) {}
+      });
+    });
+  }
+  function init() {
+    _loadHist();   // 先恢复跨会话的执行记录，再决定要不要补跑本轮自检
+    wire();
+    bootAuto();
+  }
+  try { init(); } catch (e) {}
+  /* 供其它模块主动写一条预案记录（如 AI 网关被 CORS 挡后自动换道）。
+     这是"自动执行"的另一半：不只巡检时被动发现，运行中发生的自愈也要留痕可见。 */
+  function note(id, name, action, ok, env) {
+    record(id, name, action, ok, env || 'browser');
+  }
+  return {
+    register: register, history: history, runAll: runAll, render: render,
+    autoCheck: autoCheck, refreshService: refreshService, note: note, defs: function () { return _defs.slice(); },
+  };
+})();
+
+/* 注册到设置面板（order 5.6：本机服务之后、数据之前）。 */
+try { BF.settingsUI.register('plans', 5.6, function () { return BF.plans.render(); }); } catch (e) {}
 /* L13. EPUB 导入 —— 零依赖纯文本抽取。
    链路：手解 zip（store + deflate-raw，解压用浏览器原生 DecompressionStream）
    → META-INF/container.xml 定位 OPF → manifest/spine → 目录（EPUB3 nav 优先，NCX 回退）

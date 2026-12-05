@@ -104,18 +104,27 @@ BF.app.recentCardHTML = function (b) {
 BF.app.envWarnText = function (isFile, noIdb) {
   if (!isFile && !noIdb) return '';
   const msg = [];
-  if (isFile) msg.push('现在是用浏览器直接打开这个文件（file://）：这种打开方式用不了朗读引擎的在线语音，阅读进度与设置只存在浏览器临时区，可能隔天就清掉；而且本机任何网页文件都能读到这些数据和密钥，别把唯一一份存这儿。');
+  /* 文案按实测事实写，不照旧印象：
+     - file:// 下 Chromium 的 IndexedDB 与 Web Crypto 其实可用（本包 2026-12 实测），
+       进度/设置能存住；但 file 页面共用同一个存储域，本机任何网页文件都能读到这些
+       数据和密钥——这条隐私警告是真的，必须留。
+     - OPFS 在 file:// 下抛 SecurityError，正文会降级到 IndexedDB，不影响正常使用。
+     - 在线朗读能否用不由 file:// 决定，而按引擎各自的判据：Edge 档要 Edge 内核
+       （file:// 下 GEC v2 纯 JS 可用，旧印象是错的）；谷歌/MiMo 档走 fetch，
+       file:// 直连可能被 CORS 拦，配好本机转发器即可用；都不满足自动退回浏览器本地语音。
+       所以不再写「file:// 下在线语音用不了」这种一刀切的说法。 */
+  if (isFile) msg.push('现在是用浏览器直接打开这个文件（file://）：阅读进度、设置与书籍能存在浏览器本地（IndexedDB 可用），但本机任何网页文件都能读到这些数据和密钥，别把唯一一份存这儿；在线朗读能否用取决于所选引擎而非 file:// 本身（Edge 档要在 Edge 浏览器里、谷歌/MiMo 档建议配好本机转发器），不可用时会自动退回浏览器本地语音。');
   if (noIdb) msg.push('这台浏览器没有提供本地数据库（IndexedDB），章节正文只能落在更小的一层里。');
-  msg.push('要长期用，请把这个文件放进一个本地目录，用本地服务（http://127.0.0.1:…）打开。');
+  msg.push('想让数据落到你自己指定的文件夹、可备份可迁移，用「一键启动北风.bat」打开（自带运行时，自动起本地服务），或在设置 → 数据 → 存储位置里选一个根目录。');
   return msg.join(' ');
 };
 BF.app.updateEnvWarn = function () {
   const el = document.getElementById('env-warn');
   if (!el) return;
-  /* file:// 下浏览器不给 OPFS / Web Crypto，在线朗读引擎也用不了：朗读会退回本地语音，
-     数据只剩 localStorage 一层且随时可能被清。
-     这条常驻、不给关闭按钮——一次「不再提示」就把「进度为什么隔天没了」
-     变成用户自己去猜的事。 */
+  /* file:// 下 OPFS 不可用（降级 IndexedDB）；在线朗读按引擎各自判据决定，
+     不是 file:// 一刀切禁用（详见 envWarnText 里的分档说明）。
+     IndexedDB 与 Web Crypto 实测可用但所有 file 页共用存储域。
+     这条常驻、不给关闭按钮——隐私与迁移这两件事不该让用户自己猜。 */
   const t = BF.app.envWarnText(location.protocol === 'file:', !('indexedDB' in window));
   if (!t) { el.hidden = true; return; }
   el.textContent = t;

@@ -176,6 +176,18 @@ BF.noise = (function () {
     }, Math.round(FADE_OUT * 1000) + 80);
   }
   function active() { return [..._playing.keys()]; }
+  /* 后台标签页治理（第22轮）：切走后声音继续响、AudioContext 空转烧 CPU，
+     且用户往往忘了自己在放白噪音。切到 hidden 暂停 ctx（声音随即停），
+     回到 visible 时只在「还有活跃音源」的前提下恢复——用户主动 stop 过的
+     不会被误恢复。与 stopAll 的挂起共用同一个 ctx，不另起一套。 */
+  function pauseCtx() { if (_ctx) { try { _ctx.suspend(); } catch (e) {} } }
+  function resumeCtx() { if (_ctx && active().length) { try { _ctx.resume(); } catch (e) {} } }
+  function onVisibility() {
+    if (!_ctx) return;                       /* 从未起播，无事可做 */
+    if (document.visibilityState === 'hidden') pauseCtx();
+    else if (document.visibilityState === 'visible') resumeCtx();
+  }
+  try { document.addEventListener('visibilitychange', onVisibility); } catch (e) {}
   /* play 必须在导出列表里：专注自动白噪音联动
      （BF.focus._applyAutoNoise 调 BF.noise.play('rain')）——
      play 缺失时调用即抛 TypeError，被 catch (e) {}

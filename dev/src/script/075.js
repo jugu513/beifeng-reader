@@ -546,13 +546,24 @@ BF.reader.searchExcerpt = function (ctx, q) {
      不能再用折叠字符数 qf.length（那样遇到引号会少切）。 */
   const esc = BF.dom.esc(excerpt);
   const target = BF.dom.esc(qn);
-  /* 在已转义串里折叠定位（fold 不改长度，命中下标对 esc 同样有效）；命中跨度用 target.length。 */
+  /* 在已转义串里折叠定位（fold 不改长度，命中下标对 esc 同样有效）；命中跨度用 target.length。
+     全部命中都标（第25轮）：原来只 indexOf 标第一处，摘要里重复出现的词只亮一个，
+     读起来像"只找到一处"。改成逐个找完，未命中的段落原样拼接。 */
   const escFold = BF.library._foldSearch(esc);
   const tf = BF.library._foldSearch(target);
-  let ep = tf ? escFold.indexOf(tf) : -1, hitLen = tf ? target.length : 0;
-  if (ep < 0) { ep = esc.indexOf(target); hitLen = target.length; }
-  if (ep < 0) return pre + esc + post;
-  return pre + esc.slice(0, ep) + '<mark>' + esc.slice(ep, ep + hitLen) + '</mark>' + esc.slice(ep + hitLen) + post;
+  const hitLen = tf ? target.length : 0;
+  if (!tf || !hitLen) return pre + esc + post;
+  let pieces = [], last = 0, found = 0, at = 0;
+  while ((at = escFold.indexOf(tf, at)) !== -1) {
+    pieces.push(esc.slice(last, at));
+    pieces.push('<mark>' + esc.slice(at, at + hitLen) + '</mark>');
+    last = at + hitLen;
+    at = last;
+    found++;
+  }
+  if (!found) return pre + esc + post;
+  pieces.push(esc.slice(last));
+  return pre + pieces.join('') + post;
 };
 /* 章批次并发骨架与 Worker/主线程两套扫描都在 BF.library（searchBatchInWorker /
    scanBatchOnMain / eachChapterBatch），书内与跨书共用同一份；这里只是调用方。 */

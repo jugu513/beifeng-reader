@@ -74,7 +74,8 @@ BF.tts.CAPS = {
          Edge 服务端不吃语速音调（客户端调 AudioParam），但缓存的是合成好的字节，
          所以这两个也进键。 */
       return 'edge|' + (BF.settings.get('ttsEdgeVoice') || 'zh-CN-XiaoxiaoNeural') +
-        '|' + BF.settings.num('ttsRate', 1) + '|' + BF.settings.num('ttsPitch', 1);
+        '|' + (BF.tts.effectiveRate ? BF.tts.effectiveRate() : BF.settings.num('ttsRate', 1)) +
+        '|' + BF.settings.num('ttsPitch', 1);
     },
   },
   mimo: {
@@ -116,6 +117,27 @@ BF.tts.CAPS = {
         ? BF.tts.mimo.VOICES.find(function (x) { return x.id === BF.tts.mimo.voiceId(); }) : null;
       return (l && l.display) || '默认';
     },
+  },
+  google: {
+    id: 'google', label: '谷歌翻译朗读', setting: 'google', network: true, native: false, localOnly: false,
+    canUse: function () { return BF.tts.google.canUse(); },
+    synth: function (t) { return BF.tts.google.synthesize(t); },
+    unconfigured: function () { return false; },   /* 无需密钥，永不判「没配好」 */
+    probe: function () {
+      return BF.tts.google.synthesize('北风健康探针。').then(function () { return { ok: true }; })
+        .catch(function (e) { return { ok: false, reason: (e && e.reason) || '探测失败' }; });
+    },
+    guideB: '。根因：谷歌翻译朗读是非官方公开接口，可能被限流或改了协议；它不保证稳定，换密钥无意义。可改用 Edge / MiMo / 浏览器语音。',
+    cfgTitle: '谷歌翻译朗读（免费）',
+    cfgKeys: ['ttsGoogleOn'],
+    cfgRows: function () {
+      return BF.settingsUI._row('启用谷歌翻译朗读', BF.settingsUI._sel('ttsGoogleOn', [['true', '开启（免费、无需密钥）'], ['false', '关闭']])) +
+        '<div class="pane-hint">用谷歌翻译的公开朗读接口（client=tw-ob），无需密钥。在 Chrome 下可用，走本机转发绕过跨域——绿色版会自动填转发地址。注意这是非官方接口，谷歌可能随时限流或变更，不保证稳定；音色由服务端决定、不可选。朗读时当前正文会发给谷歌。</div>';
+    },
+    timeline: function () { return false; },
+    timelineFor: function () { return null; },
+    voiceName: function () { return '默认音色（服务端决定）'; },
+    cacheKeyOf: function () { return 'google|zh-CN'; },
   },
   offline: {
     id: 'offline', label: '浏览器语音', setting: 'offline', network: false, native: true, localOnly: false,
@@ -549,6 +571,8 @@ BF.tts.stab = (function () {
   function tempUse(eng) {
     _tempEngine = eng;
     BF.log.info('TTS 临时改用：' + EN[eng] + '（内存态，仅本次播放生效，设置未改）');
+    /* 自动预案留痕：朗读引擎临时降级是系统替用户做的决定，记一笔让用户可见。 */
+    try { if (BF.plans && BF.plans.note) BF.plans.note('tts-fallback', '朗读降级', '临时改用' + EN[eng] + '（仅本次，设置未改）', true); } catch (e) {}
   }
   function clearTemp() { _tempEngine = null; }
   function tempAction(curEng) {

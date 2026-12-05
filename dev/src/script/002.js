@@ -14,6 +14,15 @@ BF.CONFIG = {
     wsBase: 'wss://speech.platform.bing.com/consumer/speech/synthesize/readaloud/edge/v1',
   },
 
+  /* 谷歌翻译免费朗读档：translate 页在用的公开朗读口，无需密钥、非官方服务。
+     maxChars 保守取 180（该接口约 200 字符上限，留余量）。 */
+  GOOGLE_TTS: {
+    base: 'https://translate.google.com/translate_tts',
+    lang: 'zh-CN',
+    client: 'tw-ob',
+    maxChars: 180,
+  },
+
   /* TTS 稳定性六件套（BF.tts.stab 消费），集中声明便于调参。 */
   TTS_STAB: {
     WATCHDOG_MS: 15000,        /* Chrome 15s 看门狗——连续无语音事件超 15s 触发复苏；配合逗号级分句（每句更短、onstart/onend 更频繁）避免慢速朗读误杀；有效事件重置轮次计数（连续无事件，非单次播放累计） */

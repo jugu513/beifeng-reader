@@ -125,6 +125,42 @@ BF.stats = (function () {
     while (s[todayKey(d)] > 0) { n++; d.setDate(d.getDate() - 1); }
     return n;
   }
+  /* 最佳连续天数（第21轮）：当前连续 streak() 一断签就归零，
+     用户看不到历史最好成绩。这里扫全部日账算最长连续段。
+     自包含实现（只吃 map + 今日未落盘秒数，内部不读外部可变状态），
+     便于测试逐字节抽出做对拍。日期转「天序号」用 Date.UTC 避免本地时区
+     与夏令时误差；相邻判定是差值恰为 1，跨月/跨年天然正确。 */
+  function bestStreak(map, todaySec) {
+    map = map || {};
+    const has = function (k) { return (Number(map[k]) || 0) > 0; };
+    const keys = Object.keys(map).filter(has);
+    /* 今日未落盘的时长也算一个阅读日（与 streak() 同口径）；
+       日账里已有今天则不重复加。 */
+    const tk = todayKey();
+    if ((Number(todaySec) || 0) > 0 && keys.indexOf(tk) < 0) keys.push(tk);
+    if (!keys.length) return 0;
+    const days = keys.map(function (k) {
+      const p = String(k).split('-');
+      if (p.length !== 3) return NaN;
+      const t = Date.UTC(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+      return Number.isFinite(t) ? t / 86400000 : NaN;
+    }).filter(function (n) { return Number.isFinite(n); }).sort(function (a, b) { return a - b; });
+    if (!days.length) return 0;
+    let best = 1, cur = 1;
+    for (let i = 1; i < days.length; i++) {
+      /* 同一天只会出现一次（对象键），差值 0 不会发生；>1 是断签重计。 */
+      cur = (days[i] - days[i - 1] === 1) ? cur + 1 : 1;
+      if (cur > best) best = cur;
+    }
+    return best;
+  }
+  /* 界面唯一取数口：当前 + 最佳一次给全，避免各界面各调一次、
+     或只显示当前不显示最佳。今日 pending 两处共用同一份。 */
+  function streakInfo() {
+    const s = BF.store.lsGet(BF.store.K.DAILY, {});
+    const p = _pending;
+    return { current: streak(), best: bestStreak(s, p), hasToday: (s[todayKey()] > 0) || p > 0 };
+  }
   /* 「最近 N 天窗」的唯一实现：统计与专注两块共用这一份，
      各自手抄 `Object.keys(map).filter(k => Date.now() - new Date(k + 'T00:00:00').getTime() < N*86400000)`
      必然漂移（时区成分必须带 T00:00:00，否则 'YYYY-MM-DD' 被当 UTC 午夜、
@@ -162,6 +198,6 @@ BF.stats = (function () {
     }
     return { sec: sec, days: days, activeDays: activeDays };
   }
-  return { todayKey, add, addBook, startReaderTimer, stopReaderTimer, _flush, today, todayDisplay, total, pending, takePendingSec, streak, bookMin, bookList, windowSum, periodSum };
+  return { todayKey, add, addBook, startReaderTimer, stopReaderTimer, _flush, today, todayDisplay, total, pending, takePendingSec, streak, bestStreak, streakInfo, bookMin, bookList, windowSum, periodSum };
 })();
 

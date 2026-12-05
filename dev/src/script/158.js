@@ -148,9 +148,12 @@ BF.base = (function () {
         let size = '—';
         try { size = _isFile ? '文件' : fmtBytes(JSON.stringify(b).length); } catch (e) { BF.log && BF.log.warn('codec.体积计算失败：' + (e && e.message)); }
         const chN = b.idb && b.idb.chapters && b.idb.chapters.length ? b.idb.chapters.length : 0;
+        /* 书数（第29轮）：备份清单早就记了 books，却没显示——用户想确认
+           "这份备份全不全"，书数比体积/章节数更直观。旧备份没这个字段就不显示，不补 0 误导。 */
+        const bkBooks = (typeof b.books === 'number' && b.books > 0) ? ' · ' + b.books + ' 本' : '';
         return '<div class="base-bk">' + dot('ok') +
           '<span class="base-bk__t">' + esc(t) + (b.label ? ' <b class="bk-tag">' + esc(b.label) + '</b>' : '') +
-          '<small>' + esc(b.type === 'export' ? '手动导出' : '自动') + ' · ' + size + (_isFile ? ' · 含章节正文(OPFS)' : (chN ? ' · 含 ' + chN + ' 章正文' : (b.idb === null ? ' · 正文没读到（别用它恢复全书）' : ' · 无章节正文'))) + (b.sha256 ? ' · SHA ' + esc(String(b.sha256).slice(0, 8)) : '') + '</small></span>' +
+          '<small>' + esc(b.type === 'export' ? '手动导出' : '自动') + bkBooks + ' · ' + size + (_isFile ? ' · 含章节正文(OPFS)' : (chN ? ' · 含 ' + chN + ' 章正文' : (b.idb === null ? ' · 正文没读到（别用它恢复全书）' : ' · 无章节正文'))) + (b.sha256 ? ' · SHA ' + esc(String(b.sha256).slice(0, 8)) : '') + '</small></span>' +
           '<button class="btn btn-xs" data-base-restore="' + i + '">恢复</button>' +
           '<button class="btn btn-xs danger" data-base-delbk="' + i + '">删除</button></div>';
       }).join('') + '</div>';

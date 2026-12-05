@@ -91,7 +91,7 @@ function speak(segs, from) {
     const mkU = function (n) {
       const u = new SpeechSynthesisUtterance(BF.tts.normalize(segText(segs[n])));
       u.voice = _voice;
-      u.rate = BF.settings.num('ttsRate', 1);
+      u.rate = BF.tts.effectiveRate ? BF.tts.effectiveRate() : BF.settings.num('ttsRate', 1);
       u.pitch = BF.settings.num('ttsPitch', 1);
       u.volume = BF.settings.num('ttsVolume', 0.9);
       if (BF.settings.get('ttsRolePlay') && BF.tts.voiceAlt) {
@@ -188,6 +188,6 @@ function speak(segs, from) {
     u.voice = _voice; u.rate = 1;
     speechSynthesis.speak(u);
   }
-  return { available, loadVoices, voice, voices, setVoice, segment, speak, stop, pause, resume, tryVoice, clearQueue() { _v1q.clear(); } };
+  return { available, loadVoices, voice, voices, setVoice, segment, speak, stop, pause, resume, tryVoice, zhPool, pickVoice, clearQueue() { _v1q.clear(); } };
 })();
 

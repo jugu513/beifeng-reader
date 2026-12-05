@@ -1,6 +1,10 @@
 /* ================= 自动滚动 ================= */
 BF.enh.autoScroll = (function () {
   let _on = false, _raf = null, _last = 0, _speed = 3, _takeover = null;
+  /* 后台暂停标记（第22轮）：切到别的标签页时 rAF 会被浏览器节流到近乎停摆，
+     但 _on 仍是 true、回来后又接着滚——更糟的是用户以为停了，回来发现滚过头。
+     这里显式区分「用户手动停」与「被后台暂停」：只有后者才在回到前台时续滚。 */
+  let _pausedByHidden = false;
   /* 键盘接管监听在模块级，只绑一次：若每次 start 都向 document 挂 keydown
      而 stop 只解 wheel/touchstart，keydown 永不摘除 →
      反复 start/stop 会叠加多个监听（每次触发都 stop 一次，行为重复）。 */
@@ -58,11 +62,26 @@ BF.enh.autoScroll = (function () {
   }
   function stop(byUser) {
     if (!_on && !_raf) return;
+    /* 用户手动干预或显式停止必须清掉后台暂停标记——否则回到前台会被误续滚，
+       违背「用户已经停了」的意图。 */
+    if (byUser) _pausedByHidden = false;
     _on = false;
     if (_raf) cancelAnimationFrame(_raf); _raf = null;
     if (_takeover) _takeover();
     if (byUser) BF.noti && BF.noti.info('已停止自动滚动（检测到手动操作）');
   }
+  /* 切后台：只停 rAF，保留 _pausedByHidden 供回来续滚；不清 _takeover
+     （用户干预监听留着，回来续滚后仍能随时接管停掉）。走独立的隐藏处理，
+     不复用 stop(true)——那会当用户手动停处理、清掉续滚意图并发通知。 */
+  function onVisibility() {
+    if (document.visibilityState === 'hidden') {
+      if (_on) { _pausedByHidden = true; _on = false; if (_raf) cancelAnimationFrame(_raf); _raf = null; }
+    } else if (document.visibilityState === 'visible' && _pausedByHidden) {
+      _pausedByHidden = false;
+      start(_speed);
+    }
+  }
+  try { document.addEventListener('visibilitychange', onVisibility); } catch (e) {}
   function toggle() {
     if (_on) { stop(); return false; }
     /* 速度取设置项 scrollSpeed，缺省 3 */

@@ -18,7 +18,7 @@ t.check('注册: order 含 odt 且在 epub 前', /'docx', 'odt', 'cbz', 'fb2', '
 t.check('注册: labels 含 odt', /odt:\s*'ODT'/.test(fmtHead));
 const zipKind = between('zipKind: function (buf)', 'sniff: function (buf, name)');
 t.check('zipKind: content.xml 认 odt', /nm === 'content.xml'/.test(zipKind) && /return 'odt'/.test(zipKind));
-t.check('格式提示: FORMAT_HINT 含 ODT', /FORMAT_HINT = 'TXT\/EPUB\/PDF\/MOBI\/DOCX\/ODT\//.test(SRC));
+t.check('格式提示: FORMAT_HINT 派生含 ODT', /odt-import|ODT/.test(SRC) && /FORMAT_HINT = \(function \(\)/.test(SRC) && /\['ODT', \['odt'\]\]/.test(SRC));
 t.check('格式提示: accept 含 .odt', /accept="[^"]*\.odt/.test(fs.readFileSync(path.join(ROOT, 'src', 'index.template.html'), 'utf8')));
 t.check('格式提示: 拖放提示含 ODT', /DOCX \/ ODT/.test(SRC));
 t.check('格式提示: 帮助含 ODT', /DOCX \/ ODT \/ HTML/.test(SRC));

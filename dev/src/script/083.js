@@ -179,10 +179,16 @@ BF.modules.register({
             menu.appendChild(b);
           };
           act('复制', function () { BF.reader.copySel(); });
+          /* 在本书搜索此词：与选中工具条的「搜索」共用 searchSel（打开搜索抽屉并填入）。
+             右键菜单此前有复制/划线/AI/词典/朗读，独缺搜索——选中一段想看它在全书哪几处
+             出现，是仅次于复制的高频动作，补上这条并复用同一实现，不另写一份搜索逻辑。 */
+          act('在本书搜索此词', function () { BF.reader.searchSel(t); });
           /* 新建型动作（加划线不破坏任何数据）：无可撤对象故不传 undo，失败反馈走 BF.act.run 通道 */
           act('划线', function () { BF.act.run('划线', function () { BF.reader.addNote('underline'); }); });
           act('AI 提问', function () { BF.aiUI.runExplain(t); });
-          act('查词典', function () { BF.reader.addVocab(); });
+          /* 原叫「查词典」，实际只做收藏生词，点开并没有释义——名实不符会误导。
+             与划词工具条的「生词」按钮同口径，想看释义请用下面的「AI 释义」。 */
+          act('收藏生词', function () { BF.reader.addVocab(); });
           act('朗读选中', function () { BF.tts.selSpeak(t); });
           document.body.appendChild(menu);
           /* 定位：优先鼠标处，贴边自动回弹，防止溢出视口 */

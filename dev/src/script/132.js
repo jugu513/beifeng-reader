@@ -60,7 +60,14 @@
      BF.help 只在注册时声明，运行时才调用 */
   // 导航 / 帮助
   BF.commands.register({ id: 'nav.help', label: '打开帮助手册', keywords: 'help 帮助 手册 说明', cat: '帮助', run: function () { BF.help && BF.help.open(); } });
-  BF.commands.register({ id: 'help.shortcuts', label: '快捷键列表', keywords: 'shortcut 快捷键 热键', cat: '帮助', run: function () { BF.help && BF.help.open('shortcuts'); } });
+  /* help.manual：手册主入口，明确落到「使用手册」页签。
+     首页工坊站那张「使用手册」卡用它，不再误绑 help.changelog（更新日志）。
+     open() 无参即 manual，这里显式传参只为语义清楚、与 help.changelog 分流。 */
+  BF.commands.register({ id: 'help.manual', label: '使用手册', keywords: '手册 使用手册 玩法 入门 help manual 说明', cat: '帮助', run: function () { BF.help && BF.help.open('manual'); } });
+  /* help.shortcuts 落在手册页——手册内含唯一快捷键表，
+     open() 只认 manual/changelog 两个页签，传 'shortcuts' 会被当 manual，
+     这里显式写 manual，避免误以为存在第三个「快捷键」页签。 */
+  BF.commands.register({ id: 'help.shortcuts', label: '快捷键列表', keywords: 'shortcut 快捷键 热键', cat: '帮助', run: function () { BF.help && BF.help.open('manual'); } });
   BF.commands.register({ id: 'sys.about', label: '关于北风', keywords: 'about 关于 版本', cat: '帮助', run: function () { BF.noti.info('北风 V' + (BF.version || '') + ' · 本地阅读'); } });
   // 阅读
   BF.commands.register({ id: 'read.toc', label: '打开目录', keywords: 'toc 目录 章节', cat: '阅读', run: function () { if (BF.appState.currentBookId) BF.reader.openDrawer('toc'); else BF.noti.warn('请先打开一本书'); } });
