@@ -1,0 +1,27 @@
+北风 · 基线指纹（2026-12-05）
+
+[git]
+branch: main
+HEAD: a1b3c658ed522d59399c54c593cb5f9e93abdae1
+subject: 更新 README，补友情链接与赞赏入口
+shallow: true
+注：包内快照晚于该 HEAD，含 12-04/12-05 改动，尚未推送。
+
+[成品]
+file: 北风V0.0.1-alpha.html
+md5: 2e5f285c0de8decbb4488dd3e949cc3f
+wc: 53968 行 / 3248834 字节
+index.html md5: 2e5f285c0de8decbb4488dd3e949cc3f
+
+[源码]
+script: 190 段
+styles: 9 块
+template: dev/src/index.template.html
+
+[检查]
+selfcheck: 1994 pass / 0 fail · 119/119 套 · 11 闸门全绿（2026-12-05 03-基线/selfcheck-full.log）
+gate-v2: 19/19（2026-12-05 03-基线/gate-v2.log）
+内联 style: 513/533（棘轮，只降不升）
+
+[环境]
+node: v24.1.0
