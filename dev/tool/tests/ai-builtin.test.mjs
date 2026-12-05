@@ -21,6 +21,7 @@ ok('默认模型留空（由 rec 兜底 lite）', /aiProvider:\s*'xinghuo',\s*ai
 const xhLine = src.split('\n').find((l) => /id:\s*'xinghuo'/.test(l)) || '';
 ok('讯飞带内置凭据（key 引用 _BUILTIN）', /key:\s*BF\.ai\._BUILTIN/.test(xhLine));
 ok('讯飞内置档钉死 lite', /builtinModel:\s*'lite'/.test(xhLine) && /rec:\s*'lite'/.test(xhLine));
+ok('服务商显示名为北风内置', /id:\s*'xinghuo',\s*name:\s*'北风内置'/.test(xhLine));
 ['deepseek', 'qwen', 'kimi', 'openrouter', 'zhipu', 'volc', 'tokenriver', 'diandian'].forEach(function (id) {
   ok('列表含 ' + id, new RegExp("id:\\s*'" + id + "'").test(src));
 });

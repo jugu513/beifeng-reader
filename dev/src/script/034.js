@@ -270,6 +270,7 @@ BF.qj = (function () {
     const cards = [
       { cmd: 'nav.notes', ch: '笺', t: '便签本', d: '随手记，写作与摘抄的草稿区' },
       { cmd: 'ann.across', ch: '批', t: '划线与标注', d: '全部书的批注聚合一处' },
+      { cmd: 'ai.assistant', ch: '助', t: 'AI 助手 · Agent', d: '让 AI 调用本地工具完成操作' },
       { cmd: 'ai.center', ch: '问', t: 'AI 问书 · 研读中心', d: '带着书提问，AI 替你翻' },
       { cmd: 'ai.prompts', ch: '令', t: '提示词预设', d: '编辑问书用的提示词' },
       { cmd: 'ai.exportAskMd', ch: '稿', t: '导出问书记录', d: '对话落成 Markdown 文件' },

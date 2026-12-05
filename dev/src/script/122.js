@@ -17,16 +17,21 @@ BF.ai.refBookCtx = function () {
    北风 · ai 域（三）：研读中心面板 UI（8 卡 + 问书 + 结果区）
    ============================================================ */
 BF.aiUI = (function () {
-  function open() {
+  let _assistant = false;
+  function open(opts) {
+    _assistant = !!(opts && opts.agent);
     /* 面板骨架统一由 BF._panel 工厂生成，
        各面板不各自编写「创建元素 + pk-panel 骨架 +
        close 按钮接线」；close 按钮带 data-panel-close 走文档级委托，
        Esc/焦点由 BF.sheet 浮层栈统一提供。 */
-    BF._panel('ai-center', 'AI 研读中心', {
-      cls: 'dlg-shell', cssText: '--dlg-w:min(760px,94vw)',   /* AI 研读中心：最宽的常规弹窗 */
+    const _p = BF._panel('ai-center', _assistant ? 'AI 助手' : 'AI 研读中心', {
+      cls: 'dlg-shell', cssText: '--dlg-w:' + (_assistant ? 'min(1040px,96vw)' : 'min(760px,94vw)'),   /* 助手模式更宽，Agent 对话与工具回执放得下 */
       bodyId: 'ai-center-body',
       bodyCss: 'padding:var(--sp-4);flex:0 1 auto',
     });
+    /* 面板是复用的：已存在时工厂不会重写标题与宽度，这里补一次，保证从「研读」切到「助手」标题跟着变 */
+    try { if (_p.title) _p.title.textContent = _assistant ? 'AI 助手' : 'AI 研读中心'; } catch (e) {}
+    try { if (_p.el) _p.el.style.setProperty('--dlg-w', _assistant ? 'min(1040px,96vw)' : 'min(760px,94vw)'); } catch (e) {}
     BF.sheet.open('ai-center', { render: render });
   }
   /* 顶栏 / 更多菜单 / 微读栏那三枚入口是切换；
@@ -39,6 +44,14 @@ BF.aiUI = (function () {
     const body = document.getElementById('ai-center-body');
     if (!body) return;
     const b = BF.reader.state.book;
+    const _modelLabel = function () {
+      try {
+        const m = String(BF.settings.get('aiModel') || '').trim();
+        const p = BF.ai.currentProvider ? BF.ai.currentProvider() : null;
+        if (p && p.builtinModel && !BF.settings.get('aiApiKey') && (!m || m === p.builtinModel)) return '北风内置';
+        return m || '默认模型';
+      } catch (e) { return '默认模型'; }
+    };
     const keyOk = BF.ai.hasKey();
     /* 状态栏三态：当前模型 / 密钥配置态（含密保锁定）/ 网关态（队列·失败·熔断） */
     const _gw = BF.ai.gateway;
@@ -52,14 +65,14 @@ BF.aiUI = (function () {
       '<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">' +
         '<div style="flex:1;min-width:0;font-size:13px;color:var(--text-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' +
           (b ? '《' + BF.dom.esc(b.title) + '》' : '未打开书（部分功能需先打开书）') + '</div>' +
-        '<button class="btn btn-xs" data-ai-agent title="Agent 模式：可调用本地工具（按书检索、算位置等）">Agent</button>' +
+        (_assistant ? '<span class="bk-tag">AGENT</span>' : '<button class="btn btn-xs" data-ai-agent title="Agent 模式：可调用本地工具（按书检索、算位置等）">Agent</button>') +
         '<button class="btn btn-xs" data-ai-history aria-expanded="false" aria-controls="ai-history-wrap" title="历史对话">历史</button>' +
-        '<button class="btn btn-xs" data-ai-tasks aria-expanded="false" aria-controls="ai-cards-wrap" title="章节摘要 / 角色档案 / 情感曲线等现成任务">任务</button>' +
+        (_assistant ? '' : '<button class="btn btn-xs" data-ai-tasks aria-expanded="false" aria-controls="ai-cards-wrap" title="章节摘要 / 角色档案 / 情感曲线等现成任务">任务</button>') +
         '<button class="btn btn-xs" data-ai-new title="开一段新对话">新建</button>' +
       '</div>' +
       /* 状态收成一行：模型 · 就绪/去填密钥 · 排队/熔断（只在这两个时候多说一句） */
       '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:10px;font-size:12px;color:var(--text-weak)">' +
-        '<span>' + BF.dom.esc(BF.settings.get('aiModel') || '默认模型') + '</span>' +
+        '<span>' + BF.dom.esc(_modelLabel()) + '</span>' +
         '<span>·</span>' +
         (keyOk
           ? '<span>已就绪</span>'
@@ -69,13 +82,14 @@ BF.aiUI = (function () {
         /* 成本估算（#151）：有回答过才出现（默认不占位），估算口径见 BF.ai.costLabel */
         (BF.ai.costLabel() ? '<span>·</span><span title="按内置价格表估算，非账单值；累计仅本次会话口径">' + BF.dom.esc(BF.ai.costLabel()) + '</span>' : '') +
       '</div>' +
+      (_assistant ? '<div class="pane-hint">AI 助手可调用本地工具：按书检索、跳章、记笔记、改设置等；写入类操作会先确认。</div>' : '') +
       /* Agent 运行状态条：跑的时候有呼吸点与扫光，跑完留一句"已完成 · 用时"再自己收起 */
       '<div id="ai-agent-strip" hidden></div>' +
       /* 历史对话：默认收起，点头部「历史」展开（一列会话，按最后活动排序） */
       '<div id="ai-history-wrap" hidden style="margin:0 0 10px"></div>' +
       '<div id="ai-notes" style="margin:0 0 10px"></div>' +
       /* 任务面板：默认收起，点头部「任务」展开 */
-      '<div id="ai-cards-wrap" hidden style="margin:0 0 10px"><div id="ai-cards"></div></div>' +
+      (_assistant ? '' : '<div id="ai-cards-wrap" hidden style="margin:0 0 10px"><div id="ai-cards"></div></div>') +
       '<div id="ai-thread"></div>' +
       /* 推理过程（深度思考模型才有）：回答上方一块默认折叠的「已深度思考 · N s · M 字」 */
       '<div id="ai-reason"></div>' +
@@ -88,8 +102,8 @@ BF.aiUI = (function () {
       '<button class="btn btn-xs" data-ai-rerun style="display:none">重新生成</button></div>' +
       /* 输入区：多行、Enter 发送 / Shift+Enter 换行；「发送」与「停止」同一行 */
       '<div id="ai-ask-row" style="position:sticky;bottom:-4px;background:var(--bg-panel);padding:8px 0 2px;display:flex;gap:6px;align-items:flex-end;margin:6px 0 0">' +
-      '<textarea id="ai-ask-input" class="input" rows="2" placeholder="问这本书…（Enter 发送 · Shift+Enter 换行）" style="flex:1;resize:none;min-height:44px;max-height:160px;line-height:1.6" data-ai-ask></textarea>' +
-      '<button class="btn btn-sm primary" data-ai-ask-btn>发送</button></div>';
+      '<textarea id="ai-ask-input" class="input" rows="2" placeholder="' + (_assistant ? '让 AI 助手做事…（可检索、跳章、记笔记；Enter 执行）' : '问这本书…（Enter 发送 · Shift+Enter 换行）') + '" style="flex:1;resize:none;min-height:44px;max-height:160px;line-height:1.6" data-ai-ask></textarea>' +
+      '<button class="btn btn-sm primary" data-ai-ask-btn>' + (_assistant ? '执行' : '发送') + '</button></div>';
     /* 渲染 8 卡 */
     const _aiBox = document.getElementById('ai-result');
     /* Agent 与普通对话的区分：顶部状态条（跑动中带呼吸点 + 扫光，完成后留一句用时）
@@ -161,7 +175,7 @@ BF.aiUI = (function () {
       const rerun = document.querySelector('[data-ai-rerun]');
       if (ask) {
         if (state === 'running') { ask.textContent = '停止'; ask.setAttribute('data-ai-stop', ''); ask.classList.remove('primary'); }
-        else { ask.textContent = '发送'; ask.removeAttribute('data-ai-stop'); ask.classList.add('primary'); }
+        else { ask.textContent = _assistant ? '执行' : '发送'; ask.removeAttribute('data-ai-stop'); ask.classList.add('primary'); }
       }
       if (rerun) rerun.style.display = state === 'done' ? 'inline-block' : 'none';
     }
@@ -776,7 +790,11 @@ BF.aiUI = (function () {
       /* 标注喂 AI——暂存出处随当次问书注入
          （_annCtx 由标注中心「问 AI」写入；答完
          由 _run 的 then 回调清空，一次性语义） */
-      _run('ask', { question: q, history: hist, bookId: bookId, ann: BF.ai._annCtx || null });
+      if (_assistant) {
+        _run('agent', { question: q, bookId: bookId, ann: BF.ai._annCtx || null });
+      } else {
+        _run('ask', { question: q, history: hist, bookId: bookId, ann: BF.ai._annCtx || null });
+      }
     };
     if (askBtn) askBtn.onclick = doAsk;
     if (askInput) {
@@ -1020,6 +1038,7 @@ BF.annAcross = (function () {
 })();
 
 /* 注册命令 */
+BF.commands.register({ id: 'ai.assistant', label: 'AI 助手', keywords: 'ai 助手 agent 代理 智能 工具', cat: 'AI', run: function () { BF.aiUI.open({ agent: true }); } });
 BF.commands.register({ id: 'ai.center', label: 'AI 研读中心', keywords: 'ai 研读 阅读中心 智能', cat: 'AI', run: function () { BF.aiUI.open(); } });
 BF.commands.register({ id: 'ai.exportAskMd', label: '导出问书记录（Markdown）', keywords: 'export 导出 问书 对话 记录 md markdown 聊天', cat: 'AI', run: function () { BF.ai.exportAskHistory(null, 'md'); } });
 BF.commands.register({ id: 'ai.exportAskJson', label: '导出问书记录（JSON）', keywords: 'export 导出 问书 对话 记录 json 原始', cat: 'AI', run: function () { BF.ai.exportAskHistory(null, 'json'); } });

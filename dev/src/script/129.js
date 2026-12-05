@@ -3145,7 +3145,7 @@ BF.tools = (function () {
        引擎 / 专注联动），密钥边界声明固定在
        面板顶部，随两栏重绘常驻。程序内置的是免费档
        官方 AI（讯飞 lite），自填密钥才谈得上「交出密钥」。 */
-    const notice = '<div style="font-size:11px;color:var(--warning-ink);line-height:1.6;margin:0 0 8px">程序内置「官方免费 AI」（讯飞 lite，免费档）；自行填写的密钥只存本机设置，导出设置或备份即等于交出密钥。</div>';
+    const notice = '<div style="font-size:11px;color:var(--warning-ink);line-height:1.6;margin:0 0 8px">程序内置「北风内置」免费档；自行填写的密钥只存本机设置，导出设置或备份即等于交出密钥。</div>';
     if (S.sec === 'noise') {
       body.innerHTML = notice + viewNoise();
     } else {

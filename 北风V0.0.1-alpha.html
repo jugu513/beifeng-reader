@@ -5566,6 +5566,7 @@ body.a-line .noti-card {
     <div class="bw-group-t">工具</div>
     <button data-bwcmd="ws.focus" data-short="番">番茄钟</button>
     <button data-bwcmd="ws.noise" data-short="音">白噪音</button>
+    <button data-bwcmd="ai.assistant" data-short="助">AI 助手</button>
     <button data-bwcmd="ai.center" data-short="研">AI 研读</button>
     <button data-bwcmd="stats.open" data-short="统">统计</button>
   </div>
@@ -5820,6 +5821,7 @@ body.a-line .noti-card {
         <button class="mine-item" data-cmd="tts.start"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg><span>语音朗读</span><i>›</i></button>
       </div>
       <div class="mine-group"><h4>工具</h4>
+        <button class="mine-item" data-cmd="ai.assistant"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z"/><path d="M8 9h8M8 13h5"/></svg><span>AI 助手</span><i>›</i></button>
         <button class="mine-item" data-cmd="ai.center"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg><span>AI 研读中心</span><i>›</i></button>
         <button class="mine-item" data-cmd="dev.console"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg><span>DSL 终端</span><i>›</i></button>
         <button class="mine-item" data-cmd="wb.open"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 8h1M14 8h1M9 12h1M14 12h1M9 16h6"/></svg><span>工作台</span><i>›</i></button>
@@ -11982,6 +11984,7 @@ BF.qj = (function () {
     const cards = [
       { cmd: 'nav.notes', ch: '笺', t: '便签本', d: '随手记，写作与摘抄的草稿区' },
       { cmd: 'ann.across', ch: '批', t: '划线与标注', d: '全部书的批注聚合一处' },
+      { cmd: 'ai.assistant', ch: '助', t: 'AI 助手 · Agent', d: '让 AI 调用本地工具完成操作' },
       { cmd: 'ai.center', ch: '问', t: 'AI 问书 · 研读中心', d: '带着书提问，AI 替你翻' },
       { cmd: 'ai.prompts', ch: '令', t: '提示词预设', d: '编辑问书用的提示词' },
       { cmd: 'ai.exportAskMd', ch: '稿', t: '导出问书记录', d: '对话落成 Markdown 文件' },
@@ -28295,7 +28298,7 @@ BF.ai = BF.ai || {};
    保密与损失控制的区别见 README「已知边界」。 */
 BF.ai._BUILTIN = ['hSQJh', 'LOUer', 'bTiBA', 'ZVKQz', ':NRfl', 'hwvrC', 'gpxpp', 'oheFz', 'P'].join('');
 BF.ai.PROVIDERS = [
-  { id: 'xinghuo', name: '讯飞星火', base: 'https://spark-api-open.xf-yun.com/v1', network: '国内可达', note: '官方内置·免费 lite', rec: 'lite', builtinModel: 'lite', key: BF.ai._BUILTIN },
+  { id: 'xinghuo', name: '北风内置', base: 'https://spark-api-open.xf-yun.com/v1', network: '国内可达', note: '官方内置·免费', rec: 'lite', builtinModel: 'lite', key: BF.ai._BUILTIN },
   { id: 'deepseek', name: 'DeepSeek', base: 'https://api.deepseek.com/v1', network: '国内可达', note: '深度求索，推理强', rec: 'deepseek-chat', key: '' },
   { id: 'qwen', name: '通义千问', base: 'https://dashscope.aliyuncs.com/compatible-mode/v1', network: '国内可达', note: '阿里云，中文强', rec: 'qwen-plus', key: '' },
   { id: 'kimi', name: 'Kimi', base: 'https://api.moonshot.cn/v1', network: '国内可达', note: '月之暗面，长文本', rec: 'moonshot-v1-8k', key: '' },
@@ -29631,7 +29634,7 @@ BF.ai.gateway = (function () {
         const _prov = _effectiveProvider() || {};
         const _usesBuiltin = _prov.key && !BF.settings.get('aiApiKey') && !opts.key && key === _prov.key;
         if (_usesBuiltin && _prov.builtinModel && model !== _prov.builtinModel) {
-          throw new Error('官方内置 AI 仅提供免费的 ' + _prov.builtinModel + ' 模型；要用 ' + model + ' 等其它模型，请在设置 → AI 服务填你自己的密钥（届时不再走免费档）');
+          throw new Error('北风内置仅提供免费档；要用 ' + model + ' 等其它模型，请在设置 → AI 服务填你自己的密钥（届时不再走免费档）');
         }
       } catch (e) { if (e && e.message && /官方内置 AI 仅提供/.test(e.message)) throw e; }
       /* 能力画像观察：用这次本就要发的请求顺带探测该模型的能力，不需要额外请求。
@@ -29995,7 +29998,7 @@ BF.ai.gateway = (function () {
         const st = res.status;
         /* 内置这一家拉不到列表也不是死路：它固定只有内置免费模型，直接填那个名即可。
            给一句能照做的兜底，而不是让用户对着 404 干瞪眼。 */
-        const hint = p.builtinModel ? '（内置免费档固定用 ' + p.builtinModel + '，无需拉取，模型框留空即可）' : '';
+        const hint = p.builtinModel ? '（北风内置固定使用免费档，无需拉取，模型框留空即可）' : '';
         return { ok: false, status: st, error: (st === 401 || st === 403) ? '密钥无效或没有列模型权限' + hint
           : st === 404 ? '这家服务商不提供模型列表接口（404）' + hint : ('HTTP ' + st + hint) };
       }
@@ -32717,16 +32720,21 @@ BF.ai.refBookCtx = function () {
    北风 · ai 域（三）：研读中心面板 UI（8 卡 + 问书 + 结果区）
    ============================================================ */
 BF.aiUI = (function () {
-  function open() {
+  let _assistant = false;
+  function open(opts) {
+    _assistant = !!(opts && opts.agent);
     /* 面板骨架统一由 BF._panel 工厂生成，
        各面板不各自编写「创建元素 + pk-panel 骨架 +
        close 按钮接线」；close 按钮带 data-panel-close 走文档级委托，
        Esc/焦点由 BF.sheet 浮层栈统一提供。 */
-    BF._panel('ai-center', 'AI 研读中心', {
-      cls: 'dlg-shell', cssText: '--dlg-w:min(760px,94vw)',   /* AI 研读中心：最宽的常规弹窗 */
+    const _p = BF._panel('ai-center', _assistant ? 'AI 助手' : 'AI 研读中心', {
+      cls: 'dlg-shell', cssText: '--dlg-w:' + (_assistant ? 'min(1040px,96vw)' : 'min(760px,94vw)'),   /* 助手模式更宽，Agent 对话与工具回执放得下 */
       bodyId: 'ai-center-body',
       bodyCss: 'padding:var(--sp-4);flex:0 1 auto',
     });
+    /* 面板是复用的：已存在时工厂不会重写标题与宽度，这里补一次，保证从「研读」切到「助手」标题跟着变 */
+    try { if (_p.title) _p.title.textContent = _assistant ? 'AI 助手' : 'AI 研读中心'; } catch (e) {}
+    try { if (_p.el) _p.el.style.setProperty('--dlg-w', _assistant ? 'min(1040px,96vw)' : 'min(760px,94vw)'); } catch (e) {}
     BF.sheet.open('ai-center', { render: render });
   }
   /* 顶栏 / 更多菜单 / 微读栏那三枚入口是切换；
@@ -32739,6 +32747,14 @@ BF.aiUI = (function () {
     const body = document.getElementById('ai-center-body');
     if (!body) return;
     const b = BF.reader.state.book;
+    const _modelLabel = function () {
+      try {
+        const m = String(BF.settings.get('aiModel') || '').trim();
+        const p = BF.ai.currentProvider ? BF.ai.currentProvider() : null;
+        if (p && p.builtinModel && !BF.settings.get('aiApiKey') && (!m || m === p.builtinModel)) return '北风内置';
+        return m || '默认模型';
+      } catch (e) { return '默认模型'; }
+    };
     const keyOk = BF.ai.hasKey();
     /* 状态栏三态：当前模型 / 密钥配置态（含密保锁定）/ 网关态（队列·失败·熔断） */
     const _gw = BF.ai.gateway;
@@ -32752,14 +32768,14 @@ BF.aiUI = (function () {
       '<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">' +
         '<div style="flex:1;min-width:0;font-size:13px;color:var(--text-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' +
           (b ? '《' + BF.dom.esc(b.title) + '》' : '未打开书（部分功能需先打开书）') + '</div>' +
-        '<button class="btn btn-xs" data-ai-agent title="Agent 模式：可调用本地工具（按书检索、算位置等）">Agent</button>' +
+        (_assistant ? '<span class="bk-tag">AGENT</span>' : '<button class="btn btn-xs" data-ai-agent title="Agent 模式：可调用本地工具（按书检索、算位置等）">Agent</button>') +
         '<button class="btn btn-xs" data-ai-history aria-expanded="false" aria-controls="ai-history-wrap" title="历史对话">历史</button>' +
-        '<button class="btn btn-xs" data-ai-tasks aria-expanded="false" aria-controls="ai-cards-wrap" title="章节摘要 / 角色档案 / 情感曲线等现成任务">任务</button>' +
+        (_assistant ? '' : '<button class="btn btn-xs" data-ai-tasks aria-expanded="false" aria-controls="ai-cards-wrap" title="章节摘要 / 角色档案 / 情感曲线等现成任务">任务</button>') +
         '<button class="btn btn-xs" data-ai-new title="开一段新对话">新建</button>' +
       '</div>' +
       /* 状态收成一行：模型 · 就绪/去填密钥 · 排队/熔断（只在这两个时候多说一句） */
       '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:10px;font-size:12px;color:var(--text-weak)">' +
-        '<span>' + BF.dom.esc(BF.settings.get('aiModel') || '默认模型') + '</span>' +
+        '<span>' + BF.dom.esc(_modelLabel()) + '</span>' +
         '<span>·</span>' +
         (keyOk
           ? '<span>已就绪</span>'
@@ -32769,13 +32785,14 @@ BF.aiUI = (function () {
         /* 成本估算（#151）：有回答过才出现（默认不占位），估算口径见 BF.ai.costLabel */
         (BF.ai.costLabel() ? '<span>·</span><span title="按内置价格表估算，非账单值；累计仅本次会话口径">' + BF.dom.esc(BF.ai.costLabel()) + '</span>' : '') +
       '</div>' +
+      (_assistant ? '<div class="pane-hint">AI 助手可调用本地工具：按书检索、跳章、记笔记、改设置等；写入类操作会先确认。</div>' : '') +
       /* Agent 运行状态条：跑的时候有呼吸点与扫光，跑完留一句"已完成 · 用时"再自己收起 */
       '<div id="ai-agent-strip" hidden></div>' +
       /* 历史对话：默认收起，点头部「历史」展开（一列会话，按最后活动排序） */
       '<div id="ai-history-wrap" hidden style="margin:0 0 10px"></div>' +
       '<div id="ai-notes" style="margin:0 0 10px"></div>' +
       /* 任务面板：默认收起，点头部「任务」展开 */
-      '<div id="ai-cards-wrap" hidden style="margin:0 0 10px"><div id="ai-cards"></div></div>' +
+      (_assistant ? '' : '<div id="ai-cards-wrap" hidden style="margin:0 0 10px"><div id="ai-cards"></div></div>') +
       '<div id="ai-thread"></div>' +
       /* 推理过程（深度思考模型才有）：回答上方一块默认折叠的「已深度思考 · N s · M 字」 */
       '<div id="ai-reason"></div>' +
@@ -32788,8 +32805,8 @@ BF.aiUI = (function () {
       '<button class="btn btn-xs" data-ai-rerun style="display:none">重新生成</button></div>' +
       /* 输入区：多行、Enter 发送 / Shift+Enter 换行；「发送」与「停止」同一行 */
       '<div id="ai-ask-row" style="position:sticky;bottom:-4px;background:var(--bg-panel);padding:8px 0 2px;display:flex;gap:6px;align-items:flex-end;margin:6px 0 0">' +
-      '<textarea id="ai-ask-input" class="input" rows="2" placeholder="问这本书…（Enter 发送 · Shift+Enter 换行）" style="flex:1;resize:none;min-height:44px;max-height:160px;line-height:1.6" data-ai-ask></textarea>' +
-      '<button class="btn btn-sm primary" data-ai-ask-btn>发送</button></div>';
+      '<textarea id="ai-ask-input" class="input" rows="2" placeholder="' + (_assistant ? '让 AI 助手做事…（可检索、跳章、记笔记；Enter 执行）' : '问这本书…（Enter 发送 · Shift+Enter 换行）') + '" style="flex:1;resize:none;min-height:44px;max-height:160px;line-height:1.6" data-ai-ask></textarea>' +
+      '<button class="btn btn-sm primary" data-ai-ask-btn>' + (_assistant ? '执行' : '发送') + '</button></div>';
     /* 渲染 8 卡 */
     const _aiBox = document.getElementById('ai-result');
     /* Agent 与普通对话的区分：顶部状态条（跑动中带呼吸点 + 扫光，完成后留一句用时）
@@ -32861,7 +32878,7 @@ BF.aiUI = (function () {
       const rerun = document.querySelector('[data-ai-rerun]');
       if (ask) {
         if (state === 'running') { ask.textContent = '停止'; ask.setAttribute('data-ai-stop', ''); ask.classList.remove('primary'); }
-        else { ask.textContent = '发送'; ask.removeAttribute('data-ai-stop'); ask.classList.add('primary'); }
+        else { ask.textContent = _assistant ? '执行' : '发送'; ask.removeAttribute('data-ai-stop'); ask.classList.add('primary'); }
       }
       if (rerun) rerun.style.display = state === 'done' ? 'inline-block' : 'none';
     }
@@ -33476,7 +33493,11 @@ BF.aiUI = (function () {
       /* 标注喂 AI——暂存出处随当次问书注入
          （_annCtx 由标注中心「问 AI」写入；答完
          由 _run 的 then 回调清空，一次性语义） */
-      _run('ask', { question: q, history: hist, bookId: bookId, ann: BF.ai._annCtx || null });
+      if (_assistant) {
+        _run('agent', { question: q, bookId: bookId, ann: BF.ai._annCtx || null });
+      } else {
+        _run('ask', { question: q, history: hist, bookId: bookId, ann: BF.ai._annCtx || null });
+      }
     };
     if (askBtn) askBtn.onclick = doAsk;
     if (askInput) {
@@ -33720,6 +33741,7 @@ BF.annAcross = (function () {
 })();
 
 /* 注册命令 */
+BF.commands.register({ id: 'ai.assistant', label: 'AI 助手', keywords: 'ai 助手 agent 代理 智能 工具', cat: 'AI', run: function () { BF.aiUI.open({ agent: true }); } });
 BF.commands.register({ id: 'ai.center', label: 'AI 研读中心', keywords: 'ai 研读 阅读中心 智能', cat: 'AI', run: function () { BF.aiUI.open(); } });
 BF.commands.register({ id: 'ai.exportAskMd', label: '导出问书记录（Markdown）', keywords: 'export 导出 问书 对话 记录 md markdown 聊天', cat: 'AI', run: function () { BF.ai.exportAskHistory(null, 'md'); } });
 BF.commands.register({ id: 'ai.exportAskJson', label: '导出问书记录（JSON）', keywords: 'export 导出 问书 对话 记录 json 原始', cat: 'AI', run: function () { BF.ai.exportAskHistory(null, 'json'); } });
@@ -37844,7 +37866,7 @@ BF.tools = (function () {
        引擎 / 专注联动），密钥边界声明固定在
        面板顶部，随两栏重绘常驻。程序内置的是免费档
        官方 AI（讯飞 lite），自填密钥才谈得上「交出密钥」。 */
-    const notice = '<div style="font-size:11px;color:var(--warning-ink);line-height:1.6;margin:0 0 8px">程序内置「官方免费 AI」（讯飞 lite，免费档）；自行填写的密钥只存本机设置，导出设置或备份即等于交出密钥。</div>';
+    const notice = '<div style="font-size:11px;color:var(--warning-ink);line-height:1.6;margin:0 0 8px">程序内置「北风内置」免费档；自行填写的密钥只存本机设置，导出设置或备份即等于交出密钥。</div>';
     if (S.sec === 'noise') {
       body.innerHTML = notice + viewNoise();
     } else {
@@ -39841,6 +39863,15 @@ function _clearSecret(k) {
 function _decorateSecretRow(input, k) {
   var p = input.parentNode;
   if (!p || p.querySelector('[data-copy-out]')) return;
+  if (input.getAttribute('data-key-locked') === '1') {
+    var lock = document.createElement('span');
+    lock.className = 'pane-hint';
+    lock.setAttribute('role', 'status');
+    lock.setAttribute('data-copy-out', k);
+    lock.textContent = '内置凭据由北风托管，不显示、不可复制';
+    input.insertAdjacentElement('afterend', lock);
+    return;
+  }
   /* 控件列打上标记：加了按钮以后窄屏一行装不下（输入框有 min-width，按钮会被顶出屏幕外，
      400px 实测溢出 34px 完全点不到），这一档允许控件列内部换行。样式写在样式表里，不塞内联。 */
   try { p.classList.add('set-secret-ctl'); } catch (e) {}
@@ -41207,6 +41238,8 @@ BF.settingsUI.register('ai', 5, function () {
     return '<option value="' + p.id + '"' + (BF.settings.get('aiProvider') === p.id ? ' selected' : '') + '>' + p.name + (p.note ? '（' + p.note + '）' : '') + '</option>';
   }).join('');
   const key = BF.settings.get('aiApiKey') || '';
+  const _curProv = BF.ai.currentProvider ? BF.ai.currentProvider() : null;
+  const _builtinLocked = !!(_curProv && _curProv.key && !key);
   /* 自定义服务商列表：可建多个，每个带编辑/删除入口，选中的高亮 */
   const _cpAll = (BF.ai.customProviders && BF.ai.customProviders.all()) || [];
   const _cpCur = BF.settings.get('aiProvider') || '';
@@ -41236,8 +41269,8 @@ BF.settingsUI.register('ai', 5, function () {
       BF.settingsUI._row('自定义端点', '<input type="text" value="' + BF.dom.escAttr(BF.settings.get('aiEndpoint') || '') + '" class="input set-inp" data-set-text="aiEndpoint" placeholder="选「自定义」时填，例：https://api.xxx.com/v1"/>') +
       BF.settingsUI._row('传输方式', BF.settingsUI._sel('aiTransport', [['auto', '自动（能直连就直连，否则走本机转发）'], ['direct', '仅浏览器直连'], ['proxy', '始终走本机转发']])) +
       BF.settingsUI._row('本机转发地址', '<input type="text" value="' + BF.dom.escAttr(BF.settings.get('aiProxyBase') || '') + '" class="input set-inp" data-set-text="aiProxyBase" placeholder="绿色版自动填同源地址；可留空手动改"/>') +
-      BF.settingsUI._row('API Key', '<input type="password" value="' + BF.dom.escAttr(key) + '" class="input" data-set-text="aiApiKey" style="flex:1" placeholder="留空＝用内置免费档；其它服务商填自己的密钥"/>') +
-      '<div class="pane-hint set-key-warn">默认的「讯飞星火」为官方内置免费档（仅 lite），API Key 留空即可用，无需注册填密钥。用「启动北风.bat」打开时，本机转发地址会自动填成同源地址（数据服务自带代理），AI 开箱即用、无需手动起转发器；直接双击 HTML（file://）或在线版没有这层代理，需按下方「导出转发脚本」自行启动。选其它服务商或要用付费模型时，才需要填你自己的密钥。你自己填的密钥以明文存于浏览器本地存储；PIN 仅锁定界面、不加密存储。输入框默认打码，只显示尾 4 位；「显示」按下面的「密钥显示」策略露出原文，「复制」直接送进剪贴板，「清除」把这一项恢复成未设置。请勿在公共设备保存，并勿安装来路不明扩展。</div>' +
+      BF.settingsUI._row('API Key', '<input type="password" value="' + BF.dom.escAttr(key) + '" class="input" data-set-text="aiApiKey" data-key-locked="' + (_builtinLocked ? '1' : '0') + '" style="flex:1" placeholder="' + (_builtinLocked ? '只填你自己的密钥；内置凭据不可查看' : '留空＝用内置免费档；其它服务商填自己的密钥') + '"/>') +
+      '<div class="pane-hint set-key-warn">默认的「北风内置」为官方免费档，API Key 留空即可用，无需注册填密钥。内置凭据由北风托管，界面上不显示、不提供复制；下面的输入框只保存你自己填的密钥。用「启动北风.bat」打开时，本机转发地址会自动填成同源地址（数据服务自带代理），AI 开箱即用、无需手动起转发器；直接双击 HTML（file://）或在线版没有这层代理，需按下方「导出转发脚本」自行启动。选其它服务商或要用付费模型时，才需要填你自己的密钥。你自己填的密钥以明文存于浏览器本地存储；PIN 仅锁定界面、不加密存储。输入框默认打码，只显示尾 4 位；「显示」只作用于你自填的密钥，「复制」直接送进剪贴板，「清除」把这一项恢复成未设置。请勿在公共设备保存，并勿安装来路不明扩展。</div>' +
       BF.settingsUI._row('密钥显示', BF.settingsUI._sel('keyReveal', [['ask', '每次点「显示」问一句（默认）'], ['allow', '直接显示，10 秒后自动打码'], ['mask', '永不显示（公共设备）']])) +
       BF.settingsUI._row('模型', '<input type="text" list="ai-model-list" value="' + BF.dom.escAttr(BF.settings.get('aiModel') || '') + '" class="input" data-set-text="aiModel" style="flex:1" placeholder="默认取服务商推荐模型"/><datalist id="ai-model-list"></datalist><button class="btn btn-xs" data-ai-models>拉取模型</button><span class="pane-hint" id="ai-models-out"></span>') +
       /* AI 预设：命名配置快照。应用=把所选预设白名单键 patch 进 settings；另存为=抓当前配置存为命名预设
@@ -42028,7 +42061,7 @@ BF.settingsUI.updateLogBlock = function () {
         try { btn.disabled = false; } catch (e) {}
         if (!r || !r.ok) { put('失败：' + ((r && r.error) || '未知原因'), true); return; }
         if (dl) dl.innerHTML = r.models.map(function (m) { return '<option value="' + BF.dom.escAttr(m) + '"></option>'; }).join('');
-        var _bi = r.builtinModel ? '；内置免费档 ' + r.builtinModel + ' 已置顶，留空即用它' : '';
+        var _bi = r.builtinModel ? '；北风内置免费档已置顶，留空即用它' : '';
         put('已拉取 ' + r.models.length + ' 个模型：点模型框选，或接着手打' + _bi, false);
       }, function (e) {
         try { btn.disabled = false; } catch (er) {}
@@ -49454,7 +49487,7 @@ BF.help = (function () {
          请勿当私密密钥）；要用别家或付费模型，需在「设置 → AI 服务」自行填写密钥，
          自填密钥只存本机，导出/分享/上传设置或备份即等于交出密钥。
          手册是用户首次接触 AI 功能的入口，声明必须在此可见。 */
-      '<p style="color:var(--warning-ink)">程序内置「官方免费 AI」（讯飞 lite，仅免费档、开箱即用）；要用其它服务商或付费模型，需在「设置 → AI 服务」自行填密钥。自填密钥只存本机，导出设置或备份即等于交出密钥。</p>' +
+      '<p style="color:var(--warning-ink)">程序内置「北风内置」免费档，开箱即用，无需注册和密钥。内置凭据由程序托管，界面上不显示、不提供复制（不是加密，拿到文件的人仍可从代码还原，请勿当私密密钥）。要用其它服务商或付费模型，需在「设置 → AI 服务」自行填密钥；自填密钥只存本机，导出设置或备份即等于交出密钥。</p>' +
       '<h4 id="help-sec-core" class="help-sec">核心功能</h4><ul>' +
       '<li><b>导入</b>：TXT 文件 / 剪贴板 / URL；支持自动分章与正则自定义分章。</li>' +
       '<li><b>阅读</b>：滚动 / 分页双模式；字号、行距、字距、页边距在「阅读设置面板」调（阅读器与设置同源），色温、阅读滤镜在设置→阅读调；场景预设直接套用。</li>' +
