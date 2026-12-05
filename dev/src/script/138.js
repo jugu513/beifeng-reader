@@ -176,6 +176,8 @@ BF.settingsUI.register('ai', 5, function () {
     return '<option value="' + p.id + '"' + (BF.settings.get('aiProvider') === p.id ? ' selected' : '') + '>' + p.name + (p.note ? '（' + p.note + '）' : '') + '</option>';
   }).join('');
   const key = BF.settings.get('aiApiKey') || '';
+  const _curProv = BF.ai.currentProvider ? BF.ai.currentProvider() : null;
+  const _builtinLocked = !!(_curProv && _curProv.key && !key);
   /* 自定义服务商列表：可建多个，每个带编辑/删除入口，选中的高亮 */
   const _cpAll = (BF.ai.customProviders && BF.ai.customProviders.all()) || [];
   const _cpCur = BF.settings.get('aiProvider') || '';
@@ -205,8 +207,8 @@ BF.settingsUI.register('ai', 5, function () {
       BF.settingsUI._row('自定义端点', '<input type="text" value="' + BF.dom.escAttr(BF.settings.get('aiEndpoint') || '') + '" class="input set-inp" data-set-text="aiEndpoint" placeholder="选「自定义」时填，例：https://api.xxx.com/v1"/>') +
       BF.settingsUI._row('传输方式', BF.settingsUI._sel('aiTransport', [['auto', '自动（能直连就直连，否则走本机转发）'], ['direct', '仅浏览器直连'], ['proxy', '始终走本机转发']])) +
       BF.settingsUI._row('本机转发地址', '<input type="text" value="' + BF.dom.escAttr(BF.settings.get('aiProxyBase') || '') + '" class="input set-inp" data-set-text="aiProxyBase" placeholder="绿色版自动填同源地址；可留空手动改"/>') +
-      BF.settingsUI._row('API Key', '<input type="password" value="' + BF.dom.escAttr(key) + '" class="input" data-set-text="aiApiKey" style="flex:1" placeholder="留空＝用内置免费档；其它服务商填自己的密钥"/>') +
-      '<div class="pane-hint set-key-warn">默认的「讯飞星火」为官方内置免费档（仅 lite），API Key 留空即可用，无需注册填密钥。用「启动北风.bat」打开时，本机转发地址会自动填成同源地址（数据服务自带代理），AI 开箱即用、无需手动起转发器；直接双击 HTML（file://）或在线版没有这层代理，需按下方「导出转发脚本」自行启动。选其它服务商或要用付费模型时，才需要填你自己的密钥。你自己填的密钥以明文存于浏览器本地存储；PIN 仅锁定界面、不加密存储。输入框默认打码，只显示尾 4 位；「显示」按下面的「密钥显示」策略露出原文，「复制」直接送进剪贴板，「清除」把这一项恢复成未设置。请勿在公共设备保存，并勿安装来路不明扩展。</div>' +
+      BF.settingsUI._row('API Key', '<input type="password" value="' + BF.dom.escAttr(key) + '" class="input" data-set-text="aiApiKey" data-key-locked="' + (_builtinLocked ? '1' : '0') + '" style="flex:1" placeholder="' + (_builtinLocked ? '只填你自己的密钥；内置凭据不可查看' : '留空＝用内置免费档；其它服务商填自己的密钥') + '"/>') +
+      '<div class="pane-hint set-key-warn">默认的「北风内置」为官方免费档，API Key 留空即可用，无需注册填密钥。内置凭据由北风托管，界面上不显示、不提供复制；下面的输入框只保存你自己填的密钥。用「启动北风.bat」打开时，本机转发地址会自动填成同源地址（数据服务自带代理），AI 开箱即用、无需手动起转发器；直接双击 HTML（file://）或在线版没有这层代理，需按下方「导出转发脚本」自行启动。选其它服务商或要用付费模型时，才需要填你自己的密钥。你自己填的密钥以明文存于浏览器本地存储；PIN 仅锁定界面、不加密存储。输入框默认打码，只显示尾 4 位；「显示」只作用于你自填的密钥，「复制」直接送进剪贴板，「清除」把这一项恢复成未设置。请勿在公共设备保存，并勿安装来路不明扩展。</div>' +
       BF.settingsUI._row('密钥显示', BF.settingsUI._sel('keyReveal', [['ask', '每次点「显示」问一句（默认）'], ['allow', '直接显示，10 秒后自动打码'], ['mask', '永不显示（公共设备）']])) +
       BF.settingsUI._row('模型', '<input type="text" list="ai-model-list" value="' + BF.dom.escAttr(BF.settings.get('aiModel') || '') + '" class="input" data-set-text="aiModel" style="flex:1" placeholder="默认取服务商推荐模型"/><datalist id="ai-model-list"></datalist><button class="btn btn-xs" data-ai-models>拉取模型</button><span class="pane-hint" id="ai-models-out"></span>') +
       /* AI 预设：命名配置快照。应用=把所选预设白名单键 patch 进 settings；另存为=抓当前配置存为命名预设

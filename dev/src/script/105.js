@@ -8,7 +8,7 @@
    保密与损失控制的区别见 README「已知边界」。 */
 BF.ai._BUILTIN = ['hSQJh', 'LOUer', 'bTiBA', 'ZVKQz', ':NRfl', 'hwvrC', 'gpxpp', 'oheFz', 'P'].join('');
 BF.ai.PROVIDERS = [
-  { id: 'xinghuo', name: '讯飞星火', base: 'https://spark-api-open.xf-yun.com/v1', network: '国内可达', note: '官方内置·免费 lite', rec: 'lite', builtinModel: 'lite', key: BF.ai._BUILTIN },
+  { id: 'xinghuo', name: '北风内置', base: 'https://spark-api-open.xf-yun.com/v1', network: '国内可达', note: '官方内置·免费', rec: 'lite', builtinModel: 'lite', key: BF.ai._BUILTIN },
   { id: 'deepseek', name: 'DeepSeek', base: 'https://api.deepseek.com/v1', network: '国内可达', note: '深度求索，推理强', rec: 'deepseek-chat', key: '' },
   { id: 'qwen', name: '通义千问', base: 'https://dashscope.aliyuncs.com/compatible-mode/v1', network: '国内可达', note: '阿里云，中文强', rec: 'qwen-plus', key: '' },
   { id: 'kimi', name: 'Kimi', base: 'https://api.moonshot.cn/v1', network: '国内可达', note: '月之暗面，长文本', rec: 'moonshot-v1-8k', key: '' },

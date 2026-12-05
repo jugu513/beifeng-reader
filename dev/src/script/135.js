@@ -453,6 +453,15 @@ function _clearSecret(k) {
 function _decorateSecretRow(input, k) {
   var p = input.parentNode;
   if (!p || p.querySelector('[data-copy-out]')) return;
+  if (input.getAttribute('data-key-locked') === '1') {
+    var lock = document.createElement('span');
+    lock.className = 'pane-hint';
+    lock.setAttribute('role', 'status');
+    lock.setAttribute('data-copy-out', k);
+    lock.textContent = '内置凭据由北风托管，不显示、不可复制';
+    input.insertAdjacentElement('afterend', lock);
+    return;
+  }
   /* 控件列打上标记：加了按钮以后窄屏一行装不下（输入框有 min-width，按钮会被顶出屏幕外，
      400px 实测溢出 34px 完全点不到），这一档允许控件列内部换行。样式写在样式表里，不塞内联。 */
   try { p.classList.add('set-secret-ctl'); } catch (e) {}

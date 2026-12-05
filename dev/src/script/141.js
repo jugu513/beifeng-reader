@@ -243,7 +243,7 @@
         try { btn.disabled = false; } catch (e) {}
         if (!r || !r.ok) { put('失败：' + ((r && r.error) || '未知原因'), true); return; }
         if (dl) dl.innerHTML = r.models.map(function (m) { return '<option value="' + BF.dom.escAttr(m) + '"></option>'; }).join('');
-        var _bi = r.builtinModel ? '；内置免费档 ' + r.builtinModel + ' 已置顶，留空即用它' : '';
+        var _bi = r.builtinModel ? '；北风内置免费档已置顶，留空即用它' : '';
         put('已拉取 ' + r.models.length + ' 个模型：点模型框选，或接着手打' + _bi, false);
       }, function (e) {
         try { btn.disabled = false; } catch (er) {}
