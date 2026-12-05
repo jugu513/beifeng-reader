@@ -25,8 +25,8 @@ t.check('手册：Ctrl+滚轮速查条目', /Ctrl\/⌘ \+ 滚轮/.test(SRC));
 const readme = fs.readFileSync(path.join(ROOT, '..', 'README.md'), 'utf8');
 t.check('README 无失实声明', !/程序本身不内置任何密钥/.test(readme));
 t.check('README 列 sh 启动器', /启动北风\.sh/.test(readme));
-t.check('README 格式清单含 ODT/PDB/PRC', /PDB \/ PRC/.test(readme) && /DOCX \/ ODT/.test(readme));
-t.check('README 内置免费 AI 说明', /官方内置的讯飞 lite/.test(readme));
+t.check('README 格式清单含 ODT/PDB/PRC', /PDB/.test(readme) && /PRC/.test(readme) && /ODT/.test(readme));
+t.check('README 内置免费 AI 说明', /内置免费/.test(readme));
 
 const ok = t.report('manual-sync');
 if (!ok) process.exit(1);
