@@ -266,7 +266,7 @@ BF.ai.gateway = (function () {
         const _prov = _effectiveProvider() || {};
         const _usesBuiltin = _prov.key && !BF.settings.get('aiApiKey') && !opts.key && key === _prov.key;
         if (_usesBuiltin && _prov.builtinModel && model !== _prov.builtinModel) {
-          throw new Error('官方内置 AI 仅提供免费的 ' + _prov.builtinModel + ' 模型；要用 ' + model + ' 等其它模型，请在设置 → AI 服务填你自己的密钥（届时不再走免费档）');
+          throw new Error('北风内置仅提供免费档；要用 ' + model + ' 等其它模型，请在设置 → AI 服务填你自己的密钥（届时不再走免费档）');
         }
       } catch (e) { if (e && e.message && /官方内置 AI 仅提供/.test(e.message)) throw e; }
       /* 能力画像观察：用这次本就要发的请求顺带探测该模型的能力，不需要额外请求。
@@ -630,7 +630,7 @@ BF.ai.gateway = (function () {
         const st = res.status;
         /* 内置这一家拉不到列表也不是死路：它固定只有内置免费模型，直接填那个名即可。
            给一句能照做的兜底，而不是让用户对着 404 干瞪眼。 */
-        const hint = p.builtinModel ? '（内置免费档固定用 ' + p.builtinModel + '，无需拉取，模型框留空即可）' : '';
+        const hint = p.builtinModel ? '（北风内置固定使用免费档，无需拉取，模型框留空即可）' : '';
         return { ok: false, status: st, error: (st === 401 || st === 403) ? '密钥无效或没有列模型权限' + hint
           : st === 404 ? '这家服务商不提供模型列表接口（404）' + hint : ('HTTP ' + st + hint) };
       }
