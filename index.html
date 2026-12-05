@@ -32728,13 +32728,13 @@ BF.aiUI = (function () {
        close 按钮接线」；close 按钮带 data-panel-close 走文档级委托，
        Esc/焦点由 BF.sheet 浮层栈统一提供。 */
     const _p = BF._panel('ai-center', _assistant ? 'AI 助手' : 'AI 研读中心', {
-      cls: 'dlg-shell', cssText: '--dlg-w:' + (_assistant ? 'min(1040px,96vw)' : 'min(760px,94vw)'),   /* 助手模式更宽，Agent 对话与工具回执放得下 */
+      cls: 'dlg-shell', cssText: '--dlg-w:' + (_assistant ? 'min(1180px,96vw)' : 'min(760px,94vw)') + (_assistant ? ';--dlg-maxh:92vh' : ''),   /* 助手模式铺到 96vw/92vh，Agent 对话与工具回执放得下 */
       bodyId: 'ai-center-body',
       bodyCss: 'padding:var(--sp-4);flex:0 1 auto',
     });
     /* 面板是复用的：已存在时工厂不会重写标题与宽度，这里补一次，保证从「研读」切到「助手」标题跟着变 */
     try { if (_p.title) _p.title.textContent = _assistant ? 'AI 助手' : 'AI 研读中心'; } catch (e) {}
-    try { if (_p.el) _p.el.style.setProperty('--dlg-w', _assistant ? 'min(1040px,96vw)' : 'min(760px,94vw)'); } catch (e) {}
+    try { if (_p.el) { _p.el.style.setProperty('--dlg-w', _assistant ? 'min(1180px,96vw)' : 'min(760px,94vw)'); _p.el.style.setProperty('--dlg-maxh', _assistant ? '92vh' : '84vh'); } } catch (e) {}
     BF.sheet.open('ai-center', { render: render });
   }
   /* 顶栏 / 更多菜单 / 微读栏那三枚入口是切换；

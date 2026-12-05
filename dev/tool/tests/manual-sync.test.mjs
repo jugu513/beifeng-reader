@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const SRC = readMaster(TXT);
+const TPL = fs.readFileSync(path.join(ROOT, 'src/index.template.html'), 'utf8');
 const t = makeTally();
 
 /* ① 失实声明清零（手册 + 工具面板两处曾写「不含任何内置 API 密钥」） */
@@ -13,6 +14,7 @@ t.check('成品无「不含任何内置密钥」失实声明', !/程序不含任
 
 /* ② 手册如实声明内置免费 AI */
 t.check('手册声明北风内置免费档', /程序内置「北风内置」免费档/.test(SRC) && /不显示、不提供复制/.test(SRC));
+t.check('AI 助手入口已接线', /id: 'ai\.assistant'/.test(SRC) && /data-bwcmd="ai\.assistant"/.test(TPL) && /data-cmd="ai\.assistant"/.test(TPL));
 t.check('手册声明自填密钥边界', /自填密钥只存本机，导出设置或备份即等于交出密钥/.test(SRC));
 
 /* ③ 本批新增操作进手册 */
