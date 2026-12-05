@@ -165,10 +165,11 @@ const CAP_CHECK = (() => {
   };
   const edge = body(s089, 'function canUse()', 'function genConnId()');
   const mimo = body(s088, 'function enabled()', 'function voiceId()');
-  const gi = s088.indexOf('BF.tts.google');
-  const google = body(s088.slice(gi < 0 ? 0 : gi), 'function canUse()', 'function buildUrl(');
   const pg = /location\s*\.\s*protocol/;
   const fail = [];
+  const gi = s088.indexOf('BF.tts.google');
+  if (gi < 0) fail.push('找不到 BF.tts.google 定义');
+  const google = body(s088.slice(gi < 0 ? 0 : gi), 'function canUse()', 'function buildUrl(');
   /* 代码事实：事实变了就判红，逼人复审。 */
   if (pg.test(edge) || pg.test(mimo) || pg.test(google)) fail.push('在线引擎拿 location.protocol 当门禁');
   if (!/\/Edg\/i\.test\(navigator\.userAgent\)/.test(edge)) fail.push('Edge 可用判据不再是 Edg UA');

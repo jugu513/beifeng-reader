@@ -184,7 +184,7 @@ exit /b 0
 路由: /api/boot、/api/data/*（GET/PUT/DELETE）、/?to=<url> 同源代理、静态首页。只绑 127.0.0.1。
 数据根: BEIFENG_DATA_DIR > <app-dir>/data-dir.txt > <app-dir>/data。
 """
-import sys, os, re, json, tempfile, ssl, socket, ipaddress
+import sys, os, re, json, tempfile, ssl, socket, ipaddress, hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit, parse_qs, urlparse
 
@@ -265,8 +265,8 @@ def list_keys():
 
 def etag_of(path):
     try:
-        st = os.stat(path)
-        return '"%d-%d"' % (int(st.st_mtime * 1000), st.st_size)
+        with open(path, 'rb') as f:
+            return '"' + hashlib.sha1(f.read()).hexdigest()[:16] + '"'
     except Exception:
         return None
 
@@ -480,6 +480,7 @@ const net = require('net');
 const dns = require('dns').promises;
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 const port = Number(process.argv[2]);
 const file = process.argv[3];
 const appDir = path.resolve(process.argv[4] || (file ? path.dirname(file) : process.cwd()));
@@ -562,7 +563,7 @@ function listKeys() {
   return out.sort();
 }
 function etagOf(file) {
-  try { const st = fs.statSync(file); return '"' + Math.round(st.mtimeMs) + '-' + st.size + '"'; } catch (e) { return null; }
+  try { return '"' + crypto.createHash('sha1').update(fs.readFileSync(file)).digest('hex').slice(0, 16) + '"'; } catch (e) { return null; }
 }
 function atomicWrite(fp, text) {
   let tmp;
@@ -690,8 +691,8 @@ function Write-Json($code, $obj) {
 }
 function Get-ETag($path) {
   try {
-    $f = Get-Item -LiteralPath $path
-    return '"' + [int64]($f.LastWriteTimeUtc.Ticks / 10000) + '-' + $f.Length + '"'
+    $h = (Get-FileHash -LiteralPath $path -Algorithm SHA1).Hash
+    return '"' + $h.Substring(0, 16).ToLower() + '"'
   } catch { return $null }
 }
 function Atomic-Write($path, $text) {

@@ -8,7 +8,7 @@
 只绑 127.0.0.1。控制接口带本地令牌，防其它网页 CSRF。
 用法: python 北风服务.py <port> <html-file> [app-dir]
 """
-import sys, os, re, json, tempfile, ssl, socket, ipaddress, hmac, subprocess, platform, time, threading
+import sys, os, re, json, tempfile, ssl, socket, ipaddress, hmac, subprocess, platform, time, threading, hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit, parse_qs, urlparse
 
@@ -296,8 +296,8 @@ def list_keys():
 
 def etag_of(path):
     try:
-        st = os.stat(path)
-        return '"%d-%d"' % (int(st.st_mtime * 1000), st.st_size)
+        with open(path, 'rb') as f:
+            return '"' + hashlib.sha1(f.read()).hexdigest()[:16] + '"'
     except Exception:
         return None
 

@@ -4,7 +4,7 @@
 路由: /api/boot、/api/data/*（GET/PUT/DELETE）、静态首页。只绑 127.0.0.1。
 数据根: BEIFENG_DATA_DIR > <app-dir>/data-dir.txt > <app-dir>/data。
 """
-import sys, os, re, json, tempfile
+import sys, os, re, json, tempfile, hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8791
@@ -49,8 +49,8 @@ def list_keys():
 
 def etag_of(path):
     try:
-        st = os.stat(path)
-        return '"%d-%d"' % (int(st.st_mtime * 1000), st.st_size)
+        with open(path, 'rb') as f:
+            return '"' + hashlib.sha1(f.read()).hexdigest()[:16] + '"'
     except Exception:
         return None
 
