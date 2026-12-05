@@ -4,11 +4,15 @@
 
 书、进度、笔记和设置默认只存在本机浏览器；用启动器打开时，会额外镜像到本机 `data/` 目录。
 
+项目地址：[github.com/jugu513/beifeng-reader](https://github.com/jugu513/beifeng-reader)。
+
 [![阅读器](screenshots/01-reader.png)](screenshots/01-reader.png)
 
 ## 快速开始
 
 完整程序只有一个文件：[`北风V0.0.1-alpha.html`](北风V0.0.1-alpha.html)（约 3.25 MB）。
+
+建议直接下载绿色免安装版：到 [Releases](https://github.com/jugu513/beifeng-reader/releases) 下载 `北风V0.0.1-alpha-win.zip`，解压后双击 `一键启动北风.bat`。它自带运行时，不依赖本机 Python 或 Node，也不写注册表。安装版适合需要开始菜单和桌面图标的场景。
 
 绿色版解压后的目录如下。启动器在最外层，双击即可；其余文件在 `程序/` 里：
 
@@ -70,6 +74,10 @@
 
 直接双击 HTML 或用 GitHub Pages 打开时，探测不到数据服务，数据仍只存在浏览器里。实测 `file://` 下 IndexedDB 可用、进度和书籍存得住，但所有本地网页共用同一存储域，本机任何网页文件都能读到这些数据，界面会如实提示这条隐私边界。用强化版启动器打开即可把数据落到自己选的目录。程序内没有内置服务器地址，数据 API 只走本机回环；除 AI 研读按你的配置外发所选片段外，正文、笔记和设置没有外发路径。
 
+![工作台](screenshots/02-workbench.png)
+
+工作台里能看到存储用量、备份记录和运行日志。
+
 ## 项目简介
 
 北风是离线优先的长文、小说阅读器。所有代码、样式和逻辑都在 `北风V0.0.1-alpha.html` 这一个文件里，大约 5.4 万行、3.25 MB，运行时没有依赖。
@@ -88,20 +96,24 @@
 - **阅读器**：分页或滚动、字号、行距、页边距、白天 / 夜晚 / 纸质 / 护眼多档外观、可换强调色、竖排、黑白模式
 - **笔记**：划线、批注、书签、生词本，统计与回顾
 - **听书**：浏览器本地语音，可选在线语音；语速、音色、定时、逐词跟随
-- **研读**：内置免费 Agent 模型（讯飞星火 lite），选中文本提问、摘要、聚合；也可以换服务商或填自己的密钥
+- **研读**：内置免费 Agent 模型，选中文本提问、摘要、聚合；支持自定义 API 端点（OpenAI 兼容，可添加多个，各自保存端点、密钥和模型），也可以用各服务商自己的密钥
 - **工作台**：总览、存储用量、备份记录、环境与高级工具
 - **设置**：外观、阅读、存储分配、快捷键、导入导出
 - **DSL 终端**：程序内置的命令入口，高级操作从这里走
 
 ## 内置免费 Agent 模型
 
-默认引擎是官方内置的讯飞 lite 免费档（讯飞星火），不用注册，也不用填密钥。用 `启动北风.bat` 或 `启动北风.sh` 打开时，本地服务自带同源代理，AI 可以直接用。
+默认引擎是官方内置的免费档，不用注册，也不用填密钥。用 `启动北风.bat` 或 `启动北风.sh` 打开时，本地服务自带同源代理，AI 可以直接用。
 
 直接双击 HTML 或用在线版时，浏览器的同源策略会拦住请求，需要在「设置 → AI 服务」里导出转发脚本并运行一次。
 
-内置凭据以切片形式存放，运行时还原，并不是加密。拿到文件的人可以还原出来，所以它只开放免费 lite 一档，额度由服务商的平台流控限制。要用其它模型或服务商，在设置里填自己的密钥。
+内置凭据以切片形式存放，运行时还原，并不是加密。拿到文件的人可以还原出来，所以它只开放免费档一档，额度由服务商的平台流控限制。要用免费档之外的模型，可以添加任意 OpenAI 兼容端点，或换成内置列表里的服务商并填自己的密钥。
 
 AI 研读会把选中的正文片段发给对应的服务商；不使用 AI 时，正文不出本机。
+
+![设置](screenshots/03-settings.png)
+
+AI 服务、自定义端点和密钥都在「设置 → AI 服务」里。
 
 ## 界面
 
@@ -191,7 +203,7 @@ node dev/tool/deploy.mjs     # 母本 → 其余七份（含仓库根发布两�
 - 用启动器打开时数据镜像到目录，清浏览器缓存后能自动恢复；直接双击 HTML 或在线版没有这层保护，清缓存会丢。
 - 文件 3.25 MB，首屏会有很短的解析时间。
 - 在线语音需要本机转发器和你自己配置的凭据；不配置就只有本地语音。
-- AI 默认走内置的讯飞星火 lite 免费档，无需填密钥；lite 之外的模型与其它服务商需要自己填。内置凭据不是加密，只锁免费档，额度由服务商流控限制。正文会发给所选的服务商，介意者可以在设置里停用 AI。
+- AI 默认走内置免费档，无需填密钥；免费档之外的模型需要自己填。内置凭据不是加密，只锁免费档，额度由服务商流控限制。正文会发给所选的服务商，介意者可以在设置里停用 AI。
 - 目录镜像以浏览器为运行时真源，防抖写盘；异常退出可能漏掉最后一两秒的改动，重要节点可以用程序自带的备份。
 
 ## 联系
@@ -204,4 +216,4 @@ MIT。做点什么都行，留个出处就好。
 
 ## English
 
-**Beifeng** is an offline-first novel reader shipped as one self-contained HTML file (about 54k lines, 3.25 MB, no runtime dependencies). Download `北风V0.0.1-alpha.html` and open it; that is the whole program. On Windows, `启动北风.bat` starts a loopback-only local server, mirrors books, notes and settings into a `data/` folder next to the package, and provides a same-origin proxy for the built-in free AI model (iFlytek Spark lite). AI study sends the selected excerpt to the provider you choose; without AI, text stays local. The data folder can be moved with `BEIFENG_DATA_DIR` or a `data-dir.txt`. `校验文件.bat` checks the download against the official MD5. Source lives in `dev/src/`; `node dev/tool/selfcheck.mjs` verifies a checkout. MIT licensed.
+**Beifeng** is an offline-first novel reader shipped as one self-contained HTML file (about 54k lines, 3.25 MB, no runtime dependencies). Download `北风V0.0.1-alpha.html` and open it; that is the whole program. On Windows, `启动北风.bat` starts a loopback-only local server, mirrors books, notes and settings into a `data/` folder next to the package, and provides a same-origin proxy for the built-in free AI model. AI study sends the selected excerpt to the provider you choose; without AI, text stays local. You can also point it at any OpenAI-compatible endpoint of your own. The data folder can be moved with `BEIFENG_DATA_DIR` or a `data-dir.txt`. `校验文件.bat` checks the download against the official MD5. Source lives in `dev/src/`; `node dev/tool/selfcheck.mjs` verifies a checkout. MIT licensed.
