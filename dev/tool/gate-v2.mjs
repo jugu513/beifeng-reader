@@ -354,6 +354,9 @@ const DESTRUCTIVE = {
   /* AI 预设是用户自建数据，且勾选「含密钥」时预设里嵌着 aiApiKey：
      覆盖/删除都会抹掉原有配置 ⇒ 与 note.delete 同档（下限 2，站点已挂快照撤销）。 */
   'settings.overwritePreset': 2, 'settings.delPreset': 2,
+  /* 删除自定义服务商：项内含该服务商的 API 密钥，删掉配置连带密钥引用丢失 ⇒ 同档 2，
+     站点已挂 BF.act 快照撤销（见 138.js cpDel）。 */
+  'settings.cpDel': 2,
   /* 清除密钥：值只在本机存储里，清掉就得重新去服务商拿 ⇒ 与 note.delete 同档 */
   'key.clear': 2,
   /* 残留正文清理：自愈按上限扣住之后，人在数据页点头才真删 —— 删的是不可找回的正文，
@@ -366,8 +369,13 @@ const DESTRUCTIVE = {
   /* 朗读读法纠正清空：抹掉的是用户逐条手填的替读词条，不可找回、只能重填
      ⇒ 与 note.delete 同档（2）。 */
   'tts.pronClear': 2,
+  /* 退出本机守护服务：中断网页的数据读写与转发器，须二次确认（2），
+     与退出后 Lip 重新运行启动器的代价相称，不做静默退出。 */
+  'guard.quit': 2,
 };
-const NON_DESTRUCTIVE = new Set(['dsl.elevate.', 'book.importDup', 'settings.reset']);
+/* 非破坏性确认：丢的是当前输入草稿，不碰已落盘数据（bookinfo.discard 为
+   书籍信息弹窗「放弃未保存改动」，与 settings.reset 同属"确认一下再走"）。 */
+const NON_DESTRUCTIVE = new Set(['dsl.elevate.', 'book.importDup', 'settings.reset', 'bookinfo.discard']);
 const g14 = [];
 const tierByOp = new Map();
 for (const s of askSites) {

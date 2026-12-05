@@ -47,7 +47,9 @@ node tool/selfcheck.mjs --quick  # 日常自查，秒级
 
 ## 报告
 
-`fact-check` / `dead-fn` / `empty-catch` / `scan-comments` / `comment-facts` / `aa-skins` / `ui-copy-flags` / `ui-strings` / `copy-audit` / `copy-consistency` / `undeclared-assign` / `polish-audit` 这 12 项只出数，不阻断交付。红项提示人工复核。
+`fact-check` / `dead-fn` / `empty-catch` / `scan-comments` / `comment-facts` / `aa-skins` / `ui-copy-flags` / `ui-strings` / `copy-audit` / `copy-consistency` / `undeclared-assign` / `polish-audit` 这 12 项自身退出码不阻断交付，红项提示人工复核。
+
+能力声明对账（原第 12 道独立闸撤掉后）：判据不放在报告工具里，而是**直接强化进 `acceptance.mjs` 硬闸**——新增一条「能力声明 vs 代码事实」红线，与「文案数字 vs 代码真值」并列，失败即卡签字。判据只读文案字符串与代码结构、不读注释，便于发布前精简注释；以后加能力承诺在 acceptance 的 `CAP_CHECK` 里加一条即可。
 
 ## 浏览器验证
 

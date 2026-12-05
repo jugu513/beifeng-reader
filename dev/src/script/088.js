@@ -125,3 +125,123 @@ BF.tts.mimo = (function () {
   return { VOICES, key, enabled, voiceId, format, synthesize, sanitizeVoice, sniffMime, timeoutMs };
 })();
 
+
+/* ================= T3b. 谷歌翻译免费朗读引擎（google 档） =================
+   端点 translate.google.com/translate_tts（client=tw-ob，翻译页在用的公开朗读口），
+   无需密钥。浏览器直连会被 CORS 拦，故优先走 BF.net.viaProxy（本机回环转发）；
+   没有转发地址时降级直连——成不成由浏览器 CORS 决定，如实记在 reason 里。
+   与 Edge/MiMo 同级，进 CAPS 表与 LADDER 阶梯：auto 档下 Edge 不可用、
+   MiMo 没配密钥时，这一档给 Chrome 用户一条免费在线朗读的路。
+   注意：这是非官方公开接口，谷歌随时可能改协议或限流；失败按 A–G 归一，
+   不把它当稳定承诺。音色由服务端按 tl 决定，不提供音色选择。 */
+BF.tts.google = (function () {
+  function cfg(k, d) {
+    const c = BF.CONFIG && BF.CONFIG.GOOGLE_TTS;
+    const v = c && c[k];
+    return v == null ? d : v;
+  }
+  function base() { return cfg('base', 'https://translate.google.com/translate_tts'); }
+  function lang() { return cfg('lang', 'zh-CN'); }
+  function client() { return cfg('client', 'tw-ob'); }
+  function maxChars() { return cfg('maxChars', 180); }
+
+  function canUse() {
+    if (BF.settings.get('ttsGoogleOn') === false) return false;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return false;
+    return true;
+  }
+  /* URL 构造：文本用 encodeURIComponent，参数顺序稳定（测试锚点） */
+  function buildUrl(text) {
+    return base() + '?ie=UTF-8&q=' + encodeURIComponent(String(text == null ? '' : text)) +
+      '&tl=' + encodeURIComponent(lang()) + '&client=' + encodeURIComponent(client());
+  }
+  /* 走代理：没有 BF.net 或没有转发地址就直连（降级） */
+  function viaProxy(url) {
+    try {
+      if (BF.net && typeof BF.net.viaProxy === 'function') return BF.net.viaProxy(url);
+    } catch (e) {}
+    return url;
+  }
+  /* 文本切片：谷歌该接口单次上限约 200 字符，保守取 180。
+     优先在标点处断（不切碎词），超长无标点段才硬切。返回数组，空输入给一个空串。 */
+  function chunkText(text) {
+    const s = String(text == null ? '' : text);
+    if (!s) return [''];
+    const cap = maxChars();
+    if (s.length <= cap) return [s];
+    const out = [];
+    let rest = s;
+    const puncts = '，。！？；,.;!?\n';
+    while (rest.length > cap) {
+      let cut = -1;
+      for (let i = cap; i >= Math.floor(cap * 0.6); i--) {
+        if (puncts.indexOf(rest.charAt(i)) >= 0) { cut = i + 1; break; }
+      }
+      if (cut < 0) cut = cap;
+      out.push(rest.slice(0, cut));
+      rest = rest.slice(cut);
+    }
+    if (rest.length) out.push(rest);
+    return out;
+  }
+  /* MIME 靠魔数嗅探，不信任响应头 */
+  function sniffMime(bytes) {
+    if (!bytes || bytes.length < 4) return 'audio/mpeg';
+    if (bytes[0] === 0x49 && bytes[1] === 0x44 && bytes[2] === 0x33) return 'audio/mpeg';   /* ID3 */
+    if (bytes[0] === 0xff && (bytes[1] & 0xe0) === 0xe0) return 'audio/mpeg';                 /* MP3 帧 */
+    if (bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46) return 'audio/wav';  /* RIFF */
+    return 'audio/mpeg';
+  }
+  /* 合成单段：fetch 拿字节 → Blob。错误归一 A–G：
+     离线网络错 A；瞬时网络错 D；429/5xx → E（限流/繁忙，可退避）；其余 4xx → C（协议变更）。 */
+  async function synthOne(piece) {
+    const url = viaProxy(buildUrl(piece));
+    let res;
+    try {
+      res = await fetch(url, { method: 'GET' });
+    } catch (e) {
+      const off = !!(BF.tts.stab && BF.tts.stab.offlineNow && BF.tts.stab.offlineNow());
+      const mk = BF.tts.stab && BF.tts.stab.mkErr ? BF.tts.stab.mkErr : (c, r) => ({ code: c, reason: r });
+      throw mk(off ? 'A' : 'D', '谷歌翻译朗读网络错误：' + ((e && e.message) || 'fetch failed'));
+    }
+    if (!res.ok) {
+      const mk = BF.tts.stab && BF.tts.stab.mkErr ? BF.tts.stab.mkErr : (c, r) => ({ code: c, reason: r });
+      const st = res.status;
+      if (st === 429 || st >= 500) {
+        const ra = res.headers && res.headers.get ? res.headers.get('Retry-After') : null;
+        throw mk('E', '谷歌翻译朗读 HTTP ' + st + '（限流或服务繁忙）', { status: st, retryAfter: ra });
+      }
+      throw mk('C', '谷歌翻译朗读 HTTP ' + st + '（公开接口可能已变更，非官方服务不保证稳定）', { status: st });
+    }
+    let buf;
+    try { buf = await res.arrayBuffer(); }
+    catch (e) {
+      const mk = BF.tts.stab && BF.tts.stab.mkErr ? BF.tts.stab.mkErr : (c, r) => ({ code: c, reason: r });
+      throw mk('D', '谷歌翻译朗读读取音频失败：' + ((e && e.message) || 'read failed'));
+    }
+    const bytes = new Uint8Array(buf);
+    if (!bytes.length) {
+      const mk = BF.tts.stab && BF.tts.stab.mkErr ? BF.tts.stab.mkErr : (c, r) => ({ code: c, reason: r });
+      throw mk('C', '谷歌翻译朗读返回空音频（接口可能已变更）');
+    }
+    return new Blob([bytes], { type: sniffMime(bytes) });
+  }
+  /* synthesize(text)：切片逐段合成。若一段成功一段失败，抛错按现有失败处理回落；
+     多段Blob由播放层逐句消费（段与分句基本一一对应，这里只兜超长单句）。 */
+  async function synthesize(text) {
+    const pieces = chunkText(text);
+    // 单段最常见，保持与 Edge/MiMo 同形（返回单个 Blob）
+    if (pieces.length === 1) return synthOne(pieces[0]);
+    // 多段：合成后拼字节（MPEG/WAV 直接拼接播放器可连续解码），返回单个 Blob
+    const blobs = [];
+    for (const p of pieces) blobs.push(await synthOne(p));
+    const parts = [];
+    let type = 'audio/mpeg';
+    for (const b of blobs) {
+      if (b && b.parts && b.parts.length) parts.push(b.parts[0]);
+      if (b && b.type) type = b.type;
+    }
+    return new Blob(parts, { type: type });
+  }
+  return { canUse, buildUrl, viaProxy, chunkText, sniffMime, synthesize, synthOne, base, lang, client, maxChars };
+})();

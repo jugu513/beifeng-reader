@@ -1,3 +1,88 @@
+/* 能力画像展示：把当前模型 BF.ai.capProbe 的画像渲染成一句人话。
+   只读、不触网——探测在对话/Agent 时由 gateway 顺带完成，这里只念结论。 */
+BF.settingsUI._capsText = function () {
+  try {
+    if (!BF.ai.capProbe || typeof BF.ai.capProbe.get !== 'function') return '能力探测模块未就绪';
+    const p = BF.ai.capProbe.get();
+    const k = BF.ai.capProbe.currentKey();
+    if (!p) return k + '：尚未探测（发起一次对话或 Agent 后自动探明）';
+    const yn = function (v) { return v === true ? '支持' : v === false ? '不支持' : '未知'; };
+    const age = p.at ? Math.max(0, Date.now() - p.at) : -1;
+    const when = age < 0 ? '?' : (age < 60000 ? '刚刚' : Math.round(age / 60000) + ' 分钟前');
+    const src = p.src === 'manual' ? '手动声明' : '实测';
+    return k + '：工具调用 ' + yn(p.tools) + ' · 流式 ' + yn(p.stream) + ' · ' + src + ' · ' + when + '探测';
+  } catch (e) { return '画像读取失败'; }
+};
+/* ===== 自定义服务商管理（创建 / 编辑 / 删除，可建多个） ===== */
+BF.settingsUI.cpForm = function (id) {
+  try {
+    const M = BF.ai.customProviders;
+    if (!M) { BF.noti.info('自定义服务商模块未就绪'); return; }
+    const cur = id ? (M.get(id) || {}) : {};
+    const isEdit = !!id;
+    const esc = BF.dom.escAttr;
+    const html =
+      '<h3 class="cp-h">' + (isEdit ? '编辑自定义服务商' : '新增自定义服务商') + '</h3>' +
+      '<div class="cp-tip">填 OpenAI 兼容端点即可。端点到 /v1 为止（结尾的 /chat/completions 会自动补）。密钥只存本机、导出时会剥离。</div>' +
+      '<div class="cp-form">' +
+      '<label>名称<input class="input" id="cp-name" value="' + esc(cur.name || '') + '" placeholder="例：我的 DeepSeek 中转"/></label>' +
+      '<label>端点<input class="input" id="cp-base" value="' + esc(cur.base || '') + '" placeholder="https://api.xxx.com/v1"/></label>' +
+      '<label>API 密钥<input class="input" id="cp-key" type="password" value="' + esc(cur.key || '') + '" placeholder="留空则不发 Authorization（本地模型可留空）"/></label>' +
+      '<label>推荐模型<input class="input" id="cp-model" value="' + esc(cur.model || '') + '" placeholder="例：deepseek-chat"/></label>' +
+      '<label>鉴权方式<select class="input" id="cp-auth"><option value=""' + (!cur.auth ? ' selected' : '') + '>Bearer（默认）</option><option value="api-key"' + (cur.auth === 'api-key' ? ' selected' : '') + '>api-key 头</option></select></label>' +
+      '<label class="cp-check"><input type="checkbox" id="cp-tools"' + (cur.tools ? ' checked' : '') + '/> 该模型支持工具调用（function calling / tool_calls）</label>' +
+      '<label class="cp-check"><input type="checkbox" id="cp-parts"' + (cur.parts ? ' checked' : '') + '/> 消息 content 需包成多段数组（少数服务商要求）</label>' +
+      '<label>备注<input class="input" id="cp-note" value="' + esc(cur.note || '') + '" placeholder="可选"/></label>' +
+      '</div>' +
+      '<div class="cp-acts">' +
+      '<button class="btn btn-sm" data-cp-cancel>取消</button>' +
+      '<button class="btn btn-sm primary" data-cp-save>保存</button>' +
+      '</div>';
+    BF.modal.custom(html, function (box) {
+      const $ = function (s) { return box.querySelector(s); };
+      const save = function () {
+        const data = {
+          name: $('#cp-name').value.trim(), base: $('#cp-base').value.trim(),
+          key: $('#cp-key').value, model: $('#cp-model').value.trim(),
+          auth: $('#cp-auth').value, tools: !!$('#cp-tools').checked,
+          parts: !!$('#cp-parts').checked, note: $('#cp-note').value.trim(),
+        };
+        if (!data.name) { BF.noti.info('请填名称'); $('#cp-name').focus(); return; }
+        if (!/^https?:\/\//i.test(data.base)) { BF.noti.info('端点必须是 http(s):// 开头'); $('#cp-base').focus(); return; }
+        const saved = isEdit ? M.update(id, data) : M.add(data);
+        if (!saved) { BF.noti.warn('保存失败：请检查名称与端点'); return; }
+        /* 新建后自动选中它，省得用户再去下拉里找 */
+        if (!isEdit) BF.settings.set('aiProvider', saved.id);
+        BF.noti.success((isEdit ? '已更新' : '已新增') + '自定义服务商：' + saved.name);
+        BF.modal.hide();
+        if (BF.settingsUI.render) BF.settingsUI.render();
+      };
+      const cancel = function () { BF.modal.hide(); };
+      $('[data-cp-save]').onclick = save;
+      $('[data-cp-cancel]').onclick = cancel;
+      const nameEl = $('#cp-name'); if (nameEl) nameEl.focus();
+    });
+  } catch (e) { BF.err.report('cp.form', e); }
+};
+BF.settingsUI.cpDel = function (id) {
+  try {
+    const M = BF.ai.customProviders;
+    const p = M && M.get(id);
+    if (!p) { BF.noti.info('该服务商不存在'); return; }
+    BF.ask.confirm({ title: '删除自定义服务商', body: '确定删除「' + BF.dom.esc(p.name) + '」？' + (p.key ? '<br/><b class="cp-danger">它保存的密钥会一并移除。</b>' : '') + '（可撤销一次）', confirmText: '删除', danger: 2, op: 'settings.cpDel' }).then(function (ok) {
+      if (!ok) return;
+      /* 走撤销通道：用户数据与密钥销毁必须可回响 */
+      const prev = JSON.parse(JSON.stringify(M.all()));
+      BF.act.run('删除自定义服务商：' + p.name, function () {
+        M.remove(id);
+        if (BF.settings.get('aiProvider') === id) BF.settings.set('aiProvider', 'xinghuo');
+      }, { undo: function () { BF.settings.set('aiCustomProviders', prev); if (M.refresh) M.refresh(); } });
+      BF.noti.success('已删除：' + p.name);
+      if (BF.settingsUI.render) BF.settingsUI.render();
+    });
+  } catch (e) { BF.err.report('cp.del', e); }
+};
+
 /* ===== AI 预设操作 ===== */
 BF.settingsUI._refreshPresetSel = function () {
   const sel = document.getElementById('ai-preset-sel');
@@ -91,6 +176,20 @@ BF.settingsUI.register('ai', 5, function () {
     return '<option value="' + p.id + '"' + (BF.settings.get('aiProvider') === p.id ? ' selected' : '') + '>' + p.name + (p.note ? '（' + p.note + '）' : '') + '</option>';
   }).join('');
   const key = BF.settings.get('aiApiKey') || '';
+  /* 自定义服务商列表：可建多个，每个带编辑/删除入口，选中的高亮 */
+  const _cpAll = (BF.ai.customProviders && BF.ai.customProviders.all()) || [];
+  const _cpCur = BF.settings.get('aiProvider') || '';
+  const cpList = '<div class="cp-list">' +
+    (_cpAll.length ? _cpAll.map(function (p) {
+      return '<div class="cp-item' + (_cpCur === p.id ? ' is-cur' : '') + '">' +
+        '<span class="cp-item__t">' + BF.dom.esc(p.name) + (p.model ? ' <span class="cp-item__m">· ' + BF.dom.esc(p.model) + '</span>' : '') +
+        (p.tools ? ' <span class="bk-tag">工具</span>' : '') + (_cpCur === p.id ? ' <span class="bk-tag">当前</span>' : '') + '</span>' +
+        '<button class="btn btn-xs" data-cp-edit="' + BF.dom.escAttr(p.id) + '">编辑</button>' +
+        '<button class="btn btn-xs" data-cp-del="' + BF.dom.escAttr(p.id) + '">删除</button>' +
+        '</div>';
+    }).join('') : '<span class="pane-hint">还没有自定义服务商。点下方「新增」创建一个。</span>') +
+    '</div>' +
+    '<button class="btn btn-xs" data-cp-add>＋ 新增自定义服务商</button>';
   /* 预设下拉：列出已存预设（含「无」占位）。预设对象存于 settings.aiPresets（KEPT_KEYS 已保）。 */
   const _presets = BF.settings.get('aiPresets') || {};
   const _presetOpts = '<option value="">（无）</option>' + Object.keys(_presets).map(function (n) {
@@ -100,13 +199,14 @@ BF.settingsUI.register('ai', 5, function () {
     BF.settingsUI._sub('连接与端点',
       BF.settingsUI._row('AI 总开关', BF.settingsUI._sel('aiEnabled', [['true', '开启（默认）'], ['false', '停用（不发起任何请求）']])) +
       BF.settingsUI._row('服务商', '<select class="select" data-set="aiProvider" style="flex:1">' + provSel + '</select>') +
+      BF.settingsUI._row('自定义服务商', cpList) +
       /* 自定义端点这一行以前根本没有：选了「自定义」却没地方填地址，那条通道等于不存在。
          地址归一在 BF.ai.joinEndpoint，所以粘服务商文档里那条完整地址也能用。 */
       BF.settingsUI._row('自定义端点', '<input type="text" value="' + BF.dom.escAttr(BF.settings.get('aiEndpoint') || '') + '" class="input set-inp" data-set-text="aiEndpoint" placeholder="选「自定义」时填，例：https://api.xxx.com/v1"/>') +
       BF.settingsUI._row('传输方式', BF.settingsUI._sel('aiTransport', [['auto', '自动（能直连就直连，否则走本机转发）'], ['direct', '仅浏览器直连'], ['proxy', '始终走本机转发']])) +
-      BF.settingsUI._row('本机转发地址', '<input type="text" value="' + BF.dom.escAttr(BF.settings.get('aiProxyBase') || '') + '" class="input set-inp" data-set-text="aiProxyBase" placeholder="http://127.0.0.1:8792"/>') +
-      BF.settingsUI._row('API Key', '<input type="password" value="' + BF.dom.escAttr(key) + '" class="input" data-set-text="aiApiKey" style="flex:1" placeholder="sk-..."/>') +
-      '<div class="pane-hint set-key-warn">密钥以明文存于浏览器本地存储；PIN 仅锁定界面、不加密存储。输入框默认打码，只显示尾 4 位；「显示」按下面的「密钥显示」策略露出原文，「复制」直接送进剪贴板，「清除」把这一项恢复成未设置。请勿在公共设备保存，并勿安装来路不明扩展。</div>' +
+      BF.settingsUI._row('本机转发地址', '<input type="text" value="' + BF.dom.escAttr(BF.settings.get('aiProxyBase') || '') + '" class="input set-inp" data-set-text="aiProxyBase" placeholder="绿色版自动填同源地址；可留空手动改"/>') +
+      BF.settingsUI._row('API Key', '<input type="password" value="' + BF.dom.escAttr(key) + '" class="input" data-set-text="aiApiKey" style="flex:1" placeholder="留空＝用内置免费档；其它服务商填自己的密钥"/>') +
+      '<div class="pane-hint set-key-warn">默认的「讯飞星火」为官方内置免费档（仅 lite），API Key 留空即可用，无需注册填密钥。用「启动北风.bat」打开时，本机转发地址会自动填成同源地址（数据服务自带代理），AI 开箱即用、无需手动起转发器；直接双击 HTML（file://）或在线版没有这层代理，需按下方「导出转发脚本」自行启动。选其它服务商或要用付费模型时，才需要填你自己的密钥。你自己填的密钥以明文存于浏览器本地存储；PIN 仅锁定界面、不加密存储。输入框默认打码，只显示尾 4 位；「显示」按下面的「密钥显示」策略露出原文，「复制」直接送进剪贴板，「清除」把这一项恢复成未设置。请勿在公共设备保存，并勿安装来路不明扩展。</div>' +
       BF.settingsUI._row('密钥显示', BF.settingsUI._sel('keyReveal', [['ask', '每次点「显示」问一句（默认）'], ['allow', '直接显示，10 秒后自动打码'], ['mask', '永不显示（公共设备）']])) +
       BF.settingsUI._row('模型', '<input type="text" list="ai-model-list" value="' + BF.dom.escAttr(BF.settings.get('aiModel') || '') + '" class="input" data-set-text="aiModel" style="flex:1" placeholder="默认取服务商推荐模型"/><datalist id="ai-model-list"></datalist><button class="btn btn-xs" data-ai-models>拉取模型</button><span class="pane-hint" id="ai-models-out"></span>') +
       /* AI 预设：命名配置快照。应用=把所选预设白名单键 patch 进 settings；另存为=抓当前配置存为命名预设
@@ -121,6 +221,14 @@ BF.settingsUI.register('ai', 5, function () {
     BF.settingsUI._sub('回复与检索',
       BF.settingsUI._row('回复结构', BF.settingsUI._sel('aiModelMode', [['auto', '自动（探测到支持才用工具调用）'], ['tools', '用工具调用'], ['plain', '纯文本 JSON']])) +
       BF.settingsUI._row('回复结构档', '<span class="ai-net" id="ai-tools-mode">' + BF.dom.esc('当前：' + BF.net.toolsMode() + '（' + ({ tools: '函数调用', plain: '纯文本 JSON', auto: '自动：未实测时按纯文本 JSON 兜底' }[BF.net.toolsMode()] || BF.net.toolsMode()) + '；能力未实测，点「探测各服务商」后见上方可达性结论）') + '</span>') +
+      /* 模型规模档：自动按模型名分大/小模型，决定 prompt 详略、循环/预算与收尾策略。
+         识别结果单独展示——用户改了模型名或锁了档，能立刻看到当前落在哪一档。 */
+      BF.settingsUI._row('模型规模档', BF.settingsUI._sel('aiModelTier', [['auto', '自动识别（未知按小模型，保守）'], ['small', '小模型（精简提示、少轮次、强收尾）'], ['large', '大模型（原生工具、多轮、高预算）']]) +
+        '<span class="ai-net" id="ai-tier-state">' + BF.dom.esc('当前识别：' + ((BF.ai.modelTier && BF.ai.modelTier()) || 'small') + '（' + ({ small: '小模型', large: '大模型' }[(BF.ai.modelTier && BF.ai.modelTier()) || 'small'] || '小模型') + '）') + '</span>') +
+      /* 能力画像：按模型缓存的实测能力（对话/Agent 时自动探测，7 天有效）。只读展示 +
+         「重新探测」清缓存（下次对话会重探）。清缓存属破坏操作，走确认闸。 */
+      BF.settingsUI._row('能力画像', '<span class="ai-net" id="ai-caps-state">' + BF.dom.esc(BF.settingsUI._capsText()) + '</span>' +
+        ' <button class="btn btn-xs" data-caps-reset>清除并重探</button>') +
       BF.settingsUI._row('网络可达性', '<span class="ai-net-btns"><button class="btn btn-xs" data-net-probe>探测各服务商</button> <button class="btn btn-xs" data-net-export>导出转发脚本（Node 版）</button> <button class="btn btn-xs" data-net-export-ps>导出转发脚本（免安装）</button></span><span class="ai-net" id="ai-net-state">' + BF.dom.esc(BF.net.statusText()) + '</span>') +
       BF.settingsUI._row('摘要详略', BF.settingsUI._sel('aiSummaryLevel', [['brief', '简短 80字'], ['standard', '标准 150字'], ['detail', '详细 400字']])) +
       BF.settingsUI._row('对话轮数', BF.settingsUI._sel('aiAskTurns', [['4', '4 轮'], ['6', '6 轮'], ['10', '10 轮']])) +

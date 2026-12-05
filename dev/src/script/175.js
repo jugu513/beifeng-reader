@@ -184,9 +184,12 @@ BF.enh.v4 = (function () {
     if (inReader && (e.ctrlKey || e.metaKey) && !e.shiftKey && (e.key === 'g' || e.key === 'G')) {
       e.preventDefault();
       const total = (BF.reader.state.book && BF.reader.state.book.totalChapters) || 0;
+      /* 书还没解析出章节（total=0）时别弹「输入章节号（1 ~ 0）」——
+         输入框给了个不可能满足的范围，用户填什么都被判超范围，白白挨一次挫。 */
+      if (total < 1) { BF.noti.info('这本书还没有可跳转的章节'); return; }
       BF.modal.prompt('跳转章节', '输入章节号（1 ~ ' + total + '）：').then(function (v) {
         const n = parseInt(v, 10);
-        if (!n || n < 1 || n > total) { if (v != null && v !== '') BF.noti.warn('章节号超出范围'); return; }
+        if (!n || n < 1 || n > total) { if (v != null && v !== '') BF.noti.warn('章节号超出范围（1 ~ ' + total + '）'); return; }
         BF.app.gotoChapter(n - 1);
       });
       return;
@@ -227,6 +230,23 @@ BF.enh.v4 = (function () {
       if (e.key === 'ArrowLeft' && atTop) { e.preventDefault(); BF.app.prevChapter(); }
       else if (e.key === 'ArrowRight' && atBottom) { e.preventDefault(); BF.app.nextChapter(); }
     }
+  }
+
+  /* Ctrl/⌘ + 滚轮调字号（与 Ctrl+=/-/0 同一套 zoomBy，不自带第二套钳位）。
+     Readest/KOReader 都有这条，是读网页养成的肌肉记忆：读小了随手 Ctrl+滚轮放大。
+     三道防线：① 只在阅读页；② 必须带 Ctrl/⌘，普通滚轮照常滚动/翻页；
+     ③ 节流——触控板一次轻扫会连发十几个 wheel，不节流会一次跳到 32px 上限。
+     capture + passive:false 才能 preventDefault 掉浏览器的整页缩放。 */
+  let _zwAt = 0;
+  function onWheel(e) {
+    if (BF.appState.currentPage !== 'reader') return;
+    if (!e.ctrlKey && !e.metaKey) return;   /* 普通滚轮：交还给滚动/翻页，不拦截 */
+    if (overlayOpen()) return;              /* 有面板盖着时不改字号 */
+    e.preventDefault();
+    const now = Date.now();
+    if (now - _zwAt < 70) return;           /* 节流：70ms 内只认一次，避免连跳 */
+    _zwAt = now;
+    BF.enh.zoomBy(e.deltaY < 0 ? 1 : -1);
   }
 
   /* ---------- 5. 笔记/书签导出 Markdown ---------- */
@@ -307,13 +327,15 @@ BF.enh.v4 = (function () {
     /* 列数由格子数推，不写死 WEEKS：末列不满 7 格时写死会把多出来的格子丢掉 */
     for (let c = 0; c * 7 < cells.length; c++) html += '<div class="v4-heat-col">' + cells.slice(c * 7, c * 7 + 7).join('') + '</div>';
     html += '</div>';
-    const streak = (BF.stats && BF.stats.streak) ? BF.stats.streak() : 0;
+    /* 当前/最佳连续一次取（第21轮）：断签后当前归零，历史最佳仍要可见。 */
+    const _si = (BF.stats && BF.stats.streakInfo) ? BF.stats.streakInfo()
+      : { current: (BF.stats && BF.stats.streak) ? BF.stats.streak() : 0, best: 0 };
     /* 热力图增强（轮12）：图例补「本月有阅读天数」，复用 BF.stats.periodSum 的自然月口径，
        与统计面板同源，避免两处各算一遍导致数字对不上。 */
     const _mo = (BF.stats && BF.stats.periodSum) ? BF.stats.periodSum(daily, 'month') : null;
     const _moTip = _mo ? ' · 本月 ' + _mo.activeDays + ' 天有阅读' : '';
     box.innerHTML = '<div class="section-title" style="margin-top:18px">近 12 周阅读</div>' + html +
-      '<div class="v4-heat-tip">共 ' + Math.round(totalMin) + ' 分钟 · 当前连续 ' + streak + ' 天' + _moTip + ' · 方向键选格，回车看当日明细</div>';
+      '<div class="v4-heat-tip">共 ' + Math.round(totalMin) + ' 分钟 · 当前连续 ' + _si.current + ' 天 · 最佳 ' + _si.best + ' 天' + _moTip + ' · 方向键选格，回车看当日明细</div>';
     heatCursor(box);
     return true;
   }
@@ -460,9 +482,14 @@ BF.enh.v4 = (function () {
       try {
         const _m = BF.modules.get('enh.v4') || { id: 'enh.v4' };
         BF.modules.resources(_m, 'dom', [document, 'keydown', safe(onKey, 'key'), undefined]);
+        /* Ctrl+滚轮调字号：绑常驻的 #page-reader，capture 保证先于微读翻页的 wheel */
+        const pr = document.getElementById('page-reader');
+        if (pr) BF.modules.resources(_m, 'dom', [pr, 'wheel', safe(onWheel, 'wheel'), { passive: false, capture: true }]);
       } catch (e) { BF.err.report('enh.v4.res', e); }
     } else {
       document.addEventListener('keydown', safe(onKey, 'key'));
+      const pr = document.getElementById('page-reader');
+      if (pr) pr.addEventListener('wheel', safe(onWheel, 'wheel'), { passive: false, capture: true });
     }
     /* 切章 / 打开书后刷新进度芯片 + 标签页标题 */
     ['loadChapter', 'openBook'].forEach(function (name) {

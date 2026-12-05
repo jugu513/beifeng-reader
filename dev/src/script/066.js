@@ -63,7 +63,11 @@ BF.reader._wpmStartSampler = function () {
 /* 全书进度（0–1）：章序 + 章内分数，按字数加权；无 chapterWords 退回章数口径。
    没有阅读记录就是 0 —— 新书一上架就显示「读完 100%」是谎报。
    老数据只有章号、没有 chapterFrac 时当前章按「读过」算满：那是加这个字段之前的口径，
-   不因为升级把已有的进度显示成变小。 */
+   不因为升级把已有的进度显示成变小。
+   chapterWords 前缀和缓存在函数自身属性上（自包含，便于单测按函数边界抽取）：
+   bookFrac 是滚动节拍(2s)/书架排序/卡面渲染的热点，Σ 前 ch 章字数原为 O(n)，
+   千本书×三千章逐年累加是实打实开销。按「数组引用+长度」为键，chapterWords 全库
+   都是整体替换(chapters.map 生成新数组)，长度变化(重分章)则重建。等价改写。 */
 BF.reader.bookFrac = function (book, rec) {
   if (!book || !rec) return 0;
   if (rec.currentChapter == null && rec.chapterFrac == null && rec.lastRead == null) return 0;
@@ -74,8 +78,18 @@ BF.reader.bookFrac = function (book, rec) {
   frac = Math.min(1, Math.max(0, frac));
   const cw = book.chapterWords;
   if (Array.isArray(cw) && cw.length && book.wordCount) {
-    let before = 0;
-    for (let i = 0; i < ch && i < cw.length; i++) before += (cw[i] || 0);
+    /* O(1) 前缀和，替代 O(n) 逐年累加；越界以数组长度为上限，与原循环一致 */
+    const f = BF.reader.bookFrac;
+    if (!f._pw) f._pw = new WeakMap();
+    let e = f._pw.get(cw);
+    if (!e || e.len !== cw.length) {
+      const sum = new Array(cw.length + 1);
+      sum[0] = 0;
+      for (let i = 0; i < cw.length; i++) sum[i + 1] = sum[i] + (cw[i] || 0);
+      e = { len: cw.length, sum: sum };
+      f._pw.set(cw, e);
+    }
+    const before = e.sum[Math.min(ch, cw.length)];
     const cur = cw[ch] || 0;
     return Math.min(1, (before + cur * frac) / book.wordCount);
   }
@@ -366,8 +380,8 @@ BF.reader.updateRemain = function () {
         card.classList.remove('show');
       } else {
         card.innerHTML = _state === 'last'
-          ? '<span>全书读完 🎉 你把它读完了</span><button class="btn btn-xs" data-review-card="" aria-label="本书回顾">回顾本书</button>'
-          : '<span>本章读完，继续往下读？</span><button class="btn btn-xs" data-next-chapter="" aria-label="下一章">下一章 →</button>';
+          ? '<span>' + BF.dom.ic('star') + ' 全书读完</span><button class="btn btn-xs" data-review-card="" aria-label="本书回顾">回顾本书</button>'
+          : '<span>这一章读完了，接着往下？</span><button class="btn btn-xs" data-next-chapter="" aria-label="下一章">下一章 →</button>';
         card.classList.add('show');
       }
     }

@@ -8,7 +8,7 @@ let pass = 0, fail = 0;
 const T = (n, c, d) => { if (c) { pass++; } else { fail++; console.log('  FAIL ' + n + (d ? ' :: ' + d : '')); } };
 
 /* 格式提示真相源 */
-T('FORMAT_HINT 从真相源派生且含 ODT/RTF', /FORMAT_HINT = 'TXT\/EPUB\/PDF\/MOBI\/DOCX\/ODT\/HTML\/FB2\/MD\/CBZ\/RTF'/.test(SRC));
+T('FORMAT_HINT 从 BOOK_EXTS 派生且补齐 Kindle/Palm 家族', /FORMAT_HINT = \(function \(\)/.test(SRC) && /BOOK_EXTS\.forEach/.test(SRC) && /\['MOBI\/AZW3'/.test(SRC) && /\['PDB\/PRC'/.test(SRC) && /\['RTF'/.test(SRC));
 
 /* 5 处界面文案都引用 FORMAT_HINT，不再硬编码 */
 const hints = (SRC.match(/BF\.library\.FORMAT_HINT/g) || []).length;

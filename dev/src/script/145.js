@@ -337,8 +337,13 @@ BF.heal = (function () {
   let _running = null;
   async function run() {
     if (_running) return _running;
-    _running = _runOnce().then(function (r) { _running = null; return r; },
-      function (e) { _running = null; throw e; });
+    _running = _runOnce().then(function (r) {
+      _running = null;
+      /* 自动预案留痕：数据体检这一轮已跑完（看门狗按阈值也会触发这里）。
+         用户到「设置→自动预案」能看到系统确实做过体检，而不是悄悄跑完。 */
+      try { if (BF.plans && BF.plans.note) BF.plans.note('data-heal', '数据体检', '本轮数据体检已完成', true); } catch (e) {}
+      return r;
+    }, function (e) { _running = null; throw e; });
     return _running;
   }
   async function _runOnce() {

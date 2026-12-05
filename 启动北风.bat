@@ -2,6 +2,9 @@
 chcp 65001 >nul
 title 北风 · 本地启动
 cd /d "%~dp0"
+rem ---- ⓪ 解除下载印记：去掉本目录文件的 Zone.Identifier（网上下载文件的「来自互联网」标记）----
+rem    第一次双击仍可能弹蓝色安全警告，点「更多信息 → 仍要运行」即可；跑过一次后本程序自动解除，以后不再弹。
+powershell -NoProfile -Command "try{Get-ChildItem -LiteralPath '%~dp0' -File -ErrorAction Stop|ForEach-Object{try{if(Get-Item -LiteralPath $_.FullName -Stream Zone.Identifier -ErrorAction Stop){Remove-Item -LiteralPath $_.FullName -Stream Zone.Identifier -Force -ErrorAction Stop}}}catch{}}}catch{}" >nul 2>&1
 setlocal
 rem 北风启动器（引擎路由器）：起一个本机服务再打开浏览器。
 rem 为什么要服务：双击 HTML 属于 file:// 方式，浏览器会禁用本地数据库，书和笔记存不住。
@@ -78,8 +81,18 @@ if errorlevel 1 (
   exit /b 1
 )
 set "URL=http://127.0.0.1:%PORT%/"
-start "" "%URL%"
+echo   ============================================================
+echo    北风地址：%URL%
+echo   ============================================================
+echo [*] 正在打开浏览器...
+rem 主：PowerShell Start-Process 走系统 ShellExecute；start 兜底；再落一个 .url 人工兜底
+powershell -NoProfile -Command "Start-Process -FilePath '%URL%'" >nul 2>&1
+if errorlevel 1 start "" "%URL%"
+> "%~dp0打开北风.url" echo [InternetShortcut]
+>>"%~dp0打开北风.url" echo URL=%URL%
+>>"%~dp0打开北风.url" echo IconIndex=0
 echo [OK] 已在浏览器打开北风。数据存到包目录的 data\ 文件夹（可用 data-dir.txt 改位置）。
+echo      浏览器没弹？双击「打开北风.url」或把上面的地址复制到浏览器。
 echo      关闭「北风·本地服务」窗口即停止服务。
 ping -n 3 127.0.0.1 >nul
 exit /b 0
@@ -168,17 +181,53 @@ exit /b 0
 # -*- coding: utf-8 -*-
 """北风数据服务 · Python 引擎（内嵌进启动 bat，自包含，仅标准库）
 用法: python bf_serve.py <port> <html-file> [app-dir]
-路由: /api/boot、/api/data/*（GET/PUT/DELETE）、静态首页。只绑 127.0.0.1。
+路由: /api/boot、/api/data/*（GET/PUT/DELETE）、/?to=<url> 同源代理、静态首页。只绑 127.0.0.1。
 数据根: BEIFENG_DATA_DIR > <app-dir>/data-dir.txt > <app-dir>/data。
 """
-import sys, os, re, json, tempfile
+import sys, os, re, json, tempfile, ssl, socket, ipaddress, hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import urlsplit, parse_qs, urlparse
 
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8791
 HTML_FILE = sys.argv[2] if len(sys.argv) > 2 else 'index.html'
 APP_DIR = os.path.abspath(sys.argv[3]) if len(sys.argv) > 3 else os.path.dirname(os.path.abspath(HTML_FILE))
 KEY_RE = re.compile(r'^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$')
 MAX_BODY = 256 * 1024 * 1024
+PROXY_MAX = 25 * 1024 * 1024
+BAD_SUFFIX = re.compile(r'\.(local|internal|localhost|test)$', re.I)
+FWD_HDR = re.compile(r'^(authorization|api-key|content-type|accept|accept-language)$', re.I)
+
+def _is_private(raw):
+    try:
+        ip = ipaddress.ip_address(str(raw).lower().replace('::ffff:', ''))
+    except ValueError:
+        return True
+    return ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved or ip.is_multicast or ip.is_unspecified
+
+def _public_target(u):
+    if u.scheme != 'https':
+        raise ValueError('只允许 https 目标')
+    host = u.hostname or ''
+    if not host or BAD_SUFFIX.search(host):
+        raise ValueError('目标主机名被拒')
+    try:
+        lit = ipaddress.ip_address(host)
+    except ValueError:
+        lit = None
+    if lit:
+        if _is_private(host):
+            raise ValueError('目标是内网/环回地址')
+        return host, host
+    infos = socket.getaddrinfo(host, 443, socket.AF_UNSPEC, socket.SOCK_STREAM)
+    ips = []
+    for fam, _, _, _, sa in infos:
+        if sa[0] not in ips:
+            ips.append(sa[0])
+    if not ips:
+        raise ValueError('目标解析不到地址')
+    if any(_is_private(ip) for ip in ips):
+        raise ValueError('目标解析到内网地址')
+    return host, ips[0]   # 钉住校验过的 IP，防 DNS 重绑定
 
 def resolve_data_dir():
     env = os.environ.get('BEIFENG_DATA_DIR')
@@ -216,8 +265,8 @@ def list_keys():
 
 def etag_of(path):
     try:
-        st = os.stat(path)
-        return '"%d-%d"' % (int(st.st_mtime * 1000), st.st_size)
+        with open(path, 'rb') as f:
+            return '"' + hashlib.sha1(f.read()).hexdigest()[:16] + '"'
     except Exception:
         return None
 
@@ -228,9 +277,7 @@ def atomic_write(path, text):
         os.makedirs(d, exist_ok=True)
         fd, tmp = tempfile.mkstemp(prefix='.' + os.path.basename(path) + '.tmp-', dir=d)
         with os.fdopen(fd, 'w', encoding='utf-8') as f:
-            f.write(text)
-            f.flush()
-            os.fsync(f.fileno())
+            f.write(text); f.flush(); os.fsync(f.fileno())
         os.replace(tmp, path)
         return True
     except Exception:
@@ -256,7 +303,7 @@ class H(BaseHTTPRequestHandler):
         try:
             with open(HTML_FILE, 'rb') as f:
                 b = f.read()
-        except Exception as e:
+        except Exception:
             self.send_response(500); self.end_headers(); return
         self.send_response(200)
         self.send_header('content-type', 'text/html; charset=utf-8')
@@ -264,9 +311,86 @@ class H(BaseHTTPRequestHandler):
         self.send_header('content-length', str(len(b)))
         self.end_headers()
         self.wfile.write(b)
+    def _proxy(self, method, target):
+        """同源代理：把请求发给公网 https 目标，回传状态/正文；不记正文与凭据。"""
+        try:
+            u = urlparse(target)
+            host, ip = _public_target(u)
+            n = int(self.headers.get('content-length') or 0)
+            if n > PROXY_MAX:
+                raise ValueError('请求体超过上限')
+            body = self.rfile.read(n) if n and method not in ('GET', 'HEAD') else None
+            fwd = {k: v for k, v in self.headers.items() if FWD_HDR.match(k)}
+            fwd['Host'] = u.netloc
+            ctx = ssl.create_default_context()
+            ctx.check_hostname = True
+            ctx.verify_mode = ssl.CERT_REQUIRED
+            path = u.path or '/'
+            if u.query:
+                path += '?' + u.query
+            with socket.create_connection((ip, 443), timeout=120) as sock:
+                with ctx.wrap_socket(sock, server_hostname=host) as ssock:
+                    lines = ['%s %s HTTP/1.1' % (method, path)]
+                    for k, v in fwd.items():
+                        lines.append('%s: %s' % (k, v))
+                    lines += ['Content-Length: %d' % len(body or b''), 'Connection: close', '', '']
+                    ssock.sendall('\r\n'.join(lines).encode('utf-8') + (body or b''))
+                    chunks = []
+                    while True:
+                        c = ssock.recv(65536)
+                        if not c:
+                            break
+                        chunks.append(c)
+                        if sum(len(x) for x in chunks) > PROXY_MAX:
+                            raise ValueError('响应体超过上限')
+                    raw = b''.join(chunks)
+            head, _, resp_body = raw.partition(b'\r\n\r\n')
+            hlines = head.split(b'\r\n')
+            try:
+                status = int(hlines[0].split()[1])
+            except Exception:
+                status = 502
+            ctype = 'application/octet-stream'
+            for ln in hlines[1:]:
+                if ln.lower().startswith(b'content-type:'):
+                    ctype = ln.split(b':', 1)[1].strip().decode('latin-1')
+                    break
+            if any(ln.lower() == b'transfer-encoding: chunked' for ln in hlines[1:]):
+                try:
+                    out = bytearray(); rest = resp_body
+                    while rest:
+                        sz_line, _, rest = rest.partition(b'\r\n')
+                        sz = int(sz_line.split(b';')[0], 16)
+                        if sz == 0:
+                            break
+                        out += rest[:sz]; rest = rest[sz + 2:]
+                    resp_body = bytes(out)
+                except Exception:
+                    pass
+            self.send_response(status)
+            self.send_header('content-type', ctype)
+            self.send_header('content-length', str(len(resp_body)))
+            self.end_headers()
+            if method != 'HEAD':
+                self.wfile.write(resp_body)
+        except Exception as e:
+            msg = str(e)[:200]
+            print('代理被拒：' + (urlparse(target).hostname or '?') + ' · ' + msg)
+            self._json(502, {'ok': False, 'error': msg})
+    def do_OPTIONS(self):
+        # 同源代理：本页发出的请求本就同源，一般无需预检；这里仍规范应答，避免个别浏览器对带自定义头的 POST 预检。
+        self.send_response(204)
+        self.send_header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
+        self.send_header('Access-Control-Allow-Headers', 'Content-Type, Authorization, api-key, X-Proxy-Target')
+        self.send_header('Access-Control-Max-Age', '600')
+        self.end_headers()
     def do_GET(self):
-        import urllib.parse
-        url = urllib.parse.urlsplit(self.path).path
+        parts = urlsplit(self.path)
+        qs = parse_qs(parts.query)
+        to = (qs.get('to') or [''])[0]
+        if to:
+            return self._proxy('GET', to)
+        url = parts.path
         try:
             if url == '/api/boot':
                 return self._json(200, {'ok': True, 'version': 1, 'dataDir': DATA_DIR, 'source': DATA_SOURCE, 'mode': 'dir', 'keys': list_keys(), 'cap': MAX_BODY, 'snapshotEtag': etag_of(os.path.join(DATA_DIR, 'snapshot.json'))})
@@ -293,9 +417,14 @@ class H(BaseHTTPRequestHandler):
             return self._static()
         except Exception as e:
             self._json(500, {'ok': False, 'error': str(e)})
+    def do_POST(self):
+        parts = urlsplit(self.path)
+        to = (parse_qs(parts.query).get('to') or [''])[0]
+        if to:
+            return self._proxy('POST', to)
+        self._json(404, {'ok': False, 'error': 'not found'})
     def do_PUT(self):
-        import urllib.parse
-        url = urllib.parse.urlsplit(self.path).path
+        url = urlsplit(self.path).path
         m = re.match(r'^/api/data/([A-Za-z0-9_-]+)$', url)
         if not m:
             return self._json(400, {'ok': False, 'error': 'bad key'})
@@ -321,8 +450,7 @@ class H(BaseHTTPRequestHandler):
             return self._json(500, {'ok': False, 'error': 'write failed'})
         return self._json(200, {'ok': True, 'key': key, 'etag': etag_of(fp)})
     def do_DELETE(self):
-        import urllib.parse
-        url = urllib.parse.urlsplit(self.path).path
+        url = urlsplit(self.path).path
         m = re.match(r'^/api/data/([A-Za-z0-9_-]+)$', url)
         if not m:
             return self._json(400, {'ok': False, 'error': 'bad key'})
@@ -335,7 +463,7 @@ class H(BaseHTTPRequestHandler):
 
 if __name__ == '__main__':
     srv = ThreadingHTTPServer(('127.0.0.1', PORT), H)
-    print('Beifeng (python) -> http://127.0.0.1:%d/  data=%s' % (PORT, DATA_DIR))
+    print('Beifeng (python+proxy) -> http://127.0.0.1:%d/  data=%s' % (PORT, DATA_DIR))
     try:
         srv.serve_forever()
     except KeyboardInterrupt:
@@ -343,12 +471,16 @@ if __name__ == '__main__':
 ::NODE_ENGINE_BELOW
 /* Beifeng built-in data server · Node engine (extracted by the launcher bat)
    Usage: node bf_serve.js <port> <html-file> [app-dir]
-   Routes: /api/boot, /api/data/* (GET/PUT/DELETE), static home. Binds 127.0.0.1 only.
+   Routes: /api/boot, /api/data/* (GET/PUT/DELETE), /?to=<url> 同源代理, static home. Binds 127.0.0.1 only.
    Data root: BEIFENG_DATA_DIR > <app-dir>/data-dir.txt > <app-dir>/data. */
 'use strict';
 const http = require('http');
+const https = require('https');
+const net = require('net');
+const dns = require('dns').promises;
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 const port = Number(process.argv[2]);
 const file = process.argv[3];
 const appDir = path.resolve(process.argv[4] || (file ? path.dirname(file) : process.cwd()));
@@ -356,6 +488,60 @@ if (!port || !file) { console.error('usage: node bf_serve.js <port> <html-file> 
 try { fs.readFileSync(file); } catch (e) { console.error('[X] cannot read ' + file + ': ' + e.message); process.exit(1); }
 const KEY_RE = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
 const MAX_BODY = 256 * 1024 * 1024;
+const PROXY_MAX = 25 * 1024 * 1024;
+const PRIV_V4 = [/^10\./, /^127\./, /^169\.254\./, /^192\.168\./, /^172\.(1[6-9]|2\d|3[01])\./, /^0\./];
+const PRIV_V6 = [/^::1$/, /^fe80/i, /^fc/i, /^fd/i, /^::$/];
+function isPrivateIp(raw) {
+  const ip = String(raw == null ? '' : raw).toLowerCase().replace(/^::ffff:/, '');
+  return net.isIPv4(ip) ? PRIV_V4.some(r => r.test(ip)) : net.isIPv6(ip) ? PRIV_V6.some(r => r.test(ip)) : true;
+}
+async function assertPublicTarget(u) {
+  if (u.protocol !== 'https:') throw new Error('只允许 https 目标');
+  const host = u.hostname;
+  if (!host || /\.(local|internal|localhost|test)$/i.test(host)) throw new Error('目标主机名被拒');
+  if (net.isIP(host)) { if (isPrivateIp(host)) throw new Error('目标是内网/环回地址'); return { host, ip: host }; }
+  const recs = await Promise.all([dns.resolve4(host).catch(() => []), dns.resolve6(host).catch(() => [])]);
+  const ips = recs.flat();
+  if (!ips.length) throw new Error('目标解析不到地址');
+  if (ips.some(isPrivateIp)) throw new Error('目标解析到内网地址');
+  return { host, ip: ips[0] };   // 钉住校验过的 IP，防 DNS 重绑定
+}
+const FWD = /^(authorization|api-key|content-type|accept|accept-language)$/i;
+function proxyRequest(req, res, target) {
+  let u;
+  try { u = new URL(target); } catch (e) { return json(res, 502, { ok: false, error: '目标地址格式错误' }); }
+  assertPublicTarget(u).then(pinned => new Promise((resolve, reject) => {
+    const chunks = []; let n = 0;
+    const done = () => resolve(Buffer.concat(chunks));
+    req.on('data', c => { n += c.length; if (n > PROXY_MAX) { reject(new Error('请求体超过上限')); req.destroy(); } else chunks.push(c); });
+    req.on('end', done);
+    req.on('error', reject);
+  }).then(body => new Promise((resolve, reject) => {
+    const headers = {};
+    for (const k of Object.keys(req.headers)) if (FWD.test(k)) headers[k] = req.headers[k];
+    headers.host = u.host;
+    const r = https.request({
+      hostname: pinned.ip, port: 443, path: u.pathname + (u.search || ''), method: req.method,
+      headers, servername: pinned.host, timeout: 120000,
+    }, upstream => {
+      const cs = []; let size = 0;
+      upstream.on('data', c => { size += c.length; if (size > PROXY_MAX) { reject(new Error('响应体超过上限')); upstream.destroy(); } else cs.push(c); });
+      upstream.on('end', () => resolve({ status: upstream.statusCode || 0, headers: upstream.headers || {}, body: Buffer.concat(cs) }));
+      upstream.on('error', reject);
+    });
+    r.on('timeout', () => r.destroy(new Error('目标超时')));
+    r.on('error', reject);
+    if (body.length) r.write(body);
+    r.end();
+  })).then(up => {
+    res.writeHead(up.status, { 'content-type': up.headers['content-type'] || 'application/octet-stream', 'content-length': up.body.length });
+    res.end(up.body);
+  })).catch(e => {
+    const msg = String((e && e.message) || '转发失败').slice(0, 200);
+    console.error('代理被拒：' + (u.hostname || '?') + ' · ' + msg);
+    json(res, 502, { ok: false, error: msg });
+  });
+}
 function resolveDataDir() {
   const env = process.env.BEIFENG_DATA_DIR;
   if (env && String(env).trim()) { const p = String(env).trim(); return { dir: path.resolve(appDir, p), source: 'env' }; }
@@ -377,7 +563,7 @@ function listKeys() {
   return out.sort();
 }
 function etagOf(file) {
-  try { const st = fs.statSync(file); return '"' + Math.round(st.mtimeMs) + '-' + st.size + '"'; } catch (e) { return null; }
+  try { return '"' + crypto.createHash('sha1').update(fs.readFileSync(file)).digest('hex').slice(0, 16) + '"'; } catch (e) { return null; }
 }
 function atomicWrite(fp, text) {
   let tmp;
@@ -403,8 +589,16 @@ function readBody(req) {
   });
 }
 const server = http.createServer(async (req, res) => {
-  const url = (req.url || '/').split('?')[0];
+  const full = req.url || '/';
+  const qIndex = full.indexOf('?');
+  const url = qIndex >= 0 ? full.slice(0, qIndex) : full;
   const method = (req.method || 'GET').toUpperCase();
+  const to = new URLSearchParams(qIndex >= 0 ? full.slice(qIndex + 1) : '').get('to') || '';
+  if (to) return proxyRequest(req, res, to);          // 同源代理优先于所有静态/数据路由
+  if (method === 'OPTIONS') {
+    res.writeHead(204, { 'access-control-allow-methods': 'GET, POST, OPTIONS', 'access-control-allow-headers': 'Content-Type, Authorization, api-key, X-Proxy-Target', 'access-control-max-age': '600' });
+    return res.end();
+  }
   try {
     if (url === '/api/boot') return json(res, 200, { ok: true, version: 1, dataDir: DATA_DIR, source: resolved.source, mode: 'dir', keys: listKeys(), cap: MAX_BODY, snapshotEtag: etagOf(path.join(DATA_DIR, 'snapshot.json')) });
     if (url === '/api/data' || url === '/api/data/') return json(res, 200, { ok: true, keys: listKeys() });
@@ -444,11 +638,11 @@ const server = http.createServer(async (req, res) => {
   } catch (e) { try { json(res, 500, { ok: false, error: String(e && e.message || e) }); } catch (_) {} }
 });
 server.on('error', (e) => { console.error('[X] server failed: ' + e.message); process.exit(1); });
-server.listen(port, '127.0.0.1', () => { console.log('Beifeng (node) -> http://127.0.0.1:' + port + '/  data=' + DATA_DIR); });
+server.listen(port, '127.0.0.1', () => { console.log('Beifeng (node+proxy) -> http://127.0.0.1:' + port + '/  data=' + DATA_DIR); });
 ::PS_ENGINE_BELOW
 # Beifeng data server · PowerShell engine (self-contained, built-in on Windows)
 # Usage: powershell -File bf_serve.ps1 <port> <html-file> [app-dir]
-# Routes: /api/boot, /api/data/* (GET/PUT/DELETE), static home. Binds 127.0.0.1 only.
+# Routes: /api/boot, /api/data/* (GET/PUT/DELETE), /?to=<url> 同源代理, static home. Binds 127.0.0.1 only.
 # Data root: BEIFENG_DATA_DIR > <app-dir>/data-dir.txt > <app-dir>/data.
 param([int]$Port, [string]$File, [string]$AppDir)
 $ErrorActionPreference = 'Stop'
@@ -497,8 +691,8 @@ function Write-Json($code, $obj) {
 }
 function Get-ETag($path) {
   try {
-    $f = Get-Item -LiteralPath $path
-    return '"' + [int64]($f.LastWriteTimeUtc.Ticks / 10000) + '-' + $f.Length + '"'
+    $h = (Get-FileHash -LiteralPath $path -Algorithm SHA1).Hash
+    return '"' + $h.Substring(0, 16).ToLower() + '"'
   } catch { return $null }
 }
 function Atomic-Write($path, $text) {
@@ -511,6 +705,119 @@ function Atomic-Write($path, $text) {
     return $true
   } catch { return $false }
 }
+# ---- 同源代理安全判据（与 Node/Python 版同边界，Windows .NET Framework 可行）----
+function Test-PrivateIp([string]$raw) {
+  $ip = $raw.ToLower() -replace '^::ffff:',''
+  [Net.IPAddress]$parsed = $null
+  if (-not [Net.IPAddress]::TryParse($ip, [ref]$parsed)) { return $true }   # 认不出按私有处理
+  if ($parsed.AddressFamily -eq [Net.Sockets.AddressFamily]::InterNetwork) {
+    foreach ($re in @('^10\.','^127\.','^169\.254\.','^192\.168\.','^172\.(1[6-9]|2\d|3[01])\.','^0\.')) {
+      if ($ip -match $re) { return $true }
+    }
+    return $false
+  }
+  if ($parsed.AddressFamily -eq [Net.Sockets.AddressFamily]::InterNetworkV6) {
+    if ($ip -eq '::1' -or $ip -match '^fe80' -or $ip -match '^fc' -or $ip -match '^fd' -or $ip -eq '::') { return $true }
+    return $false
+  }
+  return $true
+}
+function Resolve-PublicTarget([Uri]$u) {
+  if ($u.Scheme -ne 'https') { throw '只允许 https 目标' }
+  $host = $u.Host
+  if (-not $host -or $host -match '\.(local|internal|localhost|test)$') { throw '目标主机名被拒' }
+  [Net.IPAddress]$lit = $null
+  if ([Net.IPAddress]::TryParse($host, [ref]$lit)) {
+    if (Test-PrivateIp $host) { throw '目标是内网/环回地址' }
+    return @($host, $host)
+  }
+  $addrs = [Net.Dns]::GetHostAddresses($host)
+  $ips = @()
+  foreach ($a in $addrs) { if ($ips -notcontains $a.IPAddressToString) { $ips += $a.IPAddressToString } }
+  if ($ips.Count -eq 0) { throw '目标解析不到地址' }
+  foreach ($ip in $ips) { if (Test-PrivateIp $ip) { throw '目标解析到内网地址' } }
+  return @($host, $ips[0])   # 钉住校验过的 IP，防 DNS 重绑定
+}
+function Write-Proxy($method, $target) {
+  try {
+    $u = New-Object Uri($target)
+    $pt = Resolve-PublicTarget $u
+    $host = $pt[0]; $ip = $pt[1]
+    $req = $ctx.Request
+    $len = $req.ContentLength64
+    if ($len -gt 25 * 1024 * 1024) { throw '请求体超过上限' }
+    $body = $null
+    if ($len -gt 0 -and $method -notin @('GET','HEAD')) {
+      $buf = New-Object byte[] $len; $read = 0
+      while ($read -lt $len) { $n = $req.InputStream.Read($buf, $read, $len - $read); if ($n -le 0) { break }; $read += $n }
+      $body = $buf[0..($read-1)]
+    }
+    # 钉住 IP 建 TCP，SNI/证书校验用真实主机名
+    $client = New-Object Net.Sockets.TcpClient
+    $client.Connect($ip, 443)
+    $stream = $client.GetStream()
+    $ssl = New-Object Net.Security.SslStream($stream, $false)
+    $ssl.AuthenticateAsClient($host)
+    $path = $u.AbsolutePath; if (-not $path) { $path = '/' }
+    if ($u.Query) { $path += $u.Query }
+    $lines = New-Object System.Collections.Generic.List[string]
+    $lines.Add("$method $path HTTP/1.1")
+    $fwdNames = @('authorization','api-key','content-type','accept','accept-language')
+    foreach ($k in $fwdNames) { $v = $req.Headers[$k]; if ($v) { $lines.Add("$k`: $v") } }
+    $bodyLen = 0; if ($body) { $bodyLen = $body.Length }
+    $lines.Add("Host`: $($u.Host)")
+    $lines.Add("Content-Length`: $bodyLen")
+    $lines.Add("Connection`: close")
+    $lines.Add(''); $lines.Add('')
+    $headBytes = [Text.Encoding]::ASCII.GetBytes(($lines -join "`r`n"))
+    $ssl.Write($headBytes, 0, $headBytes.Length)
+    if ($body) { $ssl.Write($body, 0, $body.Length) }
+    $ms = New-Object IO.MemoryStream
+    $tmp = New-Object byte[] 65536
+    while (($n = $ssl.Read($tmp, 0, $tmp.Length)) -gt 0) {
+      $ms.Write($tmp, 0, $n)
+      if ($ms.Length -gt 25 * 1024 * 1024) { throw '响应体超过上限' }
+    }
+    $ssl.Dispose(); $client.Close()
+    $raw = $ms.ToArray()
+    $sep = [Text.Encoding]::ASCII.GetBytes("`r`n`r`n")
+    $idx = -1
+    for ($i=0; $i -lt $raw.Length - 3; $i++) { if ($raw[$i] -eq $sep[0] -and $raw[$i+1] -eq $sep[1] -and $raw[$i+2] -eq $sep[2] -and $raw[$i+3] -eq $sep[3]) { $idx = $i; break } }
+    if ($idx -lt 0) { throw '上游响应格式错误' }
+    $headText = [Text.Encoding]::ASCII.GetString($raw, 0, $idx)
+    $respBody = $raw[($idx+4)..($raw.Length-1)]
+    $hlines = $headText -split "`r`n"
+    $status = 502
+    if ($hlines[0] -match 'HTTP/\d\.\d\s+(\d+)') { $status = [int]$Matches[1] }
+    $ctype = 'application/octet-stream'
+    foreach ($ln in $hlines) { if ($ln -match '(?i)^content-type:\s*(.+)$') { $ctype = $Matches[1].Trim(); break } }
+    # 解一层 chunked
+    if ($hlines -match '(?i)^transfer-encoding:\s*chunked') {
+      try {
+        $txt = [Text.Encoding]::GetEncoding(28591).GetString($respBody)
+        $out = New-Object IO.MemoryStream
+        $pos = 0
+        while ($pos -lt $txt.Length) {
+          $eol = $txt.IndexOf("`r`n", $pos); if ($eol -lt 0) { break }
+          $szLine = $txt.Substring($pos, $eol - $pos); $pos = $eol + 2
+          $sz = [Convert]::ToInt32(($szLine -split ';')[0], 16)
+          if ($sz -eq 0) { break }
+          $b = [Text.Encoding]::GetEncoding(28591).GetBytes($txt.Substring($pos, $sz))
+          $out.Write($b, 0, $b.Length); $pos += $sz + 2
+        }
+        $respBody = $out.ToArray()
+      } catch {}
+    }
+    $r = $ctx.Response; $r.StatusCode = $status; $r.ContentType = $ctype
+    $r.Headers.Add('Cache-Control','no-store'); $r.ContentLength64 = $respBody.Length
+    $r.OutputStream.Write($respBody,0,$respBody.Length); $r.OutputStream.Close()
+  } catch {
+    $msg = [string]$_.Exception.Message
+    if ($msg.Length -gt 200) { $msg = $msg.Substring(0,200) }
+    Write-Host ('代理被拒：' + $(try {(New-Object Uri($target)).Host} catch {'?'}) + ' · ' + $msg)
+    Write-Json 502 @{ ok=$false; error=$msg }
+  }
+}
 $l = New-Object Net.HttpListener
 $l.Prefixes.Add("http://127.0.0.1:$Port/")
 try { $l.Start() } catch {
@@ -521,12 +828,20 @@ try { $l.Start() } catch {
   exit 1
 }
 $bytes = [IO.File]::ReadAllBytes($File)
-Write-Host "Beifeng (windows built-in) -> http://127.0.0.1:$Port/  data=$DATA_DIR"
+Write-Host "Beifeng (windows built-in+proxy) -> http://127.0.0.1:$Port/  data=$DATA_DIR"
 while ($true) {
   $ctx = $l.GetContext()
   try {
     $p = $ctx.Request.Url.AbsolutePath
     $m = $ctx.Request.HttpMethod
+    $to = $ctx.Request.QueryString['to']
+    if ($to) { Write-Proxy $m $to; continue }
+    if ($m -eq 'OPTIONS') {
+      $r = $ctx.Response; $r.StatusCode = 204
+      $r.Headers.Add('Access-Control-Allow-Methods','GET, POST, OPTIONS')
+      $r.Headers.Add('Access-Control-Allow-Headers','Content-Type, Authorization, api-key, X-Proxy-Target')
+      $r.Headers.Add('Access-Control-Max-Age','600'); $r.Close(); continue
+    }
     if ($p -eq '/api/boot') { Write-Json 200 @{ ok=$true; version=1; dataDir=$DATA_DIR; source=$DATA_SOURCE; mode='dir'; keys=@(Get-Keys); cap=268435456; snapshotEtag=(Get-ETag (Join-Path $DATA_DIR 'snapshot.json')) }; continue }
     if ($p -eq '/api/data' -or $p -eq '/api/data/') { Write-Json 200 @{ ok=$true; keys=@(Get-Keys) }; continue }
     $mm = [regex]::Match($p, '^/api/data/([A-Za-z0-9_-]+)$')
@@ -552,8 +867,7 @@ while ($true) {
         }
         $len = $ctx.Request.ContentLength64
         if ($len -le 0 -or $len -gt 268435456) { Write-Json 413 @{ ok=$false; error='too large' }; continue }
-        $buf = New-Object byte[] $len
-        $read = 0
+        $buf = New-Object byte[] $len; $read = 0
         while ($read -lt $len) { $n = $ctx.Request.InputStream.Read($buf, $read, $len - $read); if ($n -le 0) { break }; $read += $n }
         $text = [Text.Encoding]::UTF8.GetString($buf, 0, $read)
         try { $null = $text | ConvertFrom-Json } catch { Write-Json 400 @{ ok=$false; error='invalid json' }; continue }

@@ -9,20 +9,14 @@ BF.tts.offline = (function () {
     /* 「本机语音」和「要联网的语音」必须分开：Chromium 的 Google 普通话
        localService=false，断网就哑——离线档挑到它等于把降级做成了假象。
        localService 缺失（旧内核）按本地算，别因为字段没有就把整张表全过滤掉。 */
-    const isLocal = function (v) { return v.localService !== false; };
     const saved = BF.settings.get('ttsOfflineVoice') || '';
-    const savedV = saved ? _voices.find(function (v) { return v.name === saved; }) : null;
-    const zhAll = _voices.filter(function (v) { return /zh|chinese/i.test(v.lang + ' ' + v.name); });
-    const zhLocal = zhAll.filter(isLocal);
-    const pool = zhLocal.length ? zhLocal : zhAll;
-    const def = savedV || pool.find(function (v) { return /zh-CN/i.test(v.lang); }) || pool[0] ||
-      _voices.find(isLocal) || _voices[0];
-    _voice = def || null;
+    _voice = pickVoice(_voices, saved);
     /* 角色第二音色：按 ttsVoiceAltName 解析；未指定则取不同于主音色的另一个 zh 音色 */
     const altName = BF.settings.get('ttsVoiceAltName') || '';
     BF.tts.voiceAlt = null;
     if (altName) BF.tts.voiceAlt = _voices.find(v => v.name === altName) || null;
     if (!BF.tts.voiceAlt) {
+      const pool = zhPool(_voices);
       BF.tts.voiceAlt = pool.find(function (v) { return v !== _voice; }) || _voice;
     }
     /* 灯只有一处写入口：loadVoices 与 stab.lampRefresh 各写一次同一节点时，
@@ -176,10 +170,43 @@ BF.tts.offline = (function () {
       }
     }
   }
-  /* 句文本读取：segs 元素可能是字符串（selSpeak 回落等路径仍是）
+  /* 选声判据抽成纯函数（判据与 DOM 分开，可独立真机/单测验证）：
+   - 中文语言码 zh / chinese / cmn（普通话 ISO 639-3 码，Chrome 部分系统音色用 cmn-Hans-CN）都认；
+   - 本地音色（localService 非 false）优先于网络音色——Chromium 的「Google 普通话」
+     localService=false、断网就哑，离线档不该默认挑它把降级做成假象；
+   - 但已保存音色被尊重：用户显式选了网络音色就照用（那时他知道自己要联网）；
+   - 全是网络音色时仍挑中文（不空手），再退本地任意、最后任意。 */
+function zhPool(voices) {
+  const isLocal = function (v) { return v && v.localService !== false; };
+  const zh = (voices || []).filter(function (v) { return /zh|chinese|cmn/i.test((v && v.lang) + ' ' + (v && v.name)); });
+  const zhLocal = zh.filter(isLocal);
+  return zhLocal.length ? zhLocal : zh;
+}
+function pickVoice(voices, savedName) {
+  const list = voices || [];
+  const isLocal = function (v) { return v && v.localService !== false; };
+  const saved = savedName ? list.find(function (v) { return v && v.name === savedName; }) : null;
+  const pool = zhPool(list);
+  const zhCN = pool.find(function (v) { return /zh-CN|cmn-Hans/i.test(v.lang || ''); });
+  return saved || zhCN || pool[0] || list.find(isLocal) || list[0] || null;
+}
+/* 句文本读取：segs 元素可能是字符串（selSpeak 回落等路径仍是）
    或 {text, pi, po}（索引化）。两者都吃，
    避免为了索引化去改所有消费点（utterance / boundary / 预合成 / 统计）。 */
 function segText(s) {
   if (s == null) return '';
   return (typeof s === 'string') ? s : (s.text || '');
 }
+
+/* 语速的唯一读法：随书优先，回退全局默认。
+   不同书读同一个语速是常见抱怨——给外国小说调了 0.85，回到中文书还是慢吞吞。
+   朗读条/快捷档把语速记到当前书（prefs），设置页的下拉改的是全局默认（新书基准）；
+   这里把所有播放路径的读取收成一处，避免「有的引擎按书、有的按全局」两张皮。
+   放在本段（早于所有消费点），且尊重 0.5–3 的既有夹紧（prefs.resolve 内部走 clampRange）。 */
+BF.tts.effectiveRate = function () {
+  const g = BF.settings.num('ttsRate', 1);
+  const bid = BF.appState && BF.appState.currentBookId;
+  if (!bid || !BF.prefs || !BF.prefs.resolve) return g;
+  try { return BF.prefs.resolve(bid, 'ttsRate', g); }
+  catch (e) { return g; }
+};

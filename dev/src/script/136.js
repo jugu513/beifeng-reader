@@ -353,7 +353,7 @@ BF.settingsUI.register('tts', 4, function () {
   const policyLabel = _f ? ((BF.tts.cap(_f) || {}).label || _f) : '自动';
   return '<div class="settings-section" style="margin-bottom:16px"><h4 style="font-size:14px;margin-bottom:8px;color:var(--text)">语音</h4>' +
     S._sub('引擎与策略',
-      S._row('引擎策略', S._sel('ttsEngine', [['auto', '自动'], ['online', 'Edge 在线'], ['mimo', 'MiMo 在线'], ['offline', '浏览器语音']])) +
+      S._row('引擎策略', S._sel('ttsEngine', [['auto', '自动'], ['online', 'Edge 在线'], ['mimo', 'MiMo 在线'], ['google', '谷歌翻译朗读（免费）'], ['offline', '浏览器语音']])) +
       S._row('允许在线引擎', S._sel('ttsAutoOnline', [['true', '开启'], ['false', '关闭']])) +
       S._row('在线不可用时用浏览器语音', S._sel('ttsAutoOffline', [['true', '开启'], ['false', '关闭']])) +
       S._row('多音字纠正', '<span class="pane-hint" data-pron-count></span> <button class="btn btn-xs" data-pron-add>加一条</button> <button class="btn btn-xs" data-pron-clear>清空</button>')

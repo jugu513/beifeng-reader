@@ -12,6 +12,12 @@ BF.topStatus = (function () {
     '<span class="focus-chip__time">25:00</span>' +
     '<span class="focus-chip__label">专注中</span>' +
     '<span class="focus-chip__bar" style="width:100%"></span></button>';
+  /* 自动预案常驻出口：后台体检一直在跑，按项目自己的原则就该在顶栏有一处门。
+     不放角标、不抢注意力——只是个安静的入口，想看系统替你做了什么时点开即可。 */
+  const PLANS_HTML =
+    '<button class="btn btn-sm btn-icon plans-chip" data-plans-chip title="自动预案" aria-label="打开自动预案">' +
+    BF.dom.ic('shield') + '</button>';
+
   const BELL_HTML =
     '<button class="btn btn-sm btn-icon noti-bell" data-noti-bell title="通知中心" aria-label="通知中心">' +
     BF.dom.ic('noti') +
@@ -45,6 +51,15 @@ BF.topStatus = (function () {
         const tasksEl = tasks.firstElementChild;
         if (spacer && spacer.parentNode) spacer.parentNode.insertBefore(tasksEl, spacer);
         else bar.appendChild(tasksEl);
+      }
+      /* 自动预案入口：与 tasks/番茄钟一样必须在 bell 防重的 return 之前插入，
+         否则静态顶栏已有铃铛时三处顶栏都插不上。自身防重按 data-plans-chip。 */
+      if (!bar.querySelector('[data-plans-chip]')) {
+        const pc = document.createElement('div');
+        pc.innerHTML = PLANS_HTML;
+        const pcEl = pc.firstElementChild;
+        if (spacer && spacer.parentNode) spacer.parentNode.insertBefore(pcEl, spacer);
+        else bar.appendChild(pcEl);
       }
       /* bell 防重：静态顶栏 HTML 已含通知铃铛（首页/书架/阅读器 3 处），
          已有则跳过 —— 否则每页双份铃铛 */
@@ -136,6 +151,11 @@ BF.topStatus = (function () {
   function bind() {
     document.addEventListener('click', function (e) {
       const t = e.target;
+      if (t.closest('[data-plans-chip]')) {
+        /* 直达自动预案面板；面板未注册（极老版本）时退回普通设置面板，不留死按钮 */
+        try { BF.settingsUI.open('plans'); } catch (e) { try { BF.settingsUI.open(); } catch (e2) {} }
+        return;
+      }
       if (t.closest('[data-noti-bell]')) {
         /* 打开通知中心 = 「我看到了」，此时清零角标。
            放在这里而不是 notiCenter.render 里：清空历史与「已读」是两件事，

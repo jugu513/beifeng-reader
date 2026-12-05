@@ -45,6 +45,10 @@ BF.tts.pause = function () {
     BF.tts._pfClear();
     BF.tts.state.playing = false; BF.tts._saveSessionFlush();
   }
+  /* 暂停也要放屏幕常亮锁：stop 里有 wakeLockRelease，pause 漏了——
+     听书途中暂停去干别的，锁还挂着屏幕一直不灭，白耗电。
+     resume 的真恢复分支会重新申请（走 start 或下面两处显式申请）。 */
+  BF.tts.wakeLockRelease();
   BF.tts.setPlayIcon(false);
   BF.tts._setPhase('paused');
 };
@@ -64,6 +68,7 @@ BF.tts.resume = function () {
         BF.tts.state.playing = true;
         BF.tts._setPhase('playing');
         BF.tts.setPlayIcon(true);
+        BF.tts.wakeLock();   /* 暂停时已释放，原地恢复要重新申请常亮 */
         return;
       }
       try { speechSynthesis.cancel(); } catch (e) {}
@@ -71,14 +76,15 @@ BF.tts.resume = function () {
     /* 真暂停可续时先解冻 AudioContext：从停下那个字继续，
        不重新合成、不跳句、也不回到「视口首段」重新取起点。 */
     const ctx = BF.tts._audioCtx;
-    if (BF.tts.state._ctxPaused && ctx && BF.tts.state._src) {
-      BF.tts.state._ctxPaused = false;
-      BF.tts.state.playing = true;
-      BF.tts._setPhase('playing');
-      try { ctx.resume(); } catch (e) { BF.err.report('tts.resume.ctx', e); }
-      BF.tts.setPlayIcon(true);
-      return;
-    }
+      if (BF.tts.state._ctxPaused && ctx && BF.tts.state._src) {
+        BF.tts.state._ctxPaused = false;
+        BF.tts.state.playing = true;
+        BF.tts._setPhase('playing');
+        try { ctx.resume(); } catch (e) { BF.err.report('tts.resume.ctx', e); }
+        BF.tts.setPlayIcon(true);
+        BF.tts.wakeLock();   /* 同上：从暂停点续播，补回常亮锁 */
+        return;
+      }
     BF.tts.state._ctxPaused = false;
     BF.tts.state.playing = true;
     /* 恢复走会话句号，不再让「视口第一个可见段」盖掉刚写入的句号：

@@ -149,6 +149,9 @@ BF.mr.canvas = (function () {
       go((e.clientX - r.left) < r.width / 2 ? -1 : 1);
     });
     wrap.addEventListener('wheel', function (e) {
+      /* Ctrl/⌘+滚轮是全局字号调节（V4 onWheel 在 #page-reader 的 capture 层处理），
+         这里让位：既不翻页也不 preventDefault，交回给字号逻辑。 */
+      if (e.ctrlKey || e.metaKey) return;
       e.preventDefault();
       if (Math.abs(e.deltaY) < 8) return;
       const now = Date.now();
@@ -218,7 +221,7 @@ BF.mr.mount = function () {
     '<nav id="mr-rail" class="mr-rail"></nav>' +
     '<div class="mr-progress" id="mr-progress">' +
       '<div class="mr-progress__meta"><span id="mr-prog"></span><span id="mr-remain"></span><button type="button" class="mr-prog-back" id="mr-prog-back" title="回到我上次读到的位置">回到当前</button></div>' +
-      '<div class="mr-progress__track" id="mr-progress-track"><div class="mr-progress__fill" id="mr-progress-fill"></div></div>' +
+      '<div class="mr-progress__track" id="mr-progress-track" role="slider" tabindex="0" aria-label="阅读进度，方向键微调，Home 到开头，End 到结尾" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="0%"><div class="mr-progress__fill" id="mr-progress-fill"></div></div>' +
     '</div>';
   page.appendChild(root);
   BF.mr._renderRail();
@@ -246,8 +249,24 @@ BF.mr.mount = function () {
       const p = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
       return { b: b, p: p, pos: BF.reader.fracToPos(b, p) };
     };
-    _track.addEventListener('click', function (e) {
-      if (String(BF.settings.get('progressJump')) === 'false') return;   /* 设置里可关 */
+    let _bubble = null;
+    const _fill = document.getElementById('mr-progress-fill');
+    /* 预览：只改填充条与气泡，绝不跳章。拖动中每一帧都 gotoChapter 会卡死，
+       还会让朗读反复启停——所以预览与提交必须分成两条路。 */
+    const _preview = function (e, r) {
+      if (!r) return;
+      if (_fill) _fill.style.width = (r.p * 100) + '%';
+      const titles = (BF.reader.state && BF.reader.state.bookTitles) || [];
+      const name = titles[r.pos.chapter] || ('第 ' + (r.pos.chapter + 1) + ' 章');
+      _track.title = Math.round(r.p * 100) + '% · ' + name;
+      if (!_bubble) { _bubble = document.createElement('div'); _bubble.className = 'mr-prog-bubble'; _track.appendChild(_bubble); }
+      _bubble.textContent = name;
+      const rect = _track.getBoundingClientRect();
+      _bubble.style.left = Math.min(rect.width - 8, Math.max(8, e.clientX - rect.left)) + 'px';
+    };
+    /* 提交：单击或松手时才走一次。before 取自当前保存进度，跨章才给「回到原进度」。 */
+    const _commit = function (e) {
+      if (String(BF.settings.get('progressJump')) === 'false') return;
       const r = _posAt(e);
       if (!r) return;
       let before = null;
@@ -262,6 +281,56 @@ BF.mr.mount = function () {
           });
         } catch (err) {}
       }
+    };
+    let _drag = null;          /* { x, moved } */
+    let _suppressClick = false;
+    _track.addEventListener('click', function (e) {
+      if (_suppressClick) { _suppressClick = false; return; }   /* 松手那次已提交，吞掉随后的 click */
+      _commit(e);
+    });
+    /* 拖动：pointer 事件一套吃下鼠标与触摸。捕获指针保证移出轨道仍收到 up。 */
+    _track.addEventListener('pointerdown', function (e) {
+      if (e.button !== undefined && e.button !== 0) return;
+      _drag = { x: e.clientX, moved: false };
+      try { _track.setPointerCapture(e.pointerId); } catch (err) {}
+    });
+    _track.addEventListener('pointermove', function (e) {
+      if (_drag && Math.abs(e.clientX - _drag.x) > 4) _drag.moved = true;
+      _preview(e, _posAt(e));   /* 拖动中与单纯悬停都只预览 */
+    });
+    const _endDrag = function (e) {
+      if (!_drag) return;
+      const moved = _drag.moved;
+      _drag = null;
+      try { _track.releasePointerCapture(e.pointerId); } catch (err) {}
+      if (moved) { _commit(e); _suppressClick = true; }
+    };
+    _track.addEventListener('pointerup', _endDrag);
+    _track.addEventListener('pointercancel', function (e) {
+      _drag = null;
+      try { _track.releasePointerCapture(e.pointerId); } catch (err) {}
+    });
+    _track.addEventListener('pointerleave', function () { if (!_drag && _bubble) { _bubble.remove(); _bubble = null; } });
+    /* 键盘可达（对齐 WAI-ARIA slider APG）：方向键 ±1%，Home/End 到头到尾。
+       一次按键一次提交，结束后同步 aria-valuenow（valuetext 由进度广播统一刷）。 */
+    _track.addEventListener('keydown', function (e) {
+      const b = BF.reader.state && BF.reader.state.book;
+      if (!b) return;
+      let p = null;
+      if (e.key === 'Home') p = 0;
+      else if (e.key === 'End') p = 1;
+      else {
+        const d = (e.key === 'ArrowRight' || e.key === 'ArrowUp') ? 0.01
+          : (e.key === 'ArrowLeft' || e.key === 'ArrowDown') ? -0.01 : 0;
+        if (!d) return;
+        const rec = BF.reader.recFor(b);
+        const frac = BF.reader.bookFrac(b, rec);
+        p = Math.min(1, Math.max(0, frac + d));
+      }
+      e.preventDefault();
+      const pos = BF.reader.fracToPos(b, p);
+      BF.reader.gotoChapter(pos.chapter, { frac: pos.frac });
+      _track.setAttribute('aria-valuenow', String(Math.round(p * 100)));
     });
     /* 回到当前：拖动/点进度条预览过头后，一键回到上次保存的阅读点。
        读 recFor+bookFrac 的同一口径，再 fracToPos 反查章内位置。 */
@@ -274,21 +343,6 @@ BF.mr.mount = function () {
       const pos = BF.reader.fracToPos(b, p);
       BF.reader.gotoChapter(pos.chapter, { frac: pos.frac });
     });
-    /* 悬停预览：气泡显示「第 N 章 · 章名」，不跳章，只给反馈。
-       用 title 兜底（读屏/无 JS 预览），气泡走 element.style（不计内联 style 闸门）。 */
-    let _bubble = null;
-    _track.addEventListener('mousemove', function (e) {
-      const r = _posAt(e);
-      if (!r) return;
-      const titles = (BF.reader.state && BF.reader.state.bookTitles) || [];
-      const name = titles[r.pos.chapter] || ('第 ' + (r.pos.chapter + 1) + ' 章');
-      _track.title = Math.round(r.p * 100) + '% · ' + name;
-      if (!_bubble) { _bubble = document.createElement('div'); _bubble.className = 'mr-prog-bubble'; _track.appendChild(_bubble); }
-      _bubble.textContent = name;
-      const rect = _track.getBoundingClientRect();
-      _bubble.style.left = Math.min(rect.width - 8, Math.max(8, e.clientX - rect.left)) + 'px';
-    });
-    _track.addEventListener('mouseleave', function () { if (_bubble) { _bubble.remove(); _bubble = null; } });
     /* 章节 tick：按 chapterWords 累进百分比画细刻度，长章内也能看出章边界在哪。 */
     const b0 = BF.reader.state && BF.reader.state.book;
     if (b0 && Array.isArray(b0.chapterWords) && b0.chapterWords.length > 1 && b0.wordCount) {

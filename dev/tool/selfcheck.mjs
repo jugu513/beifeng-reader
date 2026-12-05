@@ -11,7 +11,9 @@
 
    做什么：⓪a build(src→母本)  ⓪b deploy(母本→七份)  ① 八份指纹  ② gate-v2  ③ acceptance  ④ dup-scan
            ⑤ build-check  ⑥ src-gate  ⑥b layer-gate(方案B分层清单)  ⑦ parity(G21,--strict)
-           ⑦b regress(行为回归汇总闸，11套纯逻辑) —— 以上闸门；⑧ L4 报告工具（不卡）。
+           ⑦b regress(行为回归汇总闸，纯逻辑套组)
+           —— 以上闸门（11 道）；⑧ L4 报告工具（不卡）。
+           注：能力声明↔代码事实对账不单设闸，已强化进 acceptance 硬闸（新增一条红线判据）。
    退出码：任一【闸门】硬失败 → 1；仅报告红 → 0（签字通过 + 高亮提示）。
 
    三档用法（2026-11-25 P2 分层减负）：

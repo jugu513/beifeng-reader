@@ -80,6 +80,12 @@
   /* 导入非破坏（不想要的书走书架删除进回收站），
      无可撤对象 —— 不传 undo；失败人话化反馈走通道。 */
   d.onClick('[data-trigger-import]', function () { BF.act.run('导入文件', function () { BF.library.pickAndImport(); }); });
+  /* 阅读状态筛选（轮14）：档位按钮走统一 applyStateFilter；再点当前档回到全部。 */
+  d.onClick('[data-shelf-state]', function (e) {
+    const t = e.target.closest('[data-shelf-state]'); if (!t) return;
+    const s = t.getAttribute('data-shelf-state') || 'all';
+    if (BF.library.applyStateFilter) BF.library.applyStateFilter(s === (BF.library.__stateFilter || 'all') ? 'all' : s);
+  });
   d.onClick('[data-clear-shelf]', function (e) {
     const t = e.target.closest('[data-clear-shelf]'); if (!t) return;
     const what = t.getAttribute('data-clear-shelf');

@@ -4,6 +4,10 @@
    表外模型（用户自填的中转模型名）按中转常见档位估（¥2 入 / ¥8 出），
    并在返回里标 known:false，显示层可以区分「表内价」与「估档」。 */
 BF.ai.PRICES = {
+  /* 官方内置免费档（讯飞 lite，105.js builtinModel='lite'）必须记为 0。
+     否则 costOf('lite') 落到表外估档 ¥2/¥8，用户用着免费模型却看到
+     「成本约 ¥0.01」，与「内置免费零成本」的承诺直接打架。 */
+  'lite': { in: 0, out: 0 },
   'glm-4.7-flash': { in: 0, out: 0 },
   'glm-4.6': { in: 2, out: 8 },
   'deepseek-v3': { in: 2, out: 8 },
@@ -28,8 +32,19 @@ BF.ai.costOf = function (model, usage) {
              (typeof usage.output_tokens === 'number' ? usage.output_tokens : 0);
   if (!pt && !ct) return null;
   const name = String(model || BF.settings.get('aiModel') || '').toLowerCase();
+  /* 匹配口径（第27轮）：① 精确相等优先——'lite' 是内置免费档的完整模型名，
+     但它也是 doubao-lite-128k 等的子串，若走子串会把付费模型误判成免费；
+     ② 其余按「键长降序」子串匹配——短键（gpt-4o）不再抢先命中长键（gpt-4o-mini），
+     避免表内有更具体档位时用错价。 */
   let key = null;
-  for (const k in BF.ai.PRICES) { if (name.indexOf(k) >= 0) { key = k; break; } }
+  if (Object.prototype.hasOwnProperty.call(BF.ai.PRICES, name)) key = name;
+  else {
+    const keys = Object.keys(BF.ai.PRICES).sort(function (a, b) { return b.length - a.length; });
+    for (const k of keys) {
+      if (k === 'lite') continue;   /* 内置免费档只认精确名，不做子串（防误伤 doubao-lite 等） */
+      if (name.indexOf(k) >= 0) { key = k; break; }
+    }
+  }
   const p = key ? BF.ai.PRICES[key] : { in: 2, out: 8 };
   const cost = pt / 1e6 * p.in + ct / 1e6 * p.out;
   return { cost: cost, pt: pt, ct: ct, known: !!key };
