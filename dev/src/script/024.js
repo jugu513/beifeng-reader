@@ -30,7 +30,8 @@ BF.settings = (function () {
        恢复路径不依赖底栏：顶栏齿轮「设置」，或 DSL 终端（Ctrl+Shift+J）
        `settings hideTabBar false`。改设置即时生效（HOT_GROUPS 的 tabbar 组）。 */
     hideTabBar: false,
-    /* D2 开发者项：工作台入口默认隐藏，显式开启才显示。功能（DSL wb.open）不受影响，只藏入口。 */
+    /* 开发者模式开关（保留）：现在只驱动 body.devtools 类，
+       供自定义样式/脚本挂载；工作台入口已移除，不再由它控制。 */
     devTools: false,
     /* 扩展导入通道入口（剪贴板 / 链接）默认收起：这两条通道用得少、又容易被误点
        （剪贴板读全文、链接抓网页），默认从首页快捷格 / 导入卡 / 更多菜单里收起，

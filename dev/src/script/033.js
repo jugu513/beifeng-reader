@@ -73,7 +73,7 @@ BF.theme = {
     document.body.classList.toggle('bw', !!BF.settings.get('bwMode'));
     /* A 线（实验）：现行主题参数重分配，只认这个类；色值不动，关掉即原样还原 */
     document.body.classList.toggle('a-line', !!BF.settings.get('aLineMode'));
-    /* D2：开发者项（工作台入口）默认隐藏，body.devtools 开启时显示 */
+    /* 开发者模式类：工作台入口已移除，此类现仅作自定义样式/脚本的挂载点 */
     document.body.classList.toggle('devtools', !!BF.settings.get('devTools'));
     /* 界面口味：与上面三个视图开关同一落点，令牌写在 html 上，
        所有口味规则只认 html[data-taste~="id"]，关掉一条即整条退回原样。 */

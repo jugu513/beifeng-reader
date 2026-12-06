@@ -3151,11 +3151,9 @@ body.microread-on #bf-tabbar { display: none !important; }
 body.qj-on #bf-drawer,
 body.qj-on #bf-drawer-mask { display: none !important; }
 
-/* D2：开发者项（工作台入口）默认隐藏；body.devtools 开启即显示。
-   用属性选择器统一命中两处（顶栏 bw / 我的页），不依赖标签类型。
-   只藏入口，DSL wb.open 仍可打开——显式开启永不失联。 */
-body:not(.devtools) [data-cmd="wb.open"],
-body:not(.devtools) [data-bwcmd="wb.open"] { display: none !important; }
+/* 工作台入口已按用户决定移除（取消壳、各归其位）；
+   数据/诊断/统计/通知的入口已分别并入设置、顶栏与独立面板。
+   DSL wb.* 命令仍可达底层能力，供脚本与高级用户使用。 */
 
 /* TabBar 占位：避免页面内容被底部导航遮住 */
 body.has-tabbar .page,
@@ -5583,7 +5581,6 @@ body.a-line .noti-card {
     <div class="bw-group-t">系统</div>
     <button data-bwcmd="noti.center" data-short="讯">通知中心</button>
     <button data-bwcmd="trash.list" data-short="废">回收站</button>
-    <button data-bwcmd="wb.open" data-short="台">工作台</button>
     <button data-bwcmd="nav.help" data-short="册">使用手册</button>
     <button data-bwcmd="nav.settings" data-short="设">设置</button>
   </div>
@@ -5833,7 +5830,6 @@ body.a-line .noti-card {
         <button class="mine-item" data-cmd="ai.assistant"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z"/><path d="M8 9h8M8 13h5"/></svg><span>AI 助手</span><i>›</i></button>
         <button class="mine-item" data-cmd="ai.center"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg><span>AI 研读中心</span><i>›</i></button>
         <button class="mine-item" data-cmd="dev.console"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg><span>DSL 终端</span><i>›</i></button>
-        <button class="mine-item" data-cmd="wb.open"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 8h1M14 8h1M9 12h1M14 12h1M9 16h6"/></svg><span>工作台</span><i>›</i></button>
         <!-- 标注聚合不在这里：这一页是统计 / 设置 / 备份的入口，标注的聚合视图就是「笔记」页本身，
              同一个东西在两处各挂一个入口，用户会以为它们是两回事 -->
         <button class="mine-item" data-cmd="data.autobackup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span>立即备份</span><i>›</i></button>
@@ -10298,7 +10294,8 @@ BF.settings = (function () {
        恢复路径不依赖底栏：顶栏齿轮「设置」，或 DSL 终端（Ctrl+Shift+J）
        `settings hideTabBar false`。改设置即时生效（HOT_GROUPS 的 tabbar 组）。 */
     hideTabBar: false,
-    /* D2 开发者项：工作台入口默认隐藏，显式开启才显示。功能（DSL wb.open）不受影响，只藏入口。 */
+    /* 开发者模式开关（保留）：现在只驱动 body.devtools 类，
+       供自定义样式/脚本挂载；工作台入口已移除，不再由它控制。 */
     devTools: false,
     /* 扩展导入通道入口（剪贴板 / 链接）默认收起：这两条通道用得少、又容易被误点
        （剪贴板读全文、链接抓网页），默认从首页快捷格 / 导入卡 / 更多菜单里收起，
@@ -11629,7 +11626,7 @@ BF.theme = {
     document.body.classList.toggle('bw', !!BF.settings.get('bwMode'));
     /* A 线（实验）：现行主题参数重分配，只认这个类；色值不动，关掉即原样还原 */
     document.body.classList.toggle('a-line', !!BF.settings.get('aLineMode'));
-    /* D2：开发者项（工作台入口）默认隐藏，body.devtools 开启时显示 */
+    /* 开发者模式类：工作台入口已移除，此类现仅作自定义样式/脚本的挂载点 */
     document.body.classList.toggle('devtools', !!BF.settings.get('devTools'));
     /* 界面口味：与上面三个视图开关同一落点，令牌写在 html 上，
        所有口味规则只认 html[data-taste~="id"]，关掉一条即整条退回原样。 */
@@ -11971,14 +11968,11 @@ BF.qj = (function () {
       { cmd: 'ws.noise', ch: '噪', t: '白噪音', d: '雨声、篝火、翻页——环境伴读' },
       { cmd: 'theme.cycle', ch: '肤', t: '轮换外观', d: '七档外观逐档换，含明暗与色板' },
       { cmd: 'data.autobackup', ch: '存', t: '立即备份', d: '全量快照落到本地' },
-      { cmd: 'wb.open', ch: '台', t: '工作台', d: '数据 / 任务 / 日志 / 通知一屋收齐' },
       { cmd: 'dev.console', ch: '码', t: 'DSL 终端', d: 'Ctrl Shift J，脚本驱动阅读器' },
       { cmd: 'help.manual', ch: '册', t: '使用手册', d: '玩法、快捷键与常见问题' },
       { cmd: 'stats.open', ch: '表', t: '统计面板', d: '热力图与目标环的完整版' },
     ];
-    /* D2：devTools 关时不渲染工作台那张卡；工作台仍可由「设置·数据→高级工具」开启入口或直接 DSL wb.open。 */
-    var _fangCards = cards.filter(function (c) { return BF.settings.get('devTools') || c.cmd !== 'wb.open'; });
-    return stnHTML('fang') + '<div class="qj-grid">' + _fangCards.map(function (c) {
+    return stnHTML('fang') + '<div class="qj-grid">' + cards.map(function (c) {
       return '<div class="qj-card" role="button" tabindex="0" ' + (c.act ? 'data-qj-act="' + c.act + '"' : 'data-qj-cmd="' + c.cmd + '"') + '>' +
         '<div class="qj-card__ch">' + c.ch + '</div>' +
         '<div class="qj-card__t">' + c.t + '</div>' +
@@ -19622,16 +19616,12 @@ BF.mr.openPanel = function () {
     { label: '番茄钟', icon: 'tomato', run: function () { BF.wsUI.toggleFocus(); } },
     { label: '阅读统计', icon: 'stats', run: function () { BF.wsUI.toggleStats(); } },
     { label: '通知中心', icon: 'noti', run: function () { BF.wsUI.openNotiCenter(); } },
-    /* 微读没有顶栏（.mr-top 不是 .topbar），这枚菜单项是它唯一的
-       工作台入口，名字与顶栏那道门一致。 */
-    { label: '工作台', icon: 'wb', run: function () { BF.workbench && BF.workbench.toggle(); } },
+    /* 工作台入口已移除（决定：取消壳、各归其位）；数据/诊断经设置与 DSL 可达。 */
     { label: 'AI 研读中心', icon: 'ai', run: function () { BF.aiUI.toggle(); } },
     { label: '设置', icon: 'settings', run: function () { BF.settingsUI.toggle(); } }
   ];
   var nOpt = 0;
   items.forEach(function (it) {
-    /* D2：工作台在微读里只有这枚菜单入口，devTools 关时不渲染，功能仍可由 DSL 打开 */
-    if (it.icon === 'wb' && !BF.settings.get('devTools')) return;
     if (it.sep) {
       var hr = document.createElement('div');
       hr.className = 'mr-menu__sep';
@@ -41519,7 +41509,7 @@ BF.settingsUI.register('data', 6, function () {
       BF.settingsUI._row('工作区同步', BF.settingsUI._sel('wsSync', [['true', '开启（本地数据同步到 OPFS）'], ['false', '关闭']])) +
       /* 扩展导入通道入口开关：剪贴板 / 链接用得少、又易误点，默认从首页快捷格 /
          导入卡 / 更多菜单收起。关只隐藏这三处入口，功能始终可用（命令表 /
-         DSL import.clipboard / import.url 照常可调），与「工作台入口」同一取向。 */
+         DSL import.clipboard / import.url 照常可调）。 */
       BF.settingsUI._row('扩展导入通道<br/><span class="taste-note">「剪贴板 / 链接」两条导入通道用得少、又容易误点（读全文、抓网页）。默认收起，只留「导入文件」主路；开启后显示在首页快捷格、书架导入卡和更多菜单。关闭只隐藏入口，功能始终可用：DSL 终端输入 import.clipboard / import.url 即可调用。</span>',
         BF.settingsUI._sel('extImport', [['false', '隐藏入口（默认）'], ['true', '显示入口']])) +
       '<div style="display:flex;gap:8px;padding:12px 0;flex-wrap:wrap">' +
@@ -41540,9 +41530,6 @@ BF.settingsUI.register('data', 6, function () {
       '<input type="file" id="backup-input" accept=".json" aria-label="选择要恢复的备份文件" style="display:none" data-backup-file="1" />' +
       '</div>'
     ) +
-    BF.settingsUI._sub('高级工具',
-      BF.settingsUI._row('工作台入口<br/><span class="taste-note">高级运维能力（统计 / 备份管理 / 存储 / 诊断 / 日志）。关闭只隐藏入口（我的页 / 顶栏），功能始终可用：DSL 终端输入 wb.open 即可打开。需要时开启，让入口常驻。</span>',
-        BF.settingsUI._sel('devTools', [['false', '隐藏入口（默认）'], ['true', '显示入口']]))) +
     BF.settingsUI._sub('存储分配', BF.settingsUI._storageAllocHtml()) +
     BF.settingsUI._sub('会话与通知',
       BF.settingsUI._row('会话恢复', BF.settingsUI._sel('sessionRestore', [['true', '开启（启动恢复上次阅读）'], ['false', '关闭（按落地页设定）']])) +
@@ -47216,16 +47203,10 @@ BF.uiMenu = (function () {
       { id: 'help', label: '使用手册', g: 'tools', run: function () { if (BF.help) BF.help.toggle(); } },
       { id: 'noti', label: '通知中心', g: 'system', run: function () { BF.wsUI.openNotiCenter(); } },
       { id: 'trash', label: '回收站（' + (BF.trash ? BF.trash.count() : 0) + '）', g: 'system', run: function () { BF.trash.toggle(); } },
-      /* 工作台 / DSL 终端：与「设置·数据」同源的运维入口，归入系统组 */
-      { id: 'wb', label: '工作台', g: 'system', run: function () { BF.workbench && BF.workbench.toggle(); } },
+      /* DSL 终端：与「设置·数据」同源的运维入口，归入系统组。
+         工作台已从 UI 移除（决定：取消壳、各归其位），其能力经设置与 DSL 命令仍可达。 */
       { id: 'dsl', label: 'DSL 终端', g: 'system', run: function () { BF.dslUI.toggle(); } },
     ];
-    /* D2：devTools 关时「工作台」不进更多菜单，与其他入口同一门控；
-       DSL wb.open 与命令表仍可打开，显式开启即在所有入口复原。 */
-    if (!BF.settings.get('devTools')) {
-      var _wi = common.findIndex(function (it) { return it.id === 'wb'; });
-      if (_wi >= 0) common.splice(_wi, 1);
-    }
     if (ctx === 'home') {
       return [
         { id: 'shelf', label: '进入书架', g: 'reading', run: function () { BF.app.go('bookshelf'); } },
