@@ -34585,8 +34585,10 @@ BF.statsPanel = (function () {
         '<span>本周（自然周）' + _fmtH(_wk.sec) + ' · ' + _wk.activeDays + '/' + _wk.days + ' 天</span>' +
         '<span>本月 ' + _fmtH(_mo.sec) + ' · ' + _mo.activeDays + '/' + _mo.days + ' 天</span></div>' +
         /* 全新用户：一串 0 会让人以为功能没接上。给一句实话——从第一次阅读开始记，
-           不承诺"马上见效"，也不堆鼓励话术。有数据后自动消失。 */
-        (totalSec === 0 ? '<div class="stat-first-hint">还没有阅读记录。打开一本书读上几分钟，这里就会出现你的阅读时长、连续天数和热力图。</div>' : '');
+           不承诺"马上见效"，也不堆鼓励话术。有数据后自动消失。
+           判据要含未落盘的 pending：落盘窗口是 5 分钟，刚开始读时 daily 还是空的，
+           若只看 totalSec 会在同屏「今天 1 分钟」下错误显示「还没有阅读记录」。 */
+        (totalSec === 0 && Number(BF.stats.todayDisplay()) === 0 ? '<div class="stat-first-hint">还没有阅读记录。打开一本书读上几分钟，这里就会出现你的阅读时长、连续天数和热力图。</div>' : '');
     }
     if (days) {
       const now = new Date();
