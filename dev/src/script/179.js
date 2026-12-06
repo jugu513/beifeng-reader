@@ -82,8 +82,8 @@ BF.agent = (function () {
     var danger = (domain === 'read' || domain === 'data') ? 1 : domain === 'full' ? 2 : 3;
     var ask = (BF.ask && BF.ask.confirm) ? BF.ask.confirm({
       title: '代理请求开票',
-      body: '允许本次运行使用 <b>' + domain + '</b> 域的能力。' +
-        (reason ? '<br/>理由：' + String(reason) : '') +
+      body: '允许本次运行使用 <b>' + BF.dom.esc(domain) + '</b> 域的能力。' +
+        (reason ? '<br/>理由：' + BF.dom.esc(String(reason)) : '') +
         '<br/>当前权限级别：' + lv + '。开票不提升级别，运行结束即失效。',
       confirmText: '开票', danger: danger, op: 'agent.scope',
       /* 票据必须逐次由人按：force 让它不吃「不再询问」的记忆档。

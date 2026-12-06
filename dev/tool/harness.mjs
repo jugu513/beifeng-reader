@@ -57,6 +57,9 @@ export function fakeEnv(caps) {
     noti: { info: (m) => spy.noti.push(m), success: (m) => spy.noti.push(m), warn: (m) => spy.noti.push(m) },
     commands: { register: (c) => { (BF._cmds = BF._cmds || []).push(c); } },
     ask: { confirm: () => { spy.askConfirm++; return Promise.resolve(!!BF._answer); } },
+    /* 真实 BF.dom.esc 的标准 HTML 转义（见 025.js）：确认框 body 走原始 HTML 模板，
+       179.js 的 domain/reason 已改用它防注入。mock 原先缺 dom，补上以贴近真实 BF。 */
+    dom: { esc: (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]) },
     dsl: {
       permLevel: () => granted.level,
       isSecretLSKey: (k) => /apikey|secret|token|cookie|password|mimo/i.test(String(k)),

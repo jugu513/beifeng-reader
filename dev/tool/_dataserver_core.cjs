@@ -96,7 +96,11 @@ function atomicWrite(file, text) {
     fs.mkdirSync(dir, { recursive: true });
     tmp = path.join(dir, '.' + path.basename(file) + '.tmp-' + process.pid + '-' + Math.random().toString(36).slice(2));
     fs.writeFileSync(tmp, text, 'utf8');
-    try { fs.fsyncSync && fs.fsyncSync(fs.openSync(tmp, 'r')); } catch (e) {}
+    // fsync 必须关掉 fd：旧版 fs.fsyncSync(fs.openSync(tmp,'r')) 打开后从不 close，
+    // Windows 上泄漏的句柄会让随后的 renameSync 抛 EPERM —— 覆盖写恒失败、PUT 一律 500
+    // （实测 5/5 失败；关 fd 或整段去掉 fsync 均 5/5 通过）。且只读句柄 fsync 本就 EPERM，
+    // 改用 'r+' 才真的落盘。
+    try { const fd = fs.openSync(tmp, 'r+'); try { fs.fsyncSync(fd); } finally { fs.closeSync(fd); } } catch (e) {}
     fs.renameSync(tmp, file);
     return true;
   } catch (e) {

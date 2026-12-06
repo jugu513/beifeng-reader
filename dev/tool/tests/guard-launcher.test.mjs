@@ -25,7 +25,12 @@ ok('用自带运行时起守护服务', /%PYEXE%" -u "%GUARD%/.test(bat));
 ok('自带运行时缺失时回退兼容启动器', /call "%APPDIR%\\启动北风\.bat"/.test(bat));
 
 /* ② 一键完成四件事：解除印记 / 起 http / 打开网页 / 转发器（守护服务默认开） */
-ok('解除 Zone.Identifier 印记（递归含运行时）', /-Recurse -File/.test(bat) && /Zone\.Identifier/.test(bat));
+/* 2026-12-05 修正：旧断言锁死 `-Recurse -File`，实测会漏 NTFS 目录级 ADS 与隐藏文件，
+   且旧 try/catch 多一个 } 导致整条命令 no-op。新版递归枚举「文件+目录、含隐藏/系统」并覆盖根目录自身。
+   断言改为守业务事实（递归 + 覆盖目录/隐藏 + Zone.Identifier），不锁死某个会漏的实现细节。 */
+ok('解除 Zone.Identifier 印记（递归含运行时、含目录与隐藏项）', /-Recurse -Force/.test(bat) && /Get-Item -LiteralPath \$root -Force/.test(bat) && /Zone\.Identifier/.test(bat));
+/* P0-2：app-dir 不能以裸 "%~dp0" 传给服务（尾反斜杠吃收尾引号 → 数据目录变脏、PUT 500）。 */
+ok('app-dir 传 "%~dp0."（不裸传尾反斜杠）', /"%APP%" "%~dp0\."/.test(bat));
 ok('等端口起来再开浏览器（加轮询延迟）', /for \/L %%i in \(1,1,30\)/.test(bat) && /ping -n 2 127\.0\.0\.1/.test(bat));
 ok('主用 PowerShell Start-Process 打开浏览器', /Start-Process -FilePath '!URL!'/.test(bat));
 ok('start 兜底 + .url 快捷方式人工兜底', /if errorlevel 1 start "" "!URL!"/.test(bat) && /打开北风\.url/.test(bat) && /\[InternetShortcut\]/.test(bat));
