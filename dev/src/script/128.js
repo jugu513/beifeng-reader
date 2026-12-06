@@ -56,7 +56,32 @@ BF.notiCenter = (function () {
       : '';
     body.innerHTML = chips + act + (list || '<div class="nc-item">这一档里还没有通知</div>') + _more;
   }
-  return { render: render };
+  /* 独立面板壳：通知中心从工作台摘出后自带外壳，内容仍由 render() 填。
+     清空按钮走 131.js 已有的 [data-noti-clear] 文档级委托，此处不重复绑定。 */
+  const PANEL_ID = 'bf-noti-panel';
+  function shell() {
+    if (document.getElementById(PANEL_ID)) return;
+    BF._panel(PANEL_ID, '通知中心', {
+      cls: 'dlg-shell', cssText: '--dlg-w:min(680px,94vw);--dlg-maxh:80vh',
+      label: '通知中心', bodyId: 'noti-body',
+      actionsHTML: '<button class="btn btn-xs" data-noti-clear>清空</button>',
+    });
+  }
+  function renderPanel() {
+    const host = document.getElementById('noti-body');
+    if (!host) return;
+    host.innerHTML = '<div id="noti-center-body"></div>';
+    render();
+  }
+  function open() {
+    shell();
+    BF.sheet.open(PANEL_ID, { render: renderPanel });
+  }
+  function toggle() {
+    if (BF.sheet.closable(PANEL_ID)) { BF.sheet.close(PANEL_ID); return false; }
+    open(); return true;
+  }
+  return { render: render, open: open, toggle: toggle };
 })();
 
 /* ============================================================
