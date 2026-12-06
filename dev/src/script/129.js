@@ -3380,8 +3380,11 @@ BF.wsUI = (function () {
   return {
     toggleFocus: function () { return entry(BF.tools, 'focus'); },
     toggleNoise: function () { return entry(BF.tools, 'noise'); },
-    toggleStats: function () { return entry(BF.workbench, 'stats'); },
-    openNotiCenter: function () { return entry(BF.workbench, 'noti'); },
+    /* 统计 / 通知已摘成独立面板：入口直接落到各自外壳，
+       不再借工作台「统计 / 通知」栏。旧工作台骨架保留仅为 DSL wb.* 兼容，
+       待 R3 移除。 */
+    toggleStats: function () { return entry(BF.statsPanel, 'toggle'); },
+    openNotiCenter: function () { return entry(BF.notiCenter, 'toggle'); },
   };
 })();
 

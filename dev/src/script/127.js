@@ -139,12 +139,52 @@ BF.statsPanel = (function () {
       }
     }
   }
-  return { render, setRange, exportCsv };
+  /* 独立面板壳：统计从工作台七栏里摘出来后自带外壳。
+     骨架与渲染分离——此函数只搭容器，内容仍由 render() 填，
+     保证全站只有一份统计渲染实现。 */
+  const PANEL_ID = 'bf-stats-panel';
+  function shell() {
+    if (document.getElementById(PANEL_ID)) return;
+    const p = BF._panel(PANEL_ID, '阅读统计', {
+      cls: 'dlg-shell', cssText: '--dlg-w:min(760px,94vw);--dlg-maxh:80vh',
+      label: '阅读统计', bodyId: 'stats-body',
+      actionsHTML: '<button class="btn btn-xs" data-stat-csv>导出 CSV</button>',
+    });
+    /* 头部导出与窗口内导出同一命令，事件委托在 131.js 已覆盖 [data-stat-csv]，此处不重复绑定 */
+    void p;
+  }
+  function renderPanel() {
+    const body = document.getElementById('stats-body');
+    if (!body) return;
+    body.innerHTML =
+      '<div class="stats-nums stat-nums" id="stats-nums"></div>' +
+      '<div class="stat-ctrl">' +
+      '<h4 class="stat-h4--tight" id="stat-days-title">近 14 天</h4>' +
+      '<div class="stat-ctrl__btns">' +
+      '<button class="btn btn-xs stat-range-btn" data-stat-range="14" aria-pressed="true">14 天</button>' +
+      '<button class="btn btn-xs stat-range-btn" data-stat-range="30" aria-pressed="false">30 天</button>' +
+      '<button class="btn btn-xs stat-range-btn" data-stat-range="90" aria-pressed="false">90 天</button>' +
+      '</div></div>' +
+      '<div class="stat-days" id="stat-days"></div>' +
+      '<div class="stat-block" id="goal-display"></div>' +
+      '<div class="stat-block stat-block--tight" id="stat-focus"></div>' +
+      '<h4 class="stat-h4">各书阅读时长</h4>' +
+      '<div id="stats-books"></div>' +
+      '<div class="stat-scope">时长口径：书移入回收站后，历史时长仍计入总时长与按书列表；彻底删除后按书记录移除，已计入的日账与总时长不变。</div>';
+    render();
+  }
+  return { render, setRange, exportCsv, shell: shell, renderPanel: renderPanel };
 })();
-/* 兼容内置 DSL 脚本（「打开统计」）：它们调用 BF.statsPanel.open，
-   open 转发 BF.wsUI.toggleStats（落到工作台「统计」栏；
-   open 幂等：已开则复用并重渲染，未开则压栈打开），
-   保证统计面板只有一份渲染实现。 */
-BF.statsPanel.open = function () { if (BF.wsUI && BF.wsUI.toggleStats) BF.wsUI.toggleStats(); };
-BF.statsPanel.toggle = BF.statsPanel.open;
+/* 统计面板已摘成独立外壳（不再借工作台七栏）：open 自己搭壳 + 自己渲染。
+   open 幂等：sheet 已开则重渲染，未开则压栈；与全站其它面板同一套开合语义。
+   保留 BF.statsPanel.open 这个外部赋值形式——stats-backup.test.mjs 靠它做截取标记。 */
+BF.statsPanel.open = function () {
+  BF.statsPanel.shell();
+  BF.sheet.open('bf-stats-panel', { render: BF.statsPanel.renderPanel });
+};
+BF.statsPanel.toggle = function () {
+  if (BF.sheet.closable('bf-stats-panel')) { BF.sheet.close('bf-stats-panel'); return false; }
+  BF.statsPanel.open(); return true;
+};
+
 
