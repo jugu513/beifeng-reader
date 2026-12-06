@@ -276,7 +276,7 @@ BF.app.renderBookshelf = function (opts) {
       (_sf !== 'all' ? '<button class="filter-chip" data-clear-shelf="filter" title="点击清除状态筛选">状态：' + (_STATE_LABEL[_sf] || _sf) + ' ×</button>' : '');
     stats.innerHTML = base + (chips ? ' ' + chips : '');
   }
-  /* 回收站非空时在顶部条露出「回收站 N 本」入口，点击直达工作台「数据」栏。
+  /* 回收站非空时在顶部条露出「回收站 N 本」入口，点击打开回收站面板。
      用 onclick/onkeydown 属性挂监听（每次渲染覆盖而非叠加），不累积监听器；
      回收站为空则隐藏，保持顶栏洁净。 */
   try {
