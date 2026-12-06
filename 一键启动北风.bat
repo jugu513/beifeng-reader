@@ -15,7 +15,12 @@ rem ═════════════════════════�
 setlocal enabledelayedexpansion
 
 rem ---- ⓪ 解除下载印记（Zone.Identifier）：递归覆盖本层与「程序」子目录 ----
-powershell -NoProfile -Command "try{Get-ChildItem -LiteralPath '%~dp0' -Recurse -File -ErrorAction Stop|ForEach-Object{try{if(Get-Item -LiteralPath $_.FullName -Stream Zone.Identifier -ErrorAction Stop){Remove-Item -LiteralPath $_.FullName -Stream Zone.Identifier -Force -ErrorAction Stop}}}catch{}}}catch{}" >nul 2>&1
+rem   （修正：旧版 try/catch 多一个 } 导致整条命令语法错、被静默吞掉，一个印记都删不掉；
+rem    且只 -File 漏目录级、无 -Force 漏隐藏文件、漏根目录自身。新版用 SilentlyContinue
+rem    全程静默但不因花括号失配而 no-op；@(根)+@(递归子项) 覆盖文件与目录、含隐藏/系统项。）
+rem   （再修正：Get-Item -Stream 对「目录」恒返回 null —— 实测目录级 ADS 一个都删不掉，
+rem    而注释却声称覆盖了它。改为直接按 <路径>:Zone.Identifier 删流，目录与文件同一口径。）
+powershell -NoProfile -Command "$root='%~dp0'; $items=@(Get-Item -LiteralPath $root -Force -ErrorAction SilentlyContinue) + @(Get-ChildItem -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue); foreach($i in $items){ $p=$i.FullName; if($i.PSIsContainer){ $p=$p.TrimEnd('\') }; Remove-Item -LiteralPath ($p + ':Zone.Identifier') -Force -ErrorAction SilentlyContinue }" >nul 2>&1
 
 set "APPDIR=%~dp0程序"
 set "APP=%APPDIR%\北风V0.0.1-alpha.html"
@@ -46,7 +51,9 @@ if not defined PORT (
 rem ---- ③ 启动守护服务（第三个参数传本层，数据落本层 data\）----
 if defined HASPY (
   echo [*] 使用自带运行时启动本机服务，端口 !PORT! ...
-  start "北风·本机服务" cmd /k ""%PYEXE%" -u "%GUARD%" !PORT! "%APP%" "%~dp0""
+  rem 传 "%~dp0." 而非 "%~dp0"：后者以反斜杠结尾，cmd 会把结尾的 \" 当转义引号吃掉，
+  rem 使服务收到的 app-dir 末尾多一个字面引号 → 数据目录变脏、PUT 500、令牌/日志不生成（P0-2）。
+  start "北风·本机服务" cmd /k ""%PYEXE%" -u "%GUARD%" !PORT! "%APP%" "%~dp0.""
 ) else (
   echo [*] 自带运行时不可用，回退到兼容启动器（系统 Python / Node / Windows 自带）...
   call "%APPDIR%\启动北风.bat"

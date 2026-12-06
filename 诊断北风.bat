@@ -52,10 +52,18 @@ if not defined FOUND echo   [-] 8791-8811 全部空闲（当前没有本机服�
 
 echo.
 echo 【4】控制令牌与服务日志
-if exist "%~dp0data\.bfctl-token" (echo   [OK] 控制令牌已生成) else (echo   [-] 尚无控制令牌（服务没启动过，正常）)
-if exist "%~dp0data\北风服务.log" (
+rem 令牌/日志落在 APP_DIR（启动器传入的数据根），不是 data\ 子目录：一键启动=包根，
+rem 兼容启动器=程序\。两处都查，命中哪处用哪处（旧版只查 data\，恒报「尚无」）。
+set "TOKENF="
+set "LOGF="
+if exist "%~dp0.bfctl-token" set "TOKENF=%~dp0.bfctl-token"
+if exist "%~dp0程序\.bfctl-token" set "TOKENF=%~dp0程序\.bfctl-token"
+if exist "%~dp0北风服务.log" set "LOGF=%~dp0北风服务.log"
+if exist "%~dp0程序\北风服务.log" set "LOGF=%~dp0程序\北风服务.log"
+if defined TOKENF (echo   [OK] 控制令牌已生成：!TOKENF!) else (echo   [-] 尚无控制令牌（服务没启动过，正常）)
+if defined LOGF (
   echo   [OK] 服务日志存在，最近 5 行：
-  powershell -NoProfile -Command "Get-Content -LiteralPath '%~dp0data\北风服务.log' -Tail 5"
+  powershell -NoProfile -Command "Get-Content -LiteralPath '!LOGF!' -Tail 5"
 ) else (
   echo   [-] 尚无服务日志
 )

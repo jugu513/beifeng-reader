@@ -245,7 +245,7 @@ BF.shelf = (function () {
           dismiss(); BF.modal.hide();
           BF.ask.confirm({
             title: '确认执行：删除分组',
-            body: '删除分组「' + (g ? g.name : '') + '」？组里的 ' + n + ' 本书不会被删，只是不再归到这个组。',
+            body: '删除分组「' + BF.dom.esc(g ? g.name : '') + '」？组里的 ' + n + ' 本书不会被删，只是不再归到这个组。',
             danger: 2, op: 'shelf.groupDelete', extent: '分组 1 个（' + n + ' 条归属）',
           }).then(function (ok) {
             if (!ok) return;

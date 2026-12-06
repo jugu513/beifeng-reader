@@ -773,7 +773,7 @@ BF.disk = (function () {
    面板如实显示「当前不是本地服务模式」，不谎报能力。
    鉴权：令牌从 /api/boot 的 guard.ctlToken 读（同源页面才能拿到），随请求带 X-BF-Token。 */
 BF.ctl = (function () {
-  let _token = null, _status = null, _busy = false;
+  let _token = null, _status = null, _busy = false, _exited = false;
 
   function available() {
     try { return !!(BF.disk && BF.disk.available && BF.disk.available()); } catch (e) { return false; }
@@ -823,6 +823,7 @@ BF.ctl = (function () {
     return { ok: false, status: r.status, error: r.error || ('请求失败（HTTP ' + r.status + '）') };
   }
   async function refresh() {
+    _exited = false;   // 手动刷新 = 重新读真实状态，撤销「已退出」标记
     if (!available()) { _status = null; return _status; }
     _status = await _call('/api/ctl/status');
     return _status;
@@ -892,7 +893,7 @@ BF.ctl = (function () {
       }
       if (t.closest('[data-ctl-quit]')) {
         const doQuit = function () { quit().then(function (r) {
-          if (r.ok) { _status = { ok: false, proxy: { enabled: false, calls: 0 } }; msg('本机服务已退出，重新运行「一键启动北风.bat」可再次启动'); }
+          if (r.ok) { _status = { ok: false, proxy: { enabled: false, calls: 0 } }; _exited = true; msg('本机服务已退出，重新运行「一键启动北风.bat」可再次启动'); rerender(); }
           else msg('退出失败：' + (r.error || '未知'));
         }); };
         try {
@@ -913,7 +914,7 @@ BF.ctl = (function () {
     const dir = document.querySelector('[data-ctl-dir]');
     const px = document.querySelector('[data-ctl-proxy]');
     const btn = document.querySelector('[data-ctl-proxy-toggle]');
-    if (svc && s) svc.textContent = s.ok ? ('运行中 · v' + (s.version || 1) + (s.uptime != null ? ' · 已运行 ' + s.uptime + ' 秒' : '')) : '状态读取失败';
+    if (svc && s) svc.textContent = s.ok ? ('运行中 · v' + (s.version || 1) + (s.uptime != null ? ' · 已运行 ' + s.uptime + ' 秒' : '')) : (_exited ? '已退出（服务已停止）' : '状态读取失败');
     if (dir && s) dir.textContent = s.dataDir || '—';
     if (px && s && s.proxy) px.textContent = s.proxy.enabled ? ('已开启 · 已转发 ' + s.proxy.calls + ' 次') : '已关闭';
     if (btn && s && s.proxy) btn.textContent = s.proxy.enabled ? '关闭转发器' : '开启转发器';
@@ -1013,7 +1014,7 @@ BF.plans = (function () {
     run: function () {
       /* BF.fsync 的 available/回退在 011.js 内建，这里只探测并如实记录当前落点 */
       try {
-        const ok = !!(BF.fsync && BF.fsync.available && BF.fsync.available());
+        const ok = !!(BF.fsync && BF.fsync.available);
         return { ok: true, action: ok ? '正文落在 OPFS/目录' : '已降级到 IndexedDB（不影响使用）' };
       } catch (e) { return { ok: false, action: '存储后端探测失败' }; }
     },

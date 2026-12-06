@@ -12986,7 +12986,7 @@ BF.shelf = (function () {
           dismiss(); BF.modal.hide();
           BF.ask.confirm({
             title: '确认执行：删除分组',
-            body: '删除分组「' + (g ? g.name : '') + '」？组里的 ' + n + ' 本书不会被删，只是不再归到这个组。',
+            body: '删除分组「' + BF.dom.esc(g ? g.name : '') + '」？组里的 ' + n + ' 本书不会被删，只是不再归到这个组。',
             danger: 2, op: 'shelf.groupDelete', extent: '分组 1 个（' + n + ' 条归属）',
           }).then(function (ok) {
             if (!ok) return;
@@ -30792,7 +30792,20 @@ BF.ai.tools = {
     return '已跳转第' + (_n + 1) + '章';
   },
   searchBook: function (q) { BF.reader.searchAll(String(q)); return '已搜索：' + q; },
-  addNote: function (text) {
+  addNote: async function (text) {
+    /* Agent 写便签是可落盘的写入操作：面板文案承诺「写入类操作会先确认」，
+       这里必须兑现——调度器已经是 await fn(argStr)，返回 Promise 安全。
+       写入前先过 BF.ask.confirm（danger 1，可逆写入；op 已在 gate-v2 的
+       NON_DESTRUCTIVE 登记）；用户拒绝时不落盘，返回给模型的文本如实说明。
+       确认框 body 走原始 HTML 模板，笔记正文必须先 esc，防 P1-5 同类注入。 */
+    const t0 = String(text == null ? '' : text);
+    if (!t0.trim()) return '笔记内容为空，未添加';
+    const ok = await BF.ask.confirm({
+      title: '确认执行：写入便签',
+      body: 'AI 助手要把下面这段记成便签（写入后可在标注中心删除）：<br/>' + BF.dom.esc(t0.slice(0, 200)),
+      confirmText: '写入便签', danger: 1, op: 'agent.addNote', extent: '便签 1 条',
+    });
+    if (!ok) return '用户未批准写入便签，这条没有保存（请勿在回答里声称已记下）';
     /* 与划线/书签/生词一样带齐位置字段，并走 mergeWrite 获得并发合并保护：
        ① 不能裸读-改-写 —— 两标签页同时让 Agent 记笔记会互相整键覆盖；
        ② id 必须带随机后缀 —— 只取 'n_' + Date.now() 会同毫秒两条相撞，
@@ -33382,9 +33395,14 @@ BF.aiUI = (function () {
         }
       });
     }
-    BF.ai.renderCards(document.getElementById('ai-cards'));
+    /* 助手模式（_assistant）不渲染任务卡容器 #ai-cards —— 上方 body.innerHTML 里
+       按 _assistant 分支跳过了 ai-cards-wrap。这里必须守卫，否则 null.querySelectorAll
+       抛错会中断下面 799 行的按钮接线，整个助手面板点了没反应（P0-4）。
+       普通模式容器在场，行为不变。 */
+    const _cardsEl = document.getElementById('ai-cards');
+    if (_cardsEl) BF.ai.renderCards(_cardsEl);
     /* 卡片点击 */
-    document.getElementById('ai-cards').querySelectorAll('[data-ai-card]').forEach(function (card) {
+    if (_cardsEl) _cardsEl.querySelectorAll('[data-ai-card]').forEach(function (card) {
       card.addEventListener('click', function (ev) {
         /* 「提示词：X」那行是另一件事：跳到提示词面板并定位那一条，不该顺手把卡片也跑了 */
         const jump = ev.target && ev.target.closest ? ev.target.closest('[data-prompt-jump]') : null;
@@ -41175,7 +41193,7 @@ BF.settingsUI.applyPreset = function () {
 };
 BF.settingsUI.savePreset = function () {
   try {
-    BF.ask.prompt('预设名称', '').then(function (name) {
+    BF.modal.prompt('保存预设', '预设名称', {}).then(function (name) {
       name = (name || '').trim();
       if (!name) return;
       if ((BF.settings.get('aiPresets') || {})[name]) {
@@ -41184,7 +41202,7 @@ BF.settingsUI.savePreset = function () {
            —— 要用户亲手敲一个 y，不给顺手覆盖凭证的机会。 */
         const _presets = BF.settings.get('aiPresets') || {};
         const _hasKey = !!(_presets[name] && _presets[name].aiApiKey);
-        return BF.ask.confirm({ title: '覆盖预设', body: '预设「' + name + '」已存在，它原有的配置会被替换（可撤销一次）。' + (_hasKey ? '<br/><b style="color:var(--danger)">该预设含 API 密钥，覆盖后旧密钥引用将丢失，需敲字确认。</b>' : ''), confirmText: '覆盖', danger: 2, requireY: _hasKey, op: 'settings.overwritePreset' }).then(function (ok) {
+        return BF.ask.confirm({ title: '覆盖预设', body: '预设「' + BF.dom.esc(name) + '」已存在，它原有的配置会被替换（可撤销一次）。' + (_hasKey ? '<br/><b style="color:var(--danger)">该预设含 API 密钥，覆盖后旧密钥引用将丢失，需敲字确认。</b>' : ''), confirmText: '覆盖', danger: 2, requireY: _hasKey, op: 'settings.overwritePreset' }).then(function (ok) {
           if (!ok) return;
           _doSavePreset(name);
         });
@@ -41219,7 +41237,7 @@ BF.settingsUI.delPreset = function () {
        预设里带密钥时追加 requireY，删除要敲字确认。 */
     const _p = (BF.settings.get('aiPresets') || {})[name];
     const _hasKey = !!(_p && _p.aiApiKey);
-    BF.ask.confirm({ title: '删除预设', body: '确定删除预设「' + name + '」？该预设保存的配置' + (_hasKey ? '（含 API 密钥，删除后密钥引用将丢失，需敲字确认）' : '（含勾选过「含密钥」时的凭证引用）') + '会一并移除（可撤销一次）。', confirmText: '删除', danger: 2, requireY: _hasKey, op: 'settings.delPreset' }).then(function (ok) {
+    BF.ask.confirm({ title: '删除预设', body: '确定删除预设「' + BF.dom.esc(name) + '」？该预设保存的配置' + (_hasKey ? '（含 API 密钥，删除后密钥引用将丢失，需敲字确认）' : '（含勾选过「含密钥」时的凭证引用）') + '会一并移除（可撤销一次）。', confirmText: '删除', danger: 2, requireY: _hasKey, op: 'settings.delPreset' }).then(function (ok) {
       if (!ok) return;
       const cur = BF.settings.get('aiPresets') || {};
       const prev = JSON.parse(JSON.stringify(cur));
@@ -50474,8 +50492,8 @@ BF.agent = (function () {
     var danger = (domain === 'read' || domain === 'data') ? 1 : domain === 'full' ? 2 : 3;
     var ask = (BF.ask && BF.ask.confirm) ? BF.ask.confirm({
       title: '代理请求开票',
-      body: '允许本次运行使用 <b>' + domain + '</b> 域的能力。' +
-        (reason ? '<br/>理由：' + String(reason) : '') +
+      body: '允许本次运行使用 <b>' + BF.dom.esc(domain) + '</b> 域的能力。' +
+        (reason ? '<br/>理由：' + BF.dom.esc(String(reason)) : '') +
         '<br/>当前权限级别：' + lv + '。开票不提升级别，运行结束即失效。',
       confirmText: '开票', danger: danger, op: 'agent.scope',
       /* 票据必须逐次由人按：force 让它不吃「不再询问」的记忆档。
@@ -51662,7 +51680,7 @@ BF.disk = (function () {
    面板如实显示「当前不是本地服务模式」，不谎报能力。
    鉴权：令牌从 /api/boot 的 guard.ctlToken 读（同源页面才能拿到），随请求带 X-BF-Token。 */
 BF.ctl = (function () {
-  let _token = null, _status = null, _busy = false;
+  let _token = null, _status = null, _busy = false, _exited = false;
 
   function available() {
     try { return !!(BF.disk && BF.disk.available && BF.disk.available()); } catch (e) { return false; }
@@ -51712,6 +51730,7 @@ BF.ctl = (function () {
     return { ok: false, status: r.status, error: r.error || ('请求失败（HTTP ' + r.status + '）') };
   }
   async function refresh() {
+    _exited = false;   // 手动刷新 = 重新读真实状态，撤销「已退出」标记
     if (!available()) { _status = null; return _status; }
     _status = await _call('/api/ctl/status');
     return _status;
@@ -51781,7 +51800,7 @@ BF.ctl = (function () {
       }
       if (t.closest('[data-ctl-quit]')) {
         const doQuit = function () { quit().then(function (r) {
-          if (r.ok) { _status = { ok: false, proxy: { enabled: false, calls: 0 } }; msg('本机服务已退出，重新运行「一键启动北风.bat」可再次启动'); }
+          if (r.ok) { _status = { ok: false, proxy: { enabled: false, calls: 0 } }; _exited = true; msg('本机服务已退出，重新运行「一键启动北风.bat」可再次启动'); rerender(); }
           else msg('退出失败：' + (r.error || '未知'));
         }); };
         try {
@@ -51802,7 +51821,7 @@ BF.ctl = (function () {
     const dir = document.querySelector('[data-ctl-dir]');
     const px = document.querySelector('[data-ctl-proxy]');
     const btn = document.querySelector('[data-ctl-proxy-toggle]');
-    if (svc && s) svc.textContent = s.ok ? ('运行中 · v' + (s.version || 1) + (s.uptime != null ? ' · 已运行 ' + s.uptime + ' 秒' : '')) : '状态读取失败';
+    if (svc && s) svc.textContent = s.ok ? ('运行中 · v' + (s.version || 1) + (s.uptime != null ? ' · 已运行 ' + s.uptime + ' 秒' : '')) : (_exited ? '已退出（服务已停止）' : '状态读取失败');
     if (dir && s) dir.textContent = s.dataDir || '—';
     if (px && s && s.proxy) px.textContent = s.proxy.enabled ? ('已开启 · 已转发 ' + s.proxy.calls + ' 次') : '已关闭';
     if (btn && s && s.proxy) btn.textContent = s.proxy.enabled ? '关闭转发器' : '开启转发器';
@@ -51902,7 +51921,7 @@ BF.plans = (function () {
     run: function () {
       /* BF.fsync 的 available/回退在 011.js 内建，这里只探测并如实记录当前落点 */
       try {
-        const ok = !!(BF.fsync && BF.fsync.available && BF.fsync.available());
+        const ok = !!(BF.fsync && BF.fsync.available);
         return { ok: true, action: ok ? '正文落在 OPFS/目录' : '已降级到 IndexedDB（不影响使用）' };
       } catch (e) { return { ok: false, action: '存储后端探测失败' }; }
     },

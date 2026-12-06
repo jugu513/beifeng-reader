@@ -375,7 +375,9 @@ const DESTRUCTIVE = {
 };
 /* 非破坏性确认：丢的是当前输入草稿，不碰已落盘数据（bookinfo.discard 为
    书籍信息弹窗「放弃未保存改动」，与 settings.reset 同属"确认一下再走"）。 */
-const NON_DESTRUCTIVE = new Set(['dsl.elevate.', 'book.importDup', 'settings.reset', 'bookinfo.discard']);
+/* agent.addNote：AI 助手写便签，danger 1（可逆、可删、有快照撤销），面板文案承诺
+   「写入类操作会先确认」——写点已加在 116.js，这里登记使其可归因、档位合法。 */
+const NON_DESTRUCTIVE = new Set(['dsl.elevate.', 'book.importDup', 'settings.reset', 'bookinfo.discard', 'agent.addNote']);
 const g14 = [];
 const tierByOp = new Map();
 for (const s of askSites) {

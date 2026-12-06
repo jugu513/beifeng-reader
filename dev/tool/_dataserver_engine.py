@@ -105,7 +105,9 @@ class H(BaseHTTPRequestHandler):
                 return self._json(200, {'ok': True, 'version': 1, 'dataDir': DATA_DIR, 'source': DATA_SOURCE, 'mode': 'dir', 'keys': list_keys(), 'cap': MAX_BODY, 'snapshotEtag': etag_of(os.path.join(DATA_DIR, 'snapshot.json'))})
             if url in ('/api/data', '/api/data/'):
                 return self._json(200, {'ok': True, 'keys': list_keys()})
-            m = re.match(r'^/api/data/([A-Za-z0-9_-]+)$', url)
+            if url.startswith('/api/data/') and not re.match(r'^/api/data/[A-Za-z0-9][A-Za-z0-9_-]{0,63}$', url):
+                return self._json(400, {'ok': False, 'error': 'bad key'})
+            m = re.match(r'^/api/data/([A-Za-z0-9][A-Za-z0-9_-]{0,63})$', url)
             if m:
                 key = m.group(1)
                 fp = os.path.join(DATA_DIR, key + '.json')
@@ -129,7 +131,7 @@ class H(BaseHTTPRequestHandler):
     def do_PUT(self):
         import urllib.parse
         url = urllib.parse.urlsplit(self.path).path
-        m = re.match(r'^/api/data/([A-Za-z0-9_-]+)$', url)
+        m = re.match(r'^/api/data/([A-Za-z0-9][A-Za-z0-9_-]{0,63})$', url)
         if not m:
             return self._json(400, {'ok': False, 'error': 'bad key'})
         key = m.group(1)
@@ -156,7 +158,7 @@ class H(BaseHTTPRequestHandler):
     def do_DELETE(self):
         import urllib.parse
         url = urllib.parse.urlsplit(self.path).path
-        m = re.match(r'^/api/data/([A-Za-z0-9_-]+)$', url)
+        m = re.match(r'^/api/data/([A-Za-z0-9][A-Za-z0-9_-]{0,63})$', url)
         if not m:
             return self._json(400, {'ok': False, 'error': 'bad key'})
         key = m.group(1)
