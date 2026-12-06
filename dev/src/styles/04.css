@@ -75,6 +75,8 @@ body.reduce-motion .v4-cheat-box{transition:none}
 .stat-block--tight{margin-top:10px;padding-top:8px}
 .stat-h4{font-size:11px;color:var(--text-weak);margin:12px 0 6px}
 .stat-h4--tight{font-size:11px;color:var(--text-weak);margin:0}
+.stat-first-hint{font-size:12px;color:var(--text-weak);line-height:1.6;margin-top:10px;padding:10px 12px;
+  border:1px dashed var(--border);border-radius:var(--r-sm);background:var(--bg-input)}
 .noti-clear{display:flex;gap:6px;margin-top:8px}
 
 </style>
