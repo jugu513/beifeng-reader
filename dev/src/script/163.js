@@ -27,16 +27,10 @@ BF.uiMenu = (function () {
       { id: 'help', label: '使用手册', g: 'tools', run: function () { if (BF.help) BF.help.toggle(); } },
       { id: 'noti', label: '通知中心', g: 'system', run: function () { BF.wsUI.openNotiCenter(); } },
       { id: 'trash', label: '回收站（' + (BF.trash ? BF.trash.count() : 0) + '）', g: 'system', run: function () { BF.trash.toggle(); } },
-      /* 工作台 / DSL 终端：与「设置·数据」同源的运维入口，归入系统组 */
-      { id: 'wb', label: '工作台', g: 'system', run: function () { BF.workbench && BF.workbench.toggle(); } },
+      /* DSL 终端：与「设置·数据」同源的运维入口，归入系统组。
+         工作台已从 UI 移除（决定：取消壳、各归其位），其能力经设置与 DSL 命令仍可达。 */
       { id: 'dsl', label: 'DSL 终端', g: 'system', run: function () { BF.dslUI.toggle(); } },
     ];
-    /* D2：devTools 关时「工作台」不进更多菜单，与其他入口同一门控；
-       DSL wb.open 与命令表仍可打开，显式开启即在所有入口复原。 */
-    if (!BF.settings.get('devTools')) {
-      var _wi = common.findIndex(function (it) { return it.id === 'wb'; });
-      if (_wi >= 0) common.splice(_wi, 1);
-    }
     if (ctx === 'home') {
       return [
         { id: 'shelf', label: '进入书架', g: 'reading', run: function () { BF.app.go('bookshelf'); } },
