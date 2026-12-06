@@ -34673,13 +34673,12 @@ BF.statsPanel = (function () {
   const PANEL_ID = 'bf-stats-panel';
   function shell() {
     if (document.getElementById(PANEL_ID)) return;
-    const p = BF._panel(PANEL_ID, '阅读统计', {
+    /* 头部导出与窗口内导出同一命令，事件委托在 131.js 已覆盖 [data-stat-csv]，此处不重复绑定 */
+    BF._panel(PANEL_ID, '阅读统计', {
       cls: 'dlg-shell', cssText: '--dlg-w:min(760px,94vw);--dlg-maxh:80vh',
       label: '阅读统计', bodyId: 'stats-body',
       actionsHTML: '<button class="btn btn-xs" data-stat-csv>导出 CSV</button>',
     });
-    /* 头部导出与窗口内导出同一命令，事件委托在 131.js 已覆盖 [data-stat-csv]，此处不重复绑定 */
-    void p;
   }
   function renderPanel() {
     const body = document.getElementById('stats-body');
