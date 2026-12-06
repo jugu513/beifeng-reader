@@ -34724,6 +34724,18 @@ BF.notiCenter = (function () {
   ];
   let _filter = 'all';
   let _wired = false;
+  /* 时间显示：今天/昨天只给时刻、更早给月日，与笔记聚合页（028.js fmtDate）同口径。
+     原来每条通知都印完整「2026/12/6 15:30:22」，同一天的十条通知里日期重复九遍，
+     信息密度反而下降——通知中心要的是"什么时候发生的"，不是完整时间戳。 */
+  const fmtWhen = function (ts) {
+    const d = new Date(ts);
+    if (isNaN(d.getTime())) return '';
+    const now = new Date();
+    if (d.toDateString() === now.toDateString()) return '今天 ' + d.toTimeString().slice(0, 5);
+    const y = new Date(now.getTime() - 86400000);
+    if (d.toDateString() === y.toDateString()) return '昨天 ' + d.toTimeString().slice(0, 5);
+    return (d.getMonth() + 1) + '月' + d.getDate() + '日 ' + d.toTimeString().slice(0, 5);
+  };
   const match = function (h, id, seen) {
     if (id === 'unread') return (h.t || 0) > seen;
     if (id === 'warn') return h.type === 'warn';
@@ -34760,7 +34772,7 @@ BF.notiCenter = (function () {
         ((h.t || 0) > seenAt ? '<i class="nc-unread" aria-label="未读"></i>' : '') +
         '<span class="nc-dot" data-level="' + BF.dom.escAttr(h.type || 'info') + '">●</span>' +
         '<span>' + BF.dom.esc(h.message) + '</span></div>' +
-        '<div class="nc-item__t">' + new Date(h.t).toLocaleString('zh-CN') + '</div></div>';
+        '<div class="nc-item__t">' + fmtWhen(h.t) + '</div></div>';
     }).join('');
     /* 历史上限 100、这里只列前 50：原来后 50 条静默不可见，与统计面板
        「其余 N 处略」的截断口径不一致。如实说明还有多少条未列出。 */
