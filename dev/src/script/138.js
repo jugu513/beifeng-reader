@@ -362,7 +362,7 @@ BF.settingsUI.register('data', 6, function () {
       BF.settingsUI._row('工作区同步', BF.settingsUI._sel('wsSync', [['true', '开启（本地数据同步到 OPFS）'], ['false', '关闭']])) +
       /* 扩展导入通道入口开关：剪贴板 / 链接用得少、又易误点，默认从首页快捷格 /
          导入卡 / 更多菜单收起。关只隐藏这三处入口，功能始终可用（命令表 /
-         DSL import.clipboard / import.url 照常可调），与「工作台入口」同一取向。 */
+         DSL import.clipboard / import.url 照常可调）。 */
       BF.settingsUI._row('扩展导入通道<br/><span class="taste-note">「剪贴板 / 链接」两条导入通道用得少、又容易误点（读全文、抓网页）。默认收起，只留「导入文件」主路；开启后显示在首页快捷格、书架导入卡和更多菜单。关闭只隐藏入口，功能始终可用：DSL 终端输入 import.clipboard / import.url 即可调用。</span>',
         BF.settingsUI._sel('extImport', [['false', '隐藏入口（默认）'], ['true', '显示入口']])) +
       '<div style="display:flex;gap:8px;padding:12px 0;flex-wrap:wrap">' +
@@ -383,9 +383,6 @@ BF.settingsUI.register('data', 6, function () {
       '<input type="file" id="backup-input" accept=".json" aria-label="选择要恢复的备份文件" style="display:none" data-backup-file="1" />' +
       '</div>'
     ) +
-    BF.settingsUI._sub('高级工具',
-      BF.settingsUI._row('工作台入口<br/><span class="taste-note">高级运维能力（统计 / 备份管理 / 存储 / 诊断 / 日志）。关闭只隐藏入口（我的页 / 顶栏），功能始终可用：DSL 终端输入 wb.open 即可打开。需要时开启，让入口常驻。</span>',
-        BF.settingsUI._sel('devTools', [['false', '隐藏入口（默认）'], ['true', '显示入口']]))) +
     BF.settingsUI._sub('存储分配', BF.settingsUI._storageAllocHtml()) +
     BF.settingsUI._sub('会话与通知',
       BF.settingsUI._row('会话恢复', BF.settingsUI._sel('sessionRestore', [['true', '开启（启动恢复上次阅读）'], ['false', '关闭（按落地页设定）']])) +

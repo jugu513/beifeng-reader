@@ -475,16 +475,12 @@ BF.mr.openPanel = function () {
     { label: '番茄钟', icon: 'tomato', run: function () { BF.wsUI.toggleFocus(); } },
     { label: '阅读统计', icon: 'stats', run: function () { BF.wsUI.toggleStats(); } },
     { label: '通知中心', icon: 'noti', run: function () { BF.wsUI.openNotiCenter(); } },
-    /* 微读没有顶栏（.mr-top 不是 .topbar），这枚菜单项是它唯一的
-       工作台入口，名字与顶栏那道门一致。 */
-    { label: '工作台', icon: 'wb', run: function () { BF.workbench && BF.workbench.toggle(); } },
+    /* 工作台入口已移除（决定：取消壳、各归其位）；数据/诊断经设置与 DSL 可达。 */
     { label: 'AI 研读中心', icon: 'ai', run: function () { BF.aiUI.toggle(); } },
     { label: '设置', icon: 'settings', run: function () { BF.settingsUI.toggle(); } }
   ];
   var nOpt = 0;
   items.forEach(function (it) {
-    /* D2：工作台在微读里只有这枚菜单入口，devTools 关时不渲染，功能仍可由 DSL 打开 */
-    if (it.icon === 'wb' && !BF.settings.get('devTools')) return;
     if (it.sep) {
       var hr = document.createElement('div');
       hr.className = 'mr-menu__sep';

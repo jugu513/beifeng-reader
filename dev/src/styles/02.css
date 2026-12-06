@@ -885,11 +885,9 @@ body.microread-on #bf-tabbar { display: none !important; }
 body.qj-on #bf-drawer,
 body.qj-on #bf-drawer-mask { display: none !important; }
 
-/* D2：开发者项（工作台入口）默认隐藏；body.devtools 开启即显示。
-   用属性选择器统一命中两处（顶栏 bw / 我的页），不依赖标签类型。
-   只藏入口，DSL wb.open 仍可打开——显式开启永不失联。 */
-body:not(.devtools) [data-cmd="wb.open"],
-body:not(.devtools) [data-bwcmd="wb.open"] { display: none !important; }
+/* 工作台入口已按用户决定移除（取消壳、各归其位）；
+   数据/诊断/统计/通知的入口已分别并入设置、顶栏与独立面板。
+   DSL wb.* 命令仍可达底层能力，供脚本与高级用户使用。 */
 
 /* TabBar 占位：避免页面内容被底部导航遮住 */
 body.has-tabbar .page,
