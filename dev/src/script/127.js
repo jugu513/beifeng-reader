@@ -58,7 +58,10 @@ BF.statsPanel = (function () {
         '<div class="stat-periods" aria-label="连续阅读与自然周期汇总">' +
         '<span>当前连续 ' + _si.current + ' 天 · 最佳 ' + _si.best + ' 天</span>' +
         '<span>本周（自然周）' + _fmtH(_wk.sec) + ' · ' + _wk.activeDays + '/' + _wk.days + ' 天</span>' +
-        '<span>本月 ' + _fmtH(_mo.sec) + ' · ' + _mo.activeDays + '/' + _mo.days + ' 天</span></div>';
+        '<span>本月 ' + _fmtH(_mo.sec) + ' · ' + _mo.activeDays + '/' + _mo.days + ' 天</span></div>' +
+        /* 全新用户：一串 0 会让人以为功能没接上。给一句实话——从第一次阅读开始记，
+           不承诺"马上见效"，也不堆鼓励话术。有数据后自动消失。 */
+        (totalSec === 0 ? '<div class="stat-first-hint">还没有阅读记录。打开一本书读上几分钟，这里就会出现你的阅读时长、连续天数和热力图。</div>' : '');
     }
     if (days) {
       const now = new Date();
