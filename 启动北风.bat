@@ -4,7 +4,12 @@ title 北风 · 本地启动
 cd /d "%~dp0"
 rem ---- ⓪ 解除下载印记：去掉本目录文件的 Zone.Identifier（网上下载文件的「来自互联网」标记）----
 rem    第一次双击仍可能弹蓝色安全警告，点「更多信息 → 仍要运行」即可；跑过一次后本程序自动解除，以后不再弹。
-powershell -NoProfile -Command "try{Get-ChildItem -LiteralPath '%~dp0' -File -ErrorAction Stop|ForEach-Object{try{if(Get-Item -LiteralPath $_.FullName -Stream Zone.Identifier -ErrorAction Stop){Remove-Item -LiteralPath $_.FullName -Stream Zone.Identifier -Force -ErrorAction Stop}}}catch{}}}catch{}" >nul 2>&1
+rem （修正：旧版 try/catch 花括号多一个 } → 整条命令语法错、被静默吞掉；且只 -File、
+rem   无 -Recurse、无 -Force，漏掉「程序/运行时」子层、目录级 ADS 与隐藏文件。
+rem   新版递归覆盖本目录自身 + 全部子项（文件与目录、含隐藏/系统），SilentlyContinue 静默不中断。）
+rem （再修正：Get-Item -Stream 对「目录」恒返回 null —— 实测目录级 ADS 一个都删不掉，
+rem   而注释却声称覆盖了它。改为直接按 <路径>:Zone.Identifier 删流，目录与文件同一口径。）
+powershell -NoProfile -Command "$root='%~dp0'; $items=@(Get-Item -LiteralPath $root -Force -ErrorAction SilentlyContinue) + @(Get-ChildItem -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue); foreach($i in $items){ $p=$i.FullName; if($i.PSIsContainer){ $p=$p.TrimEnd('\') }; Remove-Item -LiteralPath ($p + ':Zone.Identifier') -Force -ErrorAction SilentlyContinue }" >nul 2>&1
 setlocal
 rem 北风启动器（引擎路由器）：起一个本机服务再打开浏览器。
 rem 为什么要服务：双击 HTML 属于 file:// 方式，浏览器会禁用本地数据库，书和笔记存不住。
@@ -67,9 +72,11 @@ if "%ENGINE%"=="ps" (
   if errorlevel 1 exit /b 1
 )
 echo [*] 引擎：%ELABEL% · 端口：%PORT%
-if "%ENGINE%"=="py" start "北风·本地服务" cmd /k %PYCMD% "%PYF%" %PORT% "%~dp0%APP%" "%~dp0"
-if "%ENGINE%"=="node" start "北风·本地服务" cmd /k node "%NODEF%" %PORT% "%~dp0%APP%" "%~dp0"
-if "%ENGINE%"=="ps" start "北风·本地服务" cmd /k powershell -NoProfile -ExecutionPolicy Bypass -File "%PSF%" %PORT% "%~dp0%APP%" "%~dp0"
+rem 引擎 app-dir 一律传 "%~dp0."（非 "%~dp0"）：后者尾反斜杠在 cmd/argv 里会吃掉收尾引号，
+rem 使 app-dir 末尾多一个字面引号 → GetFullPath 崩（PS 引擎）/ 数据目录变脏 PUT 500（P0-2）。
+if "%ENGINE%"=="py" start "北风·本地服务" cmd /k %PYCMD% "%PYF%" %PORT% "%~dp0%APP%" "%~dp0."
+if "%ENGINE%"=="node" start "北风·本地服务" cmd /k node "%NODEF%" %PORT% "%~dp0%APP%" "%~dp0."
+if "%ENGINE%"=="ps" start "北风·本地服务" cmd /k powershell -NoProfile -ExecutionPolicy Bypass -File "%PSF%" %PORT% "%~dp0%APP%" "%~dp0."
 
 rem 等服务真起来再开浏览器（用 ping 不用 timeout：stdin 被重定向时 timeout.exe 会报错退出）
 ping -n 3 127.0.0.1 >nul
@@ -100,6 +107,14 @@ exit /b 0
 rem ══════════ 子过程 ══════════
 
 :probe
+rem 预设 ENGINE（set ENGINE=ps / node）优先：外部显式指定引擎时直接采信，不再真探测。
+rem 旧版这里无条件 set "ENGINE=" 把它清掉，导致「想强制走 PowerShell 保底」无路可走，
+rem 只能靠把 PATH 削到不含 C:\WINDOWS 才能绕开 py.exe —— 实机复验踩过这个坑。
+rem 只认这两个合法值并归一化大小写（下游 if "%ENGINE%"=="ps" 是大小写敏感的）；
+rem 其它值（含拼错）当作没预设，照旧真探测，避免静默走到「服务没起来」。
+rem 预设 py 不短路：启动行直接用 %PYCMD%，不探测就拿不到它，短路等于起不来。
+if /i "%ENGINE%"=="ps" goto probe_preset
+if /i "%ENGINE%"=="node" goto probe_preset
 set "ENGINE="
 set "PYCMD="
 where py >\\.\NUL 2>\\.\NUL
@@ -118,6 +133,10 @@ where node >\\.\NUL 2>\\.\NUL
 if not errorlevel 1 (
   node -e "process.stdout.write('bfprobe')" 2>\\.\NUL | findstr /c:"bfprobe" >\\.\NUL && set "ENGINE=node"
 )
+exit /b 0
+:probe_preset
+if /i "%ENGINE%"=="ps" set "ENGINE=ps"
+if /i "%ENGINE%"=="node" set "ENGINE=node"
 exit /b 0
 
 :port_free
@@ -396,7 +415,9 @@ class H(BaseHTTPRequestHandler):
                 return self._json(200, {'ok': True, 'version': 1, 'dataDir': DATA_DIR, 'source': DATA_SOURCE, 'mode': 'dir', 'keys': list_keys(), 'cap': MAX_BODY, 'snapshotEtag': etag_of(os.path.join(DATA_DIR, 'snapshot.json'))})
             if url in ('/api/data', '/api/data/'):
                 return self._json(200, {'ok': True, 'keys': list_keys()})
-            m = re.match(r'^/api/data/([A-Za-z0-9_-]+)$', url)
+            if url.startswith('/api/data/') and not re.match(r'^/api/data/[A-Za-z0-9][A-Za-z0-9_-]{0,63}$', url):
+                return self._json(400, {'ok': False, 'error': 'bad key'})
+            m = re.match(r'^/api/data/([A-Za-z0-9][A-Za-z0-9_-]{0,63})$', url)
             if m:
                 key = m.group(1)
                 fp = os.path.join(DATA_DIR, key + '.json')
@@ -425,7 +446,7 @@ class H(BaseHTTPRequestHandler):
         self._json(404, {'ok': False, 'error': 'not found'})
     def do_PUT(self):
         url = urlsplit(self.path).path
-        m = re.match(r'^/api/data/([A-Za-z0-9_-]+)$', url)
+        m = re.match(r'^/api/data/([A-Za-z0-9][A-Za-z0-9_-]{0,63})$', url)
         if not m:
             return self._json(400, {'ok': False, 'error': 'bad key'})
         key = m.group(1)
@@ -451,7 +472,7 @@ class H(BaseHTTPRequestHandler):
         return self._json(200, {'ok': True, 'key': key, 'etag': etag_of(fp)})
     def do_DELETE(self):
         url = urlsplit(self.path).path
-        m = re.match(r'^/api/data/([A-Za-z0-9_-]+)$', url)
+        m = re.match(r'^/api/data/([A-Za-z0-9][A-Za-z0-9_-]{0,63})$', url)
         if not m:
             return self._json(400, {'ok': False, 'error': 'bad key'})
         key = m.group(1)
@@ -648,7 +669,11 @@ param([int]$Port, [string]$File, [string]$AppDir)
 $ErrorActionPreference = 'Stop'
 if (-not (Test-Path -LiteralPath $File)) { Write-Host "[X] file not found: $File"; exit 1 }
 if (-not $AppDir) { $AppDir = Split-Path -Parent $File }
-$AppDir = [IO.Path]::GetFullPath($AppDir)
+# 容错：脏路径（如尾部多了字面引号）曾让 GetFullPath 抛 "Illegal characters in path."，
+# 配合 $ErrorActionPreference='Stop' 令整个 PS 引擎启动即崩（P0-5①）。P0-2 已在调用侧
+# 改传 "%~dp0." 根治；这里再兜一层，清洗尾引号并容错，避免引擎再因单个坏参数全崩。
+$AppDir = ($AppDir -replace '["'']+$','')
+try { $AppDir = [IO.Path]::GetFullPath($AppDir) } catch { $AppDir = Split-Path -Parent $File }
 function Resolve-DataDir {
   $envDir = $env:BEIFENG_DATA_DIR
   if ($envDir -and $envDir.Trim()) {
@@ -701,15 +726,34 @@ function Atomic-Write($path, $text) {
     [IO.Directory]::CreateDirectory($dir) | Out-Null
     $tmp = Join-Path $dir ('.' + [IO.Path]::GetFileName($path) + '.tmp-' + [Guid]::NewGuid().ToString('N'))
     [IO.File]::WriteAllText($tmp, $text, (New-Object Text.UTF8Encoding($false)))
-    [IO.File]::Move($tmp, $path, $true)
+    # .NET Framework 4.x（Windows PowerShell 5.1）只有 Move(String,String) 两参重载，
+    # 三参 Move(src,dst,overwrite) 是 .NET Core 3.0+ 才有：实机实测抛
+    # "Cannot find an overload for Move and the argument count: 3"，吞掉后所有 PUT 500。
+    # 改为先删已存在目标再两参 Move，达到同样的覆盖语义（同一目录内 rename，原子）。
+    if (Test-Path -LiteralPath $path) { [IO.File]::Delete($path) }
+    [IO.File]::Move($tmp, $path)
     return $true
-  } catch { return $false }
+  } catch {
+    # 失败要清掉临时文件，否则每次失败 PUT 都留一个 .tmp-*，长期泄漏磁盘（P0-5 附带）。
+    try { if ($tmp -and (Test-Path -LiteralPath $tmp)) { [IO.File]::Delete($tmp) } } catch {}
+    return $false
+  }
 }
 # ---- 同源代理安全判据（与 Node/Python 版同边界，Windows .NET Framework 可行）----
 function Test-PrivateIp([string]$raw) {
-  $ip = $raw.ToLower() -replace '^::ffff:',''
+  # 先解析成 IPAddress，再按「规范化后的地址」判私有 —— 不能拿原始字符串直接比。
+  # 实测：Uri.Host 对 IPv6 字面量返回带方括号的全展开大写形态（[0000:0000:...:0001]），
+  # 旧版拿它去比 '^fe80' / '::1' 全部落空，::1 / fe80::1 / fd00::1 / :: / ::ffff:127.0.0.1
+  # 一律被判成公网（SSRF 判据对 IPv6 整体失效）。v4 走原正则，行为不变。
+  $s = $raw.Trim()
+  if ($s.StartsWith('[') -and $s.EndsWith(']')) { $s = $s.Substring(1, $s.Length - 2) }
   [Net.IPAddress]$parsed = $null
-  if (-not [Net.IPAddress]::TryParse($ip, [ref]$parsed)) { return $true }   # 认不出按私有处理
+  if (-not [Net.IPAddress]::TryParse($s, [ref]$parsed)) { return $true }   # 认不出按私有处理
+  # v4 映射地址（::ffff:127.0.0.1）还原成 v4 再判，否则内网/环回能借映射形态绕过。
+  if ($parsed.IsIPv4MappedToIPv6) {
+    try { $parsed = $parsed.MapToIPv4() } catch { return $true }
+  }
+  $ip = $parsed.IPAddressToString.ToLower()
   if ($parsed.AddressFamily -eq [Net.Sockets.AddressFamily]::InterNetwork) {
     foreach ($re in @('^10\.','^127\.','^169\.254\.','^192\.168\.','^172\.(1[6-9]|2\d|3[01])\.','^0\.')) {
       if ($ip -match $re) { return $true }
@@ -724,25 +768,29 @@ function Test-PrivateIp([string]$raw) {
 }
 function Resolve-PublicTarget([Uri]$u) {
   if ($u.Scheme -ne 'https') { throw '只允许 https 目标' }
-  $host = $u.Host
-  if (-not $host -or $host -match '\.(local|internal|localhost|test)$') { throw '目标主机名被拒' }
+  # $Host 是 PowerShell 内置只读自动变量，赋值即抛 SessionStateUnauthorizedAccessException，
+  # 导致 SSRF 判据一行都跑不到（实机 P0-5）。改名 $tHost 避开保留字。
+  $tHost = $u.Host
+  if (-not $tHost -or $tHost -match '\.(local|internal|localhost|test)$') { throw '目标主机名被拒' }
+  # 返回三段：Host 头用原样（IPv6 字面量必须带方括号）、连接用的规范化 IP、TLS 校验用的名字。
   [Net.IPAddress]$lit = $null
-  if ([Net.IPAddress]::TryParse($host, [ref]$lit)) {
-    if (Test-PrivateIp $host) { throw '目标是内网/环回地址' }
-    return @($host, $host)
+  if ([Net.IPAddress]::TryParse($tHost, [ref]$lit)) {
+    if (Test-PrivateIp $tHost) { throw '目标是内网/环回地址' }
+    $canon = $lit.IPAddressToString
+    return @($tHost, $canon, $canon)
   }
-  $addrs = [Net.Dns]::GetHostAddresses($host)
+  $addrs = [Net.Dns]::GetHostAddresses($tHost)
   $ips = @()
   foreach ($a in $addrs) { if ($ips -notcontains $a.IPAddressToString) { $ips += $a.IPAddressToString } }
   if ($ips.Count -eq 0) { throw '目标解析不到地址' }
   foreach ($ip in $ips) { if (Test-PrivateIp $ip) { throw '目标解析到内网地址' } }
-  return @($host, $ips[0])   # 钉住校验过的 IP，防 DNS 重绑定
+  return @($tHost, $ips[0], $tHost)   # 钉住校验过的 IP，防 DNS 重绑定
 }
 function Write-Proxy($method, $target) {
   try {
     $u = New-Object Uri($target)
     $pt = Resolve-PublicTarget $u
-    $host = $pt[0]; $ip = $pt[1]
+    $tHost = $pt[0]; $ip = $pt[1]; $tlsName = $pt[2]
     $req = $ctx.Request
     $len = $req.ContentLength64
     if ($len -gt 25 * 1024 * 1024) { throw '请求体超过上限' }
@@ -753,11 +801,14 @@ function Write-Proxy($method, $target) {
       $body = $buf[0..($read-1)]
     }
     # 钉住 IP 建 TCP，SNI/证书校验用真实主机名
-    $client = New-Object Net.Sockets.TcpClient
+    # 默认 TcpClient() 只支持 IPv4，连 AAAA 目标直接抛
+    # "An address incompatible with the requested protocol was used" —— 公网 v6 目标一个都代理不了。
+    if ($ip -match ':') { $client = New-Object Net.Sockets.TcpClient([Net.Sockets.AddressFamily]::InterNetworkV6) }
+    else { $client = New-Object Net.Sockets.TcpClient }
     $client.Connect($ip, 443)
     $stream = $client.GetStream()
     $ssl = New-Object Net.Security.SslStream($stream, $false)
-    $ssl.AuthenticateAsClient($host)
+    $ssl.AuthenticateAsClient($tlsName)
     $path = $u.AbsolutePath; if (-not $path) { $path = '/' }
     if ($u.Query) { $path += $u.Query }
     $lines = New-Object System.Collections.Generic.List[string]
@@ -815,7 +866,9 @@ function Write-Proxy($method, $target) {
     $msg = [string]$_.Exception.Message
     if ($msg.Length -gt 200) { $msg = $msg.Substring(0,200) }
     Write-Host ('代理被拒：' + $(try {(New-Object Uri($target)).Host} catch {'?'}) + ' · ' + $msg)
-    Write-Json 502 @{ ok=$false; error=$msg }
+    # 内部异常（如 .NET 的 Exception calling "Connect"… / No such host is known）不外泄给页面，
+    # 只回通用文案（P3-1，与 Python 引擎同口径）；细节留在控制台供排障。
+    Write-Json 502 @{ ok=$false; error='无法连接目标服务（请检查地址与网络）' }
   }
 }
 $l = New-Object Net.HttpListener
@@ -844,7 +897,11 @@ while ($true) {
     }
     if ($p -eq '/api/boot') { Write-Json 200 @{ ok=$true; version=1; dataDir=$DATA_DIR; source=$DATA_SOURCE; mode='dir'; keys=@(Get-Keys); cap=268435456; snapshotEtag=(Get-ETag (Join-Path $DATA_DIR 'snapshot.json')) }; continue }
     if ($p -eq '/api/data' -or $p -eq '/api/data/') { Write-Json 200 @{ ok=$true; keys=@(Get-Keys) }; continue }
-    $mm = [regex]::Match($p, '^/api/data/([A-Za-z0-9_-]+)$')
+    # 键白名单（P1-4）：文档口径为首字符字母数字、长度≤64。旧正则 [A-Za-z0-9_-]+ 缺这两条，
+    # 与 listKeys 的 KEY_RE 不一致 → 「写进去却列不出来」的数据黑洞。这里先拦非法键返 400，
+    # 再收紧路由正则，与 Python / Node 引擎同口径。
+    if ($p -like '/api/data/*' -and $p -notmatch '^/api/data/[A-Za-z0-9][A-Za-z0-9_-]{0,63}$') { Write-Json 400 @{ ok=$false; error='bad key' }; continue }
+    $mm = [regex]::Match($p, '^/api/data/([A-Za-z0-9][A-Za-z0-9_-]{0,63})$')
     if ($mm.Success) {
       $key = $mm.Groups[1].Value
       $fp = Join-Path $DATA_DIR ($key + '.json')
@@ -878,10 +935,17 @@ while ($true) {
         try { [IO.File]::Delete($fp) } catch {}
         Write-Json 200 @{ ok=$true; key=$key }; continue
       }
+      # 键路径已匹配但方法不认识：与 Node 引擎同口径返 405。
+      # 旧版这里直接掉到末尾的 404，页面分不清「键不存在」和「方法不对」。
+      Write-Json 405 @{ ok=$false; error='method not allowed' }; continue
     }
     if ($p -eq '/' -or $p -eq '/index.html' -or $p -match '\.(html?|txt)$') {
       $r = $ctx.Response; $r.StatusCode=200; $r.ContentType='text/html; charset=utf-8'
-      $r.Headers.Add('Cache-Control','no-store'); $r.ContentLength64=$bytes.Length
+      $r.Headers.Add('Cache-Control','no-store')
+      # HEAD 只回头部、不写正文：旧版对 HEAD 也设 ContentLength64=3.25MB 却不写 body，
+      # 客户端一直等 body → 连接挂死（P1-3）。HEAD 的 Content-Length 置 0。
+      if ($m -eq 'HEAD') { $r.ContentLength64 = 0; $r.OutputStream.Close(); continue }
+      $r.ContentLength64=$bytes.Length
       $r.OutputStream.Write($bytes,0,$bytes.Length); $r.OutputStream.Close()
       continue
     }

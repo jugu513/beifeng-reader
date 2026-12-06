@@ -679,9 +679,14 @@ BF.aiUI = (function () {
         }
       });
     }
-    BF.ai.renderCards(document.getElementById('ai-cards'));
+    /* 助手模式（_assistant）不渲染任务卡容器 #ai-cards —— 上方 body.innerHTML 里
+       按 _assistant 分支跳过了 ai-cards-wrap。这里必须守卫，否则 null.querySelectorAll
+       抛错会中断下面 799 行的按钮接线，整个助手面板点了没反应（P0-4）。
+       普通模式容器在场，行为不变。 */
+    const _cardsEl = document.getElementById('ai-cards');
+    if (_cardsEl) BF.ai.renderCards(_cardsEl);
     /* 卡片点击 */
-    document.getElementById('ai-cards').querySelectorAll('[data-ai-card]').forEach(function (card) {
+    if (_cardsEl) _cardsEl.querySelectorAll('[data-ai-card]').forEach(function (card) {
       card.addEventListener('click', function (ev) {
         /* 「提示词：X」那行是另一件事：跳到提示词面板并定位那一条，不该顺手把卡片也跑了 */
         const jump = ev.target && ev.target.closest ? ev.target.closest('[data-prompt-jump]') : null;

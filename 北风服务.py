@@ -127,12 +127,16 @@ def _chk_token():
     return not os.path.exists(TOKEN_FILE)
 
 def _fix_token():
+    global CTL_TOKEN
     try:
         t = os.urandom(16).hex()
         fd, tmp = tempfile.mkstemp(prefix='.bfctl-', dir=APP_DIR)
         with os.fdopen(fd, 'w', encoding='utf-8') as f:
             f.write(t); f.flush(); os.fsync(f.fileno())
         os.replace(tmp, TOKEN_FILE)
+        # 同步内存真源：旧版只改磁盘，CTL_TOKEN 仍是旧值 → 磁盘/内存令牌永久分歧，
+        # 页面拿到新令牌调 /api/ctl/quit 返 401（P2-4）。必须一并更新全局变量。
+        CTL_TOKEN = t
         return True
     except Exception:
         return False
@@ -412,7 +416,10 @@ class H(BaseHTTPRequestHandler):
                 except Exception:
                     pass
                 time.sleep(0.3)
-                log_event('服务退出')
+                # 「服务退出」不在这里写：本线程是 daemon，shutdown() 一让 serve_forever 返回，
+                # 主线程就走到 finally 收尾并结束解释器，daemon 线程会被直接杀掉，
+                # 这行永远写不出来（实测日志只有「收到退出指令」没有「服务退出」）。
+                # 改由主线程 finally 落盘，见文件末尾。
                 os._exit(0)                         # 兜底：确保进程一定退出
             threading.Thread(target=_do_quit, daemon=True).start()
             return
@@ -492,9 +499,12 @@ class H(BaseHTTPRequestHandler):
                 self.wfile.write(resp_body)
         except Exception as e:
             msg = str(e)[:200]
-            print('代理被拒：' + (urlparse(target).hostname or '?') + ' · ' + msg)
-            log_event('代理失败 ' + (urlparse(target).hostname or '?') + ' · ' + msg)
-            self._json(502, {'ok': False, 'error': msg})
+            host = urlparse(target).hostname or '?'
+            print('代理被拒：' + host + ' · ' + msg)
+            log_event('代理失败 ' + host + ' · ' + msg)
+            # 内部解释器错误（如 [Errno 11001] getaddrinfo failed）不外泄给页面，
+            # 只回通用文案（P3-1）；细节留在控制台与日志里供排障。
+            self._json(502, {'ok': False, 'error': '无法连接目标服务（请检查地址与网络）'})
     def do_OPTIONS(self):
         self.send_response(204)
         self.send_header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
@@ -529,7 +539,11 @@ class H(BaseHTTPRequestHandler):
                     'guard': {'ctlToken': CTL_TOKEN, 'version': 2, 'origin': 'http://127.0.0.1:%d' % PORT}})
             if url in ('/api/data', '/api/data/'):
                 return self._json(200, {'ok': True, 'keys': list_keys()})
-            m = re.match(r'^/api/data/([A-Za-z0-9_-]+)$', url)
+            # 键白名单首字符字母数字、长度≤64（与 KEY_RE 同口径）。旧正则缺这两条，
+            # 与 list_keys 的 KEY_RE 不一致 → 「写进去却列不出来」的数据黑洞（P1-4）。
+            if url.startswith('/api/data/') and not re.match(r'^/api/data/[A-Za-z0-9][A-Za-z0-9_-]{0,63}$', url):
+                return self._json(400, {'ok': False, 'error': 'bad key'})
+            m = re.match(r'^/api/data/([A-Za-z0-9][A-Za-z0-9_-]{0,63})$', url)
             if m:
                 key = m.group(1)
                 fp = os.path.join(DATA_DIR, key + '.json')
@@ -551,7 +565,7 @@ class H(BaseHTTPRequestHandler):
         except Exception as e:
             self._json(500, {'ok': False, 'error': str(e)})
     def _put(self, url):
-        m = re.match(r'^/api/data/([A-Za-z0-9_-]+)$', url)
+        m = re.match(r'^/api/data/([A-Za-z0-9][A-Za-z0-9_-]{0,63})$', url)
         if not m:
             return self._json(400, {'ok': False, 'error': 'bad key'})
         key = m.group(1)
@@ -576,7 +590,7 @@ class H(BaseHTTPRequestHandler):
             return self._json(500, {'ok': False, 'error': 'write failed'})
         return self._json(200, {'ok': True, 'key': key, 'etag': etag_of(fp)})
     def _delete(self, url):
-        m = re.match(r'^/api/data/([A-Za-z0-9_-]+)$', url)
+        m = re.match(r'^/api/data/([A-Za-z0-9][A-Za-z0-9_-]{0,63})$', url)
         if not m:
             return self._json(400, {'ok': False, 'error': 'bad key'})
         key = m.group(1)
@@ -620,6 +634,9 @@ if __name__ == '__main__':
     except KeyboardInterrupt:
         log_event('服务收到 Ctrl+C，退出')
     finally:
+        # 退出标记必须由主线程写：页面点「退出本机服务」时 daemon 线程会被解释器先杀掉，
+        # 写在那边等于永不落盘，日志里只剩「服务启动」没有配对的「服务退出」（P2-5）。
+        log_event('服务退出')
         try:
             SRV.server_close()
         except Exception:

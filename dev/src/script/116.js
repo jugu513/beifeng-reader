@@ -59,7 +59,20 @@ BF.ai.tools = {
     return '已跳转第' + (_n + 1) + '章';
   },
   searchBook: function (q) { BF.reader.searchAll(String(q)); return '已搜索：' + q; },
-  addNote: function (text) {
+  addNote: async function (text) {
+    /* Agent 写便签是可落盘的写入操作：面板文案承诺「写入类操作会先确认」，
+       这里必须兑现——调度器已经是 await fn(argStr)，返回 Promise 安全。
+       写入前先过 BF.ask.confirm（danger 1，可逆写入；op 已在 gate-v2 的
+       NON_DESTRUCTIVE 登记）；用户拒绝时不落盘，返回给模型的文本如实说明。
+       确认框 body 走原始 HTML 模板，笔记正文必须先 esc，防 P1-5 同类注入。 */
+    const t0 = String(text == null ? '' : text);
+    if (!t0.trim()) return '笔记内容为空，未添加';
+    const ok = await BF.ask.confirm({
+      title: '确认执行：写入便签',
+      body: 'AI 助手要把下面这段记成便签（写入后可在标注中心删除）：<br/>' + BF.dom.esc(t0.slice(0, 200)),
+      confirmText: '写入便签', danger: 1, op: 'agent.addNote', extent: '便签 1 条',
+    });
+    if (!ok) return '用户未批准写入便签，这条没有保存（请勿在回答里声称已记下）';
     /* 与划线/书签/生词一样带齐位置字段，并走 mergeWrite 获得并发合并保护：
        ① 不能裸读-改-写 —— 两标签页同时让 Agent 记笔记会互相整键覆盖；
        ② id 必须带随机后缀 —— 只取 'n_' + Date.now() 会同毫秒两条相撞，

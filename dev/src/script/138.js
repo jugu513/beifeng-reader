@@ -113,7 +113,7 @@ BF.settingsUI.applyPreset = function () {
 };
 BF.settingsUI.savePreset = function () {
   try {
-    BF.ask.prompt('预设名称', '').then(function (name) {
+    BF.modal.prompt('保存预设', '预设名称', {}).then(function (name) {
       name = (name || '').trim();
       if (!name) return;
       if ((BF.settings.get('aiPresets') || {})[name]) {
@@ -122,7 +122,7 @@ BF.settingsUI.savePreset = function () {
            —— 要用户亲手敲一个 y，不给顺手覆盖凭证的机会。 */
         const _presets = BF.settings.get('aiPresets') || {};
         const _hasKey = !!(_presets[name] && _presets[name].aiApiKey);
-        return BF.ask.confirm({ title: '覆盖预设', body: '预设「' + name + '」已存在，它原有的配置会被替换（可撤销一次）。' + (_hasKey ? '<br/><b style="color:var(--danger)">该预设含 API 密钥，覆盖后旧密钥引用将丢失，需敲字确认。</b>' : ''), confirmText: '覆盖', danger: 2, requireY: _hasKey, op: 'settings.overwritePreset' }).then(function (ok) {
+        return BF.ask.confirm({ title: '覆盖预设', body: '预设「' + BF.dom.esc(name) + '」已存在，它原有的配置会被替换（可撤销一次）。' + (_hasKey ? '<br/><b style="color:var(--danger)">该预设含 API 密钥，覆盖后旧密钥引用将丢失，需敲字确认。</b>' : ''), confirmText: '覆盖', danger: 2, requireY: _hasKey, op: 'settings.overwritePreset' }).then(function (ok) {
           if (!ok) return;
           _doSavePreset(name);
         });
@@ -157,7 +157,7 @@ BF.settingsUI.delPreset = function () {
        预设里带密钥时追加 requireY，删除要敲字确认。 */
     const _p = (BF.settings.get('aiPresets') || {})[name];
     const _hasKey = !!(_p && _p.aiApiKey);
-    BF.ask.confirm({ title: '删除预设', body: '确定删除预设「' + name + '」？该预设保存的配置' + (_hasKey ? '（含 API 密钥，删除后密钥引用将丢失，需敲字确认）' : '（含勾选过「含密钥」时的凭证引用）') + '会一并移除（可撤销一次）。', confirmText: '删除', danger: 2, requireY: _hasKey, op: 'settings.delPreset' }).then(function (ok) {
+    BF.ask.confirm({ title: '删除预设', body: '确定删除预设「' + BF.dom.esc(name) + '」？该预设保存的配置' + (_hasKey ? '（含 API 密钥，删除后密钥引用将丢失，需敲字确认）' : '（含勾选过「含密钥」时的凭证引用）') + '会一并移除（可撤销一次）。', confirmText: '删除', danger: 2, requireY: _hasKey, op: 'settings.delPreset' }).then(function (ok) {
       if (!ok) return;
       const cur = BF.settings.get('aiPresets') || {};
       const prev = JSON.parse(JSON.stringify(cur));
