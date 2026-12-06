@@ -129,20 +129,25 @@ class WS {
         return {domCount:domCount,ok:domCount===0};
       });
       // W3：devTools 关时，工作台不进更多菜单 / 曲径坊站
-      T('w3MenuGate',()=>{
+      T('w3NoWbEntry',()=>{
+        // 工作台方案已落实：取消壳，各归其位。所有 UI 入口（顶栏 chip / 我的页 /
+        // 更多菜单 / 微读菜单 / 曲径坊站卡 / 设置开关）均已移除，devTools 开或关都不该出现。
         const was=BF.settings.get('devTools');
+        let qjOff=-1,qjOn=-1;
         BF.settings.set('devTools',false);
-        const menuItems=BF.uiMenu.itemsFor('home').map(function(x){return x.id;});
-        const hasWbOff=menuItems.indexOf('wb')>=0;
-        // 曲径坊站卡：渲染后数 data-qj-cmd="wb.open"
-        let qjOff=-1;
+        const menuOff=BF.uiMenu.itemsFor('home').map(function(x){return x.id;});
         try{ const h=(BF.qj&&typeof BF.qj.render==='function')?BF.qj.render('fang'):''; qjOff=(String(h).match(/data-qj-cmd="wb\.open"/g)||[]).length; }catch(e){ qjOff='na'; }
         BF.settings.set('devTools',true);
-        const dvVal=BF.settings.get('devTools'); const menuOn=BF.uiMenu.itemsFor('home').map(function(x){return x.id;}).indexOf('wb')>=0;
-        let qjOn=-1;
+        const menuOn=BF.uiMenu.itemsFor('home').map(function(x){return x.id;});
         try{ const h=(BF.qj&&typeof BF.qj.render==='function')?BF.qj.render('fang'):''; qjOn=(String(h).match(/data-qj-cmd="wb\.open"/g)||[]).length; }catch(e){ qjOn='na'; }
         BF.settings.set('devTools',was);
-        return {hasWbOff:hasWbOff,hasWbOn:menuOn,qjOff:qjOff,qjOn:qjOn,dvVal:dvVal,itemsOn:menuItems,ok:!hasWbOff&&menuOn&&(qjOff==='na'||qjOff===0)};
+        const wbOff=menuOff.indexOf('wb')>=0, wbOn=menuOn.indexOf('wb')>=0;
+        // 能力仍可达：DSL wb.* 注册在案、底层模块在、独立统计/通知面板在。
+        const dslWb=['wb.open','wb.data','wb.diag','wb.stats','wb.noti'].filter(function(id){
+          return BF.commands && BF.commands.list && BF.commands.list().some(function(c){return c.id===id;});
+        }).length;
+        const ok=!wbOff&&!wbOn&&(qjOff==='na'||qjOff===0)&&(qjOn==='na'||qjOn===0)&&dslWb>0;
+        return {wbOff:wbOff,wbOn:wbOn,qjOff:qjOff,qjOn:qjOn,dslWb:dslWb,ok:ok};
       });
       // S1：experimental 摘要不再提 appleFluid，改提界面风格
       T('s1Summary',()=>{
@@ -168,12 +173,12 @@ class WS {
     if(badSec||!hasDiag||!hasLogsFix) fail.push('w1Source');
     if(!r.w1FixedArgs?.ok) fail.push('w1FixedArgs');
     if(!r.w2DeadGone?.ok) fail.push('w2DeadGone');
-    if(!r.w3MenuGate?.ok) fail.push('w3MenuGate');
+    if(!r.w3NoWbEntry?.ok) fail.push('w3NoWbEntry');
     if(!r.s1Summary?.ok) fail.push('s1Summary');
     if(!r.allSecs?.ok) fail.push('allSecs');
     if(errs.length) fail.push('pageerror');
     if(fail.length){ console.log('✗ 专项失败：'+fail.join(', ')); process.exitCode=1; }
-    else console.log('✓ 工作台专项真机通过：栏位修复/死分发清除/D2门控/摘要修正/七栏无空/零pageerror');
+    else console.log('✓ 工作台方案专项真机通过：栏位修复/死分发清除/UI入口全移除/DSL能力仍可达/摘要修正/七栏无空/零pageerror');
   } catch(e){ console.error('✗ 专项脚本异常：'+e.message); process.exitCode=1; }
   finally { for(const p of procs) try{p.kill('SIGKILL');}catch{} }
 })();
