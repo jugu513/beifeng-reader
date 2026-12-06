@@ -68,4 +68,13 @@
   border:1px solid var(--border);border-radius:var(--r-full);padding:1px 6px}
 body.reduce-motion .v4-cheat-box{transition:none}
 
+/* 独立统计 / 通知面板骨架（工作台拆解后自带外壳，不再借工作台七栏容器） */
+.stat-nums{font-size:12px;color:var(--text-dim);margin-bottom:8px}
+.stat-days{display:flex;gap:3px;align-items:flex-end;height:60px}
+.stat-block{margin-top:12px;padding-top:10px;border-top:1px solid var(--border)}
+.stat-block--tight{margin-top:10px;padding-top:8px}
+.stat-h4{font-size:11px;color:var(--text-weak);margin:12px 0 6px}
+.stat-h4--tight{font-size:11px;color:var(--text-weak);margin:0}
+.noti-clear{display:flex;gap:6px;margin-top:8px}
+
 </style>
