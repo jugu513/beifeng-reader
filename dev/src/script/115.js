@@ -205,7 +205,14 @@ BF.ai.runCard = async function (cardId, opts) {
         const _ans = await BF.ai.agentRun(msgs, { setResult: setResult, signal: _ac.signal });
         if (_ans) { setResult(_ans); return _ans; }
         return '';
-      } catch (e) { BF.ai._clearAbort(_ac); throw e; }
+      } catch (e) {
+        BF.ai._clearAbort(_ac);
+        if (e && e.name === 'AbortError') throw e;
+        /* 网络/网关失败时不把用户丢在报错里：确定性指令本机执行。 */
+        const _local = BF.ai.localAnswer ? await BF.ai.localAnswer(opts.question) : null;
+        if (_local) { try { setResult(_local); } catch (_e2) { BF.err.report('ai.localAnswer.render', _e2); } return _local; }
+        throw e;
+      }
     }
     default:
       return null;

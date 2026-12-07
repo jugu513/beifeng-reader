@@ -1334,7 +1334,7 @@ BF.dsl = (function () {
       replAria: 'DSL command line',
       phCode: '// script here — Ctrl+Enter to run; ctx.log(...) prints below',
       phChat: 'type a message · Enter to send · Esc to exit',
-      banner: 'Northwind DSL [{ver}]\nRuns with your own privileges — same as browser DevTools. Type help.',
+      banner: '北风 DSL [{ver}]\nRuns with your own privileges — same as browser DevTools. Type help.',
       selfXss: 'never paste a script you don\'t understand. Code here runs with your own privileges (it can read and write your data and keys). Only run code you wrote or trust.',
       selfXssLead: 'Warning:',
       selfXssOk: 'Got it',
@@ -1354,7 +1354,7 @@ BF.dsl = (function () {
       promptChat: 'chat>', promptAgent: 'agent>',
       pathHome: 'home', pathShelf: 'shelf', pathConfig: 'config', pathFind: 'find', pathStats: 'stats',
       pathNotes: 'notes', pathMe: 'me', pathRead: 'read', pathQj: 'qujing',
-      bookFallback: 'book', bookDir: 'C:\\beifeng\\{title}\\{ch}>', chapterSeg: 'ch{n}',
+      bookFallback: 'book', bookDir: 'bf://{title}/{ch}>', chapterSeg: 'ch{n}',
       outManual: 'manual exported: {name} ({chars} chars)',
       outLoaded: 'loaded: {name}{inactive}', outInactive: ' (inactive)',
       outRunSel: 'run selection ({n} lines)', outRun: 'run: {name}',
@@ -1410,7 +1410,7 @@ BF.dsl = (function () {
       promptChat: '对话中>', promptAgent: 'agent>',
       pathHome: '首页', pathShelf: '书架', pathConfig: '设置', pathFind: '检索', pathStats: '统计',
       pathNotes: '笔记', pathMe: '我的', pathRead: '阅读', pathQj: '曲径',
-      bookFallback: '阅读', bookDir: 'C:\\beifeng\\《{title}》\\{ch}>', chapterSeg: '第{n}章',
+      bookFallback: '阅读', bookDir: 'bf://《{title}》/{ch}>', chapterSeg: '第{n}章',
       outManual: 'DSL 手册已导出：{name}（{chars} 字符）',
       outLoaded: '加载脚本：{name}{inactive}', outInactive: '（已停用）',
       outRunSel: '运行选区 {n} 行', outRun: '运行脚本：{name}',
@@ -1817,7 +1817,7 @@ BF.dsl = (function () {
       beifeng666: function () {
         BF.ops.active = true;
         const _m = BF.ops.exportBat();
-        return '工程模式已开启（提示符切到 C:\\beifeng\\ops）。' + _m + '。' +
+        return '工程模式已开启（提示符切到 bf://ops）。' + _m + '。' +
           'bat 自包含（不依赖 tool 目录）：放到任意位置双击即可，有 Node 用 Node、没有走内嵌 Python。本地预览 8791 / 转发器 8792。' +
           '再敲 ops ping 探活、ops off 退出模式。';
       },

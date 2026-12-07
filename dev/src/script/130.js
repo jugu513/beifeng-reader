@@ -172,9 +172,9 @@ BF.dslUI = (function () {
         return T('bookDir', { title: t, ch: T('chapterSeg', { n: Number(st.currentChapterIdx || 0) + 1 }) });
       }
       /* 工程模式（beifeng666）：提示符显式换挡，让"现在敲的命令属于运维语境"看得见 */
-      if (BF.ops && BF.ops.active) return 'C:\\beifeng\\ops' + (pageName ? '\\' + pageName : '') + '>';
-      return 'C:\\beifeng' + (pageName ? '\\' + pageName : '') + '>';
-    } catch (e) { return 'C:\\beifeng>'; }
+      if (BF.ops && BF.ops.active) return 'bf://ops' + (pageName ? '/' + pageName : '') + '>';
+      return 'bf://' + (pageName ? pageName : '') + '>';
+    } catch (e) { return 'bf://>'; }
   }
   function _refreshPrompt() {
     const ps = document.querySelector('#dwb-replrow .dwb-ps1');
@@ -410,7 +410,7 @@ BF.dslUI = (function () {
               '<div class="dwb-banner">' + esc(T('banner', { ver: (BF.VERSION_DISPLAY || 'V0.0.1-alpha') })) + '</div>' +
               '<div class="dwb-log" id="dwb-log"></div>' +
               '<div class="dwb-repl" id="dwb-replrow">' +
-                '<span class="dwb-ps1" aria-hidden="true">C:\\beifeng&gt;</span>' +
+                '<span class="dwb-ps1" aria-hidden="true">bf://&gt;</span>' +
                 '<input id="dsl-repl" aria-label="' + escAttr(T('replAria')) + '"/>' +
               '</div>' +
             '</div>' +

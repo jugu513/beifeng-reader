@@ -40,7 +40,8 @@ const server = http.createServer((req, res) => {
   const url = (req.url || '/').split('?')[0];
   /* P0：数据 API 优先。/api/* 全交给共享核心（含静态首页兜底），
      其余路径保留原有静态服务（/sim、/pre 留档等开发工具）。 */
-  if (url.indexOf('/api/') === 0) {
+  /* /?to= 也走数据核（同源代理）：漏掉这条，AI 请求会拿到首页 HTML。 */
+  if (url.indexOf('/api/') === 0 || /[?&]to=/.test(req.url || '')) {
     Promise.resolve(dataHandler(req, res)).catch(function (e) { try { res.writeHead(500); res.end(String(e && e.message || e)); } catch (_) {} });
     return;
   }

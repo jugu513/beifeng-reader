@@ -19,6 +19,7 @@
 */
 'use strict';
 const fs = require('fs');
+const ssrf = require('./_ssrf.cjs');
 const path = require('path');
 const crypto = require('crypto');
 const os = require('os');
@@ -142,6 +143,37 @@ function createHandler(opts) {
     const url = (req.url || '/').split('?')[0];
     const method = (req.method || 'GET').toUpperCase();
     try {
+      /* 同源代理 /?to=<url>：页面把外部 AI 请求经本机转发。
+         开发预览缺这段，前端会拿到 index.html 而不是 JSON，AI 全废。
+         安全：字面量判据 + DNS 多答案 + 逐跳重判 + 拒非 http(s)/带凭据 URL。 */
+      const _to = new URL(req.url || '/', 'http://localhost').searchParams.get('to');
+      if (_to) {
+        let cur = _to;
+        for (let hop = 0; hop <= 5; hop++) {
+          const chk = await ssrf.checkUrl(cur);
+          if (!chk.ok) return json(res, 403, { ok: false, error: 'blocked target: ' + chk.reason });
+          const _hdr = {};
+          ['authorization', 'content-type', 'accept', 'x-api-key', 'api-key'].forEach(function (h) {
+            if (req.headers[h]) _hdr[h] = req.headers[h];
+          });
+          const _body = (method === 'GET' || method === 'HEAD') ? undefined : await readBody(req, 4 * 1024 * 1024);
+          const _r = await fetch(cur, { method: method, headers: _hdr, body: _body, redirect: 'manual' });
+          if (_r.status >= 300 && _r.status < 400 && _r.headers.get('location')) {
+            /* 跨源重定向丢掉 Authorization：否则等于替攻击者把凭据送到下一跳。 */
+            delete _hdr.authorization;
+            cur = new URL(_r.headers.get('location'), cur).toString();
+            continue;
+          }
+          const _buf = Buffer.from(await _r.arrayBuffer());
+          if (_buf.length > 8 * 1024 * 1024) return json(res, 502, { ok: false, error: 'upstream body too large' });
+          res.writeHead(_r.status, {
+            'content-type': _r.headers.get('content-type') || 'application/json; charset=utf-8',
+            'cache-control': 'no-store',
+          });
+          return res.end(_buf);
+        }
+        return json(res, 502, { ok: false, error: 'too many redirects' });
+      }
       /* ---- 启动握手：告知页面数据根与能力 ---- */
       if (url === '/api/boot') {
         return json(res, 200, {
