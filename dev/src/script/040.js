@@ -483,6 +483,19 @@ BF.app.renderBookshelf = function (opts) {
       w.next += more.length;
       BF.app.updateBatch();
       if (w.next >= w.books.length) { w.done = true; if (sentinel) sentinel.remove(); if (BF.app._shelfIO) BF.app._shelfIO.disconnect(); }
+      else {
+        /* 追加后重挂 sentinel：IntersectionObserver 只在「相交状态变化」时回调，
+           sentinel 一直在视口里（大屏首屏就装下 40 张）就再也不会触发，
+           书架于是停在 96 本（500 本复现）。重挂一次强制重新评估。 */
+        const _s2 = grid.querySelector('.shelf-sentinel');
+        if (BF.app._shelfIO && _s2) { BF.app._shelfIO.unobserve(_s2); BF.app._shelfIO.observe(_s2); }
+        /* 首屏未填满（高窗口 / 封面墙）：补一批，避免「明明还有书却看不到」。 */
+        const _sc2 = grid.closest && grid.closest('.bookshelf-body');
+        if (_sc2 && !w._fill && _sc2.scrollHeight <= _sc2.clientHeight + 8) {
+          w._fill = true;
+          setTimeout(function () { w._fill = false; if (BF.app._shelfWin === w) BF.app._shelfOnScroll(); }, 0);
+        }
+      }
     };
   }
   /* 重绘前记下滚动位置，画完回位：勾选、收藏、改组都会走到这里做整架
@@ -526,7 +539,11 @@ BF.app.renderBookshelf = function (opts) {
         }, { root: sc, rootMargin: '300px 0px' });
       }
       if (BF.app._shelfIO) { BF.app._shelfIO.disconnect(); BF.app._shelfIO.observe(_sentinel); }
-      else if (sc.addEventListener) { sc.addEventListener('scroll', BF.app._shelfOnScroll, { passive: true }); }
+      else if (sc.addEventListener && !BF.app._shelfScrollBound) {
+        /* 无 IO 的浏览器：只挂一次，旧写法每次重绘都挂，滚动一次会追加多批。 */
+        BF.app._shelfScrollBound = true;
+        sc.addEventListener('scroll', BF.app._shelfOnScroll, { passive: true });
+      }
     }
     _keepScroll();
   };

@@ -175,10 +175,14 @@ BF.library._splitBounds = function _splitBounds(text, opts) {
     if (!m) return false;
     const rest = t.slice(m[0].length);
     if (!rest.trim()) return true;
-    const sep = /^[\s:、·\-—–（(【《「『，,]/.test(rest);
-    const tail = rest.replace(/^[\s:、·\-—–（(【《「『，,]+/, '');
+    /* 全角冒号是中文小说最常见的章头分隔符（「第10章：宁竹雅赶到」）。
+       少了它，sep 判否、tail 又超过 6 字，整章直接并进上一章。 */
+    const sep = /^[\s:：、·\-—–（(【《「『，,]/.test(rest);
+    const tail = rest.replace(/^[\s:：、·\-—–（(【《「『，,]+/, '');
     if (!sep && tail.length > 6) return false;
-    if (tail.length > 40) return false;
+    /* 有分隔符时标题可以更长：网络小说「第3章：月黑风高杀人夜惊魂」有 10 字，
+       旧上限 40 不拦它；真正要拦的是被黏进来的整段正文，用句读密度判更准。 */
+    if (tail.length > (sep ? 60 : 40)) return false;
     /* 句号的宽容度跟着「序号词后面有没有分隔符」走：有分隔符（空格/冒号/顿号）
        是章头的强特征，「第66章 跟你去过平平淡淡的生活。」这种 11 字标题就该认；
        没有分隔符时仍只放过 ≤8 字（「第二章的晚上他回了家。」这类正文句子不能当章头）。
@@ -405,7 +409,9 @@ BF.library._buildChapters = function _buildChapters(text, bounds, opts) {
            所以判据只看两件事：够不够短，以及像不像被黏进来的正文（句读密度 / 水印词）。
            content 一个字没动（仍等于切片），改的只是标题取哪一段——零丢失与守恒判据不受影响。 */
         const rest = firstLine.slice(hm[0].length).trim();
-        const gluedBody = rest.length > 24 || /[。！？；…]{2,}|[，,]{4,}/.test(rest) ||
+        /* 省略号不算「黏正文」：标题「我……要死了吗」只有 6 字，旧判据把它当正文，
+           目录只剩「第18章」，副标题整段丢失。正文黏连仍由长度/句号/逗号洪水识别。 */
+        const gluedBody = rest.length > 24 || /[。！？；]|[，,]{4,}/.test(rest) ||
           /(https?:|www\.|域名|广告|订阅|群号|客服|唯一|首发)/i.test(rest);
         title = (!rest || gluedBody) ? hm[1] : firstLine.slice(0, 60);
         if (VOLP.test(hm[1])) level = 0;

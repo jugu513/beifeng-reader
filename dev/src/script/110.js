@@ -240,7 +240,10 @@ BF.ai.gateway = (function () {
       /* 模型智能路由：用户未显式指定模型（opts.model 空）且未锁定
          模型时，auto 模式按历史成功率路由；用户手选模型即锁定（BF.ai.smart.override） */
       let model = opts.model || BF.settings.get('aiModel') || '';
-      if (!opts.model && !BF.ai.smart.isLocked('aiModel')) {
+      /* 手选/默认分开：只有「用户在输入框里真的动过模型」才压过 auto 路由。
+         只看 aiModel 非空会把恢复/首启预填也当手选，auto 就永久失效。 */
+      const _picked = BF.settings.get('aiModelPicked') === true;
+      if (!opts.model && !_picked && !BF.ai.smart.isLocked('aiModel')) {
         try {
           const prov = _effectiveProvider();
           const rec = (prov && prov.rec) || '';

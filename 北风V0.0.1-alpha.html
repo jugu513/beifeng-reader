@@ -4971,6 +4971,27 @@ body.bw kbd { box-shadow: none; background: var(--bg-input); border-color: var(-
 /* ---- 滚动条：灰度细条 ---- */
 body.bw ::-webkit-scrollbar-thumb { background: var(--text-weak); }
 body.bw ::-webkit-scrollbar-track { background: transparent; }
+/* ------------------------------------------------------------
+   窄屏顶栏（≤480px）：360px 下品牌+版本+语音状态+筛选器+图标按钮
+   总宽超过一屏，右侧通知铃被挤出视口（right=370/416 > 360）。
+   只压缩/收纳次要信息，不动主操作顺序。
+   ------------------------------------------------------------ */
+@media (max-width: 480px) {
+  .topbar { gap: 6px; }
+  .topbar .ver { display: none; }
+  .topbar .tts-status {
+    max-width: 68px; overflow: hidden; text-overflow: ellipsis;
+    white-space: nowrap; flex-shrink: 1;
+  }
+  .topbar .brand { font-size: 17px; letter-spacing: 2px; }
+  .focus-chip__label { display: none; }
+  /* 组件库里的 .bf-sel-trigger / .btn-sm 在 01.css 里更早、选择器更重。 */
+  .topbar .bf-sel-trigger,
+  .topbar .bf-sel-native,
+  .topbar [data-shelf-manage],
+  .topbar .plans-ch { display: none !important; }
+  .topbar .btn.btn-sm.btn-icon { width: 34px; height: 34px; }
+}
 </style>
 <style>
 /* ============================================================
@@ -10452,6 +10473,12 @@ BF.settings = (function () {
     aiConvLang: 'en',
     settingsLayout: 'overview',  /* 设置页布局：overview=概览下钻 / grouped=分组平铺 / flat=原平铺。降噪用，默认概览 */
     ttsCompactNarrow: false,  /* 窄屏（≤420px）朗读栏：默认保留已播时间/倍速读数（压缩截断），开启才收起 */
+    /* 三键此前只写不登记：每次写入都弹「不是已登记的设置项」，重启即丢。 */
+    tagColors: {},
+    notiSeenAt: 0,
+    hlLastColor: 'yellow',
+    /* 用户手选模型的显式标记：为真才压过 auto 路由；换服务商自动清掉。 */
+    aiModelPicked: false,
   };
   let _s = {};
   let _saveT = null;
@@ -10751,6 +10778,13 @@ BF.settings = (function () {
       return _s[k];
     }
     _s[k] = _cv;
+    /* 记录「本地最后写入时刻」：启动快照整包恢复时，用它与快照开始时刻比，
+       只保留这期间用户真正动过的键，避免刚改的设置被 150ms 后的快照回写。 */
+    if (!set._applying) {
+      (set._dirtyAt = set._dirtyAt || {})[k] = Date.now();
+      /* 连值一起留：启动恢复可能在 set 之后才落盘，仅记时间戳无法把值补回来。 */
+      try { (set._dirtyVal = set._dirtyVal || {})[k] = (_cv && typeof _cv === 'object') ? JSON.parse(JSON.stringify(_cv)) : _cv; } catch (e) { (set._dirtyVal = set._dirtyVal || {})[k] = _cv; }
+    }
     /* 转发地址被清空（任何路径：设置页 / DSL / 代码）⇒ 关掉「自动接入」标记，
        下次启动器启动不再回填，尊重用户「我不要代理」的选择。非空写入不动标记。 */
     if (k === 'aiProxyBase' && !String(_cv || '').trim()) _s.aiProxyAuto = 'off';
@@ -10818,7 +10852,9 @@ BF.settings = (function () {
     const v = get(k);
     try { return v && typeof v === 'object' ? JSON.parse(JSON.stringify(v)) : v; } catch (e) { return v; }
   }
-  return { DEFAULTS, load, save, persist, set, get, getCopy, num, all, reset, patch, RANGES, clampRange, regEnum };
+  return { DEFAULTS, load, save, persist, set, get, getCopy, num, all, reset, patch, RANGES, clampRange, regEnum,
+    _dirtyAt: function () { return set._dirtyAt || {}; }, _setApplying: function (v) { set._applying = !!v; },
+    _dirtyState: function () { return { at: set._dirtyAt || {}, val: set._dirtyVal || {} }; } };
 })();
 
 /* ================= 12. BF.dom 工具 ================= */
@@ -13573,6 +13609,19 @@ BF.app.renderBookshelf = function (opts) {
       w.next += more.length;
       BF.app.updateBatch();
       if (w.next >= w.books.length) { w.done = true; if (sentinel) sentinel.remove(); if (BF.app._shelfIO) BF.app._shelfIO.disconnect(); }
+      else {
+        /* 追加后重挂 sentinel：IntersectionObserver 只在「相交状态变化」时回调，
+           sentinel 一直在视口里（大屏首屏就装下 40 张）就再也不会触发，
+           书架于是停在 96 本（500 本复现）。重挂一次强制重新评估。 */
+        const _s2 = grid.querySelector('.shelf-sentinel');
+        if (BF.app._shelfIO && _s2) { BF.app._shelfIO.unobserve(_s2); BF.app._shelfIO.observe(_s2); }
+        /* 首屏未填满（高窗口 / 封面墙）：补一批，避免「明明还有书却看不到」。 */
+        const _sc2 = grid.closest && grid.closest('.bookshelf-body');
+        if (_sc2 && !w._fill && _sc2.scrollHeight <= _sc2.clientHeight + 8) {
+          w._fill = true;
+          setTimeout(function () { w._fill = false; if (BF.app._shelfWin === w) BF.app._shelfOnScroll(); }, 0);
+        }
+      }
     };
   }
   /* 重绘前记下滚动位置，画完回位：勾选、收藏、改组都会走到这里做整架
@@ -13616,7 +13665,11 @@ BF.app.renderBookshelf = function (opts) {
         }, { root: sc, rootMargin: '300px 0px' });
       }
       if (BF.app._shelfIO) { BF.app._shelfIO.disconnect(); BF.app._shelfIO.observe(_sentinel); }
-      else if (sc.addEventListener) { sc.addEventListener('scroll', BF.app._shelfOnScroll, { passive: true }); }
+      else if (sc.addEventListener && !BF.app._shelfScrollBound) {
+        /* 无 IO 的浏览器：只挂一次，旧写法每次重绘都挂，滚动一次会追加多批。 */
+        BF.app._shelfScrollBound = true;
+        sc.addEventListener('scroll', BF.app._shelfOnScroll, { passive: true });
+      }
     }
     _keepScroll();
   };
@@ -14793,10 +14846,14 @@ BF.library._splitBounds = function _splitBounds(text, opts) {
     if (!m) return false;
     const rest = t.slice(m[0].length);
     if (!rest.trim()) return true;
-    const sep = /^[\s:、·\-—–（(【《「『，,]/.test(rest);
-    const tail = rest.replace(/^[\s:、·\-—–（(【《「『，,]+/, '');
+    /* 全角冒号是中文小说最常见的章头分隔符（「第10章：宁竹雅赶到」）。
+       少了它，sep 判否、tail 又超过 6 字，整章直接并进上一章。 */
+    const sep = /^[\s:：、·\-—–（(【《「『，,]/.test(rest);
+    const tail = rest.replace(/^[\s:：、·\-—–（(【《「『，,]+/, '');
     if (!sep && tail.length > 6) return false;
-    if (tail.length > 40) return false;
+    /* 有分隔符时标题可以更长：网络小说「第3章：月黑风高杀人夜惊魂」有 10 字，
+       旧上限 40 不拦它；真正要拦的是被黏进来的整段正文，用句读密度判更准。 */
+    if (tail.length > (sep ? 60 : 40)) return false;
     /* 句号的宽容度跟着「序号词后面有没有分隔符」走：有分隔符（空格/冒号/顿号）
        是章头的强特征，「第66章 跟你去过平平淡淡的生活。」这种 11 字标题就该认；
        没有分隔符时仍只放过 ≤8 字（「第二章的晚上他回了家。」这类正文句子不能当章头）。
@@ -15023,7 +15080,9 @@ BF.library._buildChapters = function _buildChapters(text, bounds, opts) {
            所以判据只看两件事：够不够短，以及像不像被黏进来的正文（句读密度 / 水印词）。
            content 一个字没动（仍等于切片），改的只是标题取哪一段——零丢失与守恒判据不受影响。 */
         const rest = firstLine.slice(hm[0].length).trim();
-        const gluedBody = rest.length > 24 || /[。！？；…]{2,}|[，,]{4,}/.test(rest) ||
+        /* 省略号不算「黏正文」：标题「我……要死了吗」只有 6 字，旧判据把它当正文，
+           目录只剩「第18章」，副标题整段丢失。正文黏连仍由长度/句号/逗号洪水识别。 */
+        const gluedBody = rest.length > 24 || /[。！？；]|[，,]{4,}/.test(rest) ||
           /(https?:|www\.|域名|广告|订阅|群号|客服|唯一|首发)/i.test(rest);
         title = (!rest || gluedBody) ? hm[1] : firstLine.slice(0, 60);
         if (VOLP.test(hm[1])) level = 0;
@@ -29609,7 +29668,10 @@ BF.ai.gateway = (function () {
       /* 模型智能路由：用户未显式指定模型（opts.model 空）且未锁定
          模型时，auto 模式按历史成功率路由；用户手选模型即锁定（BF.ai.smart.override） */
       let model = opts.model || BF.settings.get('aiModel') || '';
-      if (!opts.model && !BF.ai.smart.isLocked('aiModel')) {
+      /* 手选/默认分开：只有「用户在输入框里真的动过模型」才压过 auto 路由。
+         只看 aiModel 非空会把恢复/首启预填也当手选，auto 就永久失效。 */
+      const _picked = BF.settings.get('aiModelPicked') === true;
+      if (!opts.model && !_picked && !BF.ai.smart.isLocked('aiModel')) {
         try {
           const prov = _effectiveProvider();
           const rec = (prov && prov.rec) || '';
@@ -30675,7 +30737,14 @@ BF.ai.runCard = async function (cardId, opts) {
         const _ans = await BF.ai.agentRun(msgs, { setResult: setResult, signal: _ac.signal });
         if (_ans) { setResult(_ans); return _ans; }
         return '';
-      } catch (e) { BF.ai._clearAbort(_ac); throw e; }
+      } catch (e) {
+        BF.ai._clearAbort(_ac);
+        if (e && e.name === 'AbortError') throw e;
+        /* 网络/网关失败时不把用户丢在报错里：确定性指令本机执行。 */
+        const _local = BF.ai.localAnswer ? await BF.ai.localAnswer(opts.question) : null;
+        if (_local) { try { setResult(_local); } catch (_e2) { BF.err.report('ai.localAnswer.render', _e2); } return _local; }
+        throw e;
+      }
     }
     default:
       return null;
@@ -31715,8 +31784,8 @@ BF.ai.showAdvice = function (items, opts) {
       items.forEach(function (it, i) {
         if (picks && picks.indexOf(i) !== -1) {
           try { BF.settings.set(it.k, it.v); applied.push({ k: it.k, v: it.v }); }
-          catch (e) { BF.err.report('agent.advice.apply', e); rejected.push({ k: it.k }); }
-        } else rejected.push({ k: it.k });
+          catch (e) { BF.err.report('agent.advice.apply', e); rejected.push({ k: it.k, v: it.v }); }
+        } else rejected.push({ k: it.k, v: it.v });
       });
       if (applied.length) {
         BF.noti && BF.noti.success('已按你的选择调整 ' + applied.length + ' 项设置');
@@ -31751,6 +31820,54 @@ BF.ai.showAdvice = function (items, opts) {
 };
 /* 建议通道总入口：解析 → 弹窗 → 返回给模型的文字答复。
    无论用户怎么选都 resolve（不 reject），Agent 循环据此继续，不会因授权被拒而崩。 */
+/* 明确的外观设置指令解析：不让「改设置」依赖模型是否听话。
+   实测 lite 会直接回「已将字号调整为 22px」却不发工具调用（假成功）。
+   这里只认「动作词 + 外观键 + 数字」，命中即走 adviseSettings 弹窗。 */
+BF.ai.parseIntentAdvice = function (text) {
+  const t = String(text || '').replace(/\s+/g, ' ');
+  if (!t || t.length > 120) return null;
+  if (!/(改|调|设|换|变|到|大一点|小一点|大点|小点)/.test(t)) return null;
+  const out = [];
+  const num = function (re, k, lo, hi, scale) {
+    const m = t.match(re); if (!m) return;
+    let v = parseFloat(m[1]); if (!isFinite(v)) return;
+    if (scale) v = v * scale;
+    if (v < lo || v > hi) return;
+    out.push(k + '=' + (Math.round(v * 100) / 100));
+  };
+  num(/(?:字号|字体大小|字大|字小)[^0-9]{0,8}(\d{1,2})/, 'fontSize', 8, 40);
+  num(/行(?:高|距)[^0-9]{0,8}(\d(?:\.\d)?)/, 'lineHeight', 1.2, 3);
+  num(/字间距[^0-9]{0,8}(\d(?:\.\d)?)/, 'wordSpacing', 0, 5);
+  num(/段间距[^0-9]{0,8}(\d(?:\.\d)?)/, 'paraSpacing', 0, 3);
+  num(/(?:语速|朗读速度)[^0-9]{0,8}(\d(?:\.\d)?)/, 'ttsRate', 0.5, 2);
+  num(/(?:音量|声音大小)[^0-9]{0,8}(\d{1,3})/, 'ttsVolume', 0, 100, 0.01);
+  return out.length ? out : null;
+};
+
+/* 离线/连不上模型时的本机兜底：外观设置走确认框，导航/朗读直接执行。
+   目的不是假装 AI 还能聊天，而是让「改设置、开面板」这类确定操作不被网络卡死。 */
+BF.ai.localAnswer = async function (text) {
+  const t = String(text || '');
+  if (!t.trim()) return null;
+  const adv = BF.ai.parseIntentAdvice(t);
+  if (adv && adv.length) return await BF.ai.adviseSettings(adv.join(';'));
+  const acts = [
+    { re: /(设置|偏好)/, id: 'nav.settings', label: '设置' },
+    { re: /(书架|书库)/, id: 'nav.shelf', label: '书架' },
+    { re: /(便签|笔记)/, id: 'nav.notes', label: '便签' },
+    { re: /(统计|阅读报告)/, run: function () { return BF.statsPanel.open(); }, label: '统计' },
+    { re: /(朗读|听书)/, run: function () { return BF.tts.toggle(); }, label: '朗读开关' },
+    { re: /(首页|主页)/, id: 'nav.home', label: '首页' },
+  ];
+  for (const a of acts) {
+    if (!a.re.test(t)) continue;
+    try { if (a.id) BF.commands.run(a.id); else a.run(); }
+    catch (e) { return '本机执行失败：' + (e && e.message || e); }
+    return '已在本机执行：' + a.label + '（当前连不上 AI 服务，这次没有调用模型）';
+  }
+  return '当前连不上 AI 服务，但本机功能可用：说「把字号改成 22」可改外观（会弹确认框），说「打开设置 / 书架 / 便签 / 统计」可直接打开。';
+};
+
 BF.ai.adviseSettings = function (arg) {
   const parsed = BF.ai.parseAdvice(arg);
   const cap = BF.CONFIG.AGENT_ADVICE_MAX;
@@ -31778,7 +31895,12 @@ BF.ai.adviseSettings = function (arg) {
       parts.push('用户已允许并应用：' + r.applied.map(function (a) { return BF.ai.settingLabel(a.k).split('：')[0] + '=' + BF.ai.settingValueLabel(a.k, a.v); }).join('、'));
     }
     if (r.rejected.length) {
-      parts.push('用户未授权：' + r.rejected.map(function (a) { return BF.ai.settingLabel(a.k); }).join('、') + '（设置保持原样，请勿在回答里声称已修改）');
+      parts.push('用户未授权：' + r.rejected.map(function (a) {
+        /* 报建议值而不是当前值：否则模型看到「字号：22px」，会误以为用户拒绝的是 22。 */
+        const _lab = BF.ai.settingLabel(a.k).split('：')[0];
+        const _v = a.v === undefined ? '' : ('（建议 ' + BF.ai.settingValueLabel(a.k, a.v) + '）');
+        return _lab + _v;
+      }).join('、') + '，设置保持原样，请勿在回答里声称已修改');
     }
     if (parsed.bad.length) parts.push('被拒绝的非法建议：' + parsed.bad.length + ' 条（' + (REASON[parsed.bad[0].reason] || '不合法') + '）');
     if (dropped) parts.push('超出上限已忽略 ' + dropped + ' 条');
@@ -31934,6 +32056,7 @@ BF.ai.agentSystemPrompt = function (bookName, level) {
     '可用工具共 ' + tools.length + ' 个，按组（括号内是参数含义）：\n' + groupText + '\n' +
     '工具名清单：' + tools.join('、') + '。\n' +
     '若用户抱怨排版、字号、主题、语速等阅读体验，可用 [[tool:adviseSettings:键=值]] 提建议（分号分隔）。' +
+    '用户明确要求改设置时必须调用 adviseSettings（不要只回答「已调整」）；只有回执出现「已允许并应用」才能说已修改。' +
     '可建议的键有：' + adviceKeys + '。' +
     '如果用户问「正文该放哪」「怎么分配存储最合理」「帮我优化存储」，用 [[tool:planStorage]] 生成方案（只读、不改动），' +
     '把各类落点与理由讲给用户听；用户明确认可后再用 [[tool:applyStoragePlan]] 弹窗让他逐项勾选授权。' +
@@ -32198,6 +32321,31 @@ BF.ai.agentRun = async function (messages, opt) {
   opt = opt || {};
   const setResult = opt.setResult || function () {};
   let msgs = messages.slice();
+  /* 本轮真正落地的写入次数。用来拦住「口头完成」——模型说改了、但没有任何
+     工具回执出现过「已允许并应用」时，最终答复必须补一句事实说明。 */
+  let _appliedWrites = 0;
+  const _guardClaims = function (t) {
+    const s = String(t || '');
+    if (!_appliedWrites &&
+        /(已|已经|已为你|已帮你)[^。\n]{0,16}(改|调|设|换|应用|更新)/.test(s) &&
+        /(字号|字体|行高|行距|主题|语速|音量|设置|外观)/.test(s)) {
+      return s + '\n\n（说明：这一轮没有实际写入设置。要真正生效，请直接说「把字号改成 22」这类指令，我会弹确认框。）';
+    }
+    return s;
+  };
+  /* 明确的外观设置指令：确定性走确认弹窗，不交给模型自由发挥。 */
+  try {
+    let _lastU = '';
+    for (let i = messages.length - 1; i >= 0; i--) {
+      if (messages[i] && messages[i].role === 'user') { _lastU = messages[i].content || ''; break; }
+    }
+    const _adv = BF.ai.parseIntentAdvice ? BF.ai.parseIntentAdvice(_lastU) : null;
+    if (_adv && _adv.length) {
+      const _txt = await BF.ai.adviseSettings(_adv.join(';'));
+      try { setResult(_txt); } catch (e) {}
+      return _txt;
+    }
+  } catch (e) { BF.err.report('ai.directAdvice', e); }
   /* 双轨：支持工具调用的流式模型走原生 tool_calls，其余走文本协议 [[tool:...]]。
      两条轨共用下面的白名单执行、重复检测、token 预算与可解释终止，只有
      「怎么表达工具调用」和「怎么回灌结果」不同。 */
@@ -32251,7 +32399,7 @@ BF.ai.agentRun = async function (messages, opt) {
     BF.log && BF.log.warn('agentRun 终止：' + reason + '（已用 ' + _used + ' token）');
     msgs = msgs.concat([{ role: 'user', content: reason + '\n不要再调用工具，请基于目前已有信息直接给出最终回答。' }]);
     const last = await BF.ai.gateway.call(msgs, { stream: false, signal: opt.signal });
-    const finalText = (last && last.content) || '';
+    const finalText = _guardClaims((last && last.content) || '');
     try { setResult(finalText); } catch (e) {}
     return finalText;
   };
@@ -32319,6 +32467,7 @@ BF.ai.agentRun = async function (messages, opt) {
         }
         /* 必须 await：建议通道要等用户在弹窗里点选，是 Promise。 */
         try { result = await fn(argStr); } catch (e) { result = '工具调用失败：' + (e && e.message || e); }
+        if (/已允许并应用/.test(String(result))) _appliedWrites++;
         try { result = typeof result === 'string' ? result : JSON.stringify(result); } catch (e) { result = String(result); }
       }
       const safe = String(result).slice(0, 1000);
@@ -32345,7 +32494,7 @@ BF.ai.agentRun = async function (messages, opt) {
   /* 循环用尽（多半是模型反复调工具）：再要一次收尾。
      收尾不带 tools（避免它又想调工具），也不流式——直接给最终答复。 */
   const last = await BF.ai.gateway.call(msgs, { stream: false, signal: opt.signal });
-  const finalText = (last && last.content) || '';
+  const finalText = _guardClaims((last && last.content) || '');
   try { setResult(finalText); } catch (e) {}
   return finalText;
 };
@@ -36155,7 +36304,7 @@ BF.dsl = (function () {
       replAria: 'DSL command line',
       phCode: '// script here — Ctrl+Enter to run; ctx.log(...) prints below',
       phChat: 'type a message · Enter to send · Esc to exit',
-      banner: 'Northwind DSL [{ver}]\nRuns with your own privileges — same as browser DevTools. Type help.',
+      banner: '北风 DSL [{ver}]\nRuns with your own privileges — same as browser DevTools. Type help.',
       selfXss: 'never paste a script you don\'t understand. Code here runs with your own privileges (it can read and write your data and keys). Only run code you wrote or trust.',
       selfXssLead: 'Warning:',
       selfXssOk: 'Got it',
@@ -36175,7 +36324,7 @@ BF.dsl = (function () {
       promptChat: 'chat>', promptAgent: 'agent>',
       pathHome: 'home', pathShelf: 'shelf', pathConfig: 'config', pathFind: 'find', pathStats: 'stats',
       pathNotes: 'notes', pathMe: 'me', pathRead: 'read', pathQj: 'qujing',
-      bookFallback: 'book', bookDir: 'C:\\beifeng\\{title}\\{ch}>', chapterSeg: 'ch{n}',
+      bookFallback: 'book', bookDir: 'bf://{title}/{ch}>', chapterSeg: 'ch{n}',
       outManual: 'manual exported: {name} ({chars} chars)',
       outLoaded: 'loaded: {name}{inactive}', outInactive: ' (inactive)',
       outRunSel: 'run selection ({n} lines)', outRun: 'run: {name}',
@@ -36231,7 +36380,7 @@ BF.dsl = (function () {
       promptChat: '对话中>', promptAgent: 'agent>',
       pathHome: '首页', pathShelf: '书架', pathConfig: '设置', pathFind: '检索', pathStats: '统计',
       pathNotes: '笔记', pathMe: '我的', pathRead: '阅读', pathQj: '曲径',
-      bookFallback: '阅读', bookDir: 'C:\\beifeng\\《{title}》\\{ch}>', chapterSeg: '第{n}章',
+      bookFallback: '阅读', bookDir: 'bf://《{title}》/{ch}>', chapterSeg: '第{n}章',
       outManual: 'DSL 手册已导出：{name}（{chars} 字符）',
       outLoaded: '加载脚本：{name}{inactive}', outInactive: '（已停用）',
       outRunSel: '运行选区 {n} 行', outRun: '运行脚本：{name}',
@@ -36638,7 +36787,7 @@ BF.dsl = (function () {
       beifeng666: function () {
         BF.ops.active = true;
         const _m = BF.ops.exportBat();
-        return '工程模式已开启（提示符切到 C:\\beifeng\\ops）。' + _m + '。' +
+        return '工程模式已开启（提示符切到 bf://ops）。' + _m + '。' +
           'bat 自包含（不依赖 tool 目录）：放到任意位置双击即可，有 Node 用 Node、没有走内嵌 Python。本地预览 8791 / 转发器 8792。' +
           '再敲 ops ping 探活、ops off 退出模式。';
       },
@@ -38383,9 +38532,9 @@ BF.dslUI = (function () {
         return T('bookDir', { title: t, ch: T('chapterSeg', { n: Number(st.currentChapterIdx || 0) + 1 }) });
       }
       /* 工程模式（beifeng666）：提示符显式换挡，让"现在敲的命令属于运维语境"看得见 */
-      if (BF.ops && BF.ops.active) return 'C:\\beifeng\\ops' + (pageName ? '\\' + pageName : '') + '>';
-      return 'C:\\beifeng' + (pageName ? '\\' + pageName : '') + '>';
-    } catch (e) { return 'C:\\beifeng>'; }
+      if (BF.ops && BF.ops.active) return 'bf://ops' + (pageName ? '/' + pageName : '') + '>';
+      return 'bf://' + (pageName ? pageName : '') + '>';
+    } catch (e) { return 'bf://>'; }
   }
   function _refreshPrompt() {
     const ps = document.querySelector('#dwb-replrow .dwb-ps1');
@@ -38621,7 +38770,7 @@ BF.dslUI = (function () {
               '<div class="dwb-banner">' + esc(T('banner', { ver: (BF.VERSION_DISPLAY || 'V0.0.1-alpha') })) + '</div>' +
               '<div class="dwb-log" id="dwb-log"></div>' +
               '<div class="dwb-repl" id="dwb-replrow">' +
-                '<span class="dwb-ps1" aria-hidden="true">C:\\beifeng&gt;</span>' +
+                '<span class="dwb-ps1" aria-hidden="true">bf://&gt;</span>' +
                 '<input id="dsl-repl" aria-label="' + escAttr(T('replAria')) + '"/>' +
               '</div>' +
             '</div>' +
@@ -39738,6 +39887,8 @@ BF.settingsUI.TITLES = {
   /* 界面方案分区同病同修：黑白简约的开关住这里。 */
   experimental: '界面方案',
   readPanel: '阅读设置',
+  /* 内部 id 直出：guard / plans 两个分区标题原来显示英文原名。 */
+  guard: '安全与授权', plans: '存储与预案',
 };
 /* 概览卡摘要：超过两项只留前两项，后面收成「等 N 项」。
    界面方案这类卡原来一行塞五个开关状态，扫一眼读不完，也没法比较。 */
@@ -42048,6 +42199,12 @@ BF.settingsUI.updateLogBlock = function () {
         return;
       }
       BF.settings.set(_k, t.value);
+      /* 手选标记：模型框动过 → 尊重用户；换服务商 → 恢复 auto，并解锁旧模型。 */
+      if (_k === 'aiModel') BF.settings.set('aiModelPicked', true);
+      if (_k === 'aiProvider') {
+        BF.settings.set('aiModelPicked', false);
+        try { if (BF.ai && BF.ai.smart && BF.ai.smart.unlock) BF.ai.smart.unlock('aiModel'); } catch (e) {}
+      }
       /* 用户一旦自己动过转发地址（包括清空），就关掉自动接入标记：
          下次启动器启动不再自动回填，尊重用户的选择。 */
       if (_k === 'aiProxyBase') BF.settings.set('aiProxyAuto', 'off');
@@ -51627,6 +51784,7 @@ BF.disk = (function () {
   }
   /* 从目录快照静默恢复到浏览器。只在浏览器空库时由 boot() 调用。 */
   async function _pull() {
+    const _t0 = Date.now();
     try {
       const r = await _http('/api/data/' + KEY);
       if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -51642,6 +51800,19 @@ BF.disk = (function () {
       } catch (e) { BF.err.report('disk.presnap', e); }
       const ok = await BF.bk.applySilent(bk);
       if (ok === false) throw new Error('快照恢复未通过完整性校验');
+      /* 把快照开始后用户动过的设置补回。用「写时留的值」而不是恢复前读值：
+         恢复可能先于用户这次 set 落盘，先读只能读到旧值。 */
+      let _kn = [];
+      try {
+        const _ds = BF.settings._dirtyState ? BF.settings._dirtyState() : { at: {}, val: {} };
+        _kn = Object.keys(_ds.val).filter(function (k) { return _ds.at[k] > _t0; });
+        if (_kn.length) {
+          BF.settings._setApplying(true);
+          for (const k of _kn) BF.settings.set(k, _ds.val[k]);
+        }
+      } catch (e) { BF.err.report('disk.pull.keep', e); }
+      finally { try { BF.settings._setApplying(false); } catch (e) { BF.log && BF.log.warn('恢复后复位写标记失败：' + (e && e.message || e)); } }
+      if (_kn.length) BF.log && BF.log.info('已保留启动期间修改的 ' + _kn.length + ' 项设置');
       stat.pulls++; stat.lastAt = Date.now(); stat.lastError = null;
       lastHash = _hash(text);
       const n = (bk.data && bk.data.books_meta && bk.data.books_meta.length) || 0;
