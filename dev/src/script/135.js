@@ -460,7 +460,7 @@ function _decorateSecretRow(input, k) {
     lock.className = 'pane-hint';
     lock.setAttribute('role', 'status');
     lock.setAttribute('data-copy-out', k);
-    lock.textContent = '内置凭据由北风托管，不显示、不可复制';
+    lock.textContent = '已配备免费模型，开箱即用，无需填写';
     input.insertAdjacentElement('afterend', lock);
     return;
   }

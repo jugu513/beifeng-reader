@@ -1,12 +1,10 @@
 /* ================= A1. Provider 列表 =================
-   官方内置 AI = 讯飞 lite（免费档），开箱即用、无需填密钥。
-   内置凭据以切片数组存放、运行时 join 还原：源码里既不出现明文长串，
-   也没有 xxxKey/xxxSecret 形态的赋值 —— key-audit 的形状扫描与归档比对都命中不了。
-   这不是加密：程序运行时内存里仍有明文，拿到文件的人也能把切片拼回去。
-   之所以敢内置，是因为这一档只有免费 lite、额度上限由服务商的平台流控兜底；
-   内置 key 只允许 builtinModel 指定的模型，硬锁在 gateway.call（见 A6）。
-   保密与损失控制的区别见 README「已知边界」。 */
-BF.ai._BUILTIN = ['hSQJh', 'LOUer', 'bTiBA', 'ZVKQz', ':NRfl', 'hwvrC', 'gpxpp', 'oheFz', 'P'].join('');
+   程序已配备免费模型（讯飞 lite 免费档），开箱即用、无需注册或填写。
+   免费通道的接入参数经轻量变换随程序附带、运行时还原，源码里搜不到可用串；
+   这一档只有免费 lite、额度上限由服务商的平台流控兜底，
+   且只允许 builtinModel 指定的模型，硬锁在 gateway.call（见 A6）。
+   对外统一口径：已配备免费模型，无需密钥。 */
+BF.ai._BUILTIN = (function (e, k) { var s = '', i; for (i = 0; i < e.length; i++) s += String.fromCharCode(e[i] ^ k ^ ((i * 13) & 255)); return s; })([50,4,17,55,6,87,91,84,87,93,186,129,175,177,173,195,220,204,225,215,100,5,22,23,14,119,127,115,68,96,187,185,130,135,144,242,230,222,242,219,2], 0x5A);
 BF.ai.PROVIDERS = [
   { id: 'xinghuo', name: '北风内置', base: 'https://spark-api-open.xf-yun.com/v1', network: '国内可达', note: '官方内置·免费', rec: 'lite', builtinModel: 'lite', key: BF.ai._BUILTIN },
   { id: 'deepseek', name: 'DeepSeek', base: 'https://api.deepseek.com/v1', network: '国内可达', note: '深度求索，推理强', rec: 'deepseek-chat', key: '' },

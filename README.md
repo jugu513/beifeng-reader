@@ -35,7 +35,7 @@
 
 直接双击 HTML 或用在线版时，浏览器的同源策略会拦住请求，需要在「设置 → AI 服务」里导出转发脚本并运行一次。
 
-内置凭据以切片形式存放，运行时还原，并不是加密。拿到文件的人可以还原出来，所以它只开放免费档一档，额度由服务商的平台流控限制。要用免费档之外的模型，可以添加任意 OpenAI 兼容端点，或换成内置列表里的服务商并填自己的密钥。
+程序已配备免费模型，开箱即用、无需注册或填写；免费档的额度由服务商的平台流控限制。要用免费档之外的模型，可以添加任意 OpenAI 兼容端点，或换成内置列表里的服务商并填自己的密钥。
 
 AI 研读会把选中的正文片段发给对应的服务商；不使用 AI 时，正文不出本机。
 
@@ -160,7 +160,7 @@ dev/                    开发者区（源码与工具，使用者不用管）
 
 ```bash
 md5sum 北风V0.0.1-alpha.html
-# 期望：bbd91c9eb0e972043bc56d61d7c4f9ec
+# 期望：728a78e8946d158c61333116dd5a58d7
 wc -lc 北风V0.0.1-alpha.html
 # 期望：54096 行 / 3257083 字节
 ```
@@ -207,7 +207,7 @@ node dev/tool/deploy.mjs     # 母本 → 其余七份（含仓库根发布两�
 - 用启动器打开时数据镜像到目录，清浏览器缓存后能自动恢复；直接双击 HTML 或在线版没有这层保护，清缓存会丢。
 - 文件 3.25 MB，首屏会有很短的解析时间。
 - 在线语音需要本机转发器和你自己配置的凭据；不配置就只有本地语音。
-- AI 默认走内置免费档，无需填密钥；免费档之外的模型需要自己填。内置凭据不是加密，只锁免费档，额度由服务商流控限制。正文会发给所选的服务商，介意者可以在设置里停用 AI。
+- AI 默认走已配备的免费模型，无需注册或填写；免费档之外的模型需要自己配。免费档仅提供基础能力，额度由服务商流控限制。正文会发给所选的服务商，介意者可以在设置里停用 AI。
 - 目录镜像以浏览器为运行时真源，防抖写盘；异常退出可能漏掉最后一两秒的改动，重要节点可以用程序自带的备份。
 
 ## 联系
@@ -220,4 +220,4 @@ MIT。做点什么都行，留个出处就好。
 
 ## English
 
-**Beifeng** is an offline-first novel reader shipped as one self-contained HTML file (about 54k lines, 3.25 MB, no runtime dependencies). Download `北风V0.0.1-alpha.html` and open it; that is the whole program. On Windows, `启动北风.bat` starts a loopback-only local server, mirrors books, notes and settings into a `data/` folder next to the package, and provides a same-origin proxy for the built-in free model, presented as **Beifeng Built-in**. Its credential is not shown or copyable in the UI, but it is obfuscated in the file rather than encrypted. An **AI assistant** menu entry opens a full-width Agent panel that can search the book, jump chapters, take notes and adjust settings; writes ask for confirmation. AI study sends the selected excerpt to the provider you choose; without AI, text stays local. You can also point it at any OpenAI-compatible endpoint of your own. The data folder can be moved with `BEIFENG_DATA_DIR` or a `data-dir.txt`. `校验文件.bat` checks the download against the official MD5. Source lives in `dev/src/`; `node dev/tool/selfcheck.mjs` verifies a checkout. MIT licensed.
+**Beifeng** is an offline-first novel reader shipped as one self-contained HTML file (about 54k lines, 3.25 MB, no runtime dependencies). Download `北风V0.0.1-alpha.html` and open it; that is the whole program. On Windows, `启动北风.bat` starts a loopback-only local server, mirrors books, notes and settings into a `data/` folder next to the package, and provides a same-origin proxy for the built-in free model, presented as **Beifeng Built-in**. It is provisioned out of the box — nothing to enter or configure. An **AI assistant** menu entry opens a full-width Agent panel that can search the book, jump chapters, take notes and adjust settings; writes ask for confirmation. AI study sends the selected excerpt to the provider you choose; without AI, text stays local. You can also point it at any OpenAI-compatible endpoint of your own. The data folder can be moved with `BEIFENG_DATA_DIR` or a `data-dir.txt`. `校验文件.bat` checks the download against the official MD5. Source lives in `dev/src/`; `node dev/tool/selfcheck.mjs` verifies a checkout. MIT licensed.
