@@ -16,6 +16,19 @@ function normalize(host) {
 function v4ToInt(s) {
   const parts = String(s).split('.');
   if (parts.length < 1 || parts.length > 4) return null;
+  /* 单段 32 位整数写法（0x7f000001 / 2130706433 / 017700000001）：
+     旧实现逐段 ≤255 校验，把整串十六进制直接判死 → 纯函数层 allow。
+     真实 URL 会被规范化，但判据本身不该留洞。 */
+  if (parts.length === 1) {
+    const p = parts[0];
+    if (!/^(0x[0-9a-f]{1,8}|0[0-7]{1,11}|[0-9]{1,10})$/i.test(p)) return null;
+    let n;
+    if (/^0x/i.test(p)) n = parseInt(p, 16);
+    else if (/^0[0-7]+$/.test(p)) n = parseInt(p, 8);
+    else n = parseInt(p, 10);
+    if (!Number.isFinite(n) || n < 0 || n > 0xffffffff) return null;
+    return n >>> 0;
+  }
   const nums = [];
   for (const p of parts) {
     if (!/^(0x[0-9a-f]+|0[0-7]*|[0-9]+)$/i.test(p)) return null;
@@ -107,6 +120,10 @@ function ipBlocked(host) {
   }
   /* 可能是十进制/八进制/十六进制 IPv4（URL 解析器会保留原样） */
   if (/^[0-9a-fx.]+$/i.test(h) && h.includes('.')) {
+    const int = v4ToInt(h);
+    if (int !== null) { const r = v4Blocked(int); if (r) return { blocked: true, reason: r }; }
+  }
+  if (/^(0x[0-9a-f]{1,8}|0[0-7]{1,11})$/i.test(h)) {
     const int = v4ToInt(h);
     if (int !== null) { const r = v4Blocked(int); if (r) return { blocked: true, reason: r }; }
   }

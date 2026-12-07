@@ -110,9 +110,34 @@ function atomicWrite(file, text) {
   }
 }
 
+/* 入站 Host/Origin 闸门（与 Python _guard / PS 引擎同口径）。
+   只监听 127.0.0.1 挡不住 DNS rebinding：浏览器会把恶意域名解析到 127.0.0.1，
+   而 Host 头是脚本改不了的那一项。写方法才校验 Origin（GET 不带）。 */
+const HOST_OK = new Set(['127.0.0.1', 'localhost', '::1', '[::1]']);
+function hostOf(h) {
+  h = String(h || '').trim().toLowerCase();
+  if (!h) return '';
+  if (h.charAt(0) === '[') { const i = h.indexOf(']'); return i < 0 ? h : h.slice(0, i + 1); }
+  const c = h.indexOf(':');
+  return c < 0 ? h : h.slice(0, c);
+}
+function guard(req, res) {
+  if (!HOST_OK.has(hostOf(req.headers.host))) { json(res, 403, { ok: false, error: 'forbidden host' }); return false; }
+  const m = String(req.method || 'GET').toUpperCase();
+  if (m !== 'GET' && m !== 'HEAD') {
+    const o = req.headers.origin;
+    if (o) {
+      let oh = '?';
+      try { oh = new URL(o).hostname.toLowerCase(); } catch (e) { oh = '?'; }
+      if (!HOST_OK.has(oh)) { json(res, 403, { ok: false, error: 'forbidden origin' }); return false; }
+    }
+  }
+  return true;
+}
+
 function json(res, code, obj) {
   const body = Buffer.from(JSON.stringify(obj), 'utf8');
-  res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'content-length': body.length });
+  res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'content-length': body.length, 'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY', 'referrer-policy': 'no-referrer' });
   res.end(body);
 }
 
@@ -140,6 +165,7 @@ function createHandler(opts) {
   try { fs.mkdirSync(dataDir, { recursive: true }); } catch (e) {}
 
   return async function handler(req, res) {
+    if (!guard(req, res)) return;
     const url = (req.url || '/').split('?')[0];
     const method = (req.method || 'GET').toUpperCase();
     try {
