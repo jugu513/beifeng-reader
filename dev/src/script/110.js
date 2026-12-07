@@ -259,12 +259,12 @@ BF.ai.gateway = (function () {
          用户只会以为是密钥或参数错。
          rec 是否在目录内可逐家核对。 */
       if (!model) throw new Error('未指定模型：到设置 → AI 服务填模型名（这家服务商没有内置推荐模型）');
-      /* 官方内置 AI 硬锁：内置凭据只授权免费 lite 一档。
-         判据是「当前服务商自带内置 key」且「调用用的正是这把内置 key」——即用户没有
-         在设置里填自己的 aiApiKey、也没通过 opts.key 覆盖。实测这把 key 也能调
+      /* 免费模型硬锁：内置免费通道只授权免费 lite 一档。
+         判据是「当前服务商自带免费通道」且「调用用的正是这条内置通道」——即用户没有
+         在设置里填自己的 aiApiKey、也没通过 opts.key 覆盖。实测这条通道也能调
          generalv3.5/pro 付费档，若不锁死，用户手填付费模型名就会悄悄计费，
-         与「官方内置=免费」的承诺冲突。这里把范围钉死在 builtinModel；要付费档
-         就自己填密钥，届时这把内置 key 不再参与，锁自然解除。 */
+         与「内置=免费」的承诺冲突。这里把范围钉死在 builtinModel；要付费档
+         就自己填密钥，届时内置通道不再参与，锁自然解除。 */
       try {
         const _prov = _effectiveProvider() || {};
         const _usesBuiltin = _prov.key && !BF.settings.get('aiApiKey') && !opts.key && key === _prov.key;
