@@ -160,7 +160,7 @@ dev/                    开发者区（源码与工具，使用者不用管）
 
 ```bash
 md5sum 北风V0.0.1-alpha.html
-# 期望：78b6e73f7bd1b77b215d7df8984ec87e
+# 期望：bbd91c9eb0e972043bc56d61d7c4f9ec
 wc -lc 北风V0.0.1-alpha.html
 # 期望：54096 行 / 3257083 字节
 ```
