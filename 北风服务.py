@@ -345,6 +345,9 @@ class H(BaseHTTPRequestHandler):
         self.send_response(code)
         self.send_header('content-type', 'application/json; charset=utf-8')
         self.send_header('cache-control', 'no-store')
+        self.send_header('x-content-type-options', 'nosniff')
+        self.send_header('x-frame-options', 'DENY')
+        self.send_header('referrer-policy', 'no-referrer')
         self.send_header('content-length', str(len(b)))
         self.end_headers()
         self.wfile.write(b)
@@ -355,6 +358,9 @@ class H(BaseHTTPRequestHandler):
         self.send_response(200)
         self.send_header('content-type', 'text/html; charset=utf-8')
         self.send_header('cache-control', 'no-store')
+        self.send_header('x-content-type-options', 'nosniff')
+        self.send_header('x-frame-options', 'DENY')
+        self.send_header('referrer-policy', 'no-referrer')
         self.send_header('content-length', str(len(b)))
         self.end_headers()
         self.wfile.write(b)
@@ -366,6 +372,35 @@ class H(BaseHTTPRequestHandler):
             self._json(401, {'ok': False, 'error': '需要本地控制令牌'})
             return False
         return True
+    def _guard(self):
+        """入站 Host/Origin 闸门：挡 DNS rebinding 与跨站写。
+
+        只监听 127.0.0.1 并不能阻止恶意网页把域名解析到 127.0.0.1 再发请求；
+        Host 头是浏览器强制带上、脚本改不了的那一项，因此以它为准。
+        Origin 只在写方法上校验（GET 静态资源不带 Origin，不能一刀切）。
+        """
+        host = (self.headers.get('Host') or '').strip().lower()
+        hostname = host
+        if hostname.startswith('['):
+            hostname = hostname.split(']')[0] + ']'
+        else:
+            hostname = hostname.rsplit(':', 1)[0] if hostname.count(':') == 1 else hostname
+        if hostname not in ('127.0.0.1', 'localhost', '::1', '[::1]'):
+            self._json(403, {'ok': False, 'error': 'forbidden host'})
+            return False
+        if self.command in ('POST', 'PUT', 'DELETE'):
+            origin = (self.headers.get('Origin') or '').strip()
+            if origin:
+                from urllib.parse import urlsplit as _us
+                try:
+                    oh = _us(origin).hostname or ''
+                except Exception:
+                    oh = '?'
+                if oh not in ('127.0.0.1', 'localhost', '::1'):
+                    self._json(403, {'ok': False, 'error': 'forbidden origin'})
+                    return False
+        return True
+
     def _ctl(self, method, url, qs):
         if not self._auth():
             return
@@ -602,6 +637,8 @@ class H(BaseHTTPRequestHandler):
     def _safe(self, method):
         """顶层兜底：客户端提前断开/异常不再冒到线程顶层刷堆栈，也不拖垮其它请求。"""
         try:
+            if not self._guard():
+                return
             self._dispatch(method)
         except (BrokenPipeError, ConnectionResetError):
             pass

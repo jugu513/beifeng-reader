@@ -644,6 +644,7 @@ BF.disk = (function () {
   }
   /* 从目录快照静默恢复到浏览器。只在浏览器空库时由 boot() 调用。 */
   async function _pull() {
+    const _t0 = Date.now();
     try {
       const r = await _http('/api/data/' + KEY);
       if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -659,6 +660,19 @@ BF.disk = (function () {
       } catch (e) { BF.err.report('disk.presnap', e); }
       const ok = await BF.bk.applySilent(bk);
       if (ok === false) throw new Error('快照恢复未通过完整性校验');
+      /* 把快照开始后用户动过的设置补回。用「写时留的值」而不是恢复前读值：
+         恢复可能先于用户这次 set 落盘，先读只能读到旧值。 */
+      let _kn = [];
+      try {
+        const _ds = BF.settings._dirtyState ? BF.settings._dirtyState() : { at: {}, val: {} };
+        _kn = Object.keys(_ds.val).filter(function (k) { return _ds.at[k] > _t0; });
+        if (_kn.length) {
+          BF.settings._setApplying(true);
+          for (const k of _kn) BF.settings.set(k, _ds.val[k]);
+        }
+      } catch (e) { BF.err.report('disk.pull.keep', e); }
+      finally { try { BF.settings._setApplying(false); } catch (e) { BF.log && BF.log.warn('恢复后复位写标记失败：' + (e && e.message || e)); } }
+      if (_kn.length) BF.log && BF.log.info('已保留启动期间修改的 ' + _kn.length + ' 项设置');
       stat.pulls++; stat.lastAt = Date.now(); stat.lastError = null;
       lastHash = _hash(text);
       const n = (bk.data && bk.data.books_meta && bk.data.books_meta.length) || 0;

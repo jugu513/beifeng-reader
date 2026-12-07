@@ -981,8 +981,8 @@ BF.ai.showAdvice = function (items, opts) {
       items.forEach(function (it, i) {
         if (picks && picks.indexOf(i) !== -1) {
           try { BF.settings.set(it.k, it.v); applied.push({ k: it.k, v: it.v }); }
-          catch (e) { BF.err.report('agent.advice.apply', e); rejected.push({ k: it.k }); }
-        } else rejected.push({ k: it.k });
+          catch (e) { BF.err.report('agent.advice.apply', e); rejected.push({ k: it.k, v: it.v }); }
+        } else rejected.push({ k: it.k, v: it.v });
       });
       if (applied.length) {
         BF.noti && BF.noti.success('已按你的选择调整 ' + applied.length + ' 项设置');
@@ -1017,6 +1017,54 @@ BF.ai.showAdvice = function (items, opts) {
 };
 /* 建议通道总入口：解析 → 弹窗 → 返回给模型的文字答复。
    无论用户怎么选都 resolve（不 reject），Agent 循环据此继续，不会因授权被拒而崩。 */
+/* 明确的外观设置指令解析：不让「改设置」依赖模型是否听话。
+   实测 lite 会直接回「已将字号调整为 22px」却不发工具调用（假成功）。
+   这里只认「动作词 + 外观键 + 数字」，命中即走 adviseSettings 弹窗。 */
+BF.ai.parseIntentAdvice = function (text) {
+  const t = String(text || '').replace(/\s+/g, ' ');
+  if (!t || t.length > 120) return null;
+  if (!/(改|调|设|换|变|到|大一点|小一点|大点|小点)/.test(t)) return null;
+  const out = [];
+  const num = function (re, k, lo, hi, scale) {
+    const m = t.match(re); if (!m) return;
+    let v = parseFloat(m[1]); if (!isFinite(v)) return;
+    if (scale) v = v * scale;
+    if (v < lo || v > hi) return;
+    out.push(k + '=' + (Math.round(v * 100) / 100));
+  };
+  num(/(?:字号|字体大小|字大|字小)[^0-9]{0,8}(\d{1,2})/, 'fontSize', 8, 40);
+  num(/行(?:高|距)[^0-9]{0,8}(\d(?:\.\d)?)/, 'lineHeight', 1.2, 3);
+  num(/字间距[^0-9]{0,8}(\d(?:\.\d)?)/, 'wordSpacing', 0, 5);
+  num(/段间距[^0-9]{0,8}(\d(?:\.\d)?)/, 'paraSpacing', 0, 3);
+  num(/(?:语速|朗读速度)[^0-9]{0,8}(\d(?:\.\d)?)/, 'ttsRate', 0.5, 2);
+  num(/(?:音量|声音大小)[^0-9]{0,8}(\d{1,3})/, 'ttsVolume', 0, 100, 0.01);
+  return out.length ? out : null;
+};
+
+/* 离线/连不上模型时的本机兜底：外观设置走确认框，导航/朗读直接执行。
+   目的不是假装 AI 还能聊天，而是让「改设置、开面板」这类确定操作不被网络卡死。 */
+BF.ai.localAnswer = async function (text) {
+  const t = String(text || '');
+  if (!t.trim()) return null;
+  const adv = BF.ai.parseIntentAdvice(t);
+  if (adv && adv.length) return await BF.ai.adviseSettings(adv.join(';'));
+  const acts = [
+    { re: /(设置|偏好)/, id: 'nav.settings', label: '设置' },
+    { re: /(书架|书库)/, id: 'nav.shelf', label: '书架' },
+    { re: /(便签|笔记)/, id: 'nav.notes', label: '便签' },
+    { re: /(统计|阅读报告)/, run: function () { return BF.statsPanel.open(); }, label: '统计' },
+    { re: /(朗读|听书)/, run: function () { return BF.tts.toggle(); }, label: '朗读开关' },
+    { re: /(首页|主页)/, id: 'nav.home', label: '首页' },
+  ];
+  for (const a of acts) {
+    if (!a.re.test(t)) continue;
+    try { if (a.id) BF.commands.run(a.id); else a.run(); }
+    catch (e) { return '本机执行失败：' + (e && e.message || e); }
+    return '已在本机执行：' + a.label + '（当前连不上 AI 服务，这次没有调用模型）';
+  }
+  return '当前连不上 AI 服务，但本机功能可用：说「把字号改成 22」可改外观（会弹确认框），说「打开设置 / 书架 / 便签 / 统计」可直接打开。';
+};
+
 BF.ai.adviseSettings = function (arg) {
   const parsed = BF.ai.parseAdvice(arg);
   const cap = BF.CONFIG.AGENT_ADVICE_MAX;
@@ -1044,7 +1092,12 @@ BF.ai.adviseSettings = function (arg) {
       parts.push('用户已允许并应用：' + r.applied.map(function (a) { return BF.ai.settingLabel(a.k).split('：')[0] + '=' + BF.ai.settingValueLabel(a.k, a.v); }).join('、'));
     }
     if (r.rejected.length) {
-      parts.push('用户未授权：' + r.rejected.map(function (a) { return BF.ai.settingLabel(a.k); }).join('、') + '（设置保持原样，请勿在回答里声称已修改）');
+      parts.push('用户未授权：' + r.rejected.map(function (a) {
+        /* 报建议值而不是当前值：否则模型看到「字号：22px」，会误以为用户拒绝的是 22。 */
+        const _lab = BF.ai.settingLabel(a.k).split('：')[0];
+        const _v = a.v === undefined ? '' : ('（建议 ' + BF.ai.settingValueLabel(a.k, a.v) + '）');
+        return _lab + _v;
+      }).join('、') + '，设置保持原样，请勿在回答里声称已修改');
     }
     if (parsed.bad.length) parts.push('被拒绝的非法建议：' + parsed.bad.length + ' 条（' + (REASON[parsed.bad[0].reason] || '不合法') + '）');
     if (dropped) parts.push('超出上限已忽略 ' + dropped + ' 条');
@@ -1200,6 +1253,7 @@ BF.ai.agentSystemPrompt = function (bookName, level) {
     '可用工具共 ' + tools.length + ' 个，按组（括号内是参数含义）：\n' + groupText + '\n' +
     '工具名清单：' + tools.join('、') + '。\n' +
     '若用户抱怨排版、字号、主题、语速等阅读体验，可用 [[tool:adviseSettings:键=值]] 提建议（分号分隔）。' +
+    '用户明确要求改设置时必须调用 adviseSettings（不要只回答「已调整」）；只有回执出现「已允许并应用」才能说已修改。' +
     '可建议的键有：' + adviceKeys + '。' +
     '如果用户问「正文该放哪」「怎么分配存储最合理」「帮我优化存储」，用 [[tool:planStorage]] 生成方案（只读、不改动），' +
     '把各类落点与理由讲给用户听；用户明确认可后再用 [[tool:applyStoragePlan]] 弹窗让他逐项勾选授权。' +
@@ -1464,6 +1518,31 @@ BF.ai.agentRun = async function (messages, opt) {
   opt = opt || {};
   const setResult = opt.setResult || function () {};
   let msgs = messages.slice();
+  /* 本轮真正落地的写入次数。用来拦住「口头完成」——模型说改了、但没有任何
+     工具回执出现过「已允许并应用」时，最终答复必须补一句事实说明。 */
+  let _appliedWrites = 0;
+  const _guardClaims = function (t) {
+    const s = String(t || '');
+    if (!_appliedWrites &&
+        /(已|已经|已为你|已帮你)[^。\n]{0,16}(改|调|设|换|应用|更新)/.test(s) &&
+        /(字号|字体|行高|行距|主题|语速|音量|设置|外观)/.test(s)) {
+      return s + '\n\n（说明：这一轮没有实际写入设置。要真正生效，请直接说「把字号改成 22」这类指令，我会弹确认框。）';
+    }
+    return s;
+  };
+  /* 明确的外观设置指令：确定性走确认弹窗，不交给模型自由发挥。 */
+  try {
+    let _lastU = '';
+    for (let i = messages.length - 1; i >= 0; i--) {
+      if (messages[i] && messages[i].role === 'user') { _lastU = messages[i].content || ''; break; }
+    }
+    const _adv = BF.ai.parseIntentAdvice ? BF.ai.parseIntentAdvice(_lastU) : null;
+    if (_adv && _adv.length) {
+      const _txt = await BF.ai.adviseSettings(_adv.join(';'));
+      try { setResult(_txt); } catch (e) {}
+      return _txt;
+    }
+  } catch (e) { BF.err.report('ai.directAdvice', e); }
   /* 双轨：支持工具调用的流式模型走原生 tool_calls，其余走文本协议 [[tool:...]]。
      两条轨共用下面的白名单执行、重复检测、token 预算与可解释终止，只有
      「怎么表达工具调用」和「怎么回灌结果」不同。 */
@@ -1517,7 +1596,7 @@ BF.ai.agentRun = async function (messages, opt) {
     BF.log && BF.log.warn('agentRun 终止：' + reason + '（已用 ' + _used + ' token）');
     msgs = msgs.concat([{ role: 'user', content: reason + '\n不要再调用工具，请基于目前已有信息直接给出最终回答。' }]);
     const last = await BF.ai.gateway.call(msgs, { stream: false, signal: opt.signal });
-    const finalText = (last && last.content) || '';
+    const finalText = _guardClaims((last && last.content) || '');
     try { setResult(finalText); } catch (e) {}
     return finalText;
   };
@@ -1585,6 +1664,7 @@ BF.ai.agentRun = async function (messages, opt) {
         }
         /* 必须 await：建议通道要等用户在弹窗里点选，是 Promise。 */
         try { result = await fn(argStr); } catch (e) { result = '工具调用失败：' + (e && e.message || e); }
+        if (/已允许并应用/.test(String(result))) _appliedWrites++;
         try { result = typeof result === 'string' ? result : JSON.stringify(result); } catch (e) { result = String(result); }
       }
       const safe = String(result).slice(0, 1000);
@@ -1611,7 +1691,7 @@ BF.ai.agentRun = async function (messages, opt) {
   /* 循环用尽（多半是模型反复调工具）：再要一次收尾。
      收尾不带 tools（避免它又想调工具），也不流式——直接给最终答复。 */
   const last = await BF.ai.gateway.call(msgs, { stream: false, signal: opt.signal });
-  const finalText = (last && last.content) || '';
+  const finalText = _guardClaims((last && last.content) || '');
   try { setResult(finalText); } catch (e) {}
   return finalText;
 };

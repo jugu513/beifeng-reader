@@ -186,6 +186,12 @@ BF.settings = (function () {
     aiConvLang: 'en',
     settingsLayout: 'overview',  /* 设置页布局：overview=概览下钻 / grouped=分组平铺 / flat=原平铺。降噪用，默认概览 */
     ttsCompactNarrow: false,  /* 窄屏（≤420px）朗读栏：默认保留已播时间/倍速读数（压缩截断），开启才收起 */
+    /* 三键此前只写不登记：每次写入都弹「不是已登记的设置项」，重启即丢。 */
+    tagColors: {},
+    notiSeenAt: 0,
+    hlLastColor: 'yellow',
+    /* 用户手选模型的显式标记：为真才压过 auto 路由；换服务商自动清掉。 */
+    aiModelPicked: false,
   };
   let _s = {};
   let _saveT = null;
@@ -485,6 +491,13 @@ BF.settings = (function () {
       return _s[k];
     }
     _s[k] = _cv;
+    /* 记录「本地最后写入时刻」：启动快照整包恢复时，用它与快照开始时刻比，
+       只保留这期间用户真正动过的键，避免刚改的设置被 150ms 后的快照回写。 */
+    if (!set._applying) {
+      (set._dirtyAt = set._dirtyAt || {})[k] = Date.now();
+      /* 连值一起留：启动恢复可能在 set 之后才落盘，仅记时间戳无法把值补回来。 */
+      try { (set._dirtyVal = set._dirtyVal || {})[k] = (_cv && typeof _cv === 'object') ? JSON.parse(JSON.stringify(_cv)) : _cv; } catch (e) { (set._dirtyVal = set._dirtyVal || {})[k] = _cv; }
+    }
     /* 转发地址被清空（任何路径：设置页 / DSL / 代码）⇒ 关掉「自动接入」标记，
        下次启动器启动不再回填，尊重用户「我不要代理」的选择。非空写入不动标记。 */
     if (k === 'aiProxyBase' && !String(_cv || '').trim()) _s.aiProxyAuto = 'off';
@@ -552,6 +565,8 @@ BF.settings = (function () {
     const v = get(k);
     try { return v && typeof v === 'object' ? JSON.parse(JSON.stringify(v)) : v; } catch (e) { return v; }
   }
-  return { DEFAULTS, load, save, persist, set, get, getCopy, num, all, reset, patch, RANGES, clampRange, regEnum };
+  return { DEFAULTS, load, save, persist, set, get, getCopy, num, all, reset, patch, RANGES, clampRange, regEnum,
+    _dirtyAt: function () { return set._dirtyAt || {}; }, _setApplying: function (v) { set._applying = !!v; },
+    _dirtyState: function () { return { at: set._dirtyAt || {}, val: set._dirtyVal || {} }; } };
 })();
 

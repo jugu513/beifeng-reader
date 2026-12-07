@@ -130,6 +130,12 @@
         return;
       }
       BF.settings.set(_k, t.value);
+      /* 手选标记：模型框动过 → 尊重用户；换服务商 → 恢复 auto，并解锁旧模型。 */
+      if (_k === 'aiModel') BF.settings.set('aiModelPicked', true);
+      if (_k === 'aiProvider') {
+        BF.settings.set('aiModelPicked', false);
+        try { if (BF.ai && BF.ai.smart && BF.ai.smart.unlock) BF.ai.smart.unlock('aiModel'); } catch (e) {}
+      }
       /* 用户一旦自己动过转发地址（包括清空），就关掉自动接入标记：
          下次启动器启动不再自动回填，尊重用户的选择。 */
       if (_k === 'aiProxyBase') BF.settings.set('aiProxyAuto', 'off');
