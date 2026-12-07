@@ -186,9 +186,9 @@ BF.settings = (function () {
     aiConvLang: 'en',
     settingsLayout: 'overview',  /* 设置页布局：overview=概览下钻 / grouped=分组平铺 / flat=原平铺。降噪用，默认概览 */
     ttsCompactNarrow: false,  /* 窄屏（≤420px）朗读栏：默认保留已播时间/倍速读数（压缩截断），开启才收起 */
-    /* 三键此前只写不登记：每次写入都弹「不是已登记的设置项」，重启即丢。 */
+    /* 两键此前只写不登记：每次写入都弹「不是已登记的设置项」，重启即丢。
+       notiSeenAt 已在上面登记过，此处不重复。 */
     tagColors: {},
-    notiSeenAt: 0,
     hlLastColor: 'yellow',
     /* 用户手选模型的显式标记：为真才压过 auto 路由；换服务商自动清掉。 */
     aiModelPicked: false,
