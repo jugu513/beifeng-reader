@@ -37,7 +37,13 @@ console.log('\n【① 设置键登记对账】所有字面量 set 键必须已�
   const dStart = c24.indexOf('const DEFAULTS = {');
   const dEnd = c24.indexOf('\n  };', dStart);
   const defaultsBlock = c24.slice(dStart, dEnd < 0 ? dStart + 8000 : dEnd);
-  const defaults = new Set([...defaultsBlock.matchAll(/^\s{4}([A-Za-z0-9_]+)\s*:/gm)].map((m) => m[1]));
+  // 键可能多键同行（readGoal:30, ..., notiSeenAt:0,），不能只取行首第一个；
+  // 在 DEFAULTS 块内逐行扫描所有「标识符:」片段即可，注释行先剥掉。
+  const defaults = new Set();
+  for (const line of defaultsBlock.split('\n')) {
+    const code = line.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/, '');
+    for (const m of code.matchAll(/\b([A-Za-z0-9_]+)\s*:/g)) defaults.add(m[1]);
+  }
   // 所有「登记渠道」的并集 —— 键只要走其中任一渠道就不会被 load() 归一化丢弃
   const registered = new Set(defaults);
   // KEPT_KEYS 数组
