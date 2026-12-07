@@ -964,7 +964,14 @@ body.en-hyphen #reader-main p[lang="en"] { hyphens: auto; overflow-wrap: break-w
 .books-grid.cover .book-card:hover { border-color: var(--border); }
 .books-grid.cover .book-card .cover { height: auto; aspect-ratio: 0.72; border-radius: 4px; box-shadow: var(--shadow-md); font-size: 44px; }
 .books-grid.cover .book-card .meta { margin-top: 8px; font-size: 11px; }
-.books-grid.cover .book-card .meta .title { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.books-grid.cover .book-card .meta .title {
+  /* 封面视图优先可读性：长书名给两行，超出才省略。
+     列表视图仍单行（行高固定，两行会把 76px 行撑破）。 */
+  max-width: 100%; overflow: hidden; white-space: normal;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+  line-height: 1.35; max-height: 2.7em;
+  word-break: break-word;
+}
 .books-grid.list .book-card .bar { position:absolute; bottom:0; left:0; right:0; margin:0; height:3px; border-radius:0; }
 .books-grid.list .book-card .actions { top:50%; transform:translateY(-50%); }
 .books-grid.list .book-card .seal { display:none; }

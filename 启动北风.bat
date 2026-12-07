@@ -887,6 +887,19 @@ while ($true) {
   try {
     $p = $ctx.Request.Url.AbsolutePath
     $m = $ctx.Request.HttpMethod
+    # 入站 Host/Origin 闸门（与 Python/Node 同口径）：挡 DNS rebinding 与跨站写。
+    $hn = [string]$ctx.Request.Headers['Host']
+    if ($hn.StartsWith('[')) { $i = $hn.IndexOf(']'); if ($i -ge 0) { $hn = $hn.Substring(0, $i + 1) } }
+    else { $c = $hn.IndexOf(':'); if ($c -ge 0) { $hn = $hn.Substring(0, $c) } }
+    $hn = $hn.ToLowerInvariant()
+    if (@('127.0.0.1','localhost','::1','[::1]') -notcontains $hn) { Write-Json 403 @{ ok=$false; error='forbidden host' }; continue }
+    if ($m -eq 'POST' -or $m -eq 'PUT' -or $m -eq 'DELETE') {
+      $origin = [string]$ctx.Request.Headers['Origin']
+      if ($origin) {
+        $oh = $(try { ([Uri]$origin).Host.ToLowerInvariant() } catch { '?' })
+        if (@('127.0.0.1','localhost','::1') -notcontains $oh) { Write-Json 403 @{ ok=$false; error='forbidden origin' }; continue }
+      }
+    }
     $to = $ctx.Request.QueryString['to']
     if ($to) { Write-Proxy $m $to; continue }
     if ($m -eq 'OPTIONS') {
