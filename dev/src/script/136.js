@@ -237,21 +237,22 @@ BF.settingsUI.register('readPanel', 2.2, function () {
 BF.settingsUI.register('reading', 2, function () {
   const fs = BF.settings.get('fontSize');
   return '<div class="settings-section" style="margin-bottom:16px"><h4 style="font-size:14px;margin-bottom:8px;color:var(--text)">阅读</h4>' +
-    /* 统一面板入口：阅读设置面板被阅读器与设置两处引用，点这里下钻到第三层的同一组件。 */
-    BF.settingsUI._row('阅读设置面板', '<button type="button" class="btn btn-sm" data-open-readpanel>打开排版 / 字号 / 配色面板 ›</button>') +
-    BF.settingsUI._sub('字体与排版',
+    /* 排版/字号/行距/配色已收进阅读器「遥控器」（快捷方式，与这里同源）。
+       设置区只留一行引导去阅读器召唤；完整排版项折进「＋更多」备查，
+       避免与遥控器两套滑块并排、用户不知道哪个权威。 */
+    BF.settingsUI._row('排版 · 字号 · 配色', '<span class="taste-note">这些已收进阅读器的「快捷设置」（遥控器），改那里即改这里，同一份数据。</span> <button type="button" class="btn btn-sm" data-open-readpanel>打开排版面板 ›</button>') +
+    BF.settingsUI._moreFold('字体与排版（完整项）<br/><span class="taste-note">遥控器里调更顺手；这里供不在阅读器时修改</span>',
       /* 滑块区间取 RANGES：快捷键能把字号推到 10 与 40，滑块只到 12–32 就会
          出现「拖到头的 32」与「快捷键留下的 40」两套显示口径 */
       BF.settingsUI._row('字号', '<input type="range" min="' + BF.settings.RANGES.fontSize.min + '" max="' + BF.settings.RANGES.fontSize.max + '" step="1" value="' + fs + '" data-set-num="fontSize" style="flex:1"/><span style="font-size:12px;color:var(--text-weak)">' + fs + 'px</span>') +
-      /* R4 口径统一：行距与阅读设置面板同用一条 1.3–2.6 滑块（原三档下拉与面板滑块、
-         快捷键 ±0.1 三套口径并存，同一 key 三种显示，现已收敛为一条连续口径）。 */
+      /* R4 口径统一：行距与阅读设置面板同用一条 1.3–2.6 滑块 */
       BF.settingsUI._row('行距', '<input type="range" class="set-range" min="1.3" max="2.6" step="0.1" value="' + Number(BF.settings.get('lineHeight') || 1.9) + '" data-set-num="lineHeight"/><span class="set-val">' + Number(BF.settings.get('lineHeight') || 1.9).toFixed(1) + '</span>') +
       BF.settingsUI._row('字间距', '<span style="font-size:11px;color:var(--text-weak);flex:none">0</span><input type="range" min="0" max="4" step="0.5" value="' + (BF.settings.get('wordSpacing') || 0) + '" data-set-num="wordSpacing" style="flex:1"/><span style="font-size:11px;color:var(--text-weak);flex:none">4</span>') +
       BF.settingsUI._row('段间距', '<span style="font-size:11px;color:var(--text-weak);flex:none">0.5</span><input type="range" min="0.5" max="2" step="0.1" value="' + (BF.settings.get('paraSpacing') || 1) + '" data-set-step="paraSpacing" style="flex:1"/><span style="font-size:11px;color:var(--text-weak);flex:none">2</span>') +
       BF.settingsUI._row('字体', BF.settingsUI._sel('fontFamily', [['sans', '无衬线'], ['serif', '衬线'], ['kai', '楷体']])) +
       BF.settingsUI._row('首行缩进', BF.settingsUI._sel('noIndent', [['false', '开启'], ['true', '关闭']])) +
-      /* 对齐四选：新键 textAlign 优先，'' 回退老 justify 布尔（老存档不变） */
-      BF.settingsUI._row('对齐方式', BF.settingsUI._sel('textAlign', [['left', '左对齐'], ['justify', '两端对齐'], ['center', '居中'], ['right', '右对齐']]))
+      BF.settingsUI._row('对齐方式', BF.settingsUI._sel('textAlign', [['left', '左对齐'], ['justify', '两端对齐'], ['center', '居中'], ['right', '右对齐']])),
+      '字号/行距/字体/缩进/对齐'
     ) +
     /* 翻页手势（轮2）：读数在 083.js 手势消费点，默认沿用原行为，只给显式调整的人新玩法。 */
     BF.settingsUI._sub('翻页手势',
@@ -413,23 +414,22 @@ BF.settingsUI.register('tts', 4, function () {
       S._row('窄屏读数', S._sel('ttsCompactNarrow', [['false', '保留（默认 · 空间不足时压缩）'], ['true', '收起（窄屏隐藏已播时间与倍速）']])) +
       S._row('停止时隐藏面板', S._sel('ttsHideOnStop', [['true', '开启'], ['false', '关闭']]))
     ) +
-    /* 缓存与体检只对「这一屏里还有联网档」有意义：策略=浏览器语音时
-       既没有音频可缓存，也没有线路可探，画出来只是三行没人按的按钮。 */
-    (anyOnline ? S._sub('缓存与体检',
-      BF.settingsUI._row('在线音频缓存', BF.settingsUI._sel('ttsCache', [['false', '关闭'], ['true', '开启（上限 64MB）']])) +
-      '<div class="pane-hint">开启后把合成好的音频与逐词边界留在本机（上限 64MB，超出按最久未用淘汰），回听与重读零请求、命中缓存的句子照样逐词跟随；重分章或换切句方式后，那一节用不到的旧条目会顺手压掉。删除书籍或在「清空临时数据」里会一并清掉。隐私模式下不读不写。</div>' +
-      BF.settingsUI._row('通道状态', '<span class="pane-hint" data-tts-health-text>' + (function () { try { const s = BF.tts.health.status(); return s.code ? s.text : '未检测'; } catch (e) { return '未检测'; } })() + '</span> ' +
-        '<button class="btn btn-xs" data-tts-health-probe>测一次</button> ' +
-        '<button class="btn btn-xs" data-tts-health-copy>复制诊断</button>') +
-      '<div class="pane-hint">体检只在真用过在线语音之后自动做一次：不发出声音、不播任何音频，只发一个字试探线路，十分钟内最多一次。想立刻查就点「测一次」。结果只影响「在线语音能不能用」的判断与提示。</div>'
-    ) : '') +
-    S._sub('测试',
-      '<div class="tts-test-bar"><button class="btn btn-sm" data-tts-preview>试听（只测单次连接，不走重试与降级）</button>' +
-      /* 联网探测改成手动按钮：打开这一屏不再自动向微软发请求、
-         也不再拿用户的 MiMo 密钥白打一次合成（配额与「未经同意的出门」都省掉）。
-         策略=浏览器语音时这一枚不画：没有联网档可探。 */
-      (anyOnline ? '<button class="btn btn-sm" data-tts-probe>测一次连接（会真实请求）</button>' : '') +
-      '<span class="tts-probe-state" id="tts-probe-state">' + BF.dom.esc(BF.tts.stab.lampText()) + '</span></div>'
+    /* 缓存与体检、试听收进「更多」：它们只对「这一屏还有联网档」有意义，
+       且是低频诊断，不该挤在引擎/节奏这些常用项旁边。 */
+    S._moreFold('更多 · 缓存体检与试听',
+      (anyOnline ? S._sub('缓存与体检',
+        BF.settingsUI._row('在线音频缓存', BF.settingsUI._sel('ttsCache', [['false', '关闭'], ['true', '开启（上限 64MB）']])) +
+        '<div class="pane-hint">开启后把合成好的音频与逐词边界留在本机（上限 64MB，超出按最久未用淘汰），回听与重读零请求。</div>' +
+        BF.settingsUI._row('通道状态', '<span class="pane-hint" data-tts-health-text>' + (function () { try { const s = BF.tts.health.status(); return s.code ? s.text : '未检测'; } catch (e) { return '未检测'; } })() + '</span> ' +
+          '<button class="btn btn-xs" data-tts-health-probe>测一次</button> ' +
+          '<button class="btn btn-xs" data-tts-health-copy>复制诊断</button>')
+      ) : '') +
+      S._sub('测试',
+        '<div class="tts-test-bar"><button class="btn btn-sm" data-tts-preview>试听（只测单次连接，不走重试与降级）</button>' +
+        (anyOnline ? '<button class="btn btn-sm" data-tts-probe>测一次连接（会真实请求）</button>' : '') +
+        '<span class="tts-probe-state" id="tts-probe-state">' + BF.dom.esc(BF.tts.stab.lampText()) + '</span></div>'
+      ),
+      '缓存/通道体检/试听'
     ) +
     '</div>';
 });

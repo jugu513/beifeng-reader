@@ -1153,6 +1153,12 @@
    "layer": "domain",
    "basis": "def:cbz",
    "title": "L21. CBZ 图片书（zip 图片包，每图一页）"
+  },
+  {
+   "n": "190",
+   "layer": "ui",
+   "basis": "kw",
+   "title": "阅读器遥控器（快捷设置浮层，掌管阅读排版+朗读，与设置同源）"
   }
  ]
 }
