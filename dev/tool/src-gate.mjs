@@ -31,8 +31,8 @@ if (!scriptPhs.length) bad.push('模板无 SCRIPT 占位符');
 else if (scriptPhs.join(',') !== expectedScript.join(',')) {
   bad.push(`SCRIPT 占位符非 000 起连续：实得 ${scriptPhs[0]}..${scriptPhs.at(-1)} 共 ${scriptPhs.length} 个`);
 }
-if (stylePhs.join(',') !== Array.from({ length: 9 }, (_, i) => String(i + 1).padStart(2, '0')).join(',')) {
-  bad.push(`STYLE 占位符应为 01..09 各一次，实得 ${stylePhs.join(',') || '(无)'}`);
+if (stylePhs.join(',') !== Array.from({ length: 10 }, (_, i) => String(i + 1).padStart(2, '0')).join(',')) {
+  bad.push(`STYLE 占位符应为 01..10 各一次，实得 ${stylePhs.join(',') || '(无)'}`);
 }
 // 畸形占位符（位数不对）也是幽灵
 const malformed = tpl.match(/\{\{(?:SCRIPT|STYLE)_\d+\}\}/g) || [];

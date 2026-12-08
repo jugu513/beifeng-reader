@@ -34,9 +34,9 @@ const master = fs.readFileSync(MASTER, 'utf8');
 let tpl = fs.readFileSync(TPL, 'utf8');
 const before = md5(TPL);
 
-// ---------- 1) 9 块 CSS 重拆（若模板已是占位符则跳过内容重拆，仅保证占位符在位） ----------
+// ---------- 1) 10 块 CSS 重拆（若模板已是占位符则跳过内容重拆，仅保证占位符在位） ----------
 // CSS 占位符必须各出现一次
-for (let i = 1; i <= 9; i++) {
+for (let i = 1; i <= 10; i++) {
   const ph = '{{STYLE_' + String(i).padStart(2, '0') + '}}';
   const hits = tpl.split(ph).length - 1;
   if (hits !== 1) throw new Error(`模板 CSS 占位符 ${ph} 命中 ${hits} 次——第一步 CSS 拆分未就绪`);

@@ -222,14 +222,14 @@ BF.settingsUI.TITLES = {
   changelog: '更新日志',
   /* taste / onboard 同病同修 —— 导航与概览标题会回退成英文原名。 */
   taste: '界面口味', onboard: '首启引导',
-  /* 界面方案分区同病同修：黑白简约的开关住这里。 */
-  experimental: '界面方案',
+  /* 界面分区：换骨架项（界面方案/黑白简约/曲径/A线）住这里。 */
+  experimental: '界面',
   readPanel: '阅读设置',
   /* 内部 id 直出：guard / plans 两个分区标题原来显示英文原名。 */
   guard: '安全与授权', plans: '存储与预案',
 };
 /* 概览卡摘要：超过两项只留前两项，后面收成「等 N 项」。
-   界面方案这类卡原来一行塞五个开关状态，扫一眼读不完，也没法比较。 */
+   界面这类卡原来一行塞五个开关状态，扫一眼读不完，也没法比较。 */
 BF.settingsUI._shortSum = function (s) {
   if (!s) return '';
   const parts = String(s).split(' · ');
@@ -242,7 +242,7 @@ BF.settingsUI._groupLabel = function (title, count, open) {
   return title + ' · ' + count + ' 项' + (open ? ' ▾' : ' ▸');
 };
 /* 不单独出现在导航与概览里的分区：入口已并入别处。
-   界面口味 / 界面方案并入「外观」详情页的分段切换；首启引导并入「帮助」。 */
+   界面口味 / 界面并入「外观」详情页的分段切换；首启引导并入「帮助」。 */
 BF.settingsUI.HIDDEN_SECS = { taste: 1, experimental: 1, onboard: 1 };
 /* 设置概览分组：把平铺的分区按使用频率归成四组，概览卡与左侧导航共用这张表。
    只做视觉分组与折叠，不删分区、不合并渲染逻辑，下钻与缓存机制完全不动。
@@ -521,7 +521,7 @@ BF.settingsUI.summary = function (id) {
     const _FF = { sans: '无衬线', serif: '衬线', kai: '楷体' };
     if (id === 'appearance') return '外观：' + BF.skin.label(BF.skin.get()) + ' · 字号 ' + (BF.settings.get('fontSize') || 17);
     if (id === 'taste') { var n = (BF.TASTE || []).filter(function (t) { return BF.settings.get(t.key) === 'true' || BF.settings.get(t.key) === true; }).length; return '已开启 ' + n + ' 项界面口味'; }
-    if (id === 'experimental') { var _SK = { default: '朱砂书卷', apple: 'Apple 系', mixed: '混搭' }; return '界面风格：' + (_SK[BF.settings.get('skinStyle')] || '朱砂书卷') + ' · 黑白简约：' + (BF.settings.get('bwMode') ? '开' : '关') + ' · 曲径界面：' + (BF.settings.get('qjMode') ? '开' : '关') + ' · 阅读标尺：' + (BF.settings.get('readingRuler') ? '开' : '关') + ' · A 线重分配：' + (BF.settings.get('aLineMode') ? '开' : '关'); }
+    if (id === 'experimental') { var _SK = { default: '朱砂书卷', apple: 'Apple 系', mixed: '混搭' }; return '界面方案：' + ((BF.uiStyle && BF.uiStyle.label(BF.uiStyle.get())) || '经典') + ' · 风格：' + (_SK[BF.settings.get('skinStyle')] || '朱砂书卷') + ' · 黑白简约：' + (BF.settings.get('bwMode') ? '开' : '关') + ' · 曲径：' + (BF.settings.get('qjMode') ? '开' : '关'); }
     if (id === 'reading') return '字号 ' + (BF.settings.get('fontSize') || 17) + ' · 行距 ' + (BF.settings.get('lineHeight') || 1.95) + ' · ' + (_FF[BF.settings.get('fontFamily')] || _FF.serif);
     if (id === 'shelf') return '书架快捷方式';
     if (id === 'parse') {
@@ -674,12 +674,12 @@ BF.settingsUI.render = function (opt) {
       back.innerHTML = '← 返回设置';
       back.addEventListener('click', function () { BF.settingsUI.render({ mode: mode }); });
       b.appendChild(back);
-      /* 外观类三分区合并入口：外观 / 界面口味 / 界面方案 共用这一页，用分段片切换。
+      /* 外观类三分区合并入口：外观 / 界面口味 / 界面 共用这一页，用分段片切换。
          三个分区仍各自渲染、各自缓存，只是不在概览与导航里单列。 */
       if (detail === 'appearance' || detail === 'taste' || detail === 'experimental') {
         const seg = document.createElement('div');
         seg.className = 'settings-seg';
-        [['appearance', '外观'], ['taste', '界面口味'], ['experimental', '界面方案']].forEach(function (it) {
+        [['appearance', '外观'], ['taste', '界面口味'], ['experimental', '界面']].forEach(function (it) {
           const sb = document.createElement('button');
           sb.type = 'button';
           sb.className = 'settings-seg__btn';
