@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* 从母本重抽 9 个 <style> 块 → src/styles/01–09.css（方案B 的 CSS 同步唯一入口）。
+/* 从母本重抽 10 个 <style> 块 → src/styles/01–10.css（方案B 的 CSS 同步唯一入口）。
    背景：resplit.mjs 只重拆 script，不重拆 CSS；改母本 CSS 后必须手动同步 src，
    否则 build-check 红且很难定位。本工具把「手工同步」变成一条不会漏的命令。
 
@@ -28,8 +28,8 @@ lines.forEach((line, i) => {
   if (/^\s*<style(?:\s|>)/.test(line)) starts.push(i);
   if (/^\s*<\/style>/.test(line)) ends.push(i);
 });
-if (starts.length !== 9 || ends.length !== 9) {
-  console.error(`样式块数量异常：起始 ${starts.length} / 结束 ${ends.length}（期望各 9）——母本可能被手改`);
+if (starts.length !== 10 || ends.length !== 10) {
+  console.error(`样式块数量异常：起始 ${starts.length} / 结束 ${ends.length}（期望各 10）——母本可能被手改`);
   process.exit(1);
 }
 if (starts.some((s, i) => ends[i] <= s)) {
@@ -39,10 +39,10 @@ if (starts.some((s, i) => ends[i] <= s)) {
 starts.forEach((a, i) => {
   const b = ends[i];
   let body = lines.slice(a, b + 1).join('\n');
-  if (i === 8) body = body.replace(/^  /, '');
+  if (i === 8 || i === 9) body = body.replace(/^  /, '');
   const name = String(i + 1).padStart(2, '0') + '.css';
   const dest = path.join(ROOT, 'src', 'styles', name);
   fs.writeFileSync(dest, body);
   console.log(`✓ ${name} ← 母本 L${a + 1}-${b + 1}（${Buffer.byteLength(body)} B）`);
 });
-console.log('✓ 9 块样式已同步；请跑 node tool/build-check.mjs 验字节一致');
+console.log('✓ 10 块样式已同步；请跑 node tool/build-check.mjs 验字节一致');

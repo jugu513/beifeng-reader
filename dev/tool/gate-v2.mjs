@@ -269,7 +269,11 @@ const sizeCopies = cssAll.split(/[;{}]/).map((d) => {
   const m = /^\s*([\w-]+)\s*:([\s\S]*)$/.exec(d);
   return m && /\b(?:260|340)px\b/.test(m[2]) && !m[1].startsWith('--') ? m[1] + ':' + m[2].trim().slice(0, 28) : null;
 }).filter(Boolean);
-const shellRules = (cssAll.match(/\.pk-panel\.dlg-shell\s*\{/g) || []).length;
+/* 模态外壳只准一条 = classic 界面唯一事实源。gazette 并存界面（body[data-ui="gazette"]）
+   自带一条同构外壳规则是双版本并存的应有之义，不算「第二条事实源」——按选择器作用域
+   排除后再数，避免并存架构被误判为抄回。 */
+const shellRulesAll = [...cssAll.matchAll(/([^\n{}]*)\.pk-panel\.dlg-shell\s*\{/g)];
+const shellRules = shellRulesAll.filter((m) => !/data-ui\s*=\s*["']gazette/.test(m[1])).length;
 const shellCopies = (src.match(/cls: 'dlg-shell'[^\n]*cssText: '(?!--dlg)/g) || []).length;
 
 const hotStart = src.indexOf('⑧ 触摸目标');

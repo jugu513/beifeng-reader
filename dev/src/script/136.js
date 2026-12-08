@@ -98,6 +98,16 @@ BF.settingsUI._ttsCgroup = function (title, rows, opts) {
     '</div>';
 };
 
+/* 「＋更多」就地折叠：每区默认只露高频项，长尾收进 <details class="bf-fold">。
+   复用现成的 .bf-fold（零新增内联样式，内联 style 棘轮只剩 1 个余量）。
+   data-set 绑定不变、改设置/恢复默认/自动化测试照常工作；展开态由浏览器 <details> 记住。
+   summaryHint：折叠标题上带一句"当前值摘要"，让用户不展开也知道里面有什么。 */
+BF.settingsUI._moreFold = function (label, rows, hint) {
+  return '<details class="bf-fold set-more-fold"><summary>' + BF.dom.esc(label) +
+    (hint ? '<span class="taste-note">' + BF.dom.esc(hint) + '</span>' : '') +
+    '</summary>' + rows + '</details>';
+};
+
 /* 背景氛围的真实状态行。抽成函数而不是内联进 register：
    渲染时用它生成，改设置时用它就地替换 —— 两处共用一份逻辑，
    不会出现「初次渲染显示已暂停、改完设置却显示运行中」这种漂移。 */
@@ -138,24 +148,25 @@ BF.settingsUI.syncValues = function (keys) {
 };
 
 BF.settingsUI.register('appearance', 1, function () {
-  /* 背景氛围的真实状态。下拉框只反映「设置里选了什么」，而 BF.amb.blocked
-     还有 4 个外部条件（系统减少动效 / 分页模式 / 低帧降级 / 设置里的减少动效）
-     会让它静默不生效——这一行把不生效的原因直接写出来，
-     避免用户误以为是自己选错了。 */
-  return '<div class="settings-section" style="margin-bottom:16px"><h4 style="font-size:14px;margin-bottom:8px;color:var(--text)">外观</h4>' +
+  /* 外观 = 调色层：明暗/色板、强调色这类高频项直接露出；低频调色项收进「＋更多」。
+     换骨架项（黑白简约/曲径/A线/界面方案）迁到「界面」分区，语义归位。
+     背景氛围真实状态行的说明：下拉框只反映「设置里选了什么」，而 BF.amb.blocked
+     还有 4 个外部条件会让它静默不生效——这一行把原因写出来，避免误以为选错。 */
+  const more =
     BF.settingsUI._row('设置页布局', BF.settingsUI._sel('settingsLayout', [['overview', '概览下钻（默认 · 每区一张摘要卡，点进再改）'], ['grouped', '分组平铺（同区分组，控件仍全展开）'], ['flat', '原平铺（全部控件一次铺开）']])) +
-    BF.settingsUI._row('外观模式', BF.settingsUI._sel('appearance', BF.skin.opts())) +
-    BF.settingsUI._row('强调色', BF.settingsUI._accentSwatches()) +
     BF.settingsUI._row('亮度', '<span style="font-size:11px;color:var(--text-weak);flex:none">60</span><input type="range" min="60" max="140" step="5" value="' + (BF.settings.get('brightness') || 100) + '" data-set-num="brightness" style="flex:1"/><span style="font-size:11px;color:var(--text-weak);flex:none">140</span>') +
     BF.settingsUI._row('夜间自动', BF.settingsUI._sel('autoTheme', [['true', '开启（19:00–06:00 深色）'], ['false', '关闭']])) +
     BF.settingsUI._row('减少动效', BF.settingsUI._sel('reduceMotion', [['true', '开启'], ['false', '关闭']])) +
     BF.settingsUI._row('背景氛围', BF.settingsUI._sel('bgAnim', [['none', '关闭'], ['mist', '薄雾'], ['aurora', '极光'], ['ember', '余烬']])) +
     BF.settingsUI._ambRowHtml() +
     BF.settingsUI._row('书架密度', BF.settingsUI._sel('shelfDensity', [['compact', '紧凑'], ['normal', '标准'], ['comfortable', '宽松']])) +
-    BF.settingsUI._row('黑白简约风格<br/><span class="taste-note">灰度令牌 + 直角硬边的极简外观，与明暗/色板叠加生效，关闭即还原。这是一档叠加风格，不是替代界面</span>',
-      BF.settingsUI._sel('bwMode', [['false', '关闭'], ['true', '开启']])) +
-    BF.settingsUI._row('隐藏底部标签栏<br/><span class="taste-note">关掉后首页/书架/笔记/我的四页底部导航栏收起，页面切换与数据不受影响；恢复走顶栏齿轮「设置」或终端 settings hideTabBar false</span>',
-      BF.settingsUI._sel('hideTabBar', [['false', '关闭'], ['true', '开启']])) +
+    BF.settingsUI._row('隐藏底部标签栏<br/><span class="taste-note">关掉后四页底部导航栏收起，页面切换与数据不受影响；恢复走顶栏齿轮「设置」或终端 settings hideTabBar false</span>',
+      BF.settingsUI._sel('hideTabBar', [['false', '关闭'], ['true', '开启']]));
+  return '<div class="settings-section" style="margin-bottom:16px"><h4 style="font-size:14px;margin-bottom:8px;color:var(--text)">外观</h4>' +
+    '<div class="settings-intro">调色：明暗、色板、强调字，随时可改、即时生效。</div>' +
+    BF.settingsUI._row('外观模式', BF.settingsUI._sel('appearance', BF.skin.opts())) +
+    BF.settingsUI._row('强调色', BF.settingsUI._accentSwatches()) +
+    BF.settingsUI._moreFold('更多外观设置', more, '布局 · 亮度 · 夜间 · 动效 · 氛围 · 书架密度') +
     '</div>';
 });
 /* 界面口味：一条一行，行由 BF.TASTE 生成。手抄第二份的代价是加一条口味时
@@ -194,18 +205,26 @@ BF.settingsUI.register('taste', 1.5, function () {
    灰度令牌由 BF.theme.apply 末尾注入（BF.BW_*_TOKENS），结构层（圆角、
    阴影、纹理、反相件）见 <head> 末尾样式块；功能 DOM/事件零改动。 */
 BF.settingsUI.register('experimental', 1.6, function () {
-  return '<div class="settings-section"><h4>界面方案</h4>' +
-    '<div class="settings-intro">换一套界面的呈现方式；每条独立开关，关掉即完全还原。</div>' +
-    BF.settingsUI._row('界面风格<br/><span class="taste-note">材质外壳（朱砂 / Apple 毛玻璃 / 混搭）：只改视觉，不改功能。选 Apple 系即自带毛玻璃与流体交互（触控热区 / 弹簧缓动 / 焦点环 / 动效降级），无需另开开关</span>',
+  /* 界面 = 换骨架层：整屏换一套呈现方式。每项标清是「替代界面」（接管全局）还是
+     「叠加风格」（与当前主题共存），关掉即还原。data-ui（gazette）与曲径同属替代类。 */
+  return '<div class="settings-section"><h4>界面</h4>' +
+    '<div class="settings-intro">换一套界面的呈现方式，与上面的「外观」调色相互独立。标「替代」的接管全局、标「叠加」的与当前外观共存；关掉即完全还原。</div>' +
+    BF.settingsUI._row('界面风格 <span class="taste-note">叠加 · 材质外壳</span><br/><span class="taste-note">朱砂 / Apple 毛玻璃 / 混搭，只改视觉不改功能。选 Apple 系即自带毛玻璃与流体交互，无需另开开关</span>',
       BF.settingsUI._sel('skinStyle', [
         ['default', '朱砂书卷'],
         ['apple', 'Apple 系（毛玻璃 + 胶囊按钮）'],
         ['mixed', '混搭（Apple 外壳 + 原生阅读页）'],
       ])) +
-    BF.settingsUI._row('曲径界面<br/><span class="taste-note">多驿站式界面：今 / 架 / 迹 / 坊 / 笺五站串成一条路，独立路由与统计图；开启后应用落在曲径，右上「出口」与本开关是唯一退路；仅由此开关开/关</span>',
-      BF.settingsUI._sel('qjMode', [['false', '关闭'], ['true', '开启']])) +
-    BF.settingsUI._row('A 线·现行主题重分配<br/><span class="taste-note">不改色值，只重分配参数：标签字距改 em、区块标题主次由颜色而非字重表达、圆角只给纸面向元素、首页间距重编排、加毛玻璃层；与当前外观叠加生效，关闭即完全还原</span>',
-      BF.settingsUI._sel('aLineMode', [['false', '关闭（默认）'], ['true', '开启']])) +
+    BF.settingsUI._row('界面方案 <span class="taste-note">替代 · 默认经典</span><br/><span class="taste-note">「刊 · GAZETTE」是一套完整印刷编辑风界面（顶部刊头、右缘停靠面板、衬线正文）。默认经典＝当前界面原封不动；切换即时生效，随时切回，功能与配色不变。</span>',
+      BF.settingsUI._sel('uiStyle', BF.uiStyle ? BF.uiStyle.opts() : [['classic', '经典'], ['gazette', '刊 · GAZETTE']])) +
+    BF.settingsUI._row('黑白简约 <span class="taste-note">叠加 · 灰度极简</span><br/><span class="taste-note">灰度令牌 + 直角硬边，与明暗/色板叠加生效，关闭即还原</span>',
+      BF.settingsUI._sel('bwMode', [['false', '关闭'], ['true', '开启']])) +
+    BF.settingsUI._moreFold('更多界面方案',
+      BF.settingsUI._row('曲径界面 <span class="taste-note">替代 · 多驿站</span><br/><span class="taste-note">今 / 架 / 迹 / 坊 / 笺五站串成一条路，独立路由与统计图；开启后应用落在曲径，右上「出口」与本开关是唯一退路</span>',
+        BF.settingsUI._sel('qjMode', [['false', '关闭'], ['true', '开启']])) +
+      BF.settingsUI._row('A 线·主题重分配 <span class="taste-note">叠加 · 参数重排</span><br/><span class="taste-note">不改色值只重分配参数；与当前外观叠加生效，关闭即还原。两条细调在「界面口味」里（软阴影 / 液态玻璃）</span>',
+        BF.settingsUI._sel('aLineMode', [['false', '关闭（默认）'], ['true', '开启']])),
+      '曲径 · A线') +
     '</div>';
 });
 /* ── 统一阅读设置面板（设置第三层）：复用 BF.readPanel.html()，与微读浮层同一渲染源。

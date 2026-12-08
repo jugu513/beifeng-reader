@@ -13,6 +13,10 @@ BF.settings = (function () {
        两者才不会互相覆盖。bw/qj 两套实验界面各由自己的 bwMode/qjMode
        开关决定，不归这一档。 */
     skinStyle: 'default',
+    /* 界面方案（data-ui 轴）：classic=当前界面（默认，原封不动）；
+       gazette=「刊 / GAZETTE」印刷编辑风。与明暗·色板(data-skin)、材质(data-material)
+       三根轴正交并存，可自由组合；gazette 是一套完整界面，默认不启用。 */
+    uiStyle: 'classic',
     /* 曲径（实验）：多驿站式新界面，通过设置 → 实验 开关。 */
     qjMode: false,
     /* 黑白简约（实验）：全站灰度极简界面。令牌注入见 BF.theme.apply 末尾的

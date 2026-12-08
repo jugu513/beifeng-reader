@@ -51,6 +51,13 @@ BF.theme = {
     document.body.classList.toggle('mat-mixed', _mat === 'mixed');
     if (_mat === 'apple' || _mat === 'mixed') document.body.setAttribute('data-material', 'apple');
     else document.body.removeAttribute('data-material');
+    /* 界面方案轴（data-ui）：classic（默认）=当前界面，属性不落，现有规则原样生效；
+       gazette=「刊 / GAZETTE」印刷编辑风，10.css 里全部规则以
+       body[data-ui="gazette"] 作用域，只在此时匹配。第三根正交轴，与色板/材质互不写同一属性。
+       落点必须在 body 上（与 10.css 选择器一致），默认不落属性即零影响。 */
+    const _ui = BF.settings.get('uiStyle');
+    if (_ui === 'gazette') document.body.setAttribute('data-ui', 'gazette');
+    else document.body.removeAttribute('data-ui');
     /* 流体界面（实验 · appleFluid）：开启时把当前界面套上 Apple 材质（即「当前界面的
        Apple 化副本」，data-material=apple），再叠加 body.fluid-ui 流体交互优化层；
        关闭后由上方材质块原样还原。仅当材质轴没自己选 apple 时才补设，避免覆盖用户选择。 */
@@ -156,6 +163,21 @@ BF.theme = {
   },
   /* 当前生效外观档名（合并后档位名就是外观名） */
   name() { return BF.skin.get(); },
+};
+/* 界面方案门面（data-ui 轴）：与 BF.skin（明暗/色板）、data-material（材质）平级的第三根轴。
+   值域见 024.js DEFAULTS.uiStyle 与 040.js regEnum；默认 classic 不落属性，
+   即当前界面原封不动——用户主动切 gazette 才换脸，随时可切回。 */
+BF.uiStyle = {
+  OPTS: [['classic', '经典（北风现行界面）'], ['gazette', '刊 · GAZETTE（印刷编辑风）']],
+  get() { const v = BF.settings.get('uiStyle'); return v === 'gazette' ? 'gazette' : 'classic'; },
+  opts() { return BF.uiStyle.OPTS; },
+  label(k) { const hit = BF.uiStyle.OPTS.find(function (o) { return o[0] === k; }); return hit ? hit[1] : k; },
+  set(k) {
+    if (k !== 'classic' && k !== 'gazette') return false;
+    BF.settings.set('uiStyle', k);
+    try { BF.theme.apply(); } catch (e) {}
+    return true;
+  },
 };
 try {
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () {

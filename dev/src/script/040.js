@@ -220,6 +220,7 @@ BF.app.renderBookshelf = function (opts) {
   /* 合法值名单交给写入侧（与设置下拉同一套守卫）：脏值不会静默排成默认档 */
   try { BF.settings.regEnum('shelfSort', Object.keys(sorters)); } catch (e) {}
   try { BF.settings.regEnum('moreMenuStyle', ['dropdown', 'panel']); } catch (e) {}
+  try { BF.settings.regEnum('uiStyle', ['classic', 'gazette']); } catch (e) {}
   try { BF.settings.regEnum('aiConvLang', ['en', 'zh']); } catch (e) {}
   if (sorters[sort]) {
     /* 升降序因子：每个 sorter 原样就是既有的「降序基准」（recent/imported/progress/words
