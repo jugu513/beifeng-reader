@@ -67,8 +67,28 @@ const masked = new Uint8Array(lines.length);
 for (const [a, b] of cuts) { const s = lineOf(a), e = lineOf(b); for (let l = s; l <= e && l < lines.length; l++) if (lineStarts[l] >= a && lineStarts[l] < b) masked[l] = 1; }
 
 const rows = [];
+/* gazette 并存界面豁免：body[data-ui="gazette"] 作用域内的规则，其令牌声明与 classic
+   逐字相同（同一套配色的第二份呈现），是「双版本并存」的应有之义，不是意外的重复事实源。
+   进入这类选择器后按花括号深度跟踪，块内所有行不参与判重。 */
+const gzMask = new Uint8Array(lines.length);
+{
+  let depth = 0;
+  const isOpen = (s) => (s.match(/\{/g) || []).length;
+  const isClose = (s) => (s.match(/\}/g) || []).length;
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (depth === 0 && /data-ui\s*=\s*["']gazette/.test(line)) {
+      gzMask[i] = 1;
+      depth += isOpen(line) - isClose(line);
+    } else if (depth > 0) {
+      gzMask[i] = 1;
+      depth += isOpen(line) - isClose(line);
+      if (depth <= 0) depth = 0;
+    }
+  }
+}
 for (let i = 0; i < lines.length; i++) {
-  if (masked[i]) continue;
+  if (masked[i] || gzMask[i]) continue;
   let t = lines[i].replace(/\s+/g, ' ').trim();
   if (!t || /^[{}();,]+$/.test(t)) { rows.push({ ln: i + 1, norm: '' }); continue; }
   rows.push({ ln: i + 1, norm: t });

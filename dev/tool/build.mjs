@@ -21,7 +21,7 @@ const OUT = process.argv[2] ? path.resolve(process.argv[2]) : path.join(ROOT, '�
 
 const tpl = fs.readFileSync(TEMPLATE, 'utf8');
 let out = tpl;
-for (let i = 1; i <= 9; i++) {
+for (let i = 1; i <= 10; i++) {
   const ph = '{{STYLE_' + String(i).padStart(2, '0') + '}}';
   const cssFile = path.join(SRC, 'styles', String(i).padStart(2, '0') + '.css');
   if (!fs.existsSync(cssFile)) throw new Error('缺 CSS 模块：' + cssFile);
