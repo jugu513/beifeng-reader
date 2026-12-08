@@ -44254,7 +44254,7 @@ BF.settingsUI.register('reading', 2, function () {
        设置区只留一行引导去阅读器召唤；完整排版项折进「＋更多」备查，
        避免与遥控器两套滑块并排、用户不知道哪个权威。 */
     BF.settingsUI._row('排版 · 字号 · 配色', '<span class="taste-note">这些已收进阅读器的「快捷设置」（遥控器），改那里即改这里，同一份数据。</span> <button type="button" class="btn btn-sm" data-open-readpanel>打开排版面板 ›</button>') +
-    BF.settingsUI._moreFold('字体与排版（完整项）<br/><span class="taste-note">遥控器里调更顺手；这里供不在阅读器时修改</span>',
+    BF.settingsUI._moreFold('字体与排版（完整项）',
       /* 滑块区间取 RANGES：快捷键能把字号推到 10 与 40，滑块只到 12–32 就会
          出现「拖到头的 32」与「快捷键留下的 40」两套显示口径 */
       BF.settingsUI._row('字号', '<input type="range" min="' + BF.settings.RANGES.fontSize.min + '" max="' + BF.settings.RANGES.fontSize.max + '" step="1" value="' + fs + '" data-set-num="fontSize" style="flex:1"/><span style="font-size:12px;color:var(--text-weak)">' + fs + 'px</span>') +
@@ -44265,7 +44265,7 @@ BF.settingsUI.register('reading', 2, function () {
       BF.settingsUI._row('字体', BF.settingsUI._sel('fontFamily', [['sans', '无衬线'], ['serif', '衬线'], ['kai', '楷体']])) +
       BF.settingsUI._row('首行缩进', BF.settingsUI._sel('noIndent', [['false', '开启'], ['true', '关闭']])) +
       BF.settingsUI._row('对齐方式', BF.settingsUI._sel('textAlign', [['left', '左对齐'], ['justify', '两端对齐'], ['center', '居中'], ['right', '右对齐']])),
-      '字号/行距/字体/缩进/对齐'
+      '字号/行距/字体/缩进/对齐 · 阅读器遥控器里调更顺手'
     ) +
     /* 翻页手势（轮2）：读数在 083.js 手势消费点，默认沿用原行为，只给显式调整的人新玩法。 */
     BF.settingsUI._sub('翻页手势',
@@ -57536,7 +57536,11 @@ BF.readRemote = (function () {
     _closeFn = function (e) {
       if (el.isConnected && !el.contains(e.target) && !(e.target.closest && e.target.closest('[data-remote-open]'))) close();
     };
-    requestAnimationFrame(function () { if (el.isConnected) document.removeEventListener('click', _closeFn), document.addEventListener('click', _closeFn); });
+    requestAnimationFrame(function () {
+      if (!el.isConnected) return;
+      document.removeEventListener('click', _closeFn);
+      document.addEventListener('click', _closeFn);
+    });
   }
 
   function toggle() {

@@ -90,7 +90,11 @@ BF.readRemote = (function () {
     _closeFn = function (e) {
       if (el.isConnected && !el.contains(e.target) && !(e.target.closest && e.target.closest('[data-remote-open]'))) close();
     };
-    requestAnimationFrame(function () { if (el.isConnected) document.removeEventListener('click', _closeFn), document.addEventListener('click', _closeFn); });
+    requestAnimationFrame(function () {
+      if (!el.isConnected) return;
+      document.removeEventListener('click', _closeFn);
+      document.addEventListener('click', _closeFn);
+    });
   }
 
   function toggle() {
