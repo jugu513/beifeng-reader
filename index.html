@@ -2270,6 +2270,17 @@ body.reduce-motion .drawer-item:active { transform: none; }
 .cp-check{display:flex;align-items:center;gap:8px}
 .cp-acts{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
 .cp-danger{color:var(--danger)}
+/* 阅读器遥控器（快捷设置浮层）：只在阅读器召唤，复用 mr-ts-* 行样式 */
+.bf-remote{position:fixed;right:20px;bottom:74px;z-index:1200;width:min(360px,calc(100vw - 32px));max-height:calc(100vh - 140px);overflow:auto;background:var(--bg-panel);color:var(--text);border:1px solid var(--border);border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.28);padding:12px 14px}
+.bf-remote__head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.bf-remote__title{font-size:14px;font-weight:600}
+.bf-remote__sec{border-top:1px solid var(--border);padding-top:8px;margin-top:8px}
+.bf-remote__label{font-size:12px;color:var(--text-weak);margin-bottom:6px}
+.bf-remote__acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.bf-remote__foot{font-size:11px;color:var(--text-dim);line-height:1.6;margin-top:10px;border-top:1px solid var(--border);padding-top:8px}
+/* 一键场景预设下拉（原四个按钮收成单个 select） */
+.scene-select-wrap{margin-bottom:12px}
+.scene-select-wrap .select{width:100%}
 </style>
 <style>
 
@@ -42829,10 +42840,13 @@ BF.scene = {
     BF.noti.success('已应用场景：' + name);
   },
   html() {
-    return '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px">' +
+    /* 场景预设收成单个下拉（原四个按钮平铺占一行、显得杂）。
+       选项 value 仍是场景名，选即应用；占位项 value 空不触发。 */
+    return '<div class="scene-select-wrap"><select class="select" data-scene-select aria-label="一键场景预设">' +
+      '<option value="">一键场景预设…</option>' +
       Object.keys(BF.SCENES).map(function (n) {
-        return '<button class="btn btn-xs" data-scene="' + BF.dom.escAttr(n) + '">' + BF.dom.esc(n) + '</button>';
-      }).join('') + '</div>';
+        return '<option value="' + BF.dom.escAttr(n) + '">' + BF.dom.esc(n) + '</option>';
+      }).join('') + '</select></div>';
   },
 };
 /* ================= 扩展中心（pluginCenter）：设置页「插件」节 =================
@@ -43618,20 +43632,25 @@ BF.settingsUI.render = function (opt) {
     return;
   }
   const canIO = !all && typeof IntersectionObserver === 'function';
-  /* 场景预设置于设置面板顶部（同款：一次点击改一组排版，省去逐项调参） */
+  /* 场景预设置于设置面板顶部（单个下拉：一次选择改一组排版，省去逐项调参） */
   const sc = document.createElement('div');
   sc.innerHTML = BF.scene.html();
-  sc.querySelectorAll('[data-scene]').forEach(function (btn) {
-    btn.addEventListener('click', function () {
-      BF.scene.apply(btn.getAttribute('data-scene'));
-      /* 点场景原触发十区全量重建（丢滚动）；改局部重建受影响分区，
+  const sceneSel = sc.querySelector('[data-scene-select]');
+  if (sceneSel) {
+    sceneSel.addEventListener('change', function () {
+      const name = sceneSel.value;
+      if (!name) return;
+      BF.scene.apply(name);
+      /* 复位到占位，方便下次再选同一个场景；随后重建会重挂本节点，这里先置空保险 */
+      sceneSel.value = '';
+      /* 选场景原触发十区全量重建（丢滚动）；改局部重建受影响分区，
          仿插件区 _refresh 先验：rerender 不中才回落全量。 */
       let ok = false;
       try { ok = !!(BF.settingsUI.rerender && BF.settingsUI.rerender('appearance')); } catch (e) {}
       try { BF.settingsUI.rerender && BF.settingsUI.rerender('reading'); } catch (e) {}
       if (!ok) BF.settingsUI.render();
     });
-  });
+  }
   b.appendChild(sc);
 
   const build = function (host, sec) {
@@ -44231,21 +44250,22 @@ BF.settingsUI.register('readPanel', 2.2, function () {
 BF.settingsUI.register('reading', 2, function () {
   const fs = BF.settings.get('fontSize');
   return '<div class="settings-section" style="margin-bottom:16px"><h4 style="font-size:14px;margin-bottom:8px;color:var(--text)">阅读</h4>' +
-    /* 统一面板入口：阅读设置面板被阅读器与设置两处引用，点这里下钻到第三层的同一组件。 */
-    BF.settingsUI._row('阅读设置面板', '<button type="button" class="btn btn-sm" data-open-readpanel>打开排版 / 字号 / 配色面板 ›</button>') +
-    BF.settingsUI._sub('字体与排版',
+    /* 排版/字号/行距/配色已收进阅读器「遥控器」（快捷方式，与这里同源）。
+       设置区只留一行引导去阅读器召唤；完整排版项折进「＋更多」备查，
+       避免与遥控器两套滑块并排、用户不知道哪个权威。 */
+    BF.settingsUI._row('排版 · 字号 · 配色', '<span class="taste-note">这些已收进阅读器的「快捷设置」（遥控器），改那里即改这里，同一份数据。</span> <button type="button" class="btn btn-sm" data-open-readpanel>打开排版面板 ›</button>') +
+    BF.settingsUI._moreFold('字体与排版（完整项）<br/><span class="taste-note">遥控器里调更顺手；这里供不在阅读器时修改</span>',
       /* 滑块区间取 RANGES：快捷键能把字号推到 10 与 40，滑块只到 12–32 就会
          出现「拖到头的 32」与「快捷键留下的 40」两套显示口径 */
       BF.settingsUI._row('字号', '<input type="range" min="' + BF.settings.RANGES.fontSize.min + '" max="' + BF.settings.RANGES.fontSize.max + '" step="1" value="' + fs + '" data-set-num="fontSize" style="flex:1"/><span style="font-size:12px;color:var(--text-weak)">' + fs + 'px</span>') +
-      /* R4 口径统一：行距与阅读设置面板同用一条 1.3–2.6 滑块（原三档下拉与面板滑块、
-         快捷键 ±0.1 三套口径并存，同一 key 三种显示，现已收敛为一条连续口径）。 */
+      /* R4 口径统一：行距与阅读设置面板同用一条 1.3–2.6 滑块 */
       BF.settingsUI._row('行距', '<input type="range" class="set-range" min="1.3" max="2.6" step="0.1" value="' + Number(BF.settings.get('lineHeight') || 1.9) + '" data-set-num="lineHeight"/><span class="set-val">' + Number(BF.settings.get('lineHeight') || 1.9).toFixed(1) + '</span>') +
       BF.settingsUI._row('字间距', '<span style="font-size:11px;color:var(--text-weak);flex:none">0</span><input type="range" min="0" max="4" step="0.5" value="' + (BF.settings.get('wordSpacing') || 0) + '" data-set-num="wordSpacing" style="flex:1"/><span style="font-size:11px;color:var(--text-weak);flex:none">4</span>') +
       BF.settingsUI._row('段间距', '<span style="font-size:11px;color:var(--text-weak);flex:none">0.5</span><input type="range" min="0.5" max="2" step="0.1" value="' + (BF.settings.get('paraSpacing') || 1) + '" data-set-step="paraSpacing" style="flex:1"/><span style="font-size:11px;color:var(--text-weak);flex:none">2</span>') +
       BF.settingsUI._row('字体', BF.settingsUI._sel('fontFamily', [['sans', '无衬线'], ['serif', '衬线'], ['kai', '楷体']])) +
       BF.settingsUI._row('首行缩进', BF.settingsUI._sel('noIndent', [['false', '开启'], ['true', '关闭']])) +
-      /* 对齐四选：新键 textAlign 优先，'' 回退老 justify 布尔（老存档不变） */
-      BF.settingsUI._row('对齐方式', BF.settingsUI._sel('textAlign', [['left', '左对齐'], ['justify', '两端对齐'], ['center', '居中'], ['right', '右对齐']]))
+      BF.settingsUI._row('对齐方式', BF.settingsUI._sel('textAlign', [['left', '左对齐'], ['justify', '两端对齐'], ['center', '居中'], ['right', '右对齐']])),
+      '字号/行距/字体/缩进/对齐'
     ) +
     /* 翻页手势（轮2）：读数在 083.js 手势消费点，默认沿用原行为，只给显式调整的人新玩法。 */
     BF.settingsUI._sub('翻页手势',
@@ -44407,23 +44427,22 @@ BF.settingsUI.register('tts', 4, function () {
       S._row('窄屏读数', S._sel('ttsCompactNarrow', [['false', '保留（默认 · 空间不足时压缩）'], ['true', '收起（窄屏隐藏已播时间与倍速）']])) +
       S._row('停止时隐藏面板', S._sel('ttsHideOnStop', [['true', '开启'], ['false', '关闭']]))
     ) +
-    /* 缓存与体检只对「这一屏里还有联网档」有意义：策略=浏览器语音时
-       既没有音频可缓存，也没有线路可探，画出来只是三行没人按的按钮。 */
-    (anyOnline ? S._sub('缓存与体检',
-      BF.settingsUI._row('在线音频缓存', BF.settingsUI._sel('ttsCache', [['false', '关闭'], ['true', '开启（上限 64MB）']])) +
-      '<div class="pane-hint">开启后把合成好的音频与逐词边界留在本机（上限 64MB，超出按最久未用淘汰），回听与重读零请求、命中缓存的句子照样逐词跟随；重分章或换切句方式后，那一节用不到的旧条目会顺手压掉。删除书籍或在「清空临时数据」里会一并清掉。隐私模式下不读不写。</div>' +
-      BF.settingsUI._row('通道状态', '<span class="pane-hint" data-tts-health-text>' + (function () { try { const s = BF.tts.health.status(); return s.code ? s.text : '未检测'; } catch (e) { return '未检测'; } })() + '</span> ' +
-        '<button class="btn btn-xs" data-tts-health-probe>测一次</button> ' +
-        '<button class="btn btn-xs" data-tts-health-copy>复制诊断</button>') +
-      '<div class="pane-hint">体检只在真用过在线语音之后自动做一次：不发出声音、不播任何音频，只发一个字试探线路，十分钟内最多一次。想立刻查就点「测一次」。结果只影响「在线语音能不能用」的判断与提示。</div>'
-    ) : '') +
-    S._sub('测试',
-      '<div class="tts-test-bar"><button class="btn btn-sm" data-tts-preview>试听（只测单次连接，不走重试与降级）</button>' +
-      /* 联网探测改成手动按钮：打开这一屏不再自动向微软发请求、
-         也不再拿用户的 MiMo 密钥白打一次合成（配额与「未经同意的出门」都省掉）。
-         策略=浏览器语音时这一枚不画：没有联网档可探。 */
-      (anyOnline ? '<button class="btn btn-sm" data-tts-probe>测一次连接（会真实请求）</button>' : '') +
-      '<span class="tts-probe-state" id="tts-probe-state">' + BF.dom.esc(BF.tts.stab.lampText()) + '</span></div>'
+    /* 缓存与体检、试听收进「更多」：它们只对「这一屏还有联网档」有意义，
+       且是低频诊断，不该挤在引擎/节奏这些常用项旁边。 */
+    S._moreFold('更多 · 缓存体检与试听',
+      (anyOnline ? S._sub('缓存与体检',
+        BF.settingsUI._row('在线音频缓存', BF.settingsUI._sel('ttsCache', [['false', '关闭'], ['true', '开启（上限 64MB）']])) +
+        '<div class="pane-hint">开启后把合成好的音频与逐词边界留在本机（上限 64MB，超出按最久未用淘汰），回听与重读零请求。</div>' +
+        BF.settingsUI._row('通道状态', '<span class="pane-hint" data-tts-health-text>' + (function () { try { const s = BF.tts.health.status(); return s.code ? s.text : '未检测'; } catch (e) { return '未检测'; } })() + '</span> ' +
+          '<button class="btn btn-xs" data-tts-health-probe>测一次</button> ' +
+          '<button class="btn btn-xs" data-tts-health-copy>复制诊断</button>')
+      ) : '') +
+      S._sub('测试',
+        '<div class="tts-test-bar"><button class="btn btn-sm" data-tts-preview>试听（只测单次连接，不走重试与降级）</button>' +
+        (anyOnline ? '<button class="btn btn-sm" data-tts-probe>测一次连接（会真实请求）</button>' : '') +
+        '<span class="tts-probe-state" id="tts-probe-state">' + BF.dom.esc(BF.tts.stab.lampText()) + '</span></div>'
+      ),
+      '缓存/通道体检/试听'
     ) +
     '</div>';
 });
@@ -44751,24 +44770,24 @@ BF.settingsUI.register('ai', 5, function () {
       BF.settingsUI._row('搜索并发度', BF.settingsUI._sel('aiSearchPar', [['2', '2'], ['6', '6'], ['10', '10'], ['16', '16']])) +
       BF.settingsUI._row('提示词预设', '<button class="btn btn-xs" data-edit-prompts>编辑提示词…</button>')
     ) +
-    BF.settingsUI._sub('稳定性与自动化',
-      BF.settingsUI._row('并发数', BF.settingsUI._sel('aiConcurrency', [['1', '1'], ['2', '2'], ['4', '4'], ['8', '8']])) +
-      BF.settingsUI._row('重试次数', BF.settingsUI._sel('aiRetries', [['0', '0'], ['1', '1'], ['2', '2'], ['3', '3'], ['4', '4']])) +
-      /* 自动降级会用目标服务商的内置 key 把正文改道第三方，必须可拒绝。
-         此处与降级通知里的「拒绝降级」按钮写同一个键（aiAutoDegrade）。 */
-      BF.settingsUI._row('自动降级', BF.settingsUI._sel('aiAutoDegrade', [['true', '开启（服务商连续失败时自动切换其内置通道）'], ['false', '关闭（失败即提示，不把正文改道第三方）']])) +
-      BF.settingsUI._row('自动切换', '<span style="font-size:12px;color:var(--text-dim)">服务商连续失败自动换一个 · 模型按成功率选择</span> <button class="btn btn-xs" data-smart-reset>重置选择记忆</button>') +
-      BF.settingsUI._row('导入后 AI 增强', BF.settingsUI._sel('aiImportEnhance', [['true', '开启（导入自动生成摘要/标签）'], ['false', '关闭']])) +
-      BF.settingsUI._row('AI 分章', BF.settingsUI._sel('aiAutoSplit', [['true', '开启（按情节切分章节）'], ['false', '关闭（用字数/正则）']])) +
-      BF.settingsUI._row('AI 自动打标签', BF.settingsUI._sel('aiAutoTag', [['true', '开启（导入自动生成标签）'], ['false', '关闭']]))
-    ) +
-    BF.settingsUI._sub('目标与锁',
-      BF.settingsUI._row('每日阅读目标（分钟，0=不设目标）', '<input type="number" min="0" max="600" value="' + BF.settings.num('readGoal', 30) + '" data-set-num="readGoal" style="flex:1"/>') +
-      /* 目标是否纳入专注可配（默认关）。
-         与「每日阅读目标」同区——二者共同决定
-         「今日 X 分钟」的构成。 */
-      BF.settingsUI._row('目标纳入专注', BF.settingsUI._sel('goalIncludeFocus', [['false', '关闭（专注不计入阅读目标）'], ['true', '开启（专注计入阅读目标）']])) +
-      BF.settingsUI._row('启动锁（PIN）', '<span style="font-size:12px;color:var(--text-dim)">' + (BF.ai.store.pinLocked() ? '已启用（防误触 / 防翻看，不加密存储）' : '未设置') + '</span> <button class="btn btn-xs" data-pin-manage>' + (BF.ai.store.pinLocked() ? '修改/关闭' : '设置 PIN') + '</button>')
+    BF.settingsUI._moreFold('更多 · 稳定性、自动化与目标',
+      BF.settingsUI._sub('稳定性与自动化',
+        BF.settingsUI._row('并发数', BF.settingsUI._sel('aiConcurrency', [['1', '1'], ['2', '2'], ['4', '4'], ['8', '8']])) +
+        BF.settingsUI._row('重试次数', BF.settingsUI._sel('aiRetries', [['0', '0'], ['1', '1'], ['2', '2'], ['3', '3'], ['4', '4']])) +
+        /* 自动降级会用目标服务商的内置 key 把正文改道第三方，必须可拒绝。
+           此处与降级通知里的「拒绝降级」按钮写同一个键（aiAutoDegrade）。 */
+        BF.settingsUI._row('自动降级', BF.settingsUI._sel('aiAutoDegrade', [['true', '开启（服务商连续失败时自动切换其内置通道）'], ['false', '关闭（失败即提示，不把正文改道第三方）']])) +
+        BF.settingsUI._row('自动切换', '<span style="font-size:12px;color:var(--text-dim)">服务商连续失败自动换一个 · 模型按成功率选择</span> <button class="btn btn-xs" data-smart-reset>重置选择记忆</button>') +
+        BF.settingsUI._row('导入后 AI 增强', BF.settingsUI._sel('aiImportEnhance', [['true', '开启（导入自动生成摘要/标签）'], ['false', '关闭']])) +
+        BF.settingsUI._row('AI 分章', BF.settingsUI._sel('aiAutoSplit', [['true', '开启（按情节切分章节）'], ['false', '关闭（用字数/正则）']])) +
+        BF.settingsUI._row('AI 自动打标签', BF.settingsUI._sel('aiAutoTag', [['true', '开启（导入自动生成标签）'], ['false', '关闭']]))
+      ) +
+      BF.settingsUI._sub('目标与锁',
+        BF.settingsUI._row('每日阅读目标（分钟，0=不设目标）', '<input type="number" min="0" max="600" value="' + BF.settings.num('readGoal', 30) + '" data-set-num="readGoal" style="flex:1"/>') +
+        BF.settingsUI._row('目标纳入专注', BF.settingsUI._sel('goalIncludeFocus', [['false', '关闭（专注不计入阅读目标）'], ['true', '开启（专注计入阅读目标）']])) +
+        BF.settingsUI._row('启动锁（PIN）', '<span style="font-size:12px;color:var(--text-dim)">' + (BF.ai.store.pinLocked() ? '已启用（防误触 / 防翻看，不加密存储）' : '未设置') + '</span> <button class="btn btn-xs" data-pin-manage>' + (BF.ai.store.pinLocked() ? '修改/关闭' : '设置 PIN') + '</button>')
+      ),
+      '并发/重试/自动降级/目标/PIN'
     ) +
     '</div>';
 });
@@ -44894,21 +44913,24 @@ BF.settingsUI.register('data', 6, function () {
       '</div>'
     ) +
     BF.settingsUI._sub('存储分配', BF.settingsUI._storageAllocHtml()) +
-    BF.settingsUI._sub('会话与通知',
-      BF.settingsUI._row('会话恢复', BF.settingsUI._sel('sessionRestore', [['true', '开启（启动恢复上次阅读）'], ['false', '关闭（按落地页设定）']])) +
-      BF.settingsUI._row('再次回到时打开', BF.settingsUI._sel('returnPage', [['shelf', '书架（默认）'], ['home', '主页']])) +
-      '<div class="bf-set-hint">会话恢复开启时优先回到上次阅读的书；关闭后按本项停在书架或主页。</div>' +
-      BF.settingsUI._row('桌面通知', BF.settingsUI._sel('desktopNoti', [['true', '开启'], ['false', '关闭']])) +
-      BF.settingsUI._row('免打扰', BF.settingsUI._sel('notiMute', [['false', '关闭（正常弹卡片）'], ['true', '开启（不弹卡片，历史与未读照记；故障级始终弹）']]))
-    ) +
-    BF.settingsUI._sub('隐私与日志',
-      BF.settingsUI._row('导出时询问加密', BF.settingsUI._sel('askOnExport', [['true', '每次导出都问'], ['false', '直接导出（明文）']])) +
-      BF.settingsUI._row('隐私模式', BF.settingsUI._sel('privacyMode', [['true', '开启'], ['false', '关闭']])) +
-      BF.settingsUI._row('外部图片', BF.settingsUI._sel('remoteImg', [['false', '不自动加载（点一下再看）'], ['true', '直接加载']])) +
-      BF.settingsUI._row('记录普通日志', BF.settingsUI._sel('captureLog', [['true', '开启'], ['false', '仅警告与错误']])) +
-      BF.settingsUI._row('控制台输出', BF.settingsUI._sel('consoleEcho', [['true', '开启'], ['false', '关闭']])) +
-      BF.settingsUI._row('日志保留天数', BF.settingsUI._sel('captureLogDays', [['1', '1 天'], ['3', '3 天'], ['7', '7 天'], ['30', '30 天']])) +
-      BF.settingsUI._row('存储持久化', '<span style="font-size:12px;color:var(--text-dim)">' + (BF.store && BF.store.persistLabel ? BF.store.persistLabel() : '检测中…') + '</span>')
+    BF.settingsUI._moreFold('更多 · 会话、隐私与日志',
+      BF.settingsUI._sub('会话与通知',
+        BF.settingsUI._row('会话恢复', BF.settingsUI._sel('sessionRestore', [['true', '开启（启动恢复上次阅读）'], ['false', '关闭（按落地页设定）']])) +
+        BF.settingsUI._row('再次回到时打开', BF.settingsUI._sel('returnPage', [['shelf', '书架（默认）'], ['home', '主页']])) +
+        '<div class="bf-set-hint">会话恢复开启时优先回到上次阅读的书；关闭后按本项停在书架或主页。</div>' +
+        BF.settingsUI._row('桌面通知', BF.settingsUI._sel('desktopNoti', [['true', '开启'], ['false', '关闭']])) +
+        BF.settingsUI._row('免打扰', BF.settingsUI._sel('notiMute', [['false', '关闭（正常弹卡片）'], ['true', '开启（不弹卡片，历史与未读照记；故障级始终弹）']]))
+      ) +
+      BF.settingsUI._sub('隐私与日志',
+        BF.settingsUI._row('导出时询问加密', BF.settingsUI._sel('askOnExport', [['true', '每次导出都问'], ['false', '直接导出（明文）']])) +
+        BF.settingsUI._row('隐私模式', BF.settingsUI._sel('privacyMode', [['true', '开启'], ['false', '关闭']])) +
+        BF.settingsUI._row('外部图片', BF.settingsUI._sel('remoteImg', [['false', '不自动加载（点一下再看）'], ['true', '直接加载']])) +
+        BF.settingsUI._row('记录普通日志', BF.settingsUI._sel('captureLog', [['true', '开启'], ['false', '仅警告与错误']])) +
+        BF.settingsUI._row('控制台输出', BF.settingsUI._sel('consoleEcho', [['true', '开启'], ['false', '关闭']])) +
+        BF.settingsUI._row('日志保留天数', BF.settingsUI._sel('captureLogDays', [['1', '1 天'], ['3', '3 天'], ['7', '7 天'], ['30', '30 天']])) +
+        BF.settingsUI._row('存储持久化', '<span style="font-size:12px;color:var(--text-dim)">' + (BF.store && BF.store.persistLabel ? BF.store.persistLabel() : '检测中…') + '</span>')
+      ),
+      '会话恢复/通知/隐私/日志'
     ) +
     '</div>';
 });
@@ -50623,6 +50645,7 @@ BF.uiMenu = (function () {
           BF.library.resplitBook(_bid);   /* 确认内聚于能力，入口不再问 */
         } },
         { id: 'autoscroll', label: '自动滚动', g: 'reading', attrs: 'data-autoscroll' },
+        { id: 'readRemote', label: '快捷设置（遥控器）', g: 'reading', attrs: 'data-remote-open' },
         { id: 'opfsSnap', label: 'OPFS 快照', g: 'transfer', attrs: 'data-opfs-snap' },
         { id: 'opfsRestore', label: 'OPFS 恢复', g: 'transfer', attrs: 'data-opfs-restore' },
         ...common,
@@ -52932,7 +52955,7 @@ BF.help = (function () {
       '<p style="color:var(--warning-ink)">程序已配备「北风内置」免费模型，开箱即用，无需注册或填写。要用其它服务商或付费模型，需在「设置 → AI 服务」自行填密钥；自填密钥只存本机，导出设置或备份即等于交出密钥。</p>' +
       '<h4 id="help-sec-core" class="help-sec">核心功能</h4><ul>' +
       '<li><b>导入</b>：TXT 文件 / 剪贴板 / URL；支持自动分章与正则自定义分章。</li>' +
-      '<li><b>阅读</b>：滚动 / 分页双模式；字号、行距、字距、页边距在「阅读设置面板」调（阅读器与设置同源），色温、阅读滤镜在设置→阅读调；场景预设直接套用。</li>' +
+      '<li><b>阅读</b>：滚动 / 分页双模式；字号、行距、配色、朗读在阅读器「更多 → 快捷设置」（遥控器）里调最顺手，改了与设置面板同源同步；色温、阅读滤镜在设置→阅读调；场景预设用设置顶部的下拉一键套用。</li>' +
       '<li><b>标注</b>：书签、划线（下划线 / 波浪线 / 底色）、笔记、生词本，均存本地；笔记页可按文字、类型或书名过滤。</li>' +
       '<li><b>朗读</b>：Edge / MiMo / 谷歌翻译 / 浏览器四种引擎自动择优，一种不可用自动换下一种；断网自动重连、卡顿自动恢复；支持断点续播与单击段落朗读，语速每本书独立记忆。</li>' +
       '<li><b>AI 研读</b>：问书、摘要、角色档案等（设置中配置 API 后可用）。</li>' +
@@ -52965,8 +52988,8 @@ BF.help = (function () {
       '<li><b>朗读没声音？</b> 浏览器引擎需系统语音；Edge 引擎需以 Edge 打开；MiMo 需配置密钥。在线引擎故障会自动回落到下一级（最终落到浏览器语音），仍无声请检查系统语音包。</li>' +
       '<li><b>数据在哪？</b> 全部在本地，清除浏览器数据会一并删除，建议定期备份。想让书和笔记即使清缓存也在：Windows 双击 <code>启动北风.bat</code>，macOS / Linux 在目录里运行 <code>./启动北风.sh</code>，它会开一个只绑本机的服务并把数据镜像到 <code>data/</code> 目录。</li></ul>' +
       '<h4 id="help-sec-read" class="help-sec">阅读设置</h4><ul>' +
-      '<li><b>字号 / 行距 / 字距 / 页边距</b>：阅读器「字体」面板与设置→阅读→阅读设置面板（同一套）均可调，改完即生效；字号每本书独立记忆。</li>' +
-      '<li><b>色温 / 阅读滤镜 / 场景预设</b>：设置→阅读，直接套用。</li>' +
+      '<li><b>字号 / 行距 / 字距 / 页边距</b>：阅读器「更多 → 快捷设置」（遥控器）与设置→阅读→字体与排版（更多里）均可调，同一份数据、改一处另一处跟着变；字号每本书独立记忆。</li>' +
+      '<li><b>色温 / 阅读滤镜</b>：设置→阅读调。<b>场景预设</b>：设置面板顶部下拉，选一个即套用一组排版配色。</li>' +
       '<li><b>分页</b>：设置→阅读切换滚动 / 分页双模式，切换时保持阅读位置。</li>' +
       '<li><b>夜间自动</b>：设置中开启后 19:00–06:00 自动深色；手动切换主题会关闭本开关。</li>' +
       '<li><b>自动滚动</b>：阅读器更多菜单开启，按 a 键控制（空格是翻页）。</li></ul>' +
@@ -57421,6 +57444,113 @@ BF.rtf = {
   },
 };
 /* RTF 段结束 */
+/* ================= 阅读器遥控器（快捷设置面板） =================
+   一个只在阅读器里能召唤的浮层，充当阅读设置的「快捷方式」。
+   它掌管「阅读排版 + 朗读」的常用项，全部复用现有同一套绑定：
+     · 排版：BF.readPanel.mount() —— 私有 data-rp，写 settings（含随书偏好双写），
+       与「设置 → 阅读设置面板」是同一组件、同一份数据；
+     · 朗读：data-set-num="ttsRate" 走 141.js 全局委托写 settings；
+       data-tts 按钮走 172.js 委托调 BF.tts。
+   所以「改遥控器 = 改设置面板对应项」，同源双向，不是新机制、不跨设备。
+   入口：阅读器「更多」菜单的「快捷设置（遥控器）」一项；非阅读器不出现。 */
+BF.readRemote = (function () {
+  const ID = 'bf-read-remote';
+  let _closeFn = null;
+
+  function _inReader() {
+    try { return BF.appState && BF.appState.currentPage === 'reader'; } catch (e) { return false; }
+  }
+
+  function close() {
+    const el = document.getElementById(ID);
+    if (el && el.remove) el.remove();
+    if (_closeFn) { document.removeEventListener('click', _closeFn); _closeFn = null; }
+  }
+
+  function open() {
+    /* 只有阅读器能召唤：保险丝，防止从别的入口误触。 */
+    if (!_inReader()) { try { BF.noti && BF.noti.warn('请先进阅读页再打开快捷设置'); } catch (e) {} return; }
+    const existing = document.getElementById(ID);
+    if (existing) { close(); return; }
+
+    const el = document.createElement('div');
+    el.id = ID;
+    el.className = 'bf-remote';
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-label', '阅读快捷设置');
+
+    /* 头部：标题 + 关闭 */
+    const head = document.createElement('div');
+    head.className = 'bf-remote__head';
+    head.innerHTML = '<span class="bf-remote__title">快捷设置</span>' +
+      '<button type="button" class="btn btn-xs" data-remote-close aria-label="关闭">✕</button>';
+    el.appendChild(head);
+
+    /* 排版区：复用统一阅读设置面板组件（同源，含随书偏好双写）。 */
+    const tp = document.createElement('div');
+    tp.className = 'bf-remote__sec';
+    const tpH = document.createElement('div');
+    tpH.className = 'bf-remote__label';
+    tpH.textContent = '排版 · 字号 · 配色';
+    tp.appendChild(tpH);
+    const tpBody = document.createElement('div');
+    tp.appendChild(tpBody);
+    el.appendChild(tp);
+    try { BF.readPanel.mount(tpBody); } catch (e) {}
+
+    /* 朗读区：语速滑块 + 播放/停止，走全局委托，与设置面板同源。 */
+    const sp = document.createElement('div');
+    sp.className = 'bf-remote__sec';
+    const rate = Number(BF.settings.get('ttsRate') || 1).toFixed(1);
+    sp.innerHTML = '<div class="bf-remote__label">朗读</div>' +
+      '<div class="mr-ts-row"><span>语速</span><span class="mr-ts-flex">' +
+      '<input type="range" class="mr-ts-range" data-set-num="ttsRate" min="0.5" max="3" step="0.1" value="' + rate + '" aria-label="朗读语速"/>' +
+      '<span class="mr-ts-val" data-remote-rate-val>' + rate + 'x</span></span></div>' +
+      '<div class="bf-remote__acts">' +
+      '<button type="button" class="btn btn-xs" data-tts="play">播放/暂停</button>' +
+      '<button type="button" class="btn btn-xs" data-tts="stop">停止</button>' +
+      '<button type="button" class="btn btn-xs" data-tts="nextChapter">下一章</button>' +
+      '</div>';
+    el.appendChild(sp);
+
+    /* 脚注：指向完整设置 */
+    const foot = document.createElement('div');
+    foot.className = 'bf-remote__foot';
+    foot.innerHTML = '这里是设置的快捷入口，改了会同步到「设置」。完整选项在设置面板里。';
+    el.appendChild(foot);
+
+    document.body.appendChild(el);
+
+    /* 内部交互：关闭按钮 + 语速读数就地同步（写值走 141.js 全局委托，这里只刷显示） */
+    el.addEventListener('input', function (e) {
+      if (e.target && e.target.getAttribute && e.target.getAttribute('data-set-num') === 'ttsRate') {
+        const out = el.querySelector('[data-remote-rate-val]');
+        if (out) out.textContent = Number(e.target.value).toFixed(1) + 'x';
+      }
+    });
+    el.addEventListener('click', function (e) {
+      if (e.target.closest && e.target.closest('[data-remote-close]')) { close(); }
+    });
+
+    /* 点击外部关闭（rAF 后挂，避免本次点击立即关掉） */
+    _closeFn = function (e) {
+      if (el.isConnected && !el.contains(e.target) && !(e.target.closest && e.target.closest('[data-remote-open]'))) close();
+    };
+    requestAnimationFrame(function () { if (el.isConnected) document.removeEventListener('click', _closeFn), document.addEventListener('click', _closeFn); });
+  }
+
+  function toggle() {
+    if (document.getElementById(ID)) close(); else open();
+  }
+
+  /* 全局委托：任何 data-remote-open 的按钮都能召唤（阅读器菜单项等）。 */
+  document.addEventListener('click', function (e) {
+    const t = e.target && e.target.closest && e.target.closest('[data-remote-open]');
+    if (t) { e.preventDefault(); toggle(); }
+  });
+
+  return { open: open, close: close, toggle: toggle };
+})();
 </script>
 
 <!-- ===== 全局底部 TabBar（5-Tab 骨架，笔记/我的 作为待填充页）===== -->

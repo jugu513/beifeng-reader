@@ -241,24 +241,24 @@ BF.settingsUI.register('ai', 5, function () {
       BF.settingsUI._row('搜索并发度', BF.settingsUI._sel('aiSearchPar', [['2', '2'], ['6', '6'], ['10', '10'], ['16', '16']])) +
       BF.settingsUI._row('提示词预设', '<button class="btn btn-xs" data-edit-prompts>编辑提示词…</button>')
     ) +
-    BF.settingsUI._sub('稳定性与自动化',
-      BF.settingsUI._row('并发数', BF.settingsUI._sel('aiConcurrency', [['1', '1'], ['2', '2'], ['4', '4'], ['8', '8']])) +
-      BF.settingsUI._row('重试次数', BF.settingsUI._sel('aiRetries', [['0', '0'], ['1', '1'], ['2', '2'], ['3', '3'], ['4', '4']])) +
-      /* 自动降级会用目标服务商的内置 key 把正文改道第三方，必须可拒绝。
-         此处与降级通知里的「拒绝降级」按钮写同一个键（aiAutoDegrade）。 */
-      BF.settingsUI._row('自动降级', BF.settingsUI._sel('aiAutoDegrade', [['true', '开启（服务商连续失败时自动切换其内置通道）'], ['false', '关闭（失败即提示，不把正文改道第三方）']])) +
-      BF.settingsUI._row('自动切换', '<span style="font-size:12px;color:var(--text-dim)">服务商连续失败自动换一个 · 模型按成功率选择</span> <button class="btn btn-xs" data-smart-reset>重置选择记忆</button>') +
-      BF.settingsUI._row('导入后 AI 增强', BF.settingsUI._sel('aiImportEnhance', [['true', '开启（导入自动生成摘要/标签）'], ['false', '关闭']])) +
-      BF.settingsUI._row('AI 分章', BF.settingsUI._sel('aiAutoSplit', [['true', '开启（按情节切分章节）'], ['false', '关闭（用字数/正则）']])) +
-      BF.settingsUI._row('AI 自动打标签', BF.settingsUI._sel('aiAutoTag', [['true', '开启（导入自动生成标签）'], ['false', '关闭']]))
-    ) +
-    BF.settingsUI._sub('目标与锁',
-      BF.settingsUI._row('每日阅读目标（分钟，0=不设目标）', '<input type="number" min="0" max="600" value="' + BF.settings.num('readGoal', 30) + '" data-set-num="readGoal" style="flex:1"/>') +
-      /* 目标是否纳入专注可配（默认关）。
-         与「每日阅读目标」同区——二者共同决定
-         「今日 X 分钟」的构成。 */
-      BF.settingsUI._row('目标纳入专注', BF.settingsUI._sel('goalIncludeFocus', [['false', '关闭（专注不计入阅读目标）'], ['true', '开启（专注计入阅读目标）']])) +
-      BF.settingsUI._row('启动锁（PIN）', '<span style="font-size:12px;color:var(--text-dim)">' + (BF.ai.store.pinLocked() ? '已启用（防误触 / 防翻看，不加密存储）' : '未设置') + '</span> <button class="btn btn-xs" data-pin-manage>' + (BF.ai.store.pinLocked() ? '修改/关闭' : '设置 PIN') + '</button>')
+    BF.settingsUI._moreFold('更多 · 稳定性、自动化与目标',
+      BF.settingsUI._sub('稳定性与自动化',
+        BF.settingsUI._row('并发数', BF.settingsUI._sel('aiConcurrency', [['1', '1'], ['2', '2'], ['4', '4'], ['8', '8']])) +
+        BF.settingsUI._row('重试次数', BF.settingsUI._sel('aiRetries', [['0', '0'], ['1', '1'], ['2', '2'], ['3', '3'], ['4', '4']])) +
+        /* 自动降级会用目标服务商的内置 key 把正文改道第三方，必须可拒绝。
+           此处与降级通知里的「拒绝降级」按钮写同一个键（aiAutoDegrade）。 */
+        BF.settingsUI._row('自动降级', BF.settingsUI._sel('aiAutoDegrade', [['true', '开启（服务商连续失败时自动切换其内置通道）'], ['false', '关闭（失败即提示，不把正文改道第三方）']])) +
+        BF.settingsUI._row('自动切换', '<span style="font-size:12px;color:var(--text-dim)">服务商连续失败自动换一个 · 模型按成功率选择</span> <button class="btn btn-xs" data-smart-reset>重置选择记忆</button>') +
+        BF.settingsUI._row('导入后 AI 增强', BF.settingsUI._sel('aiImportEnhance', [['true', '开启（导入自动生成摘要/标签）'], ['false', '关闭']])) +
+        BF.settingsUI._row('AI 分章', BF.settingsUI._sel('aiAutoSplit', [['true', '开启（按情节切分章节）'], ['false', '关闭（用字数/正则）']])) +
+        BF.settingsUI._row('AI 自动打标签', BF.settingsUI._sel('aiAutoTag', [['true', '开启（导入自动生成标签）'], ['false', '关闭']]))
+      ) +
+      BF.settingsUI._sub('目标与锁',
+        BF.settingsUI._row('每日阅读目标（分钟，0=不设目标）', '<input type="number" min="0" max="600" value="' + BF.settings.num('readGoal', 30) + '" data-set-num="readGoal" style="flex:1"/>') +
+        BF.settingsUI._row('目标纳入专注', BF.settingsUI._sel('goalIncludeFocus', [['false', '关闭（专注不计入阅读目标）'], ['true', '开启（专注计入阅读目标）']])) +
+        BF.settingsUI._row('启动锁（PIN）', '<span style="font-size:12px;color:var(--text-dim)">' + (BF.ai.store.pinLocked() ? '已启用（防误触 / 防翻看，不加密存储）' : '未设置') + '</span> <button class="btn btn-xs" data-pin-manage>' + (BF.ai.store.pinLocked() ? '修改/关闭' : '设置 PIN') + '</button>')
+      ),
+      '并发/重试/自动降级/目标/PIN'
     ) +
     '</div>';
 });
@@ -384,21 +384,24 @@ BF.settingsUI.register('data', 6, function () {
       '</div>'
     ) +
     BF.settingsUI._sub('存储分配', BF.settingsUI._storageAllocHtml()) +
-    BF.settingsUI._sub('会话与通知',
-      BF.settingsUI._row('会话恢复', BF.settingsUI._sel('sessionRestore', [['true', '开启（启动恢复上次阅读）'], ['false', '关闭（按落地页设定）']])) +
-      BF.settingsUI._row('再次回到时打开', BF.settingsUI._sel('returnPage', [['shelf', '书架（默认）'], ['home', '主页']])) +
-      '<div class="bf-set-hint">会话恢复开启时优先回到上次阅读的书；关闭后按本项停在书架或主页。</div>' +
-      BF.settingsUI._row('桌面通知', BF.settingsUI._sel('desktopNoti', [['true', '开启'], ['false', '关闭']])) +
-      BF.settingsUI._row('免打扰', BF.settingsUI._sel('notiMute', [['false', '关闭（正常弹卡片）'], ['true', '开启（不弹卡片，历史与未读照记；故障级始终弹）']]))
-    ) +
-    BF.settingsUI._sub('隐私与日志',
-      BF.settingsUI._row('导出时询问加密', BF.settingsUI._sel('askOnExport', [['true', '每次导出都问'], ['false', '直接导出（明文）']])) +
-      BF.settingsUI._row('隐私模式', BF.settingsUI._sel('privacyMode', [['true', '开启'], ['false', '关闭']])) +
-      BF.settingsUI._row('外部图片', BF.settingsUI._sel('remoteImg', [['false', '不自动加载（点一下再看）'], ['true', '直接加载']])) +
-      BF.settingsUI._row('记录普通日志', BF.settingsUI._sel('captureLog', [['true', '开启'], ['false', '仅警告与错误']])) +
-      BF.settingsUI._row('控制台输出', BF.settingsUI._sel('consoleEcho', [['true', '开启'], ['false', '关闭']])) +
-      BF.settingsUI._row('日志保留天数', BF.settingsUI._sel('captureLogDays', [['1', '1 天'], ['3', '3 天'], ['7', '7 天'], ['30', '30 天']])) +
-      BF.settingsUI._row('存储持久化', '<span style="font-size:12px;color:var(--text-dim)">' + (BF.store && BF.store.persistLabel ? BF.store.persistLabel() : '检测中…') + '</span>')
+    BF.settingsUI._moreFold('更多 · 会话、隐私与日志',
+      BF.settingsUI._sub('会话与通知',
+        BF.settingsUI._row('会话恢复', BF.settingsUI._sel('sessionRestore', [['true', '开启（启动恢复上次阅读）'], ['false', '关闭（按落地页设定）']])) +
+        BF.settingsUI._row('再次回到时打开', BF.settingsUI._sel('returnPage', [['shelf', '书架（默认）'], ['home', '主页']])) +
+        '<div class="bf-set-hint">会话恢复开启时优先回到上次阅读的书；关闭后按本项停在书架或主页。</div>' +
+        BF.settingsUI._row('桌面通知', BF.settingsUI._sel('desktopNoti', [['true', '开启'], ['false', '关闭']])) +
+        BF.settingsUI._row('免打扰', BF.settingsUI._sel('notiMute', [['false', '关闭（正常弹卡片）'], ['true', '开启（不弹卡片，历史与未读照记；故障级始终弹）']]))
+      ) +
+      BF.settingsUI._sub('隐私与日志',
+        BF.settingsUI._row('导出时询问加密', BF.settingsUI._sel('askOnExport', [['true', '每次导出都问'], ['false', '直接导出（明文）']])) +
+        BF.settingsUI._row('隐私模式', BF.settingsUI._sel('privacyMode', [['true', '开启'], ['false', '关闭']])) +
+        BF.settingsUI._row('外部图片', BF.settingsUI._sel('remoteImg', [['false', '不自动加载（点一下再看）'], ['true', '直接加载']])) +
+        BF.settingsUI._row('记录普通日志', BF.settingsUI._sel('captureLog', [['true', '开启'], ['false', '仅警告与错误']])) +
+        BF.settingsUI._row('控制台输出', BF.settingsUI._sel('consoleEcho', [['true', '开启'], ['false', '关闭']])) +
+        BF.settingsUI._row('日志保留天数', BF.settingsUI._sel('captureLogDays', [['1', '1 天'], ['3', '3 天'], ['7', '7 天'], ['30', '30 天']])) +
+        BF.settingsUI._row('存储持久化', '<span style="font-size:12px;color:var(--text-dim)">' + (BF.store && BF.store.persistLabel ? BF.store.persistLabel() : '检测中…') + '</span>')
+      ),
+      '会话恢复/通知/隐私/日志'
     ) +
     '</div>';
 });

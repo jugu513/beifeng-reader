@@ -28,9 +28,12 @@ BF.scene = {
     BF.noti.success('已应用场景：' + name);
   },
   html() {
-    return '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px">' +
+    /* 场景预设收成单个下拉（原四个按钮平铺占一行、显得杂）。
+       选项 value 仍是场景名，选即应用；占位项 value 空不触发。 */
+    return '<div class="scene-select-wrap"><select class="select" data-scene-select aria-label="一键场景预设">' +
+      '<option value="">一键场景预设…</option>' +
       Object.keys(BF.SCENES).map(function (n) {
-        return '<button class="btn btn-xs" data-scene="' + BF.dom.escAttr(n) + '">' + BF.dom.esc(n) + '</button>';
-      }).join('') + '</div>';
+        return '<option value="' + BF.dom.escAttr(n) + '">' + BF.dom.esc(n) + '</option>';
+      }).join('') + '</select></div>';
   },
 };
