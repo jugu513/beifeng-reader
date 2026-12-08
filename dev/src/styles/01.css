@@ -2255,4 +2255,15 @@ body.reduce-motion .drawer-item:active { transform: none; }
 .cp-check{display:flex;align-items:center;gap:8px}
 .cp-acts{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
 .cp-danger{color:var(--danger)}
+/* 阅读器遥控器（快捷设置浮层）：只在阅读器召唤，复用 mr-ts-* 行样式 */
+.bf-remote{position:fixed;right:20px;bottom:74px;z-index:1200;width:min(360px,calc(100vw - 32px));max-height:calc(100vh - 140px);overflow:auto;background:var(--bg-panel);color:var(--text);border:1px solid var(--border);border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.28);padding:12px 14px}
+.bf-remote__head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.bf-remote__title{font-size:14px;font-weight:600}
+.bf-remote__sec{border-top:1px solid var(--border);padding-top:8px;margin-top:8px}
+.bf-remote__label{font-size:12px;color:var(--text-weak);margin-bottom:6px}
+.bf-remote__acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.bf-remote__foot{font-size:11px;color:var(--text-dim);line-height:1.6;margin-top:10px;border-top:1px solid var(--border);padding-top:8px}
+/* 一键场景预设下拉（原四个按钮收成单个 select） */
+.scene-select-wrap{margin-bottom:12px}
+.scene-select-wrap .select{width:100%}
 </style>

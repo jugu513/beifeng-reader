@@ -781,20 +781,25 @@ BF.settingsUI.render = function (opt) {
     return;
   }
   const canIO = !all && typeof IntersectionObserver === 'function';
-  /* 场景预设置于设置面板顶部（同款：一次点击改一组排版，省去逐项调参） */
+  /* 场景预设置于设置面板顶部（单个下拉：一次选择改一组排版，省去逐项调参） */
   const sc = document.createElement('div');
   sc.innerHTML = BF.scene.html();
-  sc.querySelectorAll('[data-scene]').forEach(function (btn) {
-    btn.addEventListener('click', function () {
-      BF.scene.apply(btn.getAttribute('data-scene'));
-      /* 点场景原触发十区全量重建（丢滚动）；改局部重建受影响分区，
+  const sceneSel = sc.querySelector('[data-scene-select]');
+  if (sceneSel) {
+    sceneSel.addEventListener('change', function () {
+      const name = sceneSel.value;
+      if (!name) return;
+      BF.scene.apply(name);
+      /* 复位到占位，方便下次再选同一个场景；随后重建会重挂本节点，这里先置空保险 */
+      sceneSel.value = '';
+      /* 选场景原触发十区全量重建（丢滚动）；改局部重建受影响分区，
          仿插件区 _refresh 先验：rerender 不中才回落全量。 */
       let ok = false;
       try { ok = !!(BF.settingsUI.rerender && BF.settingsUI.rerender('appearance')); } catch (e) {}
       try { BF.settingsUI.rerender && BF.settingsUI.rerender('reading'); } catch (e) {}
       if (!ok) BF.settingsUI.render();
     });
-  });
+  }
   b.appendChild(sc);
 
   const build = function (host, sec) {

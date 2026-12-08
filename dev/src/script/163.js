@@ -80,6 +80,7 @@ BF.uiMenu = (function () {
           BF.library.resplitBook(_bid);   /* 确认内聚于能力，入口不再问 */
         } },
         { id: 'autoscroll', label: '自动滚动', g: 'reading', attrs: 'data-autoscroll' },
+        { id: 'readRemote', label: '快捷设置（遥控器）', g: 'reading', attrs: 'data-remote-open' },
         { id: 'opfsSnap', label: 'OPFS 快照', g: 'transfer', attrs: 'data-opfs-snap' },
         { id: 'opfsRestore', label: 'OPFS 恢复', g: 'transfer', attrs: 'data-opfs-restore' },
         ...common,
