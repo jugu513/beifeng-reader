@@ -6,8 +6,11 @@ data-dir.txt
 打开北风.url
 
 # 构建与检查的中间产物
-北风V0.0.1-alpha.build.html
-/北风V0.0.1-alpha.txt
+# 注意：这里不要写死版本号。版本串会随发布线变（alpha → rc → …），
+# 写死后新版中间产物就会漏进仓库。dev 根的 北风V*.txt 与 八份契约副本
+# 是闸门基准，必须入库，故只排除仓库根那一份。
+/北风V*.txt
+北风V*.build.html
 tmp/
 dist/
 *.log

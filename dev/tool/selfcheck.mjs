@@ -10,9 +10,10 @@
      · 每步打印 [GATE]/[REPORT] 角色标签，签字结论只看闸门栏。
 
    做什么：⓪a build(src→母本)  ⓪b deploy(母本→七份)  ① 八份指纹  ② gate-v2  ③ acceptance  ④ dup-scan
-           ⑤ build-check  ⑥ src-gate  ⑥b layer-gate(方案B分层清单)  ⑦ parity(G21,--strict)
+           ⑤ build-check  ⑤b repo-boundary(存储库与发布资产边界)  ⑥ src-gate
+           ⑥b layer-gate(方案B分层清单)  ⑦ parity(G21,--strict)
            ⑦b regress(行为回归汇总闸，纯逻辑套组)
-           —— 以上闸门（11 道）；⑧ L4 报告工具（不卡）。
+           —— 以上闸门（12 道）；⑧ L4 报告工具（不卡）。
            注：能力声明↔代码事实对账不单设闸，已强化进 acceptance 硬闸（新增一条红线判据）。
    退出码：任一【闸门】硬失败 → 1；仅报告红 → 0（签字通过 + 高亮提示）。
 
@@ -44,7 +45,7 @@ const run = (script, args = []) => {
    只有下列 id 的失败会写进 failures[]、导致签字失败。
    摘掉任一 id = 把该检查降级为报告（须显式评审 + 留痕 + 先证红）。 */
 const GATE_WHITELIST = Object.freeze([
-  'build', 'deploy', 'fingerprint', 'gate-v2', 'acceptance', 'dup-scan', 'build-check', 'src-gate', 'layer', 'parity', 'regress',
+  'build', 'deploy', 'fingerprint', 'gate-v2', 'acceptance', 'dup-scan', 'build-check', 'src-gate', 'layer', 'parity', 'regress', 'boundary',
 ]);
 const isGate = (id) => GATE_WHITELIST.includes(id);
 
@@ -166,6 +167,13 @@ say('[GATE] 【⑤ src 构建一致性 build-check】');
 const bc = run('build-check.mjs');
 bc.out.split('\n').filter(Boolean).forEach((l) => say('  ' + l.trim()));
 if (bc.code !== 0) gateFail('build-check', 'src 构建与母本不一致');
+say('');
+
+/* ⑤b 仓库边界 */
+say('[GATE] 【⑤b 仓库边界 repo-boundary】');
+const rb = run('repo-boundary.mjs');
+rb.out.split('\n').filter(Boolean).forEach((l) => say('  ' + l.trim()));
+if (rb.code !== 0) gateFail('boundary', '存储库与发布资产的边界被破坏');
 say('');
 
 /* ⑥ src-gate */
