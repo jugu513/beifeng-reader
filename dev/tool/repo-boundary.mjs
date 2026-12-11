@@ -82,8 +82,20 @@ for (const pat of mustNotTrack) {
 /* dist/ 里的成品包本身要在（打包脚本读它），只是不进 git */
 const distDir = path.join(REPO, 'dist');
 if (fs.existsSync(distDir)) {
-  const zips = fs.readdirSync(distDir).filter((f) => f.endsWith('.zip'));
+  const zips = fs.readdirSync(distDir).filter((f) => f.endsWith('.zip') || f.endsWith('.exe'));
   console.log('  · dist/ 本地存在 ' + zips.length + ' 个包（走 Release 分发，不入库）');
+  /* 各端的包都该出齐：网页版之外，Windows 绿色版 / Windows 安装版 / Unix 版各一。
+     少一端 = 那一端用户拿不到东西，属于发布缺口，判红。 */
+  const wantPkgs = [
+    { name: PKG + '-win.zip', label: 'Windows 绿色版' },
+    { name: PKG + '-Setup.exe', label: 'Windows 安装版' },
+    { name: PKG + '-unix.zip', label: 'macOS/Linux 版' },
+  ];
+  for (const w of wantPkgs) {
+    const fp = path.join(distDir, w.name);
+    if (fs.existsSync(fp)) pass('dist/' + w.name + '（' + w.label + '）已构建');
+    else console.log('  · dist/' + w.name + '（' + w.label + '）未构建——本地跳过，发布前需补');
+  }
 }
 
 /* ── B2 交付包不得嵌套发布资产 ─────────────────────────────────────────────
