@@ -12,7 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
-import { ROOT, PKG } from './patch.mjs';
+import { ROOT, PKG, VER, VER_DISPLAY } from './patch.mjs';
 
 const PUB = path.dirname(ROOT);
 const NSI = path.join(ROOT, 'tool', 'installer.nsi');
@@ -45,10 +45,15 @@ console.log('  ✓ 发布文件齐 · 成品指纹 ' + h);
 /* ② 构建 */
 fs.mkdirSync(OUT_DIR, { recursive: true });
 fs.rmSync(TMP_OUT, { force: true });
+/* 版本相关值全部从 patch.mjs 派生传入：installer.nsi 里不写死版本串，
+   否则改版号时 nsi 会静默指向旧文件名（构建失败或打进旧成品）。 */
 const r = spawnSync('makensis', [
   '-V2',
   `-DSRC_ROOT=${PUB}`,
   `-DOUT_FILE=${TMP_OUT}`,
+  `-DPKG=${PKG}`,
+  `-DVER=${VER}`,
+  `-DPRODUCT_VERSION_DISPLAY=${VER_DISPLAY}`,
   NSI,
 ], { encoding: 'utf8' });
 if (r.status !== 0) {

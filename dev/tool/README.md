@@ -29,9 +29,10 @@ node tool/selfcheck.mjs --quick  # 日常自查，秒级
 |---|---|
 | `pack.mjs` | `dist/北风V0.0.1-rc-win.zip` 绿色免安装包（成品 + 4 个 bat + 图标 + README + LICENSE） |
 | `pack-installer.mjs` + `installer.nsi` | `dist/北风V0.0.1-rc-Setup.exe` Windows 安装包（每用户安装、快捷方式、卸载项） |
+| `pack-unix.mjs` | `dist/北风V0.0.1-rc-unix.zip` macOS/Linux 绿色版（零依赖，只用系统 python3，~1 MB） |
 | `make-icon.py` | 根目录 `北风.ico`（从模板内联 favicon 同源 SVG 渲染，需 `librsvg2-bin` + Pillow） |
 
-依赖：`zip`/`unzip`、`makensis`（apt 装 nsis）；`dist/` 不入库。三个打包脚本都会**先核对成品指纹再打包**，指纹写死在脚本顶部的 `EXPECT_MD5`——成品一改要同步四处：`pack.mjs`、`pack-installer.mjs`、根目录 `校验文件.bat`、`README.md`（selfcheck 的八份闸门盯成品本身，但不会替你改这四处）。
+依赖：`zip`/`unzip`、`makensis`（apt 装 nsis）、`7z`（apt 装 p7zip-full，仅安装包验尸用）；`dist/` 不入库。三个打包脚本都会**先核对成品指纹再打包**，指纹写死在脚本顶部的 `EXPECT_MD5`——成品一改要同步四处：`pack.mjs`、`pack-installer.mjs`、根目录 `校验文件.bat`、`README.md`（selfcheck 的八份闸门盯成品本身，但不会替你改这四处）。
 
 ## 闸门
 

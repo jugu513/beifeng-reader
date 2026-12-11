@@ -15,7 +15,7 @@
 
 SetCompressor /SOLID lzma
 Unicode true
-Name "北风 V0.0.1-alpha"
+Name "北风 ${PRODUCT_VERSION_DISPLAY}"
 BrandingText "北风 · 离线阅读器"
 OutFile "${OUT_FILE}"
 InstallDir "$LOCALAPPDATA\北风"
@@ -25,7 +25,7 @@ RequestExecutionLevel user
 !include "MUI2.nsh"
 !define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\北风"
 
-!define PRODUCT_VERSION "0.0.1-alpha"
+!define PRODUCT_VERSION "${VER}"
 !define PRODUCT_PUBLISHER "bytelate@163.com"
 !define PRODUCT_WEB "https://github.com/jugu513/beifeng-reader"
 
@@ -47,7 +47,7 @@ Section "北风（必需）" SecMain
   SetOutPath "$INSTDIR"
 
   ; 发布文件：与仓库根逐字一致，pack-installer.mjs 打包前已核对
-  File "${SRC_ROOT}\北风V0.0.1-alpha.html"
+  File "${SRC_ROOT}\${PKG}.html"
   File "${SRC_ROOT}\启动北风.bat"
   File "${SRC_ROOT}\安装环境.bat"
   File "${SRC_ROOT}\校验文件.bat"
@@ -84,7 +84,7 @@ Section "Uninstall"
   RMDir "$SMPROGRAMS\北风"
 
   ; 只删安装时写入的文件；用户若在目录里放了自己的东西，目录保留
-  Delete "$INSTDIR\北风V0.0.1-alpha.html"
+  Delete "$INSTDIR\${PKG}.html"
   Delete "$INSTDIR\启动北风.bat"
   Delete "$INSTDIR\安装环境.bat"
   Delete "$INSTDIR\校验文件.bat"
