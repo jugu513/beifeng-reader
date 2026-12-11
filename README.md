@@ -45,11 +45,24 @@ AI 研读会把选中的正文片段发给对应的服务商；不使用 AI 时�
 
 AI 服务、自定义端点和密钥都在「设置 → AI 服务」里。
 
+## 下载哪个包
+
+Windows 绿色免安装版和安装版都有，按你的习惯挑：
+
+| 你的系统 | 下载 | 装不装 | 怎么用 |
+|---|---|---|---|
+| Windows（推荐） | [V0.0.1-rc-Windows-Green-Portable.zip](https://github.com/jugu513/beifeng-reader/releases/download/v0.0.1-rc/V0.0.1-rc-Windows-Green-Portable.zip) | 免安装，解压即用 | 双击 `一键启动北风.bat`，包内自带 Python 运行时，不写注册表 |
+| Windows | [V0.0.1-rc-Windows-Setup.exe](https://github.com/jugu513/beifeng-reader/releases/download/v0.0.1-rc/V0.0.1-rc-Windows-Setup.exe) | 装到 `%LOCALAPPDATA%\北风\` | 装完有开始菜单和桌面图标，可卸载 |
+| macOS / Linux | [V0.0.1-rc-macOS-Linux-Green-Portable.zip](https://github.com/jugu513/beifeng-reader/releases/download/v0.0.1-rc/V0.0.1-rc-macOS-Linux-Green-Portable.zip) | 免安装，解压即用 | 解压后 `chmod +x 启动北风.sh && ./启动北风.sh`，零依赖 |
+| 任意系统 | [V0.0.1-rc.html](https://github.com/jugu513/beifeng-reader/releases/download/v0.0.1-rc/V0.0.1-rc.html) | 不装 | 浏览器打开即用，数据存在浏览器里 |
+
+资源名里的 `Green-Portable` 就是「绿色免安装版」：解压就能跑，不用装任何东西。
+
 ## 快速开始
 
 完整程序只有一个文件：[`北风V0.0.1-rc.html`](北风V0.0.1-rc.html)（约 3.3 MB）。
 
-建议直接下载绿色免安装版：到 [Releases](https://github.com/jugu513/beifeng-reader/releases) 下载 `北风V0.0.1-rc-win.zip`，解压后双击 `一键启动北风.bat`。它自带运行时，不依赖本机 Python 或 Node，也不写注册表。安装版适合需要开始菜单和桌面图标的场景。
+建议直接下载绿色免安装版：到 [Releases](https://github.com/jugu513/beifeng-reader/releases) 下载 [`V0.0.1-rc-Windows-Green-Portable.zip`](https://github.com/jugu513/beifeng-reader/releases/download/v0.0.1-rc/V0.0.1-rc-Windows-Green-Portable.zip)（绿色免安装版），解压后双击 `一键启动北风.bat`。它自带运行时，不依赖本机 Python 或 Node，也不写注册表。安装版适合需要开始菜单和桌面图标的场景。
 
 绿色版解压后的目录如下。启动器在最外层，双击即可；其余文件在 `程序/` 里：
 
@@ -71,9 +84,9 @@ AI 服务、自定义端点和密钥都在「设置 → AI 服务」里。
 | 最省事、真免安装（推荐） | 双击 `一键启动北风.bat`。包内自带运行时，不依赖电脑是否安装 Python 或 Node；它会解除下载标记、启动本机服务、打开网页并开启转发器。之后可以在「设置 → 本机服务」里开关转发器、查看状态、打开数据目录 |
 | 最快读起来 | 双击 `北风V0.0.1-rc.html`，浏览器直接打开。数据存在浏览器里，界面会提示存储边界 |
 | 电脑已有 Python 或 Node | 双击 `启动北风.bat`，自动选择系统 Python、Node 或 Windows 自带方式，功能与强化版一致 |
-| Windows，想一步到位 | 下载 [V0.0.1-rc-Setup.exe](https://github.com/jugu513/beifeng-reader/releases/download/v0.0.1-rc/V0.0.1-rc-Setup.exe)（安装到 `%LOCALAPPDATA%\北风\`，带开始菜单与桌面图标，可卸载） |
-| macOS / Linux | 下载 [V0.0.1-rc-unix.zip](https://github.com/jugu513/beifeng-reader/releases/download/v0.0.1-rc/V0.0.1-rc-unix.zip)，解压后 `chmod +x 启动北风.sh && ./启动北风.sh`。零依赖，只用系统自带 python3 |
-| 想直接下载成品 | [V0.0.1-rc.html](https://github.com/jugu513/beifeng-reader/releases/download/v0.0.1-rc/V0.0.1-rc.html)（浏览器直接打开）或 [V0.0.1-rc-win.zip](https://github.com/jugu513/beifeng-reader/releases/download/v0.0.1-rc/V0.0.1-rc-win.zip)（Windows 绿色免安装包，含自带运行时） |
+| Windows，想一步到位 | 下载 [V0.0.1-rc-Windows-Setup.exe](https://github.com/jugu513/beifeng-reader/releases/download/v0.0.1-rc/V0.0.1-rc-Windows-Setup.exe)（安装到 `%LOCALAPPDATA%\北风\`，带开始菜单与桌面图标，可卸载） |
+| macOS / Linux | 下载 [V0.0.1-rc-macOS-Linux-Green-Portable.zip](https://github.com/jugu513/beifeng-reader/releases/download/v0.0.1-rc/V0.0.1-rc-macOS-Linux-Green-Portable.zip)（绿色免安装版），解压后 `chmod +x 启动北风.sh && ./启动北风.sh`。零依赖，只用系统自带 python3 |
+| 想直接下载成品 | [V0.0.1-rc.html](https://github.com/jugu513/beifeng-reader/releases/download/v0.0.1-rc/V0.0.1-rc.html)（浏览器直接打开）或 [V0.0.1-rc-Windows-Green-Portable.zip](https://github.com/jugu513/beifeng-reader/releases/download/v0.0.1-rc/V0.0.1-rc-Windows-Green-Portable.zip)（Windows 绿色免安装包，含自带运行时） |
 | 绿色版想要桌面图标 | 双击 `创建桌面快捷方式.bat`，图标用旁边的 `北风.ico` |
 | 想让数据落到自己指定的文件夹 | 用强化版启动器打开后，到「设置 → 数据 → 存储位置」选一个根目录。数据会写进真实文件夹，可备份、可迁移 |
 | 启动出问题 | 双击最外层的 `诊断北风.bat`，它会检查端口、运行时、服务和日志，并给出处理指引 |

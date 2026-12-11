@@ -85,16 +85,22 @@ if (fs.existsSync(distDir)) {
   const zips = fs.readdirSync(distDir).filter((f) => f.endsWith('.zip') || f.endsWith('.exe'));
   console.log('  · dist/ 本地存在 ' + zips.length + ' 个包（走 Release 分发，不入库）');
   /* 各端的包都该出齐：网页版之外，Windows 绿色版 / Windows 安装版 / Unix 版各一。
-     少一端 = 那一端用户拿不到东西，属于发布缺口，判红。 */
-  const wantPkgs = [
-    { name: PKG + '-win.zip', label: 'Windows 绿色版' },
-    { name: PKG + '-Setup.exe', label: 'Windows 安装版' },
-    { name: PKG + '-unix.zip', label: 'macOS/Linux 版' },
-  ];
-  for (const w of wantPkgs) {
-    const fp = path.join(distDir, w.name);
-    if (fs.existsSync(fp)) pass('dist/' + w.name + '（' + w.label + '）已构建');
-    else console.log('  · dist/' + w.name + '（' + w.label + '）未构建——本地跳过，发布前需补');
+     少一端 = 那一端用户拿不到东西，属于发布缺口，判红。
+     判定来源改为发布资产清单（release-manifest.mjs）——名单只有一处，
+     「本地打包名 ↔ 线上资源名」不会各写各的。 */
+  const { ASSETS } = await import('./release-manifest.mjs');
+  const userAssets = ASSETS.filter((a) => a.file.startsWith('dist/'));
+  for (const a of userAssets) {
+    const fp = path.join(REPO, a.file);
+    if (fs.existsSync(fp)) pass(a.file + ' → Release 资源「' + a.asset + '」已构建');
+    else console.log('  · ' + a.file + ' → ' + a.asset + ' 未构建——本地跳过，发布前需补');
+  }
+  /* 资源名必须自带形态信息：曾经叫 "-win.zip"，用户看不出是绿色免安装，
+     不少人因此以为没有免安装版。名字里必须出现形态词，判红。 */
+  for (const a of userAssets) {
+    const shapeOk = /Green-Portable|Setup|Http|Html/.test(a.asset);
+    if (!shapeOk) fail(`资源名「${a.asset}」没带形态词（Green-Portable / Setup / Html）——用户看不出这是绿色免安装还是安装版`);
+    else pass('资源名自带形态信息：' + a.asset);
   }
 }
 

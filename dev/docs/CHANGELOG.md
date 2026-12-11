@@ -1,14 +1,21 @@
 # 变更记录
 
-## 发布线 rc1–rc12（2026-12-07 → 12-11）
+## 发布线 rc1–rc13（2026-12-07 → 12-11）
 
 一条"外包协作 + 严闸门"的主线：从发布基线 rc1 起，经界面并存、设置治理、三轮外包（内联外提 ×2、文案注释截图）、可维护性重构，到闸门体系自身的三轮治理（rc8/rc9）收口，末以 rc10 转正式候选版。全部批次成品指纹四处同步、闸门全绿方可交付。
+
+### rc13 · 发布资源名自带形态信息（2026-12-11）
+- **Windows 绿色免安装版改名**：此前线上资源叫 `V0.0.1-rc-win.zip`，`win` 这个缩写看不出是「绿色免安装」，不少人因此以为没有免安装版。现改为 `V0.0.1-rc-Windows-Green-Portable.zip`；同时 `V0.0.1-rc-Setup.exe` → `V0.0.1-rc-Windows-Setup.exe`、`V0.0.1-rc-unix.zip` → `V0.0.1-rc-macOS-Linux-Green-Portable.zip`。旧名资源已下线（避免同一份包挂两个名字让人挑花眼），三份新资源下载端到端 MD5 与本地一致。
+- **新增 `dev/tool/release-manifest.mjs`**：本地打包名（`dist/北风V0.0.1-rc-win.zip`）与线上资源名（`V0.0.1-rc-Windows-Green-Portable.zip`）历来各写各的，发版时靠人记。对照表现在只此一份，`--md5` 可一并打出各产物指纹供发布后校验；本地缺件即退出码 1。
+- **边界闸门加一条 D**：线上资源名必须带形态词（`Green-Portable` / `Setup` / `Html`），缺了判红。用构造的坏名验证过真能判红、还原后恢复全绿。
+- **实测确认 GitHub 资源名不接受非 ASCII**：上传 `名字测试-绿色版免安装.txt` 得到资源名 `-.txt`，中文被剥空；此前中文名资源下载后变成乱码文件名的根因在此。因此线上名一律 ASCII，中文说明放 Release 正文与 README 表格。
+- **README 首屏加「下载哪个包」对照表**：Windows 绿色免安装版排在第一行，并写明「资源名里的 `Green-Portable` 就是绿色免安装版」，免安装版与安装版并存这件事在第一屏就看得见。
 
 ### rc12 · 各端产物补齐（2026-12-11）
 - **Windows 安装版**：此前因 NSIS 不可用一直没出产物。装 NSIS 3.09 + 7z 23.01 后构建成功，安装器内容核对 10 项通过（成品 + 4 个 bat + README + LICENSE + ico + 卸载器）。
 - **`installer.nsi` 版本串参数化**：nsi 里写死了 `北风V0.0.1-alpha.html` 与 `Name`/`PRODUCT_VERSION`，改版号后构建直接失败（找不到文件）——与 `.gitignore` 同一类根因。现 `PKG`/`VER`/`PRODUCT_VERSION_DISPLAY` 由 `pack-installer.mjs` 经 `-D` 传入。
 - **macOS/Linux 绿色版**（新增 `dev/tool/pack-unix.mjs`）：此前那一端连打包脚本都没有，用户根本拿不到东西。新包不带运行时（mac/linux 系统自带 python3，零依赖），启动器用 `启动北风.sh` 且保留可执行位，不装 `.bat`。1.2 MB。包内自检含成品指纹反向比对与启动器可执行位检查（该检查曾因权限位索引写错而永远判红，已修正并用构造包验证能判红）。
-- **Release 补齐至五个资源**：`V0.0.1-rc.html`（全平台 3.3 MB）、`V0.0.1-rc-Setup.exe`（Windows 1.0 MB）、`V0.0.1-rc-win.zip`（Windows 12 MB）、`V0.0.1-rc-unix.zip`（mac/Linux 1.2 MB）、`beifeng-source-delivery-2026-12-11.zip`（源码交付 23 MB）。五个资源下载端到端 MD5 均与本地一致。
+- **Release 补齐至五个资源**：`V0.0.1-rc.html`（全平台 3.3 MB）、`V0.0.1-rc-Setup.exe`（Windows 1.0 MB）、`V0.0.1-rc-win.zip`（Windows 12 MB）、`V0.0.1-rc-unix.zip`（mac/Linux 1.2 MB）、`beifeng-source-delivery-2026-12-11.zip`（源码交付 23 MB）。五个资源下载端到端 MD5 均与本地一致。（注：前三个包名在 rc13 改为带形态信息的写法。）
 - 边界闸门补一条：`dist/` 下各端包都该出齐，缺一端即提示发布缺口。README 下载表按系统分行列全。
 
 ### rc11 · 存储库与发布资产分离（2026-12-11）
