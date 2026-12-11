@@ -104,7 +104,6 @@ BF.aiUI = (function () {
       '<div id="ai-ask-row" style="position:sticky;bottom:-4px;background:var(--bg-panel);padding:8px 0 2px;display:flex;gap:6px;align-items:flex-end;margin:6px 0 0">' +
       '<textarea id="ai-ask-input" class="input" rows="2" placeholder="' + (_assistant ? '让 AI 助手做事…（可检索、跳章、记笔记；Enter 执行）' : '问这本书…（Enter 发送 · Shift+Enter 换行）') + '" style="flex:1;resize:none;min-height:44px;max-height:160px;line-height:1.6" data-ai-ask></textarea>' +
       '<button class="btn btn-sm primary" data-ai-ask-btn>' + (_assistant ? '执行' : '发送') + '</button></div>';
-    /* 渲染 8 卡 */
     const _aiBox = document.getElementById('ai-result');
     /* Agent 与普通对话的区分：顶部状态条（跑动中带呼吸点 + 扫光，完成后留一句用时）
        + 答案左侧强调条和 AGENT 标签。动效在 reduce-motion 下由 CSS 停掉。 */
