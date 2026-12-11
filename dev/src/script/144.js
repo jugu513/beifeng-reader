@@ -823,7 +823,7 @@ BF.bk = (function () {
         /* 默认剥离密钥；勾选后备份将包含 AI 密钥与 PIN（仅限迁移到新设备，请妥善保管） */
         '<label class="dlg-check" style="margin-top:10px;color:var(--text-dim)">' +
         '<input type="checkbox" id="bk-secrets"/>包含 AI 密钥与 PIN（默认不包含）</label></div>' +
-        '<div style="display:flex;gap:8px;justify-content:flex-end">' +
+        '<div class="u-row-end-8" >' +
         '<button class="btn btn-sm" data-bk-cancel>取消</button>' +
         '<button class="btn btn-sm" data-bk-plain>明文导出</button>' +
         '<button class="btn btn-sm primary" data-bk-enc>加密导出</button>' +

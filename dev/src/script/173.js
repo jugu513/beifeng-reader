@@ -44,7 +44,7 @@ BF.help = (function () {
       cat(groups[g].name);
       for (let i = 0; i < groups[g].items.length; i++) kv(groups[g].items[i][1], groups[g].items[i][2]);
     }
-    if (!rows.length) return '<div style="font-size:12px;color:var(--text-weak)">快捷键尚未绑定（启动时绑定，若为空请检查启动日志）</div>';
+    if (!rows.length) return '<div class="u-meta-12" >快捷键尚未绑定（启动时绑定，若为空请检查启动日志）</div>';
     return '<table class="help-tbl"><tbody>' + rows.join('') + '</tbody></table>';
   }
   function manualHTML() {
@@ -67,7 +67,7 @@ BF.help = (function () {
          要用别家或付费模型，需在「设置 → AI 服务」自行填写密钥，
          自填密钥只存本机，导出/分享/上传设置或备份即等于交出密钥。
          手册是用户首次接触 AI 功能的入口，说明必须在此可见。 */
-      '<p style="color:var(--warning-ink)">程序已配备「北风内置」免费模型，开箱即用，无需注册或填写。要用其它服务商或付费模型，需在「设置 → AI 服务」自行填密钥；自填密钥只存本机，导出设置或备份即等于交出密钥。</p>' +
+      '<p class="u-warning-ink" >程序已配备「北风内置」免费模型，开箱即用，无需注册或填写。要用其它服务商或付费模型，需在「设置 → AI 服务」自行填密钥；自填密钥只存本机，导出设置或备份即等于交出密钥。</p>' +
       '<h4 id="help-sec-core" class="help-sec">核心功能</h4><ul>' +
       '<li><b>导入</b>：TXT 文件 / 剪贴板 / URL；支持自动分章与正则自定义分章。</li>' +
       '<li><b>阅读</b>：滚动 / 分页双模式；字号、行距、配色、朗读在阅读器「更多 → 快捷设置」（遥控器）里调最顺手，改了与设置面板同源同步；色温、阅读滤镜在设置→阅读调；场景预设用设置顶部的下拉一键套用。</li>' +
@@ -154,7 +154,7 @@ BF.help = (function () {
     const p = BF._panel('help-panel', '', {
       cls: 'dlg-shell', cssText: '--dlg-w:min(680px,92vw);--dlg-maxh:82vh',   /* 使用手册：唯一 92vw / 82vh 的一对 */
       headCss: 'flex:0 0 auto;display:flex;align-items:center;gap:12px;padding-right:8px',
-      headHTML: '<span class="pk-panel__title" id="help-title" style="font-size:14px">使用手册</span>' +
+      headHTML: '<span class="pk-panel__title u-fs-14" id="help-title" >使用手册</span>' +
                 '<div class="help-tabs" id="help-tabs" role="tablist" aria-label="帮助页签">' +
                   '<button type="button" class="help-tab" data-help-tab="manual" role="tab" aria-selected="false">使用手册</button>' +
                   '<button type="button" class="help-tab" data-help-tab="changelog" role="tab" aria-selected="false">更新日志</button>' +

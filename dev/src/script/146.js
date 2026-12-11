@@ -166,7 +166,7 @@ BF.diag = (function () {
         return '<button class="diag-lv diag-lv--' + lv + '" data-diag-lv="' + lv + '" aria-pressed="' + (S.lv[lv] ? 'true' : 'false') + '">' +
           esc(LVCN[lv]) + '<span class="diag-lv__n">' + cnt[lv] + '</span></button>';
       }).join('') +
-      '<span class="pane-tab__n" style="margin-left:auto">' + shown.length + ' / ' + all + '</span>' +
+      '<span class="pane-tab__n u-ml-auto" >' + shown.length + ' / ' + all + '</span>' +
       '<button class="btn btn-xs" data-diag-logmax>' + (S.max ? '还原' : '最大化') + '</button>' +
       '<button class="btn btn-xs" data-diag-logclear>清空</button>' +
       '</div>';
@@ -251,7 +251,7 @@ BF.diag = (function () {
     h += '<div class="pane-rows"><div class="pane-row">' +
       dot(backups.length ? 'ok' : 'warn') +
       '<span class="pane-row__k u-grow-auto" >现有 ' + backups.length + ' 份（上限 ' + (BF.CONFIG.BACKUP_MAX || 5) + ' 份）</span>' +
-      '<span class="pane-row__v" style="flex:0 0 auto;color:var(--text-weak)">' +
+      '<span class="pane-row__v u-fixed-weak" >' +
       (backups.length ? new Date(backups[0].at).toLocaleString('zh-CN') : '尚未备份，数据无法恢复') +
       '</span></div></div>';
     return h;
@@ -388,11 +388,11 @@ BF.diag = (function () {
     h += '<div class="pane-rows">' +
       '<div class="pane-row">' + dot(BF.workerPool && BF.workerPool.available() ? 'ok' : 'warn') +
       '<span class="pane-row__k u-grow-auto" >重置 Worker 池</span>' +
-      '<span class="pane-row__v" style="flex:0 0 auto;color:var(--text-weak)">仅在分章卡死时使用</span>' +
+      '<span class="pane-row__v u-fixed-weak" >仅在分章卡死时使用</span>' +
       '<button class="btn btn-xs" data-diag-t="kill">重置</button></div>' +
       '<div class="pane-row">' + dot('ok') +
       '<span class="pane-row__k u-grow-auto" >数据修复</span>' +
-      '<span class="pane-row__v" style="flex:0 0 auto;color:var(--text-weak)">体检书籍元数据与阅读记录</span>' +
+      '<span class="pane-row__v u-fixed-weak" >体检书籍元数据与阅读记录</span>' +
       '<button class="btn btn-xs" data-diag-t="repair">执行</button></div>' +
       '</div>';
     h += '<div class="pane-hint">备份、导出、导入、清缓存与重置全部数据已收进<b>基地</b>，那里有完整列表与风险说明。' +
@@ -442,7 +442,7 @@ BF.diag = (function () {
     const d = collectOverview();
     let h = '';
     if (S.tab !== 'logs' && S.tab !== 'runtime') {
-      h += '<nav class="pane-tabs" role="tablist" style="margin-bottom:var(--sp-3)">' + SUBS.map(function (t) {
+      h += '<nav class="pane-tabs u-mb-sp3" role="tablist" >' + SUBS.map(function (t) {
         return '<button class="pane-tab" role="tab" data-diag-tab="' + t.id + '" aria-selected="false">' + t.icon + esc(t.label) + '</button>';
       }).join('') + '</nav>';
     }
@@ -492,7 +492,7 @@ BF.diag = (function () {
             '<div class="pane-row"><span class="pane-row__k">配额</span><span class="pane-row__v">' + (est.quota ? fmtBytes(est.quota) + (est.proxy ? '（浏览器不提供，按 5M 字符上限≈10MB 估）' : '') : '未知') + '</span></div>' +
             '<div class="pane-row"><span class="pane-row__k">占用率</span>' +
             '<span class="pane-row__v" style="flex:0 0 52px;text-align:right">' + pct.toFixed(1) + '%</span></div>' +
-            '<div style="padding:8px 12px"><span class="pane-bar"><span class="pane-bar__fill ' + tone + '" style="width:' + Math.min(100, Math.max(2, pct)) + '%"></span></span></div>';
+            '<div class="u-pad-8-12" ><span class="pane-bar"><span class="pane-bar__fill ' + tone + '" style="width:' + Math.min(100, Math.max(2, pct)) + '%"></span></span></div>';
         })();
       }
     }

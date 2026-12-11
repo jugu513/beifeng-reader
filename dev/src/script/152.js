@@ -121,7 +121,7 @@ BF.topStatus = (function () {
       const cancel = j.ctrl && j.ctrl.abort
         ? '<button class="btn btn-xs u-ml-6" data-tasks-cancel="' + j.id + '" >取消</button>' : '';
       return '<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 2px;border-bottom:1px solid var(--border)">' +
-        '<span style="color:var(--text)">' + BF.dom.esc(j.label) + '</span>' +
+        '<span class="u-text" >' + BF.dom.esc(j.label) + '</span>' +
         '<span style="color:var(--text-weak);font-size:11px;flex-shrink:0">' + sec + 's' + cancel + '</span></div>' +
         (j.detail ? '<div style="color:var(--text-weak);font-size:11px;padding:0 2px 4px">' + BF.dom.esc(j.detail) + '</div>' : '');
     }).join('');

@@ -715,7 +715,7 @@ BF.dsl = (function () {
           (level === 'data' ? '可写：书架元数据 / 便签 / 书签 / 划线 / 生词本 / 普通设置项。'
             : level === 'secrets' ? '可读取 AI 密钥明文，并同时包含 full 档的全部写入与不可逆操作权限。请确认你信任当前运行的脚本。'
               : '可写：任意本地存储键 + 全部设置项 + 写入 AI 密钥。') +
-          '<br/><span style="color:var(--warning-ink)">仅本次会话生效，关闭页面后复位为只读。</span>',
+          '<br/><span class="u-warning-ink" >仅本次会话生效，关闭页面后复位为只读。</span>',
         confirmText: '授权',
         danger: level === 'data' ? 1 : level === 'secrets' ? 3 : 2,
         force: level === 'data', op: 'dsl.elevate.' + level, facts: {},
@@ -3072,7 +3072,7 @@ BF.tools = (function () {
     el.id = PANEL_ID;
     el.className = 'pk-panel';
     el.innerHTML =
-      '<header class="pk-panel__head" style="height:44px;padding:0 var(--sp-4)"><span class="pk-panel__title" style="font-size:14px">工具</span><div class="pk-panel__actions"><button class="pk-panel__close" data-tools-close data-panel-close aria-label="关闭">' + BF.dom.ICON_CLOSE + '</button></div></header>' +
+      '<header class="pk-panel__head" style="height:44px;padding:0 var(--sp-4)"><span class="pk-panel__title u-fs-14" >工具</span><div class="pk-panel__actions"><button class="pk-panel__close" data-tools-close data-panel-close aria-label="关闭">' + BF.dom.ICON_CLOSE + '</button></div></header>' +
       '<nav class="pane-tabs" role="tablist" style="padding:0 var(--sp-3);border-bottom:1px solid var(--border)"><button class="pane-tab" role="tab" data-tools-sec="focus" aria-selected="false">专注</button><button class="pane-tab" role="tab" data-tools-sec="noise" aria-selected="false">环境音</button></nav>' +
       '<div class="pk-panel__body" id="tools-body" style="padding:var(--sp-3);overflow-y:auto"></div>';
     document.body.appendChild(el);
@@ -3094,7 +3094,7 @@ BF.tools = (function () {
 
   /* 专注栏：番茄钟 */
   function viewFocus() {
-    return '<div class="ws-hint" style="font-size:12px;color:var(--text-weak);line-height:1.6;margin-bottom:8px">番茄钟保持专注节奏：点「开始」计时，专注结束自动进入 5 分钟休息；可在设置里开启「专注时自动白噪音」。</div>' +
+    return '<div class="ws-hint u-copy-12" >番茄钟保持专注节奏：点「开始」计时，专注结束自动进入 5 分钟休息；可在设置里开启「专注时自动白噪音」。</div>' +
       '<div style="text-align:center;padding:10px 0">' +
       '<div class="focus-time" id="focus-time" style="font-family:var(--mono);font-size:44px;font-weight:700">25:00</div>' +
       '<div class="focus-label" id="focus-label" style="font-size:13px;color:var(--text-weak);margin:6px 0 14px">专注</div>' +
@@ -3123,13 +3123,13 @@ BF.tools = (function () {
        否则重开面板、切栏、专注自动播放（BF.focus._applyAutoNoise）之后
        按钮会显示「未播放」，而声音其实在响。 */
     const playing = BF.noise.active();
-    return '<div class="ws-hint" style="font-size:12px;color:var(--text-weak);line-height:1.6;margin-bottom:8px">白噪音营造安静背景：选一种环境音即可播放（首次需联网加载），拖动下方滑块调音量，再点一次停止。</div>' +
+    return '<div class="ws-hint u-copy-12" >白噪音营造安静背景：选一种环境音即可播放（首次需联网加载），拖动下方滑块调音量，再点一次停止。</div>' +
       '<div class="noise-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:6px">' +
       BF.noise.SOUNDS.map(function (s) {
         return '<button class="btn btn-sm" data-noise="' + s.id + '" aria-pressed="' +
           (playing.indexOf(s.id) >= 0 ? 'true' : 'false') + '">' + s.label + '</button>';
       }).join('') + '</div>' +
-      '<div style="margin-top:10px"><input class="u-w-full" type="range" min="0" max="1" step="0.05" value="0.5" data-noise-vol aria-label="音量"/></div>';
+      '<div class="u-mt-10" ><input class="u-w-full" type="range" min="0" max="1" step="0.05" value="0.5" data-noise-vol aria-label="音量"/></div>';
   }
 
   function render() {
@@ -3207,7 +3207,7 @@ BF.workbench = (function () {
     el.innerHTML =
       '<header class="pk-panel__head"><span class="pk-panel__title">工作台</span>' +
       /* 头部健康胶囊与版本：原运维台头部件（全局信号，随栏保留） */
-      '<span class="diag-hpill" id="diag-health" data-diag-tabgo="logs" title="错误健康度（点击查看日志）" style="cursor:pointer"><i></i><span>检测中…</span></span>' +
+      '<span class="diag-hpill u-pointer" id="diag-health" data-diag-tabgo="logs" title="错误健康度（点击查看日志）" ><i></i><span>检测中…</span></span>' +
       '<span class="diag-hpill" title="当前版本">V' + esc(BF.version || '') + '</span>' +
       '<div class="pk-panel__actions"><button class="pk-panel__close" data-wb-close data-panel-close aria-label="关闭">' + BF.dom.ICON_CLOSE + '</button></div></header>' +
       '<div style="display:flex;flex:1;min-height:0">' +

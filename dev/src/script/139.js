@@ -5,12 +5,12 @@ BF.settingsUI.register('hotkeys', 8, function () {
   });
   if (!hk.length) return '';
   return '<div class="settings-section u-mb-16" ><h4 class="u-title-14" >快捷键自定义</h4>' +
-    '<div style="font-size:12px;color:var(--text-weak)">' +
+    '<div class="u-meta-12" >' +
     hk.map(function (h) {
       /* 冲突可视化：若本项键位同时被另一功能占用，标黄提示（仍可重绑覆盖，但让用户知情） */
       const dup = BF.hotkeys.findConflict ? BF.hotkeys.findConflict(h.id, h.combo) : null;
       return '<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--border)">' +
-        '<span style="color:var(--text)">' + BF.dom.esc(BF.hotkeys.LABELS[h.id]) +
+        '<span class="u-text" >' + BF.dom.esc(BF.hotkeys.LABELS[h.id]) +
           (dup ? ' <span style="font-size:10px;color:var(--warning-ink)">（与「' + BF.dom.esc(BF.hotkeys.LABELS[dup] || dup) + '」撞键）</span>' : '') + '</span>' +
         '<button class="btn btn-xs" data-rebind="' + BF.dom.escAttr(h.id) + '"' + (dup ? ' style="border-color:var(--warning-ink)"' : '') + '>' + BF.dom.esc(h.combo === 'none' ? '已禁用' : ((h.combo || '').toUpperCase())) + '</button>' +
         '</div>';

@@ -501,7 +501,7 @@ BF.reader.renderVocab = function (c) {
     if (!v) return;
     const st = v.status || 'unknown';
     card.innerHTML = _flipped
-      ? '<div style="font-size:15px;line-height:1.7;color:var(--text-dim)">「' + BF.dom.esc(v.word) + '」<br/><br/>出自 第' + ((v.chapterIdx || 0) + 1) + ' 章' + (v.ctx ? '<br/><span style="font-size:12px;color:var(--text-weak)">' + BF.dom.esc(v.ctx) + '</span>' : '') + '<br/><span style="font-size:11px;color:' + (st === 'mastered' ? 'var(--success-ink)' : 'var(--warning-ink)') + '">' + (st === 'mastered' ? '已掌握' : st === 'known' ? '认识' : '未掌握') + '</span>' + '<br/><span data-vocab-goto="' + BF.dom.escAttr(v.word) + '" data-vocab-goto-ch="' + ((v.chapterIdx || 0)) + '" style="font-size:12px;color:var(--accent-ink);cursor:pointer;text-decoration:underline">回到原文</span></div>'
+      ? '<div style="font-size:15px;line-height:1.7;color:var(--text-dim)">「' + BF.dom.esc(v.word) + '」<br/><br/>出自 第' + ((v.chapterIdx || 0) + 1) + ' 章' + (v.ctx ? '<br/><span class="u-meta-12" >' + BF.dom.esc(v.ctx) + '</span>' : '') + '<br/><span style="font-size:11px;color:' + (st === 'mastered' ? 'var(--success-ink)' : 'var(--warning-ink)') + '">' + (st === 'mastered' ? '已掌握' : st === 'known' ? '认识' : '未掌握') + '</span>' + '<br/><span data-vocab-goto="' + BF.dom.escAttr(v.word) + '" data-vocab-goto-ch="' + ((v.chapterIdx || 0)) + '" style="font-size:12px;color:var(--accent-ink);cursor:pointer;text-decoration:underline">回到原文</span></div>'
       : '<div class="vocab-word" style="font-size:22px;font-weight:700;color:var(--text)">' + BF.dom.esc(v.word) + '</div><div style="font-size:12px;color:var(--text-weak);margin-top:8px">点击翻面</div>';
     info.textContent = (list.indexOf(v) + 1) + ' / ' + list.length + '（' + all.filter(function (x) { return (x.status || 'unknown') === 'unknown'; }).length + ' 未掌握）';
     nav.innerHTML = _flipped
@@ -671,12 +671,12 @@ BF.reader.renderMarks = function (c) {
     /* 问 AI：标注出处随问书注入研读中心取材，回答下方附出处卡片可定位原文 */
     const askBtn = '<button class="btn btn-xs" data-marks-ask="' + i + '">问 AI</button>';
     return '<div style="padding:7px 8px;border:1px solid var(--border);border-radius:var(--r-sm);font-size:12px;margin-bottom:4px">' +
-      '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px">' +
-      '<span style="color:var(--accent-ink);font-size:11px;flex-shrink:0">[' + it.type + ']</span>' +
-      '<span style="color:var(--text);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + BF.dom.esc(it.text) + '</span>' +
-      '<span style="display:flex;gap:4px;flex-shrink:0">' + gotoBtn + askBtn + delBtn + '</span></div>' +
+      '<div class="u-row-between-6" >' +
+      '<span class="u-accent-11-fixed" >[' + it.type + ']</span>' +
+      '<span class="u-ellipsis-main" >' + BF.dom.esc(it.text) + '</span>' +
+      '<span class="u-row-4-fixed" >' + gotoBtn + askBtn + delBtn + '</span></div>' +
       (it.note ? '<div style="color:var(--text-dim);margin-top:3px;font-size:11px">批注：' + BF.dom.esc(it.note) + '</div>' : '') +
-      '<div style="color:var(--text-weak);font-size:10px;margin-top:2px">' + chLabel + (time ? ' · ' + time : '') + '</div></div>';
+      '<div class="u-note-10" >' + chLabel + (time ? ' · ' + time : '') + '</div></div>';
   }).join('');
   const emptyFiltered = !shown.length
     ? '<div class="cmdk-empty">该分类暂无标注，点「全部」看其他</div>' : '';

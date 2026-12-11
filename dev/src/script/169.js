@@ -26,10 +26,10 @@ BF.modal = (function () {
       let settled = false;
       const done = function (v) { if (settled) return; settled = true; _hide(); res(v); };
       _show(
-        '<h3 style="margin-bottom:12px;font-size:16px">' + BF.dom.esc(title) + '</h3>' +
+        '<h3 class="u-sub-16" >' + BF.dom.esc(title) + '</h3>' +
         '<input class="input" id="modal-prompt-input" type="' + ptype + '" placeholder="' + BF.dom.escAttr(placeholder || '') + '" style="width:100%;margin-bottom:16px" value="' + BF.dom.escAttr(opts.value || '') + '"/>' +
         '<div class="modal-prompt-err" id="modal-prompt-err" role="alert" aria-live="assertive"></div>' +
-        '<div style="display:flex;gap:8px;justify-content:flex-end">' +
+        '<div class="u-row-end-8" >' +
         '<button class="btn btn-sm" data-modal-cancel>取消</button>' +
         '<button class="btn btn-sm primary" data-modal-ok>确定</button>' +
         '</div>',
@@ -61,9 +61,9 @@ BF.modal = (function () {
       let settled = false;
       const done = function () { if (settled) return; settled = true; _hide(); res(); };
       _show(
-        '<h3 style="margin-bottom:12px;font-size:16px">' + BF.dom.esc(title) + '</h3>' +
+        '<h3 class="u-sub-16" >' + BF.dom.esc(title) + '</h3>' +
         '<div style="font-size:13px;line-height:1.7;color:var(--text-dim);margin-bottom:16px">' + _body + '</div>' +
-        '<div style="display:flex;gap:8px;justify-content:flex-end">' +
+        '<div class="u-row-end-8" >' +
         '<button class="btn btn-sm primary" data-modal-ok>确定</button>' +
         '</div>',
         function (box) { box.querySelector('[data-modal-ok]').onclick = function () { done(); }; },
@@ -86,7 +86,7 @@ BF.modal = (function () {
        现在 dismiss 与 Esc / 遮罩点击共用 _hide 同一出口（onClose 见 answered 已置位即跳过，不会重复触发）。 */
     let dismiss = function () { answered = true; _hide(); };
     _show(
-      '<h3 style="margin-bottom:12px;font-size:16px">' + BF.dom.esc(title) + '</h3>' + bodyHtml,
+      '<h3 class="u-sub-16" >' + BF.dom.esc(title) + '</h3>' + bodyHtml,
       function (box) { if (onRender) { try { onRender(box, dismiss); } catch (e) { BF.err.report('modal.render', e); dismiss(); } } },
       function () {
         if (answered) return;
@@ -428,7 +428,7 @@ BF.ask = (function () {
         '<div style="font-size:13px;line-height:1.7;color:var(--text-dim);margin-bottom:12px">' +
         tierBadge + ctx.tpl.html + verifiedLine + '</div>' +
         (ctx.requireY
-          ? '<div style="margin-bottom:12px"><label for="ask-y" style="display:block;font-size:12px;color:var(--text-weak);margin-bottom:6px">密钥级操作须人工确认：请输入 <b>y</b>：</label>' +
+          ? '<div class="u-mb-12" ><label for="ask-y" style="display:block;font-size:12px;color:var(--text-weak);margin-bottom:6px">密钥级操作须人工确认：请输入 <b>y</b>：</label>' +
             '<input class="input u-w-full" id="ask-y" data-ask-y type="text" inputmode="latin" autocomplete="off" spellcheck="false" placeholder="y" />' +
             '<div style="font-size:11px;color:var(--text-weak);margin-top:4px">未输入 y 时确认按钮保持禁用，回车视为取消。</div></div>'
           : '') +
@@ -441,7 +441,7 @@ BF.ask = (function () {
             '<option value="forever"' + (ctx.scope === 'forever' ? ' selected' : '') + '>永久</option>' +
             '</select></label>'
           : '') +
-        '<div style="display:flex;gap:8px;justify-content:flex-end">' +
+        '<div class="u-row-end-8" >' +
         '<button class="btn btn-sm" data-modal-cancel>' + esc(opts.cancelText || '取消') + '</button>' +
         '<button class="btn btn-sm primary' + (ctx.tier >= 2 ? ' danger' : '') + '" data-ask-ok' + (ctx.requireY ? ' disabled' : '') + '>' + esc(opts.confirmText || (ctx.tier === 3 ? '继续执行' : '确认')) + '</button>' +
         '</div>' +

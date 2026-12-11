@@ -90,7 +90,7 @@ BF.app.recentCardHTML = function (b) {
   /* 最近在读的横条也给一条进度环：和书架卡同一份读数，不在两处各算一遍。
      读数口径与 _shelfCardHTML 共用 recFor（老数据镜像退回也一致）。 */
   const _p = Math.round(BF.reader.bookFrac(b, BF.reader.recFor(b, BF.store.lsGetMemo(BF.store.K.READING_STATE, {}) || {})) * 100);
-  return '<div class="book-card" style="cursor:pointer" data-open-book="' + BF.dom.escAttr(b.id) + '">' +
+  return '<div class="book-card u-pointer" data-open-book="' + BF.dom.escAttr(b.id) + '">' +
     '<div class="cover cover-art" style="' + BF.util.coverArt(t) + '">' +
     '<span class="seal" aria-hidden="true">' + BF.dom.esc(t.charAt(0) || '?') + '</span>' +
     '<span class="vtitle" aria-hidden="true">' + BF.dom.esc(t.slice(0, 8)) + '</span>' +

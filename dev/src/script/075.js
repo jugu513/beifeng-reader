@@ -715,9 +715,9 @@ BF.reader.renderBookmarks = function (c) {
          点条目却只切章、落在章首，等于把存下来的坐标丢掉——
          委托那一处已经会按 pos 定位并高亮，这里只管把坐标交出去。 */
       return '<div class="drawer-item"' + (_ch !== null ? ' data-goto-ch="' + _ch + '"' : '') + (_ch !== null && _off !== null ? ' data-goto-pos="' + _off + '"' : '') + ' style="padding:8px 10px;border:1px solid var(--border);border-radius:var(--r-sm);font-size:12px;cursor:pointer">' +
-        '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px">' +
+        '<div class="u-row-between-6" >' +
         '<span class="u-accent-ink" >第' + ((_ch !== null ? +_ch : 0) + 1) + '章</span>' +
-        '<span style="display:flex;gap:4px;flex-shrink:0">' +
+        '<span class="u-row-4-fixed" >' +
         (_ch !== null && _off !== null ? '<button class="btn btn-xs" data-goto-origin="' + _ch + '" data-origin-off="' + _off + '">原文</button>' : '') +
         '<button class="btn btn-xs" data-del-bm="' + x.bi + '">删除</button></span></div>' +
         (bm.text ? '<div style="color:var(--text-dim);margin-top:4px">' + BF.dom.esc(bm.text.slice(0, 80)) + '</div>' : '<div style="color:var(--text-weak);margin-top:4px">（位置书签）</div>') +
@@ -739,9 +739,9 @@ BF.reader.renderNotes = function (c) {
     notes.map(function (n) {
       const _ch = BF.dom.intAttr(n.chapterIdx), _off = BF.dom.intAttr(n.charOffset);
       return '<div style="padding:8px 10px;border:1px solid var(--border);border-radius:var(--r-sm);font-size:12px">' +
-        '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px">' +
+        '<div class="u-row-between-6" >' +
         '<span class="pk-hl-' + BF.dom.esc(n.color || 'yellow') + '" style="padding:0 4px">' + BF.dom.esc((n.text || '').slice(0, 60)) + '</span>' +
-        '<span style="display:flex;gap:4px;flex-shrink:0">' +
+        '<span class="u-row-4-fixed" >' +
         (_ch !== null && _off !== null ? '<button class="btn btn-xs" data-goto-origin="' + _ch + '" data-origin-off="' + _off + '">原文</button>' : '') +
         '<button class="btn btn-xs" data-edit-hl="' + BF.dom.escAttr(n.id) + '">批注</button>' +
         '<button class="btn btn-xs" data-del-note="' + BF.dom.escAttr(n.id) + '">删除</button></span></div>' +

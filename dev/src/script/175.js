@@ -393,7 +393,7 @@ BF.enh.v4 = (function () {
       const bm = Math.round((min * ((bt[b.id] || 0) / (totalBt || 1))));
       return '<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px solid var(--border)">' +
         '<span style="color:var(--text);font-size:12px">' + BF.dom.esc(b.title) + '</span>' +
-        '<span style="display:flex;gap:6px;align-items:center"><span style="color:var(--text-weak);font-size:11px">' + (bm > 0 ? '约 ' + bm + ' 分钟' : '—') + '</span>' +
+        '<span class="u-row-6-center" ><span style="color:var(--text-weak);font-size:11px">' + (bm > 0 ? '约 ' + bm + ' 分钟' : '—') + '</span>' +
         '<button class="btn btn-xs" data-heat-open="' + BF.dom.escAttr(b.id) + '">继续读</button></span></div>';
     }).join('') : '<div style="color:var(--text-weak);font-size:12px;padding:4px 0">当天没有阅读记录</div>';
     BF.modal.alert(dateKey + ' 阅读明细',
