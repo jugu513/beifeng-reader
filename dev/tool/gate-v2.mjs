@@ -4,16 +4,16 @@ import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 
 /* gate-v2 · 当前版本闸门（2026-11-14 重建；判据与阈值不随版本放松）
-   默认审唯一测试输入 pre/target/（见 patch.mjs 的 TARGET）；argv[2] 可指任意快照做抽样复核。
+   恒审唯一测试输入 pre/target/（见 patch.mjs 的 TARGET），不接受任何外部指定——
+   旧版「argv[2] 指任意快照做抽样复核 / 证红反证」能力 2026-12-11 按 owner 要求整体取消。
    18 道判据经母本实测复核：结构判据跨版本不变；数值棘轮以各判据内实际常量为准
      （内联 style 基线 301 / 相对基线新增即红；确认通道唯一、计数由⑭继承；undo ≥9 已降级报告层）。
    ⑤⑮ 已闭环：⑤ 母本两处令牌谎报已删兜底；⑮ SKIN_ORDER/PALETTE_ORDER 随母本登记表走（现 8 档 / 4 色板，版本数据，判据不变）。
    路径单一真源在 patch.mjs；编辑母本在根，测试输入在 pre/target/，两者由 tool/deploy.mjs 同步。
    2026-12-11：③（密钥保护机制在场）按 owner 要求停用——程序内已无硬编码密钥，
      密钥字面量的形状与归档比对归 key-audit 职责；本闸门不再验此锚点，判据 19→18。
-   「证红反证」能力（pre/ 历史快照 + argv[2] 自证）按 owner 要求取消：不再保留快照、
-     也不声称 argv[2] 能证红，它只用于拿本闸门审任意指定快照。旧版闸门见 gate.mjs。 */
-import { ROOT, TXT, HTML, PRE, TARGET, TARGET_HTML } from './patch.mjs';
+   旧版闸门见 gate.mjs。 */
+import { ROOT, TXT, HTML, TARGET } from './patch.mjs';
 const TMP = path.resolve(import.meta.dirname, '..', 'tmp');
 
 const md5 = (b) => crypto.createHash('md5').update(b).digest('hex');
@@ -23,10 +23,10 @@ const results = [];
 const gate = (name, ok, detail) => results.push({ name, ok, detail: detail || '' });
 
 fs.mkdirSync(TMP, { recursive: true });
-/* 闸门默认审母本；argv[2] 可指向 pre/ 里的历史快照 —— 用来证明某项检查真会失败，
-   而不是「永远绿的那种检查」。④ 只审母本与 .html 双胞胎，不受此参数影响。 */
-const CHECK = process.argv[2] ? path.resolve(ROOT, process.argv[2]) : TARGET;
-console.log('[输入] ' + path.relative(ROOT, CHECK) + (process.argv[2] ? '（argv 指定）' : '（默认测试输入）'));
+/* 恒审母本：2026-12-11 起不再接受 argv[2] 指定快照，「证红反证」能力整体取消。
+   闸门只审唯一测试输入 pre/target/，任何位置参数一律忽略；④ 恒审根 TXT/HTML 双生。 */
+const CHECK = TARGET;
+console.log('[输入] ' + path.relative(ROOT, CHECK) + '（恒审母本）');
 const src = fs.readFileSync(CHECK, 'utf8');
 
 /* ① node --check —— 全部内联脚本 */
@@ -65,7 +65,7 @@ gate('② CSS 配平', cssOk, `${styles.length} 个 style 块` + (cssNotes.lengt
 
 /* ④ txt / html 双生同步 —— 恒审编辑母本那一对（TXT/HTML），固定 import，不随 CHECK 漂移。
    历史：曾从 CHECK 派生 twinHtml，导致 --file 指历史快照时 ④ 跟着跑偏、违背"恒审母本"的承诺；
-   2026-11-23 路径真源统一时改为固定 TXT/HTML。快照反证时 ④ 仍守当前母本双生。 */
+   2026-11-23 路径真源统一时改为固定 TXT/HTML。2026-12-11 起闸门恒审母本、不再有外部快照输入。 */
 if (!fs.existsSync(HTML)) gate('④ txt/html 同步', false, '.html 工作副本缺失（' + path.relative(ROOT, HTML) + '）');
 else gate('④ txt/html 同步', md5(fs.readFileSync(HTML)) === md5(fs.readFileSync(TXT)), '逐字节一致 · 恒审根 TXT/HTML');
 

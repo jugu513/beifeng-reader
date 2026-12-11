@@ -100,9 +100,10 @@ function runTool(script, args) {
   }
 }
 
-/* ①-a 闸门：一次拿到 node --check / 双生 / 令牌 lint 等 18 项 */
-const gateArgs = FILE !== path.resolve(TARGET) ? [FILE] : [];
-const gateRun = runTool('gate-v2.mjs', gateArgs);
+/* ①-a 闸门：一次拿到 node --check / 双生 / 令牌 lint 等 18 项。
+   2026-12-11：gate-v2 的「argv[2] 指任意快照」能力整体取消，恒审唯一输入 pre/target/；
+   本工具不再把 --file 传下去。acceptance 的 --file 仍作用于半实物/对账段，但闸门段恒审母本。 */
+const gateRun = runTool('gate-v2.mjs', []);
 const gateLines = gateRun.out.split('\n');
 const gateItems = gateLines.filter((l) => /^\s+(PASS|FAIL|SKIP)\s/.test(l)).map((l) => {
   const status = /^\s+SKIP/.test(l) ? 'skip' : /^\s+PASS/.test(l) ? 'pass' : 'fail';
@@ -114,7 +115,7 @@ const gateItems = gateLines.filter((l) => /^\s+(PASS|FAIL|SKIP)\s/.test(l)).map(
 const gateSkip = gateItems.filter((x) => x.status === 'skip');
 const gateScored = gateItems.filter((x) => x.status !== 'skip');
 const gatePass = gateScored.filter((x) => x.ok).length;
-const gateTotal = gateScored.length || 19;
+const gateTotal = gateScored.length || 18;
 const detailOf = (prefix) => (gateItems.find((x) => x.name.startsWith(prefix)) || {}).detail || '';
 
 const gateUnavailable = gateItems.length === 0 || gateRun.code !== 0;
