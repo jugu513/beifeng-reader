@@ -119,7 +119,7 @@ BF.ai.promptEditor = (function () {
     var body = document.getElementById('ai-prompts-body');
     if (!body) return;
     body.innerHTML = BF.ai.promptKeys().map(function (k) {
-      return '<div style="margin-bottom:12px"><label style="display:block;font-size:12px;color:var(--text-dim);margin-bottom:4px">' + (LABELS[k] || k) + ' <code style="opacity:.6">' + k + '</code></label>' +
+      return '<div class="u-mb-12" ><label style="display:block;font-size:12px;color:var(--text-dim);margin-bottom:4px">' + (LABELS[k] || k) + ' <code class="u-op-60" >' + k + '</code></label>' +
         '<textarea data-prompt-key="' + k + '" class="input" style="width:100%;min-height:64px;font-size:12px;line-height:1.5">' + BF.dom.esc(BF.ai.prompts[k] || '') + '</textarea>' +
         (BF.ai.prompts[k] !== BF.ai._promptDefaults[k] ? '<button class="btn btn-xs" data-prompt-reset="' + k + '" style="margin-top:4px">恢复此项默认</button>' : '') + '</div>';
     }).join('') +

@@ -52,9 +52,9 @@ BF.statsPanel = (function () {
          不该跟着消失。一次 streakInfo 取全，两处口径同源。 */
       const _si = BF.stats.streakInfo ? BF.stats.streakInfo() : { current: BF.stats.streak(), best: 0 };
       const _fmtH = function (sec) { return sec >= 3600 ? (Math.round(sec / 360) / 10) + 'h' : Math.round(sec / 60) + 'm'; };
-      nums.innerHTML = '<div style="display:flex;gap:20px;flex-wrap:wrap"><div><span style="font-family:var(--mono);font-size:20px">' + totalTxt + '</span> ' + totalUnit + '</div>' +
-        '<div><span style="font-family:var(--mono);font-size:20px">' + Math.round(weekSec / 60) + '</span> 分钟近7天</div>' +
-        '<div><span style="font-family:var(--mono);font-size:20px">' + BF.stats.todayDisplay() + '</span> 分钟今天</div></div>' +
+      nums.innerHTML = '<div style="display:flex;gap:20px;flex-wrap:wrap"><div><span class="u-mono-20" >' + totalTxt + '</span> ' + totalUnit + '</div>' +
+        '<div><span class="u-mono-20" >' + Math.round(weekSec / 60) + '</span> 分钟近7天</div>' +
+        '<div><span class="u-mono-20" >' + BF.stats.todayDisplay() + '</span> 分钟今天</div></div>' +
         '<div class="stat-periods" aria-label="连续阅读与自然周期汇总">' +
         '<span>当前连续 ' + _si.current + ' 天 · 最佳 ' + _si.best + ' 天</span>' +
         '<span>本周（自然周）' + _fmtH(_wk.sec) + ' · ' + _wk.activeDays + '/' + _wk.days + ' 天</span>' +
@@ -107,7 +107,7 @@ BF.statsPanel = (function () {
         fWeek = Math.round(BF.stats.windowSum(fd, 7) / 60);
       } catch (e) { BF.log && BF.log.warn('store.专注日账读取失败，今日/本周专注会显示为 0 分钟：' + (e && e.message)); }
       sf.innerHTML = '<div style="font-size:12px;color:var(--text-dim);display:flex;justify-content:space-between;padding:3px 0">' +
-        '<span>今日专注</span><span style="font-family:var(--mono)">' + fToday + ' 分钟' +
+        '<span>今日专注</span><span class="u-mono" >' + fToday + ' 分钟' +
         (fWeek > 0 ? ' · 本周 ' + fWeek + ' 分钟' : '') +
         /* 目标纳入专注关闭时如实标注口径，避免用户误以为
            专注分钟在撑当日目标进度。空态（0 分钟）不标，留给空态文案。 */
@@ -137,7 +137,7 @@ BF.statsPanel = (function () {
         bl.innerHTML = rows.map(function (r) {
           return '<div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid var(--border)">' +
             '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:60%">' + BF.dom.esc(r.name) + '</span>' +
-            '<span style="font-family:var(--mono)">' + (r.min >= 60 ? Math.floor(r.min / 60) + ' 小时 ' + (r.min % 60) + ' 分钟' : r.min + ' 分钟') + '</span></div>';
+            '<span class="u-mono" >' + (r.min >= 60 ? Math.floor(r.min / 60) + ' 小时 ' + (r.min % 60) + ' 分钟' : r.min + ' 分钟') + '</span></div>';
         }).join('') +
           /* 截断要说出来：只列 20 本而不告诉用户还剩多少本，读起来像「就这些」 */
           (_rest ? '<div class="v4-heat-tip">其余 ' + _rest + ' 本未列出</div>' : '');

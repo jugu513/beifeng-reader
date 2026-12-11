@@ -13,6 +13,22 @@
 .u-dim-12.u-dim-12{font-size:12px;color:var(--text-dim)}
 .u-mb-16.u-mb-16{margin-bottom:16px}
 .u-ml-6.u-ml-6{margin-left:6px}
+.u-fixed-weak.u-fixed-weak{flex:0 0 auto;color:var(--text-weak)}
+.u-row-between-6.u-row-between-6{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.u-h-strong.u-h-strong{font-weight:600;margin-bottom:8px;color:var(--text)}
+.u-meta-12.u-meta-12{font-size:12px;color:var(--text-weak)}
+.u-row-end-8.u-row-end-8{display:flex;gap:8px;justify-content:flex-end}
+.u-w-full-mt4.u-w-full-mt4{width:100%;margin-top:4px}
+.u-mt-6.u-mt-6{margin-top:6px}
+.u-ml-auto.u-ml-auto{margin-left:auto}
+.u-sub-16.u-sub-16{margin-bottom:12px;font-size:16px}
+.u-mb-12.u-mb-12{margin-bottom:12px}
+.u-m-0-0-10.u-m-0-0-10{margin:0 0 10px}
+.u-mono-20.u-mono-20{font-family:var(--mono);font-size:20px}
+.u-noshrink.u-noshrink{flex-shrink:0}
+.u-row-4-fixed.u-row-4-fixed{display:flex;gap:4px;flex-shrink:0}
+.u-warning-ink.u-warning-ink{color:var(--warning-ink)}
+.u-border-accent.u-border-accent{border-color:var(--accent);color:var(--accent-ink)}
 /* ============================================================
    北风 · 界面与交互升级
    一、DSL 终端（终端式 REPL 重排为工作区）
@@ -365,4 +381,22 @@ body.reduce-motion .dwb-code { transition: none; }
 }
 body.reduce-motion #dsl-console { transition: opacity var(--dur-base), visibility var(--dur-base); transform: translate(-50%, -50%); }
 body.reduce-motion #dsl-console.open { transform: translate(-50%, -50%); }
+.u-mb-sp3.u-mb-sp3{margin-bottom:var(--sp-3)}
+.u-pad-8-12.u-pad-8-12{padding:8px 12px}
+.u-row-6-center.u-row-6-center{display:flex;gap:6px;align-items:center}
+.u-pointer.u-pointer{cursor:pointer}
+.u-accent-11-fixed.u-accent-11-fixed{color:var(--accent-ink);font-size:11px;flex-shrink:0}
+.u-ellipsis-main.u-ellipsis-main{color:var(--text);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.u-note-10.u-note-10{color:var(--text-weak);font-size:10px;margin-top:2px}
+.u-grow-min.u-grow-min{flex:1;min-width:0}
+.u-fs-14.u-fs-14{font-size:14px}
+.u-copy-12.u-copy-12{font-size:12px;color:var(--text-weak);line-height:1.6;margin-bottom:8px}
+.u-mt-10.u-mt-10{margin-top:10px}
+.u-text.u-text{color:var(--text)}
+.u-mono.u-mono{font-family:var(--mono)}
+.u-op-60.u-op-60{opacity:.6}
+.u-mt-8.u-mt-8{margin-top:8px}
+.u-box-12.u-box-12{border:1px solid var(--border);border-radius:var(--r-sm);padding:8px 10px;font-size:12px}
+.u-label-11.u-label-11{color:var(--text-weak);font-size:11px;margin-bottom:4px}
+.u-cap-110.u-cap-110.u-cap-110{max-width:110px;font-size:12px}
 </style>

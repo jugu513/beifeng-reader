@@ -86,18 +86,18 @@ BF.aiUI = (function () {
       /* Agent 运行状态条：跑的时候有呼吸点与扫光，跑完留一句"已完成 · 用时"再自己收起 */
       '<div id="ai-agent-strip" hidden></div>' +
       /* 历史对话：默认收起，点头部「历史」展开（一列会话，按最后活动排序） */
-      '<div id="ai-history-wrap" hidden style="margin:0 0 10px"></div>' +
-      '<div id="ai-notes" style="margin:0 0 10px"></div>' +
+      '<div class="u-m-0-0-10" id="ai-history-wrap" hidden ></div>' +
+      '<div class="u-m-0-0-10" id="ai-notes" ></div>' +
       /* 任务面板：默认收起，点头部「任务」展开 */
-      (_assistant ? '' : '<div id="ai-cards-wrap" hidden style="margin:0 0 10px"><div id="ai-cards"></div></div>') +
+      (_assistant ? '' : '<div class="u-m-0-0-10" id="ai-cards-wrap" hidden ><div id="ai-cards"></div></div>') +
       '<div id="ai-thread"></div>' +
       /* 推理过程（深度思考模型才有）：回答上方一块默认折叠的「已深度思考 · N s · M 字」 */
       '<div id="ai-reason"></div>' +
       '<div id="ai-result"></div>' +
       /* 标注出处卡片容器（问书注入标注时，回答下方附出处） */
-      '<div id="ai-ann-src" style="margin-top:8px"></div>' +
+      '<div class="u-mt-8" id="ai-ann-src" ></div>' +
       /* AI 回答引用出处卡片容器（引用文本反查定位锚） */
-      '<div id="ai-cite-src" style="margin-top:8px"></div>' +
+      '<div class="u-mt-8" id="ai-cite-src" ></div>' +
       '<div id="ai-actions" style="margin-top:10px;display:flex;gap:8px">' +
       '<button class="btn btn-xs" data-ai-rerun style="display:none">重新生成</button></div>' +
       /* 输入区：多行、Enter 发送 / Shift+Enter 换行；「发送」与「停止」同一行 */
@@ -377,11 +377,11 @@ BF.aiUI = (function () {
       const box = document.getElementById('ai-ann-src');
       if (!box || !ann) return;
       box.innerHTML =
-        '<div style="border:1px solid var(--border);border-radius:var(--r-sm);padding:8px 10px;font-size:12px">' +
-        '<div style="color:var(--text-weak);font-size:11px;margin-bottom:4px">标注出处（随本次问书注入）</div>' +
-        '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px">' +
+        '<div class="u-box-12" >' +
+        '<div class="u-label-11" >标注出处（随本次问书注入）</div>' +
+        '<div class="u-row-between-6" >' +
         '<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text-dim)">《' + BF.dom.esc(ann.title || '') + '》第' + ((ann.chapterIdx || 0) + 1) + '章 · ' + BF.dom.esc(String(ann.text || '').slice(0, 80)) + '</span>' +
-        '<button class="btn btn-xs" data-ai-ann-goto style="flex-shrink:0">定位原文</button></div></div>';
+        '<button class="btn btn-xs u-noshrink" data-ai-ann-goto >定位原文</button></div></div>';
       const g = box.querySelector('[data-ai-ann-goto]');
       if (g) g.addEventListener('click', function () { _gotoAnn(ann); });
     }
@@ -539,12 +539,12 @@ BF.aiUI = (function () {
         return;
       }
       box.innerHTML =
-        '<div style="border:1px solid var(--border);border-radius:var(--r-sm);padding:8px 10px;font-size:12px">' +
-        '<div style="color:var(--text-weak);font-size:11px;margin-bottom:4px">引用出处（反查原文定位）</div>' +
+        '<div class="u-box-12" >' +
+        '<div class="u-label-11" >引用出处（反查原文定位）</div>' +
         res.cites.map(function (c, i) {
           return '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:4px">' +
             '<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text-dim)">《' + BF.dom.esc(c.title || '') + '》第' + (c.chapterIdx + 1) + '章 · ' + BF.dom.esc(String(c.text || '').slice(0, 80)) + '</span>' +
-            '<button class="btn btn-xs" data-ai-cite-goto="' + i + '" style="flex-shrink:0">定位原文</button></div>';
+            '<button class="btn btn-xs u-noshrink" data-ai-cite-goto="' + i + '" >定位原文</button></div>';
         }).join('') + '</div>';
       box.querySelectorAll('[data-ai-cite-goto]').forEach(function (btn) {
         btn.addEventListener('click', function () {
@@ -897,17 +897,17 @@ BF.annAcross = (function () {
        入口：给缺 chapterIdx 条目渲染按钮是死胡同
        （gotoChapter(0) 后三段定位全不命中、无反馈） */
     const gotoBtn = (typeof it.ch === 'number')
-      ? '<button class="btn btn-xs" data-ann-across-goto="' + i + '" style="flex-shrink:0">定位</button>' : '';
+      ? '<button class="btn btn-xs u-noshrink" data-ann-across-goto="' + i + '" >定位</button>' : '';
     /* 章号呈现：缺 chapterIdx 标「（未定位）」，
        不能按 (it.ch || 0) + 1 误呈「第1章」 */
     const chLabel = (typeof it.ch === 'number')
       ? '第' + (it.ch + 1) + '章' : '（未定位）';
     return '<div style="padding:6px 8px;border:1px solid var(--border);border-radius:var(--r-sm);font-size:12px;margin-bottom:4px">' +
-      '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px">' +
-      '<span style="color:var(--accent-ink);font-size:11px;flex-shrink:0">[' + it.type + ']</span>' +
-      '<span style="color:var(--text);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + BF.dom.esc(it.text) + '</span>' +
+      '<div class="u-row-between-6" >' +
+      '<span class="u-accent-11-fixed" >[' + it.type + ']</span>' +
+      '<span class="u-ellipsis-main" >' + BF.dom.esc(it.text) + '</span>' +
       gotoBtn + '</div>' +
-      '<div style="color:var(--text-weak);font-size:10px;margin-top:2px">' + chLabel +
+      '<div class="u-note-10" >' + chLabel +
       (bookTitle ? ' · 《' + BF.dom.esc(bookTitle) + '》' : '') +
       (time ? ' · ' + time : '') + '</div>' +
       /* 标签徽章。无标签时整段不渲染，不留空占位行 */

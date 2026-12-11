@@ -193,9 +193,9 @@ BF.notes = (function () {
             books.map(function (b) { return '<option value="' + BF.dom.escAttr(b.id) + '"' + (_book === b.id ? ' selected' : '') + '>' + BF.dom.esc(b.t) + '</option>'; }).join('') +
           '</select>' +
           (tg.length ? '<div style="display:flex;flex-wrap:wrap;gap:4px">' +
-            '<button class="btn btn-xs" data-bn-tag=""' + (_tag ? '' : ' style="border-color: var(--accent);color:var(--accent-ink)"') + '>无筛选</button>' +
+            '<button class="btn btn-xs u-border-accent" data-bn-tag=""' + (_tag ? '' : ' ') + '>无筛选</button>' +
             tg.slice(0, 12).map(function (t) {
-              return '<button class="btn btn-xs" data-bn-tag="' + BF.dom.escAttr(t.tag) + '"' + (_tag === t.tag ? ' style="border-color: var(--accent);color:var(--accent-ink)"' : '') + '>#' + BF.dom.esc(t.tag) + ' ' + t.n + '</button>';
+              return '<button class="btn btn-xs u-border-accent" data-bn-tag="' + BF.dom.escAttr(t.tag) + '"' + (_tag === t.tag ? ' ' : '') + '>#' + BF.dom.esc(t.tag) + ' ' + t.n + '</button>';
             }).join('') + '</div>' : '') +
           /* 排序/分组切换（轮10） */
           '<div style="display:flex;gap:4px"><button class="btn btn-xs" data-bn-group="time"' + (_groupBy === 'time' ? ' style="border-color:var(--accent);color:var(--accent-ink)"' : '') + '>按时间</button><button class="btn btn-xs" data-bn-group="chapter"' + (_groupBy === 'chapter' ? ' style="border-color:var(--accent);color:var(--accent-ink)"' : '') + '>按章节</button></div>' +
@@ -213,7 +213,7 @@ BF.notes = (function () {
               '<div style="font-size:10px;color:var(--text-weak);margin-top:3px;display:flex;gap:6px;align-items:center">' +
                 '<span>' + BF.dom.esc(bookTitle(n.bookId)) + '</span>' +
                 tagsOf(n).slice(0, 3).map(function (t) { return '<span>#' + BF.dom.esc(t) + '</span>'; }).join('') +
-                '<span style="margin-left:auto">' + new Date(n.updated || n.created || Date.now()).toLocaleDateString('zh-CN') + '</span>' +
+                '<span class="u-ml-auto" >' + new Date(n.updated || n.created || Date.now()).toLocaleDateString('zh-CN') + '</span>' +
               '</div></div>';
           }).join('') : (all().length
             ? BF.ui.blank({ compact: true, icon: BF.dom.ic('find'), msg: '没有匹配的便签', hint: '调整搜索词或筛选' })
@@ -224,7 +224,7 @@ BF.notes = (function () {
     const right = cur
       ? '<div style="flex:1;min-width:0;display:flex;flex-direction:column;padding:12px;gap:8px">' +
           '<input id="bn-title" class="input" data-bn-title placeholder="标题（可留空）" value="' + BF.dom.escAttr(cur.title || '') + '" style="height:30px;font-size:13.5px;font-weight:600">' +
-          '<div style="display:flex;gap:6px;align-items:center">' +
+          '<div class="u-row-6-center" >' +
             '<input id="bn-tags" class="input" data-bn-tags placeholder="标签，逗号分隔" value="' + BF.dom.escAttr(tagsOf(cur).join(', ')) + '" style="flex:1;height:26px;font-size:12px">' +
             (cur.bookId && cur.bookId === BF.appState.currentBookId && BF.appState.currentPage === 'reader'
               ? '<button class="btn btn-xs" data-bn-locate title="在正文中定位">定位</button>' : '') +
@@ -236,7 +236,7 @@ BF.notes = (function () {
           '<div style="display:flex;gap:8px;align-items:center;font-size:11px;color:var(--text-weak)">' +
             '<button class="btn btn-xs" data-bn-prev-toggle>预览</button>' +
             '<span data-bn-saved>' + (cur.updated ? '已保存 ' + new Date(cur.updated).toLocaleTimeString('zh-CN') : '未修改') + '</span>' +
-            '<span style="margin-left:auto" data-bn-cnt>' + String(cur.text || '').length + ' 字</span>' +
+            '<span class="u-ml-auto" data-bn-cnt>' + String(cur.text || '').length + ' 字</span>' +
           '</div>' +
         '</div>'
       : BF.ui.blank({ icon: BF.dom.ic('md'), msg: all().length ? '在左侧选择一条便签，或点右上角「+ 新建」' : '还没有便签' });
