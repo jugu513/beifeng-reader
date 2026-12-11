@@ -250,7 +250,7 @@ BF.dsl = (function () {
           if (!hasKey) return pv;
           return _secretGate('settings.get("aiPresets")（预设内含密钥）').then(function (ok) {
             if (ok) return pv;
-            return BF.store.stripPresetSecrets({ aiPresets: JSON.parse(JSON.stringify(pv)) }).aiPresets;
+            return BF.store.stripPresetSecrets({ aiPresets: BF.util.clone(pv) }).aiPresets;
           });
         }
         if (_isSecretSettingKey(k)) {
@@ -268,7 +268,7 @@ BF.dsl = (function () {
       all: function () {
         return _secretGate('settings.all()').then(function (ok) {
           const s = BF.settings.all ? BF.settings.all() : {};
-          if (ok) return JSON.parse(JSON.stringify(s));
+          if (ok) return BF.util.clone(s);
           return _stripSecretSettings(s);
         });
       },
@@ -893,7 +893,7 @@ BF.dsl = (function () {
           try { hasKey = Object.keys(pv).some(function (n) { return pv[n] && typeof pv[n] === 'object' && 'aiApiKey' in pv[n]; }); } catch (e) { hasKey = true; }
           if (!hasKey) return pv;
           return _secretGate('ctx.settings.get("aiPresets")（预设内含密钥）').then(function (ok) {
-            if (!ok) return BF.store.stripPresetSecrets({ aiPresets: JSON.parse(JSON.stringify(pv)) }).aiPresets;
+            if (!ok) return BF.store.stripPresetSecrets({ aiPresets: BF.util.clone(pv) }).aiPresets;
             return pv;
           });
         }
@@ -911,7 +911,7 @@ BF.dsl = (function () {
       all: function () {
         return _secretGate('ctx.settings.all()').then(function (ok) {
           const s = BF.settings.all ? BF.settings.all() : {};
-          if (ok) return JSON.parse(JSON.stringify(s));
+          if (ok) return BF.util.clone(s);
           return _stripSecretSettings(s);
         });
       },
@@ -960,7 +960,7 @@ BF.dsl = (function () {
       warn: function (m) { return BF.noti.warn(m); },
       error: function (m) { return BF.noti.error ? BF.noti.error(m) : BF.noti.warn(m); },
     },
-    state: { get: function () { return JSON.parse(JSON.stringify(BF.state.get ? BF.state.get() : {})); }, set: function () { return { ok: false, error: '控制台不允许改全局状态' }; } },
+    state: { get: function () { return BF.util.clone(BF.state.get ? BF.state.get() : {}); }, set: function () { return { ok: false, error: '控制台不允许改全局状态' }; } },
     /* 命令总线改走 hub：直连 BF.commands.run 没有鉴权（read 档就能跑 data.reset） */
     commands: {
       run: function (id) {
@@ -1009,10 +1009,10 @@ BF.dsl = (function () {
     help: { open: function () { return BF.help.open(); } },
     statsPanel: { open: function () { return BF.statsPanel.open(); } },
     notes: {
-      all: function () { return JSON.parse(JSON.stringify(BF.notes.all())); },
-      filtered: function () { return JSON.parse(JSON.stringify(BF.notes.filtered())); },
-      allTags: function () { return JSON.parse(JSON.stringify(BF.notes.allTags())); },
-      create: function (bookId) { return JSON.parse(JSON.stringify(BF.notes.create(bookId))); },
+      all: function () { return BF.util.clone(BF.notes.all()); },
+      filtered: function () { return BF.util.clone(BF.notes.filtered()); },
+      allTags: function () { return BF.util.clone(BF.notes.allTags()); },
+      create: function (bookId) { return BF.util.clone(BF.notes.create(bookId)); },
       /* 写与删改走 hub：直调 BF.notes.update/remove 的话 read 档即可删便签 */
       update: function (id, patch) { return BF.hub.invoke('notes.update', [id, patch || {}]); },
       remove: function (id) { return BF.hub.invoke('notes.remove', [id]); },
