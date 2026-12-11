@@ -118,7 +118,7 @@ BF.library.openAcrossSearch = function () {
         '<div class="pk-panel__actions"><button class="pk-panel__close" data-across-close data-panel-close aria-label="关闭">' + (BF.dom.ICON_CLOSE || '×') + '</button></div></header>' +
         '<div class="pk-panel__body" style="display:flex;flex-direction:column;gap:8px;min-height:0">' +
         '<div id="across-hist" class="across-hist"></div>' +
-        '<div style="display:flex;gap:6px"><input class="input" id="across-q" placeholder="在所有书籍正文中搜索..." style="flex:1"/><button class="btn btn-sm" data-across-go>搜索</button></div>' +
+        '<div style="display:flex;gap:6px"><input class="input u-grow" id="across-q" placeholder="在所有书籍正文中搜索..." /><button class="btn btn-sm" data-across-go>搜索</button></div>' +
         '<div id="across-results" style="font-size:12px;color:var(--text-weak);padding:4px 0;overflow-y:auto;flex:1;min-height:0" tabindex="0"></div></div>',
     });
     el = document.getElementById('bf-across-search');
@@ -270,7 +270,7 @@ function renderAcross(res, q) {
   let html = '';
   Object.keys(groups).forEach(function (bid) {
     const g = groups[bid];
-    html += '<div style="margin:6px 0 4px"><b style="color:var(--accent-ink)">《' + BF.dom.esc(g.title) + '》</b> <span style="font-size:11px;color:var(--text-weak)">' + g.hits.length + ' 处</span></div>';
+    html += '<div style="margin:6px 0 4px"><b class="u-accent-ink" >《' + BF.dom.esc(g.title) + '》</b> <span class="u-meta-11" >' + g.hits.length + ' 处</span></div>';
     /* 相关性优先：最贴合的命中进前 15，避免「最相关那条排在 200 条之外」。
        稳定排序：同分时按章节序号，用户仍能按顺序读。
        分数先算一次随命中带上（Schwartzian transform），避免在比较器里对同一条
@@ -287,7 +287,7 @@ function renderAcross(res, q) {
          同分时已按章序排，最佳即第一条且分数>0（分数 0 说明仅按章序排，不标）。 */
       const best = (e === _ranked[0] && e.s > 0) ? '<span class="across-best">最佳</span>' : '';
       return '<div class="drawer-item across-hit" data-across-goto="' + BF.dom.escAttr(h.bookId) + '" data-across-ch="' + h.idx + '"' + (typeof h.pos === 'number' ? ' data-across-pos="' + h.pos + '"' : '') + ' data-across-q="' + BF.dom.escAttr(q) + '">' +
-        '<b style="color:var(--text-weak)">第' + (h.idx + 1) + '章</b> ' + best + BF.reader.searchExcerpt(h.ctx, q) + '</div>';
+        '<b class="u-weak" >第' + (h.idx + 1) + '章</b> ' + best + BF.reader.searchExcerpt(h.ctx, q) + '</div>';
     }).join('');
     /* 原来「其余 N 处略」把第 16–30 条永久藏掉：跨书每本最多取 30 条，
        却只渲染前 15，书内搜索却能看全，同一个词两处结果数不一致。
@@ -297,7 +297,7 @@ function renderAcross(res, q) {
       const rest = _ranked.slice(15).map(function (e) {
         const h = e.h;
         return '<div class="drawer-item across-hit" data-across-goto="' + BF.dom.escAttr(h.bookId) + '" data-across-ch="' + h.idx + '"' + (typeof h.pos === 'number' ? ' data-across-pos="' + h.pos + '"' : '') + ' data-across-q="' + BF.dom.escAttr(q) + '">' +
-          '<b style="color:var(--text-weak)">第' + (h.idx + 1) + '章</b> ' + BF.reader.searchExcerpt(h.ctx, q) + '</div>';
+          '<b class="u-weak" >第' + (h.idx + 1) + '章</b> ' + BF.reader.searchExcerpt(h.ctx, q) + '</div>';
       }).join('');
       html += '<details class="bf-fold across-more"><summary>… 其余 ' + (g.hits.length - 15) + ' 处（点击展开）</summary>' + rest + '</details>';
     }

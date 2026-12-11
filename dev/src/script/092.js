@@ -50,13 +50,13 @@ BF.tts.CAPS = {
     cfgKeys: ['ttsEdgeVoice', 'edgeToken', 'edgeSecVer', 'ttsSentenceBoundary'],
     cfgRows: function () {
       return '' +
-        BF.settingsUI._row('Edge 音色', '<select class="select" data-set="ttsEdgeVoice" style="flex:1">' +
+        BF.settingsUI._row('Edge 音色', '<select class="select u-grow" data-set="ttsEdgeVoice" >' +
           BF.tts.edge.VOICES.map(function (v) {
             return '<option value="' + v.id + '"' + (BF.settings.get('ttsEdgeVoice') === v.id ? ' selected' : '') + '>' + v.display + '</option>';
           }).join('') + '</select>') +
-        BF.settingsUI._row('Edge 凭据 Token', '<input type="text" value="' + BF.dom.escAttr(BF.settings.get('edgeToken') || '') + '" class="input" data-set-text="edgeToken" id="set-edgeToken" style="flex:1" placeholder="留空用内置公开 Token；微软换要求时把新值填这里"/>') +
+        BF.settingsUI._row('Edge 凭据 Token', '<input type="text" value="' + BF.dom.escAttr(BF.settings.get('edgeToken') || '') + '" class="input u-grow" data-set-text="edgeToken" id="set-edgeToken" placeholder="留空用内置公开 Token；微软换要求时把新值填这里"/>') +
         BF.settingsUI._row('校验 Token', '<button class="btn btn-xs" data-edge-token-probe>测一次握手</button><span class="pane-hint" id="edge-token-probe-out"></span>') +
-        BF.settingsUI._row('Edge 版本号', '<input type="text" value="' + BF.dom.escAttr(BF.settings.get('edgeSecVer') || '') + '" class="input" data-set-text="edgeSecVer" style="flex:1" placeholder="留空用内置 2-143.0.3650.75；Token 对但一直 403 时可填浏览器真实版本"/>') +
+        BF.settingsUI._row('Edge 版本号', '<input type="text" value="' + BF.dom.escAttr(BF.settings.get('edgeSecVer') || '') + '" class="input u-grow" data-set-text="edgeSecVer" placeholder="留空用内置 2-143.0.3650.75；Token 对但一直 403 时可填浏览器真实版本"/>') +
         /* 服务端时间轴是 Edge 一档的能力（MiMo 与浏览器语音不回词边界），
            所以这一行跟着 Edge 走，不放在通用「朗读节奏」里承诺做不到的事。 */
         BF.settingsUI._row('按服务端时间轴高亮', BF.settingsUI._sel('ttsSentenceBoundary', [['false', '关闭（默认）'], ['true', '开启（逐词跟随服务端边界）']])) +
@@ -103,8 +103,8 @@ BF.tts.CAPS = {
          搬位置可以，改写法不行——写了 type="text" 或换了变量名，
          这一行就再也对不上基线，而「输入框是不是 password」正是这条锚点守的东西。 */
       return '' +
-        BF.settingsUI._row('MiMo API Key', '<input type="password" value="' + BF.dom.escAttr(mimoKey) + '" class="input" data-set-text="mimoApiKey" id="set-mimoApiKey" style="flex:1" placeholder="sk-..."/>') +
-        BF.settingsUI._row('MiMo 音色', '<select class="select" data-set="ttsMimoVoice" style="flex:1">' + mimoSel + '</select>') +
+        BF.settingsUI._row('MiMo API Key', '<input type="password" value="' + BF.dom.escAttr(mimoKey) + '" class="input u-grow" data-set-text="mimoApiKey" id="set-mimoApiKey" placeholder="sk-..."/>') +
+        BF.settingsUI._row('MiMo 音色', '<select class="select u-grow" data-set="ttsMimoVoice" >' + mimoSel + '</select>') +
         BF.settingsUI._row('MiMo 格式', BF.settingsUI._sel('ttsMimoFormat', [['wav', 'WAV'], ['mp3', 'MP3']])) +
         '<div class="pane-hint">密钥只存在这台机器的设置里，朗读时直接把当前正文发给 MiMo 接口；不想外发就把引擎策略设成「浏览器语音」。</div>';
     },
@@ -160,7 +160,7 @@ BF.tts.CAPS = {
             BF.dom.esc(v.name) + (v.localService === false ? '（要联网）' : '') + '</option>';
         }).join('');
         const zhLocal = zh.filter(function (v) { return v.localService !== false; }).length;
-        return '<select class="select" data-offline-voice style="flex:1">' + opts + '</select>' +
+        return '<select class="select u-grow" data-offline-voice >' + opts + '</select>' +
           '<button class="btn btn-xs" data-offline-try>试听</button>' +
           '<span class="pane-hint">' + (zhLocal
             ? ('本机 ' + zhLocal + ' 个中文本地语音，断网可用')
@@ -169,7 +169,7 @@ BF.tts.CAPS = {
         /* 角色朗读与第二音色都靠 speechSynthesis 的两个 voice 轮替，
            在线档没有这条通路，所以跟着浏览器语音这一组走。 */
         BF.settingsUI._row('角色朗读', BF.settingsUI._sel('ttsRolePlay', [['true', '开启'], ['false', '关闭']])) +
-        BF.settingsUI._row('角色第二音色', '<input type="text" value="' + BF.dom.escAttr(BF.settings.get('ttsVoiceAltName') || '') + '" class="input" data-set-text="ttsVoiceAltName" style="flex:1" placeholder="音色名（留空取另一中文音色）"/>');
+        BF.settingsUI._row('角色第二音色', '<input type="text" value="' + BF.dom.escAttr(BF.settings.get('ttsVoiceAltName') || '') + '" class="input u-grow" data-set-text="ttsVoiceAltName" placeholder="音色名（留空取另一中文音色）"/>');
     },
     synth: null,                       /* 不产字节：speechSynthesis 直接播，没有音频缓存可言 */
     cacheKeyOf: null,

@@ -429,7 +429,7 @@ BF.ask = (function () {
         tierBadge + ctx.tpl.html + verifiedLine + '</div>' +
         (ctx.requireY
           ? '<div style="margin-bottom:12px"><label for="ask-y" style="display:block;font-size:12px;color:var(--text-weak);margin-bottom:6px">密钥级操作须人工确认：请输入 <b>y</b>：</label>' +
-            '<input class="input" id="ask-y" data-ask-y type="text" inputmode="latin" autocomplete="off" spellcheck="false" placeholder="y" style="width:100%"/>' +
+            '<input class="input u-w-full" id="ask-y" data-ask-y type="text" inputmode="latin" autocomplete="off" spellcheck="false" placeholder="y" />' +
             '<div style="font-size:11px;color:var(--text-weak);margin-top:4px">未输入 y 时确认按钮保持禁用，回车视为取消。</div></div>'
           : '') +
         (ctx.tier <= 1

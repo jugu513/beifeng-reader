@@ -232,7 +232,7 @@ BF.reader.loadChapter = async function (noFade) {
       (isLast ? '这是最后一章。' : '可尝试重新导入，或跳到下一章。') +
       '</p>' +
       (isLast ? '' : '<button class="btn btn-sm rd-blank__act" data-next-chapter>跳到下一章</button>' +
-       (text ? '' : '<button class="btn btn-sm rd-blank__act" data-reimport-book style="margin-left:6px">重新导入</button>')) +
+       (text ? '' : '<button class="btn btn-sm rd-blank__act u-ml-6" data-reimport-book >重新导入</button>')) +
       '</div>';
     /* 空章同样要走收尾：否则底栏的剩余时间与进度还停在上一章的数字上。 */
     BF.reader._settleChapter(idx);

@@ -862,7 +862,7 @@ BF.ctl = (function () {
     if (on && !s) { try { refresh().then(function () { setTimeout(rerender, 0); }); } catch (e) {} }
     const proxyOn = !!(s && s.proxy && s.proxy.enabled);
     const lines = [];
-    lines.push('<div class="settings-section"><h4 style="font-size:14px;margin-bottom:8px;color:var(--text)">本机服务</h4>');
+    lines.push('<div class="settings-section"><h4 class="u-title-14" >本机服务</h4>');
     if (!on) {
       lines.push('<div class="pane-hint">当前不是本地服务模式（直接用浏览器打开 HTML 或在线版）。' +
         '用「一键启动北风.bat」打开即可启用本机服务：自动起 http、打开网页、开启转发器，并可在这里控制它们。</div>');
