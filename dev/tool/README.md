@@ -31,6 +31,9 @@ node tool/selfcheck.mjs --quick  # 日常自查，秒级
 | `pack-installer.mjs` + `installer.nsi` | `dist/北风V0.0.1-rc-Setup.exe` Windows 安装包（每用户安装、快捷方式、卸载项） |
 | `pack-unix.mjs` | `dist/北风V0.0.1-rc-unix.zip` macOS/Linux 绿色版（零依赖，只用系统 python3，~1 MB） |
 | `make-icon.py` | 根目录 `北风.ico`（从模板内联 favicon 同源 SVG 渲染，需 `librsvg2-bin` + Pillow） |
+| `release-manifest.mjs` | 发布资产清单：本地产物 ↔ Release 资源名的唯一对照表（`--md5` 附带各产物指纹），本地缺件即退出码 1 |
+
+发布时的资源名**照抄 `release-manifest.mjs` 的 `asset` 字段**，不要另起名：线上名是给人看的，必须自带形态信息（`Green-Portable` / `Setup` / `Html`）。GitHub 的 Release 资源名不接受非 ASCII，中文名会被剥成空字符串。
 
 依赖：`zip`/`unzip`、`makensis`（apt 装 nsis）、`7z`（apt 装 p7zip-full，仅安装包验尸用）；`dist/` 不入库。三个打包脚本都会**先核对成品指纹再打包**，指纹写死在脚本顶部的 `EXPECT_MD5`——成品一改要同步四处：`pack.mjs`、`pack-installer.mjs`、根目录 `校验文件.bat`、`README.md`（selfcheck 的八份闸门盯成品本身，但不会替你改这四处）。
 
