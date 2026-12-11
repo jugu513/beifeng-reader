@@ -37,7 +37,7 @@ node tool/selfcheck.mjs --quick  # 日常自查，秒级
 
 | 脚本 | 查什么 |
 |---|---|
-| `gate-v2.mjs` | 19 道结构判据 |
+| `gate-v2.mjs` | 18 道结构判据（③ 密钥锚点已停用） |
 | `acceptance.mjs` | 静态验收与红线 |
 | `dup-scan.mjs` | 重复定义 |
 | `src-gate.mjs` / `layer-gate.mjs` | src 结构与分层清单 |
@@ -58,6 +58,18 @@ node tool/serve.mjs 8791   # 起本地服务
 ```
 
 然后用浏览器打开 `http://127.0.0.1:8791`。`verify-full.mjs` 和 `verify-*.mjs` 是一组真机验证脚本，通过 CDP 驱动 Chromium，检查外观、后端、撤销、API 等，要求零 pageerror。没有 Chromium 时会显式跳过。
+
+## 可选提取工具（不进签字链）
+
+这两个是给人工维护用的清单器，只读、不卡签字、不进成品。它们扫 `src/` 真源，输出精确行号，便于逐条改文案、删注释。
+
+| 脚本 | 提取什么 | 典型用法 |
+|---|---|---|
+| `list-comments.mjs` | 所有注释（行/块）+ 起止行号，保留多行原文 | `node tool/list-comments.mjs 044`（只看 044.js）、`--json`、`--out tmp/cmts.md`、`--kind line` |
+| `list-cn-text.mjs` | 所有用户可见中文（字符串/模板串/HTML 文本节点）+ 行号，排除注释 | `node tool/list-cn-text.mjs --min 6`、`--grep 帮你`、`--json`、`--out tmp/cn.md` |
+
+`list-comments` 与 `scan-comments` 互补：前者全量清点供圈选编辑，后者按"空话/助手腔"分类诊断。
+`list-cn-text` 便于集中审阅对外文案、辨认 AI 合成痕迹（套话/协作叙事/过度工整句）；它只列位置与原文，不做判定。
 
 真机验证必须走 `http://127.0.0.1`，不能用 `file://`——后者是不透明源，IndexedDB 会被浏览器禁用，测出来的结果是假的。
 
