@@ -4,16 +4,16 @@
 
 ## 一句话
 
-成品是一个单文件 HTML（`北风V0.0.1-alpha.txt` / `.html`，内容相同，住在 `dev/`）。它由 `src/` 拼出来，由 `tool/` 验证；仓库根的 `北风V0.0.1-alpha.html` 与 `index.html` 是面向使用者的发布成品，与它字节一致。
+成品是一个单文件 HTML（`北风V0.0.1-rc.txt` / `.html`，内容相同，住在 `dev/`）。它由 `src/` 拼出来，由 `tool/` 验证；仓库根的 `北风V0.0.1-rc.html` 与 `index.html` 是面向使用者的发布成品，与它字节一致。文件名主干由 `tool/patch.mjs` 的 `PKG` 派生，改版号只动那一处。
 
 ## 数据流
 
 ```
 src/index.template.html   ┐
-src/styles/01–10.css      ├─ build.mjs ─→ 北风V0.0.1-alpha.txt ─ deploy.mjs ─┬─ dev 根目录 .html
+src/styles/01–10.css      ├─ build.mjs ─→ 北风V0.0.1-rc.txt ─ deploy.mjs ─┬─ dev 根目录 .html
 src/script/000–190.js     ┘                                                  ├─ work/ 两份
                                                                              ├─ pre/target/ 两份
-                                                                             └─ 仓库根发布两份（北风V0.0.1-alpha.html + index.html）
+                                                                             └─ 仓库根发布两份（北风V0.0.1-rc.html + index.html）
 ```
 
 ## 数据服务层（P0 目录镜像）

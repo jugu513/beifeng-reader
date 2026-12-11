@@ -39,7 +39,7 @@ BF.mineTab = (function () {
       el.textContent = '藏书 ' + books + ' · 便签 ' + notes + ' · 今日 ' + today + ' 分 · 累计 ' + totalH + ' 小时 · 连续 ' + streak + ' 天';
     }
     if (verEl) {
-      const v = (typeof VERSION !== 'undefined') ? ('V' + VERSION) : 'V0.0.1-alpha';
+      const v = (typeof VERSION !== 'undefined') ? ('V' + VERSION) : 'V0.0.1-rc';
       verEl.textContent = '北风 · ' + v;
     }
   }

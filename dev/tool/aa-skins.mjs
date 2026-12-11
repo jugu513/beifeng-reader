@@ -1,7 +1,7 @@
 /* 皮肤令牌对比度复算（独立实现，用来验外部交回件的自报表）
    从母本/副本里抠 BF.XXX_TOKENS 块，按八对判据实算：
      正文/底 次要/底 正文/面板 次要/输入底 正文/阅读底(mix 82%) 强调/底(≥3) CTA前景/强调底 控件边界/底(≥3)
-   用法：node beifeng/aa-skins.mjs [文件]   默认 ../北风V0.0.1-alpha.txt */
+   用法：node beifeng/aa-skins.mjs [文件]   默认 ../<PKG>.txt */
 import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT, TARGET } from './patch.mjs';

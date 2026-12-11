@@ -112,7 +112,7 @@ BF.shelf = (function () {
         }).then(function (back) {
           BF.app.renderBookshelf();
           BF.noti.error(back ? '删除分组未完成：书的归属写不进去，分组已放回，这本书没有被改动'
-                             : '删除分组只做了一半：分组已删、归属没清掉，也放不回去——按 Ctrl+Z 撤销');
+                             : '删除分组只做了一半：分组已删、归属没清掉，也放不回去。按 Ctrl+Z 撤销');
           return false;
         });
       });

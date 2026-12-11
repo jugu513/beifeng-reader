@@ -6,7 +6,7 @@
 import vm from 'node:vm';
 import { readMaster, makeTally } from '../harness.mjs';
 
-const MASTER = process.argv[2] || 'work/北风V0.0.1-alpha.txt';
+const MASTER = process.argv[2] || 'work/北风V0.0.1-rc.txt';
 const src = readMaster(MASTER);
 const { check, report } = makeTally();
 

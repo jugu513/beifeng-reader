@@ -3,7 +3,7 @@
    断言读真实交付物（bat / 守护脚本 / 运行时目录 / 打包清单）。 */
 import fs from 'node:fs';
 import path from 'node:path';
-import { ROOT } from '../patch.mjs';
+import { ROOT, PKG } from '../patch.mjs';
 
 let pass = 0, fail = 0;
 const ok = (name, cond, extra) => {
@@ -18,7 +18,8 @@ const rtDir = path.join(PUB, '运行时', 'python');
 
 /* ① 一键启动器存在且自带运行时 */
 ok('一键启动北风.bat 存在', !!bat);
-ok('启动器在顶层，程序收进「程序」子目录', /set "APPDIR=%~dp0程序"/.test(bat) && /set "APP=%APPDIR%\\北风V0\.0\.1-alpha\.html"/.test(bat));
+/* 成品文件名随版本走，从 PKG 派生断言——此前写死版本号，改版号必红。 */
+ok('启动器在顶层，程序收进「程序」子目录', /set "APPDIR=%~dp0程序"/.test(bat) && bat.includes('set "APP=%APPDIR%\\' + PKG + '.html"'));
 ok('引用包内运行时 python.exe（程序子目录下）', /%APPDIR%\\运行时\\python\\python\.exe/.test(bat));
 ok('真探测自带运行时能跑（非只看存在）', /import sys;sys\.stdout\.write\('bfok'\)/.test(bat));
 ok('用自带运行时起守护服务', /%PYEXE%" -u "%GUARD%/.test(bat));

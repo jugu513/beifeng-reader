@@ -10,7 +10,7 @@ import os from 'node:os';
 import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { ROOT } from './patch.mjs';
+import { ROOT, PKG } from './patch.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const md5 = (p) => crypto.createHash('md5').update(fs.readFileSync(p)).digest('hex');
@@ -24,13 +24,13 @@ if (build.status !== 0) {
 
 const builtHash = md5(tmp);
 const copies = [
-  '北风V0.0.1-alpha.txt',
-  '北风V0.0.1-alpha.html',
-  'work/北风V0.0.1-alpha.txt',
-  'work/北风V0.0.1-alpha.html',
-  'pre/target/北风V0.0.1-alpha.txt',
-  'pre/target/北风V0.0.1-alpha.html',
-  '../北风V0.0.1-alpha.html',
+  PKG + '.txt',
+  PKG + '.html',
+  'work/' + PKG + '.txt',
+  'work/' + PKG + '.html',
+  'pre/target/' + PKG + '.txt',
+  'pre/target/' + PKG + '.html',
+  '../' + PKG + '.html',
   '../index.html',
 ].map((f) => path.join(ROOT, f));
 

@@ -20,6 +20,9 @@ BF.ops = {
     } catch (e) { BF.err.report('ops.exportBat', e); return '导出失败：' + ((e && e.message) || e); }
   },
   batSource: function () {
+    /* 版本名不在模板里写死：模板占位 __VER__，运行时用 BF.VERSION_DISPLAY 填。
+       此前 bat 里硬编码「北风V0.0.1-alpha.txt」，改版号要连 bat 模板一起改，
+       漏了就让用户拿不到母本。占位符化之后版本名只有 001.js 一处真源。 */
     return String.raw`@echo off
 rem ============================================================
 rem 北风 - 本地工具启动器（由北风终端 beifeng666 命令导出）
@@ -35,10 +38,10 @@ set "SELF=%~f0"
 
 rem ---- 定位母本：bat 旁边找一轮，找不到让用户拖进来 ----
 set "SRC="
-if exist "%~dp0work\北风V0.0.1-alpha.txt" set "SRC=%~dp0work\北风V0.0.1-alpha.txt"
-if not defined SRC if exist "%~dp0北风V0.0.1-alpha.txt" set "SRC=%~dp0北风V0.0.1-alpha.txt"
-if not defined SRC if exist "%~dp0work\北风V0.0.1-alpha.html" set "SRC=%~dp0work\北风V0.0.1-alpha.html"
-if not defined SRC if exist "%~dp0北风V0.0.1-alpha.html" set "SRC=%~dp0北风V0.0.1-alpha.html"
+if exist "%~dp0work\北风__VER__.txt" set "SRC=%~dp0work\北风__VER__.txt"
+if not defined SRC if exist "%~dp0北风__VER__.txt" set "SRC=%~dp0北风__VER__.txt"
+if not defined SRC if exist "%~dp0work\北风__VER__.html" set "SRC=%~dp0work\北风__VER__.html"
+if not defined SRC if exist "%~dp0北风__VER__.html" set "SRC=%~dp0北风__VER__.html"
 if defined SRC goto src_ready
 rem 第一个参数当母本路径：把母本文件直接拖到 bat 图标上（Windows 会把它作为 %1 传进来），
 rem 比在控制台里等 set /p 可靠——bat 通常导到下载目录，那里永远不会「旁边就有母本」，
@@ -50,7 +53,7 @@ if not "%~1"=="" (
   pause
   exit /b 1
 )
-echo 没在 bat 旁边找到母本（work\北风V0.0.1-alpha.txt，或同目录、或 .html 同名文件）。
+echo 没在 bat 旁边找到母本（work\北风__VER__.txt，或同目录、或 .html 同名文件）。
 echo 把母本文件拖到本 bat 图标上再运行即可，那样不用在窗口里输入路径。
 set /p "SRC=或把母本路径粘进本窗口后回车："
 :src_ready
@@ -356,7 +359,7 @@ def free_port(start):
     raise SystemExit("端口 %d~%d 全被占用" % (start, p))
 
 def cmd_serve():
-    txt = sys.argv[2] if len(sys.argv) > 2 else os.path.join("work", "北风V0.0.1-alpha.txt")
+    txt = sys.argv[2] if len(sys.argv) > 2 else os.path.join("work", "北风__VER__.txt")
     start = int(sys.argv[3]) if len(sys.argv) > 3 else 8791
     port = free_port(start)
     # 与 Node 引擎同一条 pre/ 白名单：兜底档缺了它，读「留档」的功能在没装 Node 的机器上会 404
@@ -543,7 +546,7 @@ if __name__ == "__main__":
         cmd_proxy()
     else:
         print("用法: bf_pytools.py serve <母本.txt> [端口] | proxy [端口]")
-`.replace(/\n/g, '\r\n');
+`.replace(/\n/g, '\r\n').replace(/__VER__/g, BF.VERSION_DISPLAY || 'V0.0.1-rc');
   },
 };
 /* 免安装版转发器：Windows 自带 PowerShell，不需要 Node。脚本正文全 ASCII ——

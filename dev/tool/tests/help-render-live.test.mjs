@@ -28,7 +28,7 @@ const fakePanel = {
 };
 const sandbox = {
   BF: {
-    VERSION_DISPLAY: '0.0.1-alpha',
+    VERSION_DISPLAY: '0.0.1-rc',
     dom: { esc: function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); } },
     hotkeys: {
       list: function () {

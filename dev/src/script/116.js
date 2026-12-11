@@ -1143,7 +1143,7 @@ BF.ai.showStoragePlan = function () {
     const body =
       '<div class="bf-sp-plantip">' +
         '助手按各区剩余容量（本地存储余 ' + Math.round((ctx.lsFreeBytes || 0) / 1024) + ' KB / IndexedDB·OPFS 余 ' + Math.round((ctx.originFreeBytes || 0) / 1024) + ' KB' +
-        '，水位 ' + BF.dom.esc(ctx.quotaLevel) + '）生成了下面的最优方案——能装下的往空区导、装不下的大内容回落。请勾选你认可的项；<b>未勾选的一律不改</b>。' +
+        '，水位 ' + BF.dom.esc(ctx.quotaLevel) + '）生成了下面的最优方案。能装下的往空区导，装不下的大内容回落。请勾选你认可的项；<b>未勾选的一律不改</b>。' +
         '<br>承重键只决定是否额外留 IndexedDB 镜像，<b>主存始终在本地存储同步读，不受影响</b>。' +
         '<br>应用后不会自动搬迁旧数据；如需把已有内容搬到新区，请到「设置 → 数据 → 存储分配」点「立即迁移」。' +
         '<br><span class="bf-sp-plannote">正文可进本地存储，但仅限单本装得下时（尺寸闸门自动兜底，绝不超 5MB 撞假成功）；问书索引只有 IndexedDB 一种实现。</span></div>' +

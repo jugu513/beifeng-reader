@@ -4,7 +4,7 @@
    设计约束：
    - 所有文件用 UTF-8 原样读写，newline 不做任何转换（保持字节级一致）。
    - 占位符 {{STYLE_NN}} 各出现且仅出现一次；{{SCRIPT_NNN}} 按 000..N 连续出现，缺/多/断号即报错。
-   - 默认产出到仓库根的 北风V0.0.1-alpha.txt（唯一编辑真源已反转到 src/，根 txt 变成构建产物）；
+   - 默认产出到仓库根的 <PKG>.txt（唯一编辑真源已反转到 src/，根 txt 变成构建产物）；
      显式传参数1则产出到指定路径——build-check.mjs 用后者构建到临时文件做字节比对，不受默认改变影响。
    - 只读 src/，唯一写点是参数指定的输出文件。日常改母本的正确流程：
      编辑 src/ → node tool/build.mjs（生成根 txt）→ node tool/deploy.mjs（同步五份）——
@@ -12,12 +12,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ROOT } from './patch.mjs';
+import { ROOT, PKG } from './patch.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SRC = path.join(ROOT, 'src');
 const TEMPLATE = path.join(SRC, 'index.template.html');
-const OUT = process.argv[2] ? path.resolve(process.argv[2]) : path.join(ROOT, '北风V0.0.1-alpha.txt');
+const OUT = process.argv[2] ? path.resolve(process.argv[2]) : path.join(ROOT, PKG + '.txt');
 
 const tpl = fs.readFileSync(TEMPLATE, 'utf8');
 let out = tpl;
