@@ -58,7 +58,7 @@ src/script/000–190.js     ┘                                                 
 |---|---|
 | build / deploy | 源码能拼成成品、七份同步 |
 | fingerprint | 八份字节一致（dev 6 + 发布 2） |
-| gate-v2 | 19 道结构判据（脚本语法、标题、内联样式数量棘轮、确认写点、尺寸令牌等） |
+| gate-v2 | 18 道结构判据（脚本语法、标题、内联样式数量棘轮、确认写点、尺寸令牌等；③ 密钥锚点 2026-12-11 停用） |
 | acceptance | 静态验收与红线 |
 | dup-scan | 代码里有没有重复定义的组 |
 | build-check | 从 src 重新构建，和母本逐字节比对 |
@@ -84,7 +84,7 @@ src/script/000–190.js     ┘                                                 
 ```bash
 node dev/tool/selfcheck.mjs           # 交付前完整检查：全部闸门 + 回归 + 报告
 node dev/tool/selfcheck.mjs --quick   # 日常自查：闸门 + 回归快组，秒级
-node dev/tool/gate-v2.mjs             # 只跑 19 道结构判据，期望 19/19
+node dev/tool/gate-v2.mjs             # 只跑 18 道结构判据，期望 18/18
 node dev/tool/serve.mjs 8791          # 本地服务，浏览器走 http://127.0.0.1:8791
 ```
 
