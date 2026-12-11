@@ -1,4 +1,18 @@
 <style>
+/* 静态内联外提（2026-12-09）：只承载「固定值」，不参与状态切换；
+   动态/style 由 JS 计算的一律保留内联。规则按语义归此块，不做后置覆盖。 */
+.u-grow.u-grow{flex:1}
+.u-grow-auto.u-grow-auto{width:auto;flex:1}
+.u-w-full.u-w-full{width:100%}
+.u-meta-11.u-meta-11{font-size:11px;color:var(--text-weak)}
+.u-meta-11-fixed.u-meta-11-fixed{font-size:11px;color:var(--text-weak);flex:none}
+.u-title-14.u-title-14{font-size:14px;margin-bottom:8px;color:var(--text)}
+.u-weak.u-weak{color:var(--text-weak)}
+.u-danger-ink.u-danger-ink{color:var(--danger-ink)}
+.u-accent-ink.u-accent-ink{color:var(--accent-ink)}
+.u-dim-12.u-dim-12{font-size:12px;color:var(--text-dim)}
+.u-mb-16.u-mb-16{margin-bottom:16px}
+.u-ml-6.u-ml-6{margin-left:6px}
 /* ============================================================
    北风 · 界面与交互升级
    一、DSL 终端（终端式 REPL 重排为工作区）

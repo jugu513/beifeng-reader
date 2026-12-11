@@ -963,7 +963,7 @@ BF.ai.showAdvice = function (items, opts) {
     const body =
       '<div style="font-size:12px;color:var(--text-dim);margin-bottom:10px;line-height:1.6">' +
         BF.dom.esc(opts.reason || '阅读助手想调整以下设置，请挑选你认可的项。') +
-        '<br><span style="color:var(--text-weak)">未勾选的一律不会改动。</span></div>' +
+        '<br><span class="u-weak" >未勾选的一律不会改动。</span></div>' +
       '<div id="adv-list" style="max-height:44vh;overflow:auto">' + rows + '</div>' +
       '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px;flex-wrap:wrap">' +
         '<button class="btn btn-sm" data-bk-cancel>全部拒绝</button>' +

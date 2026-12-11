@@ -57,7 +57,7 @@ BF.aiUI = (function () {
     const _gw = BF.ai.gateway;
     const _cw = _gw.circuitWait ? _gw.circuitWait() : 0;
     const _gwHtml = _cw > 0
-      ? '<span style="color:var(--danger-ink)">暂时不可用（约 ' + _cw + 's 后自动重试，连续失败 ' + _gw.failCount() + ' 次）</span>'
+      ? '<span class="u-danger-ink" >暂时不可用（约 ' + _cw + 's 后自动重试，连续失败 ' + _gw.failCount() + ' 次）</span>'
       : '服务在线' + (_gw.queueLength() ? '（' + _gw.queueLength() + ' 个请求排队中）' : '') + (_gw.failCount() ? ' · 失败 ' + _gw.failCount() + ' 次' : '');
     body.innerHTML =
       /* 头部：左边是"在哪本书里问"，右边四枚入口（Agent / 历史 / 任务 / 新建）；
@@ -250,7 +250,7 @@ BF.aiUI = (function () {
       };
       box.innerHTML = '<div style="border:1px solid var(--border);border-radius:var(--r-card);overflow:hidden">' +
         '<div style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--border);font-size:12px;color:var(--text-weak)">' +
-          '<span style="flex:1">历史对话 · 本书</span>' +
+          '<span class="u-grow" >历史对话 · 本书</span>' +
           '<button class="btn btn-xs" data-sess-new>+ 新对话</button>' +
         '</div>' +
         (list.length ? list.map(function (s) {
@@ -675,7 +675,7 @@ BF.aiUI = (function () {
         if (e && e.name === 'AbortError') {
           _aiBox.insertAdjacentHTML('beforeend', '<div style="color:var(--text-weak);font-size:12px;margin-top:6px">（已停止）</div>');
         } else {
-          _aiBox.innerHTML = '<div style="color:var(--danger-ink)">失败：' + BF.dom.esc(e.message || '') + '</div>';
+          _aiBox.innerHTML = '<div class="u-danger-ink" >失败：' + BF.dom.esc(e.message || '') + '</div>';
         }
       });
     }
@@ -826,13 +826,13 @@ BF.aiUI = (function () {
     const box = document.getElementById('ai-result');
     if (box) box.innerHTML = '<div style="color:var(--text-weak);font-size:12px">正在解析选中内容…</div>';
     const txt = String(text || '').trim();
-    if (!txt) { if (box) box.innerHTML = '<div style="color:var(--danger-ink)">没有可解析的选中文本</div>'; return; }
+    if (!txt) { if (box) box.innerHTML = '<div class="u-danger-ink" >没有可解析的选中文本</div>'; return; }
     BF.ai.runCard('explain', { content: txt }).then(function (content) {
       if (content == null) return;   /* 无 key 时 runCard 已 toast 提示 */
       if (box) box.innerHTML = BF.dom.sanitize(BF.md ? BF.md.render(content) : BF.dom.esc(content));
     }).catch(function (e) {
       BF.err.report('runExplain', e);
-      if (box) box.innerHTML = '<div style="color:var(--danger-ink)">解析失败：' + BF.dom.esc((e && e.message) || '未知错误') + '</div>';
+      if (box) box.innerHTML = '<div class="u-danger-ink" >解析失败：' + BF.dom.esc((e && e.message) || '未知错误') + '</div>';
     });
   } };
 })();
@@ -993,7 +993,7 @@ BF.annAcross = (function () {
       });
       listHtml = groups.map(function (g) {
         return '<div style="margin-bottom:10px">' +
-          '<div style="font-size:12px;color:var(--text-dim);margin-bottom:4px">《' + BF.dom.esc(g.title) + '》 <b style="color:var(--accent-ink)">' + g.list.length + '</b> 条</div>' +
+          '<div style="font-size:12px;color:var(--text-dim);margin-bottom:4px">《' + BF.dom.esc(g.title) + '》 <b class="u-accent-ink" >' + g.list.length + '</b> 条</div>' +
           g.list.map(function (e) { return _row(e.it, e.i); }).join('') + '</div>';
       }).join('');
     }

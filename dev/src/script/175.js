@@ -398,7 +398,7 @@ BF.enh.v4 = (function () {
     }).join('') : '<div style="color:var(--text-weak);font-size:12px;padding:4px 0">当天没有阅读记录</div>';
     BF.modal.alert(dateKey + ' 阅读明细',
       '<div style="line-height:1.8;font-size:13px;color:var(--text-dim)">' +
-        '当日阅读：<b style="color:var(--accent-ink)">' + min + ' 分钟</b> · 新增标注：<b>' + marks + '</b> 条' +
+        '当日阅读：<b class="u-accent-ink" >' + min + ' 分钟</b> · 新增标注：<b>' + marks + '</b> 条' +
         '<div style="margin-top:8px;border-top:1px solid var(--border);padding-top:6px">' + rows + '</div></div>', { html: true });
   }
   function humanizeContinue() {

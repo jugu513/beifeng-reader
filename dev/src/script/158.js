@@ -93,7 +93,7 @@ BF.base = (function () {
          留2% 的空条至少表明「这一类确实查了、确实是 0」。
          算法与存储页的 Math.max(2, …) 保持一致。 */
       h += '<div class="pane-row">' + dot(g.n ? 'ok' : null) +
-        '<span class="pane-row__k" style="width:auto;flex:1">' + esc(g.k) + '</span>' +
+        '<span class="pane-row__k u-grow-auto" >' + esc(g.k) + '</span>' +
         '<span class="pane-row__v" style="flex:0 0 46px;text-align:right">' + g.n + '</span>' +
         '<span style="flex:0 0 110px"><span class="pane-bar"><span class="pane-bar__fill" style="width:' +
         Math.max(2, Math.round(g.n / sum * 100)) + '%"></span></span></span></div>';
@@ -104,10 +104,10 @@ BF.base = (function () {
        这里给出双向入口，避免用户在两个面板间猜哪个是「数据」、哪个是「状态」。 */
     h += '<div class="pane-sec pane-sec-gap">相关面板</div>';
     h += '<div class="pane-rows">' +
-      '<div class="pane-row"><span class="pane-row__k" style="width:auto;flex:1">阅读统计</span>' +
+      '<div class="pane-row"><span class="pane-row__k u-grow-auto" >阅读统计</span>' +
       '<span class="pane-row__v" style="flex:0 0 auto;color:var(--text-weak)">阅读时长与热力图</span>' +
       '<button class="btn btn-xs" data-base-go="stats">打开</button></div>' +
-      '<div class="pane-row"><span class="pane-row__k" style="width:auto;flex:1">运维台</span>' +
+      '<div class="pane-row"><span class="pane-row__k u-grow-auto" >运维台</span>' +
       '<span class="pane-row__v" style="flex:0 0 auto;color:var(--text-weak)">运行日志 · 任务 · 能力</span>' +
       '<button class="btn btn-xs" data-base-go="diag">打开</button></div>' +
       '</div>';
@@ -118,7 +118,7 @@ BF.base = (function () {
   /* ============ 视图 2：备份 ============ */
   function viewBackup(d) {
     let h = '<div class="pane-sec">生成与导出' +
-      '<span class="pane-sec__act"><span style="font-size:11px;color:var(--text-weak)">最多保留 ' + (BF.CONFIG.BACKUP_MAX || 5) + ' 份</span></span></div>';
+      '<span class="pane-sec__act"><span class="u-meta-11" >最多保留 ' + (BF.CONFIG.BACKUP_MAX || 5) + ' 份</span></span></div>';
     const cd = BF.bk.cryptoDiagnosis();
     /* 备份命名标签（轮12）：给这次备份起个易认的名字，生成/导出都会带上。
        标签只影响可辨识度，不改备份内容结构；留空则用默认文件名。 */
@@ -170,7 +170,7 @@ BF.base = (function () {
     h += '<div class="pane-rows" id="base-quota"><div class="pane-empty">读取中…</div></div>';
 
     h += '<div class="pane-sec pane-sec-gap">本地数据占用' +
-      '<span class="pane-sec__act"><span style="font-size:11px;color:var(--text-weak)">共 ' + fmtBytes(u.total) +
+      '<span class="pane-sec__act"><span class="u-meta-11" >共 ' + fmtBytes(u.total) +
       (u.skippedTotal ? '（不含备份与日志 ' + fmtBytes(u.skippedTotal) + '）' : '') + '</span></span></div>';
     if (u.failed) {
       h += '<div class="pane-empty">无法读取 localStorage（可能被浏览器禁用或处于隐私模式）</div>';
@@ -267,7 +267,7 @@ BF.base = (function () {
     h += '<div class="pane-rows">' + (caps.list.length ? caps.list.map(function (c) {
       return '<div class="pane-row">' + dot(c.ok ? 'ok' : 'warn') +
         '<span class="pane-row__k">' + esc(c.label) + '</span>' +
-        '<span class="pane-row__v" style="color:var(--text-weak)">' + esc(c.detail || '') + '</span></div>';
+        '<span class="pane-row__v u-weak" >' + esc(c.detail || '') + '</span></div>';
     }).join('') : '<div class="pane-empty">探测失败</div>') + '</div>';
     h += '<div class="pane-hint">可用 ' + caps.ok + ' / ' + caps.total + ' 项。' +
       (caps.degraded ? '标黄项在当前访问方式下不可用，通常有降级路径，不影响基本阅读。' : '全部可用。') +

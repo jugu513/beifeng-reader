@@ -229,7 +229,7 @@ BF.notes = (function () {
             (cur.bookId && cur.bookId === BF.appState.currentBookId && BF.appState.currentPage === 'reader'
               ? '<button class="btn btn-xs" data-bn-locate title="在正文中定位">定位</button>' : '') +
             '<button class="btn btn-xs" data-bn-jump title="打开关联书籍">打开书</button>' +
-            '<button class="btn btn-xs" data-bn-del style="color:var(--danger-ink)">删除</button>' +
+            '<button class="btn btn-xs u-danger-ink" data-bn-del >删除</button>' +
           '</div>' +
           '<textarea id="bn-text" data-bn-text placeholder="写点什么…" style="flex:1;min-height:200px;resize:vertical;font-size:13px;line-height:1.75;padding:10px;border:1px solid var(--border);border-radius:var(--r-card);background:var(--bg-input);color:var(--text);font-family:var(--sans)">' + BF.dom.esc(cur.text || '') + '</textarea>' +
           '<div id="bn-preview" data-bn-preview style="flex:1;min-height:200px;overflow-y:auto;display:none;font-size:13px;line-height:1.75;padding:10px;border:1px solid var(--border);border-radius:var(--r-card);background:var(--bg-input);color:var(--text)"></div>' +

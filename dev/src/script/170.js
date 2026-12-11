@@ -9,7 +9,7 @@ BF.settingsUI.pinGate = function (onPass) {
       '<div style="font-size:13px;color:var(--text-weak)">请输入 6-12 位 PIN 解锁</div>' +
       '<input id="pin-input" type="password" inputmode="numeric" maxlength="12" placeholder="PIN" style="font-size:18px;padding:10px 14px;width:220px;text-align:center;border:1px solid var(--border);border-radius:8px;background:var(--bg-input);color:var(--text)"/>' +
       '<button id="pin-go" class="btn primary" style="width:220px">解锁</button>' +
-      '<button id="pin-forgot" class="btn btn-xs" style="color:var(--text-weak)">忘记 PIN？</button>' +
+      '<button id="pin-forgot" class="btn btn-xs u-weak" >忘记 PIN？</button>' +
       '<div id="pin-msg" role="status" aria-live="polite" style="font-size:12px;color:var(--danger-ink);height:16px"></div>';
     document.body.appendChild(overlay);
   }

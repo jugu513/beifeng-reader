@@ -197,24 +197,24 @@ BF.settingsUI.register('ai', 5, function () {
   const _presetOpts = '<option value="">（无）</option>' + Object.keys(_presets).map(function (n) {
     return '<option value="' + BF.dom.escAttr(n) + '">' + BF.dom.esc(n) + '</option>';
   }).join('');
-  return '<div class="settings-section" style="margin-bottom:16px"><h4 style="font-size:14px;margin-bottom:8px;color:var(--text)">AI 服务</h4>' +
+  return '<div class="settings-section u-mb-16" ><h4 class="u-title-14" >AI 服务</h4>' +
     BF.settingsUI._sub('连接与端点',
       BF.settingsUI._row('AI 总开关', BF.settingsUI._sel('aiEnabled', [['true', '开启（默认）'], ['false', '停用（不发起任何请求）']])) +
-      BF.settingsUI._row('服务商', '<select class="select" data-set="aiProvider" style="flex:1">' + provSel + '</select>') +
+      BF.settingsUI._row('服务商', '<select class="select u-grow" data-set="aiProvider" >' + provSel + '</select>') +
       BF.settingsUI._row('自定义服务商', cpList) +
       /* 自定义端点这一行以前根本没有：选了「自定义」却没地方填地址，那条通道等于不存在。
          地址归一在 BF.ai.joinEndpoint，所以粘服务商文档里那条完整地址也能用。 */
       BF.settingsUI._row('自定义端点', '<input type="text" value="' + BF.dom.escAttr(BF.settings.get('aiEndpoint') || '') + '" class="input set-inp" data-set-text="aiEndpoint" placeholder="选「自定义」时填，例：https://api.xxx.com/v1"/>') +
       BF.settingsUI._row('传输方式', BF.settingsUI._sel('aiTransport', [['auto', '自动（能直连就直连，否则走本机转发）'], ['direct', '仅浏览器直连'], ['proxy', '始终走本机转发']])) +
       BF.settingsUI._row('本机转发地址', '<input type="text" value="' + BF.dom.escAttr(BF.settings.get('aiProxyBase') || '') + '" class="input set-inp" data-set-text="aiProxyBase" placeholder="绿色版自动填同源地址；可留空手动改"/>') +
-      BF.settingsUI._row('API Key', '<input type="password" value="' + BF.dom.escAttr(key) + '" class="input" data-set-text="aiApiKey" data-key-locked="' + (_builtinLocked ? '1' : '0') + '" style="flex:1" placeholder="' + (_builtinLocked ? '已配备免费模型，无需填写；也可填你自己的密钥' : '留空＝用内置免费档；其它服务商填自己的密钥') + '"/>') +
+      BF.settingsUI._row('API Key', '<input type="password" value="' + BF.dom.escAttr(key) + '" class="input u-grow" data-set-text="aiApiKey" data-key-locked="' + (_builtinLocked ? '1' : '0') + '" placeholder="' + (_builtinLocked ? '已配备免费模型，无需填写；也可填你自己的密钥' : '留空＝用内置免费档；其它服务商填自己的密钥') + '"/>') +
       '<div class="pane-hint set-key-warn">默认的「北风内置」已配备免费模型，开箱即用，无需注册或填写。下面的输入框只保存你自己填的密钥。用「启动北风.bat」打开时，本机转发地址会自动填成同源地址（数据服务自带代理），AI 开箱即用、无需手动起转发器；直接双击 HTML（file://）或在线版没有这层代理，需按下方「导出转发脚本」自行启动。选其它服务商或要用付费模型时，才需要填你自己的密钥。你自己填的密钥以明文存于浏览器本地存储；PIN 仅锁定界面、不加密存储。输入框默认打码，只显示尾 4 位；「显示」只作用于你自填的密钥，「复制」直接送进剪贴板，「清除」把这一项恢复成未设置。请勿在公共设备保存，并勿安装来路不明扩展。</div>' +
       BF.settingsUI._row('密钥显示', BF.settingsUI._sel('keyReveal', [['ask', '每次点「显示」问一句（默认）'], ['allow', '直接显示，10 秒后自动打码'], ['mask', '永不显示（公共设备）']])) +
-      BF.settingsUI._row('模型', '<input type="text" list="ai-model-list" value="' + BF.dom.escAttr(BF.settings.get('aiModel') || '') + '" class="input" data-set-text="aiModel" style="flex:1" placeholder="默认取服务商推荐模型"/><datalist id="ai-model-list"></datalist><button class="btn btn-xs" data-ai-models>拉取模型</button><span class="pane-hint" id="ai-models-out"></span>') +
+      BF.settingsUI._row('模型', '<input type="text" list="ai-model-list" value="' + BF.dom.escAttr(BF.settings.get('aiModel') || '') + '" class="input u-grow" data-set-text="aiModel" placeholder="默认取服务商推荐模型"/><datalist id="ai-model-list"></datalist><button class="btn btn-xs" data-ai-models>拉取模型</button><span class="pane-hint" id="ai-models-out"></span>') +
       /* AI 预设：命名配置快照。应用=把所选预设白名单键 patch 进 settings；另存为=抓当前配置存为命名预设
          （可勾选含密钥，默认不含，密钥走 aiApiKey 单独保留）；删除=移除所选预设。
          全部落 settings.aiPresets（已进 KEPT_KEYS，reset/导出均保留，且导出时密钥已被递归剥离）。 */
-      BF.settingsUI._row('AI 预设', '<select class="select" id="ai-preset-sel" aria-label="AI 预设" style="flex:1">' + _presetOpts + '</select>' +
+      BF.settingsUI._row('AI 预设', '<select class="select u-grow" id="ai-preset-sel" aria-label="AI 预设" >' + _presetOpts + '</select>' +
         ' <button class="btn btn-xs" data-preset-apply>应用</button>' +
         ' <button class="btn btn-xs" data-preset-save>另存为</button>' +
         ' <button class="btn btn-xs" data-preset-del>删除</button>' +
@@ -248,15 +248,15 @@ BF.settingsUI.register('ai', 5, function () {
         /* 自动降级会用目标服务商的内置 key 把正文改道第三方，必须可拒绝。
            此处与降级通知里的「拒绝降级」按钮写同一个键（aiAutoDegrade）。 */
         BF.settingsUI._row('自动降级', BF.settingsUI._sel('aiAutoDegrade', [['true', '开启（服务商连续失败时自动切换其内置通道）'], ['false', '关闭（失败即提示，不把正文改道第三方）']])) +
-        BF.settingsUI._row('自动切换', '<span style="font-size:12px;color:var(--text-dim)">服务商连续失败自动换一个 · 模型按成功率选择</span> <button class="btn btn-xs" data-smart-reset>重置选择记忆</button>') +
+        BF.settingsUI._row('自动切换', '<span class="u-dim-12" >服务商连续失败自动换一个 · 模型按成功率选择</span> <button class="btn btn-xs" data-smart-reset>重置选择记忆</button>') +
         BF.settingsUI._row('导入后 AI 增强', BF.settingsUI._sel('aiImportEnhance', [['true', '开启（导入自动生成摘要/标签）'], ['false', '关闭']])) +
         BF.settingsUI._row('AI 分章', BF.settingsUI._sel('aiAutoSplit', [['true', '开启（按情节切分章节）'], ['false', '关闭（用字数/正则）']])) +
         BF.settingsUI._row('AI 自动打标签', BF.settingsUI._sel('aiAutoTag', [['true', '开启（导入自动生成标签）'], ['false', '关闭']]))
       ) +
       BF.settingsUI._sub('目标与锁',
-        BF.settingsUI._row('每日阅读目标（分钟，0=不设目标）', '<input type="number" min="0" max="600" value="' + BF.settings.num('readGoal', 30) + '" data-set-num="readGoal" style="flex:1"/>') +
+        BF.settingsUI._row('每日阅读目标（分钟，0=不设目标）', '<input class="u-grow" type="number" min="0" max="600" value="' + BF.settings.num('readGoal', 30) + '" data-set-num="readGoal" />') +
         BF.settingsUI._row('目标纳入专注', BF.settingsUI._sel('goalIncludeFocus', [['false', '关闭（专注不计入阅读目标）'], ['true', '开启（专注计入阅读目标）']])) +
-        BF.settingsUI._row('启动锁（PIN）', '<span style="font-size:12px;color:var(--text-dim)">' + (BF.ai.store.pinLocked() ? '已启用（防误触 / 防翻看，不加密存储）' : '未设置') + '</span> <button class="btn btn-xs" data-pin-manage>' + (BF.ai.store.pinLocked() ? '修改/关闭' : '设置 PIN') + '</button>')
+        BF.settingsUI._row('启动锁（PIN）', '<span class="u-dim-12" >' + (BF.ai.store.pinLocked() ? '已启用（防误触 / 防翻看，不加密存储）' : '未设置') + '</span> <button class="btn btn-xs" data-pin-manage>' + (BF.ai.store.pinLocked() ? '修改/关闭' : '设置 PIN') + '</button>')
       ),
       '并发/重试/自动降级/目标/PIN'
     ) +
@@ -356,7 +356,7 @@ BF.settingsUI._fillStoragePanel = function () {
 };
 
 BF.settingsUI.register('data', 6, function () {
-  return '<div class="settings-section" style="margin-bottom:16px"><h4 style="font-size:14px;margin-bottom:8px;color:var(--text)">数据</h4>' +
+  return '<div class="settings-section u-mb-16" ><h4 class="u-title-14" >数据</h4>' +
     BF.settingsUI._sub('备份与维护',
       BF.settingsUI._row('自动备份', BF.settingsUI._sel('autoBackup', [['true', '开启'], ['false', '关闭']])) +
       BF.settingsUI._row('工作区同步', BF.settingsUI._sel('wsSync', [['true', '开启（本地数据同步到 OPFS）'], ['false', '关闭']])) +
@@ -399,7 +399,7 @@ BF.settingsUI.register('data', 6, function () {
         BF.settingsUI._row('记录普通日志', BF.settingsUI._sel('captureLog', [['true', '开启'], ['false', '仅警告与错误']])) +
         BF.settingsUI._row('控制台输出', BF.settingsUI._sel('consoleEcho', [['true', '开启'], ['false', '关闭']])) +
         BF.settingsUI._row('日志保留天数', BF.settingsUI._sel('captureLogDays', [['1', '1 天'], ['3', '3 天'], ['7', '7 天'], ['30', '30 天']])) +
-        BF.settingsUI._row('存储持久化', '<span style="font-size:12px;color:var(--text-dim)">' + (BF.store && BF.store.persistLabel ? BF.store.persistLabel() : '检测中…') + '</span>')
+        BF.settingsUI._row('存储持久化', '<span class="u-dim-12" >' + (BF.store && BF.store.persistLabel ? BF.store.persistLabel() : '检测中…') + '</span>')
       ),
       '会话恢复/通知/隐私/日志'
     ) +
@@ -421,17 +421,17 @@ BF.settingsUI.register('help', 7, function () {
   }
   const bk = (BF.hotkeys && typeof BF.hotkeys.behaviorKeys === 'function') ? BF.hotkeys.behaviorKeys() : [];
   for (let j = 0; j < bk.length; j++) items.push(bk[j][1] + ' ' + bk[j][2]);
-  return '<div class="settings-section"><h4 style="font-size:14px;margin-bottom:8px;color:var(--text)">帮助</h4>' +
+  return '<div class="settings-section"><h4 class="u-title-14" >帮助</h4>' +
     '<div style="font-size:12px;color:var(--text-weak);line-height:1.9">' +
     '<p>北风 ' + esc(BF.VERSION_DISPLAY || '') + ' · 本地阅读</p>' +
-    '<p style="color:var(--accent-ink)">下方是全部快捷键；常用键速查见「使用手册 → 快捷键」，按 ? 也可随时呼出。</p>' +
+    '<p class="u-accent-ink" >下方是全部快捷键；常用键速查见「使用手册 → 快捷键」，按 ? 也可随时呼出。</p>' +
     /* 快捷键数据为空时显示降级提示，不渲染「快捷键：」空行——
        与 shortcutsHTML 的降级行为保持一致。 */
     (items.length
       ? '<div style="display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 6px">' +
         items.map(function (it) { return '<kbd>' + esc(it) + '</kbd>'; }).join('') +
         '</div>'
-      : '<p style="color:var(--text-weak)">快捷键尚未绑定（启动时绑定，若为空请检查启动日志）</p>') +
+      : '<p class="u-weak" >快捷键尚未绑定（启动时绑定，若为空请检查启动日志）</p>') +
     '<p>DSL 终端内：Ctrl/Cmd+Enter 运行 · Ctrl/Cmd+S 保存 · Esc 关闭</p>' +
     '<div style="padding:10px 0"><button class="btn btn-sm" data-open-help>打开使用手册</button></div>' +
     '<div style="padding:0 0 10px"><button class="btn btn-sm" data-onboard-reset>再看一次首启引导</button></div>' +

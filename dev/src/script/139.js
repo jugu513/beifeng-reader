@@ -4,7 +4,7 @@ BF.settingsUI.register('hotkeys', 8, function () {
     return BF.hotkeys.LABELS[h.id] && !/\.mac$/.test(h.id);
   });
   if (!hk.length) return '';
-  return '<div class="settings-section" style="margin-bottom:16px"><h4 style="font-size:14px;margin-bottom:8px;color:var(--text)">快捷键自定义</h4>' +
+  return '<div class="settings-section u-mb-16" ><h4 class="u-title-14" >快捷键自定义</h4>' +
     '<div style="font-size:12px;color:var(--text-weak)">' +
     hk.map(function (h) {
       /* 冲突可视化：若本项键位同时被另一功能占用，标黄提示（仍可重绑覆盖，但让用户知情） */
