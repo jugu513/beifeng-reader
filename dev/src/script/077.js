@@ -90,7 +90,7 @@ BF.cfi = (function () {
       pre.setEnd(range.startContainer, range.startOffset);
       so = pre.toString().length;
     } catch (e) { so = 0; }
-    /* T2：分页模式长段被切开，每段 <p> 只显示源段的一部分。so 此时是「段内显示文本」的偏移，
+    /* T2：分页模式长段被切开，每段 <p> 只显示源段的一部分。因此此时取的是「段内显示文本」的偏移，
        需加上 data-vo（本段在源段里的起始偏移）才是源码段落里的真实偏移；并夹到段长内。
        滚动模式（虚拟化）的 <p> 整段渲染、无 data-vo，此处不加、行为不变。 */
     if (paraEl && paraEl.hasAttribute && paraEl.hasAttribute('data-vo')) {

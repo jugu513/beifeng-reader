@@ -516,7 +516,6 @@ BF.enh.v4 = (function () {
       setTimeout(syncTitle, 0);
       return r;
     };
-    /* 渲染钩子 */
     const _rh = BF.app.renderHome;
     BF.app.renderHome = function () { const r = _rh.apply(this, arguments); try { renderHeat(); humanizeContinue(); } catch (e) {} return r; };
     const _rb = BF.app.renderBookshelf;

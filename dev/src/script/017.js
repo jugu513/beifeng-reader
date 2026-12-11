@@ -159,7 +159,7 @@
     /* ext 只统计"当次并发新增"（相对 seen 差集），不是存储里除本条外
        的全部条目——否则"已有 10 条书签再加 1 条"时 ext=10，会误报"其他标签页添加"。 */
     after.forEach(function (x) { const kk = keyOf(x); if (kk != null && kk !== myKey && !seen.has(kk)) ext++; });
-    return { ok: _lastOk, merged: attempts, ext: ext, label: label };   /* 返回真实结果 */
+    return { ok: _lastOk, merged: attempts, ext: ext, label: label };
   };
   /* 通用合并删：与 mergeWrite 同内核，按 keyOf 匹配删除而非按 id 覆盖。
      用于「删除某条」在并发下会因数组漂移而删错记录的场景（按下标删除是
@@ -193,7 +193,7 @@
     }
     /* 与 mergeWrite 不同：删除侧没有消费者读 ext（两个调用点都不接返回值），
        省掉整表再读一遍的开销。 */
-    return { ok: _lastOk, merged: attempts, ext: 0, label: label };   /* 返回真实结果 */
+    return { ok: _lastOk, merged: attempts, ext: 0, label: label };
   };
 })();
 
