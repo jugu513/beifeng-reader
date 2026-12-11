@@ -12329,7 +12329,7 @@ BF.store.setCritical = function (k, v, label) {
     /* ext 只统计"当次并发新增"（相对 seen 差集），不是存储里除本条外
        的全部条目——否则"已有 10 条书签再加 1 条"时 ext=10，会误报"其他标签页添加"。 */
     after.forEach(function (x) { const kk = keyOf(x); if (kk != null && kk !== myKey && !seen.has(kk)) ext++; });
-    return { ok: _lastOk, merged: attempts, ext: ext, label: label };   /* 返回真实结果 */
+    return { ok: _lastOk, merged: attempts, ext: ext, label: label };
   };
   /* 通用合并删：与 mergeWrite 同内核，按 keyOf 匹配删除而非按 id 覆盖。
      用于「删除某条」在并发下会因数组漂移而删错记录的场景（按下标删除是
@@ -12363,7 +12363,7 @@ BF.store.setCritical = function (k, v, label) {
     }
     /* 与 mergeWrite 不同：删除侧没有消费者读 ext（两个调用点都不接返回值），
        省掉整表再读一遍的开销。 */
-    return { ok: _lastOk, merged: attempts, ext: 0, label: label };   /* 返回真实结果 */
+    return { ok: _lastOk, merged: attempts, ext: 0, label: label };
   };
 })();
 
@@ -25068,7 +25068,7 @@ BF.cfi = (function () {
       pre.setEnd(range.startContainer, range.startOffset);
       so = pre.toString().length;
     } catch (e) { so = 0; }
-    /* T2：分页模式长段被切开，每段 <p> 只显示源段的一部分。so 此时是「段内显示文本」的偏移，
+    /* T2：分页模式长段被切开，每段 <p> 只显示源段的一部分。因此此时取的是「段内显示文本」的偏移，
        需加上 data-vo（本段在源段里的起始偏移）才是源码段落里的真实偏移；并夹到段长内。
        滚动模式（虚拟化）的 <p> 整段渲染、无 data-vo，此处不加、行为不变。 */
     if (paraEl && paraEl.hasAttribute && paraEl.hasAttribute('data-vo')) {
@@ -36204,7 +36204,6 @@ BF.aiUI = (function () {
       '<div id="ai-ask-row" style="position:sticky;bottom:-4px;background:var(--bg-panel);padding:8px 0 2px;display:flex;gap:6px;align-items:flex-end;margin:6px 0 0">' +
       '<textarea id="ai-ask-input" class="input" rows="2" placeholder="' + (_assistant ? '让 AI 助手做事…（可检索、跳章、记笔记；Enter 执行）' : '问这本书…（Enter 发送 · Shift+Enter 换行）') + '" style="flex:1;resize:none;min-height:44px;max-height:160px;line-height:1.6" data-ai-ask></textarea>' +
       '<button class="btn btn-sm primary" data-ai-ask-btn>' + (_assistant ? '执行' : '发送') + '</button></div>';
-    /* 渲染 8 卡 */
     const _aiBox = document.getElementById('ai-result');
     /* Agent 与普通对话的区分：顶部状态条（跑动中带呼吸点 + 扫光，完成后留一句用时）
        + 答案左侧强调条和 AGENT 标签。动效在 reduce-motion 下由 CSS 停掉。 */
@@ -49345,7 +49344,6 @@ BF.notes = (function () {
     });
     return true;
   }
-  /* 打开面板 */
   function open() {
     let el = document.getElementById('bf-notes');
     if (!el) {
@@ -49574,7 +49572,6 @@ BF.notes = (function () {
 
 BF.workshop = (function () {
   function esc(s) { return BF.dom.esc(s); }
-  /* 打开文本制作弹窗 */
   function open() {
     const make = async function () {
       const titleEl = document.getElementById('wk-title');
@@ -50810,7 +50807,6 @@ BF.uiMenu = (function () {
     menu.style.left = Math.max(8, r.right - (_isPanel ? 640 : 180)) + 'px';
     /* 箭头指向按钮 */
     menu.style.setProperty('--arrow-x', Math.min(170, r.right - r.left - 14) + 'px');
-    /* 绑定项点击 */
     menu.querySelectorAll('[data-more-item]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         _hideMore();
@@ -53673,7 +53669,6 @@ BF.enh.v4 = (function () {
       setTimeout(syncTitle, 0);
       return r;
     };
-    /* 渲染钩子 */
     const _rh = BF.app.renderHome;
     BF.app.renderHome = function () { const r = _rh.apply(this, arguments); try { renderHeat(); humanizeContinue(); } catch (e) {} return r; };
     const _rb = BF.app.renderBookshelf;
