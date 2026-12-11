@@ -26,7 +26,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { execFileSync } from 'node:child_process';
 import { readMaster, extract } from './harness.mjs';
-import { ROOT, TXT, PRE, TARGET } from './patch.mjs';
+import { ROOT, TXT, PRE, TARGET, GATE_COUNT } from './patch.mjs';
 
 /* ============ 参数 ============ */
 const argv = process.argv.slice(2);
@@ -105,21 +105,19 @@ function runTool(script, args) {
    本工具不再把 --file 传下去。acceptance 的 --file 仍作用于半实物/对账段，但闸门段恒审母本。 */
 const gateRun = runTool('gate-v2.mjs', []);
 const gateLines = gateRun.out.split('\n');
-const gateItems = gateLines.filter((l) => /^\s+(PASS|FAIL|SKIP)\s/.test(l)).map((l) => {
-  const status = /^\s+SKIP/.test(l) ? 'skip' : /^\s+PASS/.test(l) ? 'pass' : 'fail';
-  const m = l.match(/^\s+(?:PASS|FAIL|SKIP)\s+(.+?)\s+—\s*(.*)$/);
-  return { ok: status === 'pass', status, name: m ? m[1].trim() : l.trim(), detail: m ? m[2].trim() : '' };
+const gateItems = gateLines.filter((l) => /^\s+(PASS|FAIL)\s/.test(l)).map((l) => {
+  const ok = /^\s+PASS/.test(l);
+  const m = l.match(/^\s+(?:PASS|FAIL)\s+(.+?)\s+—\s*(.*)$/);
+  return { ok, name: m ? m[1].trim() : l.trim(), detail: m ? m[2].trim() : '' };
 });
-/* SKIP 项（闸门因环境缺件主动让过的项）不计入通过分母，也不染红；但要在总览里显式可见。
-   2026-11-23：③ 已改为内联验密钥保护机制、不再 SKIP；SKIP 机制保留给将来真有环境缺件的场景。 */
-const gateSkip = gateItems.filter((x) => x.status === 'skip');
-const gateScored = gateItems.filter((x) => x.status !== 'skip');
+/* 2026-12-11：gate-v2 已移除 SKIP 三态（③ 停用后无生产点），这里同步为二态解析，
+   判据数下限取 patch.mjs 的 GATE_COUNT 唯一真源。 */
+const gateScored = gateItems;
 const gatePass = gateScored.filter((x) => x.ok).length;
-const gateTotal = gateScored.length || 18;
+const gateTotal = gateScored.length || GATE_COUNT;
 const detailOf = (prefix) => (gateItems.find((x) => x.name.startsWith(prefix)) || {}).detail || '';
 
 const gateUnavailable = gateItems.length === 0 || gateRun.code !== 0;
-const skipNote = gateSkip.length ? ` · ${gateSkip.length} 项 SKIP（${gateSkip.map((x) => x.name.slice(0, 3)).join('、')}：环境缺件，非母本缺陷）` : '';
 const ghost = (() => { const m = detailOf('⑤').match(/幽灵\s*(\d+)/); return m ? Number(m[1]) : null; })();
 const twin = detailOf('④');   /* 「逐字节一致」/「.html 工作副本缺失」/具体差异 */
 const syntax = detailOf('①');
@@ -285,7 +283,7 @@ add('静态', '零引用函数（定义未用）', deadZero, '个', deadZero ===
 add('静态', '重复组（18 行窗口）', dupGroups, '处', dupGroups === 0, (dupRun.out.split('\n').find((l) => /重复组/.test(l)) || dupRun.out.split('\n')[0] || '').trim());
 add('静态', '空 catch 总数', emptyCatch, '处', null,
   '只报趋势，不设红线：存量清理不是一刀切，' + (emptyOld != null ? '旧件 ' + emptyOld + ' → 本件 ' + emptyCatch + '（Δ' + ((emptyCatch || 0) - emptyOld) + '）' : '无历史件可比'));
-add('静态', '闸门总项', gateUnavailable ? '闸门不可用' : gatePass + '/' + gateTotal + (gateSkip.length ? ` (SKIP ${gateSkip.length})` : ''), '', gateUnavailable ? null : gatePass === gateTotal && gateTotal >= 18, gateUnavailable ? 'gate-v2 未能产出结果，整条闸门链不可用' : (gateLines.filter((l) => /═.*通过/.test(l)).pop() || '') + skipNote);
+add('静态', '闸门总项', gateUnavailable ? '闸门不可用' : gatePass + '/' + gateTotal, '', gateUnavailable ? null : gatePass === gateTotal && gateTotal >= GATE_COUNT, gateUnavailable ? 'gate-v2 未能产出结果，整条闸门链不可用' : (gateLines.filter((l) => /═.*通过/.test(l)).pop() || ''));
 
 add('半实物', '1000 章合成体量', semi.bytes, '字', null, '固定种子，任一次跑都是同一本书');
 add('半实物', '分章（clean+切+校验+建章）', semi.split == null ? '失败' : semi.split.toFixed(1), 'ms', semi.split != null && semi.split <= LIMIT.splitMs, '≤' + LIMIT.splitMs + 'ms · 中位数（3 次）');
