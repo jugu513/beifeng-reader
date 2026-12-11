@@ -4,7 +4,7 @@
 
    核心机制：
      · 闸门白名单 GATE_WHITELIST —— 只有名单内的检查失败才写 failures[]、才卡签字。
-       新增闸门必须先加进白名单（改白名单 = 评审动作，须先证红证绿）。
+       新增闸门必须先加进白名单（改白名单 = 评审动作，须先验证它真能红、修复后真能绿）。
      · 报告清单 REPORT_TOOLS —— L4 只读诊断工具，退出码非 0 只渲染高亮、不卡签字，
        汇总单列「报告（不卡）」栏提示人工复核。彻底解决"清单冒充闸门"。
      · 每步打印 [GATE]/[REPORT] 角色标签，签字结论只看闸门栏。
@@ -20,12 +20,13 @@
      · 默认（发布前签字）：全部闸门 + 行为回归完整档 + 12 项报告；
      · --quick（日常迭代）：全部闸门 + 行为回归快组（跳过 retrieval 慢项）+ 跳过报告层；
        适合改完立刻自查，秒级反馈；发布前必须用默认档跑全。
-   纪律：新增检查必须先能红；本脚本对"指纹不一致/闸门崩/验收红/重复组>0/回归 fail"都真判红。 */
+   纪律：新增检查必须先能红（2026-12-11 起无历史快照工具，用临时脏数据验证、验完恢复）；
+         本脚本对"指纹不一致/闸门崩/验收红/重复组>0/回归 fail"都真判红。 */
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { ROOT, TXT, HTML, TARGET, TARGET_HTML } from './patch.mjs';
+import { ROOT, TXT, HTML, TARGET, TARGET_HTML, GATE_COUNT } from './patch.mjs';
 
 const md5 = (b) => crypto.createHash('md5').update(b).digest('hex');
 const run = (script, args = []) => {
@@ -127,12 +128,14 @@ say('');
 say('[GATE] 【② 闸门 gate-v2】');
 const g = run('gate-v2.mjs');
 const gSummary = g.out.split('\n').find((l) => /═\s*\d+\/\d+/.test(l)) || '(无汇总行)';
-g.out.split('\n').filter((l) => /^\s+(PASS|FAIL|SKIP)\s/.test(l)).forEach((l) => say('  ' + l.trim()));
+g.out.split('\n').filter((l) => /^\s+(PASS|FAIL)\s/.test(l)).forEach((l) => say('  ' + l.trim()));
 say('  ' + (g.code === 0 ? '✓' : '✗') + ' ' + gSummary.trim());
 if (g.code !== 0) gateFail('gate-v2', '闸门有 FAIL');
-/* 2026-12-11：③ 停用后判据 19→18；③ 曾两度改造（外发基线→密钥锚点→停用），
-   每次都靠这里卡住「判据数对不上」。数字写死是刻意——判据被静默摘除必须在这里红。 */
-if (!/18\/18/.test(g.out)) { say('  ⚠ 未见 18/18——确认判据是否齐全、是否有闸门未过'); gateFail('gate-v2', '闸门非 18/18'); }
+/* 判据数对齐唯一真源 GATE_COUNT（patch.mjs），不再各自写死 19/19 或 18/18——
+   此前 ledger 漏改 19/19 就是散落硬编码的代价。gate-v2 文末自身也有一道
+   results.length===GATE_COUNT 的自检，这里再卡一道汇总行，双保险。 */
+const gateExpect = GATE_COUNT + '/' + GATE_COUNT + ' 通过';
+if (!g.out.includes(gateExpect)) { say(`  ⚠ 未见 ${gateExpect}——判据数可能被摘或漏接`); gateFail('gate-v2', '闸门判据数不符'); }
 say('');
 
 /* ③ acceptance */

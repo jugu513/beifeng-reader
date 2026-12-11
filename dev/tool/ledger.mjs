@@ -16,7 +16,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import crypto from 'node:crypto';
-import { ROOT, TXT, apply, write, gate } from './patch.mjs';
+import { ROOT, TXT, apply, write, gate, GATE_COUNT } from './patch.mjs';
 
 const LEDGER = path.join(ROOT, '北风-本轮改动账本.json');
 const md5 = (s) => crypto.createHash('md5').update(typeof s === 'string' ? s : fs.readFileSync(s)).digest('hex');
@@ -124,7 +124,7 @@ try {
     it.status = backward ? 'reverted' : 'active';
     it[backward ? 'reverted_at' : 'reapplied_at'] = new Date().toISOString();
     save(db);
-    console.log(`✓ 已${backward ? '回退' : '重放'} ${id}「${it.title}」· 门闸仍 19/19`);
+    console.log(`✓ 已${backward ? '回退' : '重放'} ${id}「${it.title}」· 门闸仍 ${GATE_COUNT}/${GATE_COUNT}`);
     console.log(dep.trim().split('\n').slice(0, 2).join('\n'));
     process.exit(0);
   }
