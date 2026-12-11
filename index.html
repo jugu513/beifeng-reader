@@ -4465,6 +4465,20 @@ body.reduce-motion .add-card:hover { transform: none; }
 
 </style>
 <style>
+/* 静态内联外提（2026-12-09）：只承载「固定值」，不参与状态切换；
+   动态/style 由 JS 计算的一律保留内联。规则按语义归此块，不做后置覆盖。 */
+.u-grow.u-grow{flex:1}
+.u-grow-auto.u-grow-auto{width:auto;flex:1}
+.u-w-full.u-w-full{width:100%}
+.u-meta-11.u-meta-11{font-size:11px;color:var(--text-weak)}
+.u-meta-11-fixed.u-meta-11-fixed{font-size:11px;color:var(--text-weak);flex:none}
+.u-title-14.u-title-14{font-size:14px;margin-bottom:8px;color:var(--text)}
+.u-weak.u-weak{color:var(--text-weak)}
+.u-danger-ink.u-danger-ink{color:var(--danger-ink)}
+.u-accent-ink.u-accent-ink{color:var(--accent-ink)}
+.u-dim-12.u-dim-12{font-size:12px;color:var(--text-dim)}
+.u-mb-16.u-mb-16{margin-bottom:16px}
+.u-ml-6.u-ml-6{margin-left:6px}
 /* ============================================================
    北风 · 界面与交互升级
    一、DSL 终端（终端式 REPL 重排为工作区）
@@ -5660,7 +5674,7 @@ body.a-line .noti-card {
     <span class="ver" id="topbar-ver">V0.0.1-alpha</span>
     <span class="status-dot" id="status-dot"></span>
     <span class="tts-status" id="tts-status-label" aria-live="polite">语音就绪</span>
-    <button class="focus-chip" data-focus-chip="" hidden="" title="番茄钟运行中，点击打开面板"><span class="focus-chip__time">25:00</span><span class="focus-chip__label">休息中</span><span class="focus-chip__bar" style="width:100%"></span></button>    <span class="topbar-spacer"></span>
+    <button class="focus-chip" data-focus-chip="" hidden="" title="番茄钟运行中，点击打开面板"><span class="focus-chip__time">25:00</span><span class="focus-chip__label">休息中</span><span class="focus-chip__bar u-w-full" ></span></button>    <span class="topbar-spacer"></span>
     <button class="btn btn-sm btn-icon noti-bell" data-noti-bell="" title="通知中心" aria-label="通知中心"><span class="noti-bell-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg></span><span class="noti-bell__n">3</span></button>
     <button class="btn btn-sm btn-icon" data-more-menu="home" title="更多" aria-label="更多操作">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="5" cy="12" r="1.5" fill="currentColor"></circle><circle cx="12" cy="12" r="1.5" fill="currentColor"></circle><circle cx="19" cy="12" r="1.5" fill="currentColor"></circle></svg>
@@ -5740,7 +5754,7 @@ body.a-line .noti-card {
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><path d="M9 22V12h6v10"></path></svg>
     </button>
     <span class="tts-status" id="tts-status-label2"></span>
-    <button class="focus-chip" data-focus-chip="" hidden="" title="番茄钟运行中，点击打开面板"><span class="focus-chip__time">25:00</span><span class="focus-chip__label">休息中</span><span class="focus-chip__bar" style="width:100%"></span></button>    <span class="topbar-spacer"></span>
+    <button class="focus-chip" data-focus-chip="" hidden="" title="番茄钟运行中，点击打开面板"><span class="focus-chip__time">25:00</span><span class="focus-chip__label">休息中</span><span class="focus-chip__bar u-w-full" ></span></button>    <span class="topbar-spacer"></span>
     <div class="bf-sel-trigger" role="combobox" aria-haspopup="listbox" aria-expanded="false" tabindex="0" aria-label="标签筛选"><span class="bf-sel-val">全部标签</span><svg class="bf-sel-arw" viewBox="0 0 10 6" width="10" height="6" aria-hidden="true"><path d="M0 1l5 5 5-5z" fill="currentColor"></path></svg></div><select class="select bf-sel-native" id="tag-filter" aria-label="标签筛选" style="max-width:110px;font-size:12px" data-tag-filter=""><option value="">全部标签</option></select>
     <div class="bf-sel-trigger" role="combobox" aria-haspopup="listbox" aria-expanded="false" tabindex="0" aria-label="分组筛选"><span class="bf-sel-val">全部分组</span><svg class="bf-sel-arw" viewBox="0 0 10 6" width="10" height="6" aria-hidden="true"><path d="M0 1l5 5 5-5z" fill="currentColor"></path></svg></div><select class="select bf-sel-native" id="group-filter" aria-label="分组筛选" style="max-width:110px;font-size:12px" data-group-filter=""><option value="">全部分组</option></select>
     <button class="btn btn-sm btn-icon" data-shelf-manage="" title="分组管理" aria-label="分组管理"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 7h6l2 2h10v10H3z"></path><path d="M3 7V5h6"></path></svg></button>
@@ -5763,7 +5777,7 @@ body.a-line .noti-card {
       <button class="btn btn-xs" data-batch="markRead" aria-label="批量标记已读">标记已读</button>
       <button class="btn btn-xs" data-batch="clearProgress" aria-label="批量清除进度">清进度</button>
       <button class="btn btn-xs danger" data-batch="delete" aria-label="批量删除">批量删除</button>
-      <span style="font-size:11px;color:var(--text-weak)" id="batch-count"></span>
+      <span class="u-meta-11" id="batch-count"></span>
       <span class="topbar-spacer"></span>
       <button class="btn btn-xs" data-batch="clear" aria-label="取消选择">取消</button>
     </div>
@@ -5896,7 +5910,7 @@ body.a-line .noti-card {
     </button>
     <span class="brand" id="reader-book-title">北风</span>
     <!-- 前进/后退原在此处（#nav-back/#nav-forward）。-->
-    <button class="focus-chip" data-focus-chip="" hidden="" title="番茄钟运行中，点击打开面板"><span class="focus-chip__time">25:00</span><span class="focus-chip__label">休息中</span><span class="focus-chip__bar" style="width:100%"></span></button><span class="topbar-spacer"></span>
+    <button class="focus-chip" data-focus-chip="" hidden="" title="番茄钟运行中，点击打开面板"><span class="focus-chip__time">25:00</span><span class="focus-chip__label">休息中</span><span class="focus-chip__bar u-w-full" ></span></button><span class="topbar-spacer"></span>
     
     <button class="btn btn-sm" data-open-drawer="toc" aria-label="目录">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
@@ -9264,7 +9278,7 @@ body[data-ui="gazette"] [hidden] { display: none !important; }
     <div class="bar" style="height:6px;background:var(--bg-input);border-radius:3px;overflow:hidden;margin-bottom:8px">
       <div class="fill" id="import-fill" role="progressbar" aria-label="导入进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" style="height:100%;width:0;background:var(--accent);transition:width var(--dur-fast)"></div>
     </div>
-    <p id="import-text" aria-live="polite" aria-atomic="true" style="font-size:12px;color:var(--text-dim)"></p>
+    <p class="u-dim-12" id="import-text" aria-live="polite" aria-atomic="true" ></p>
     <span class="import-elapsed" id="import-elapsed" aria-hidden="true"></span>
     <!-- 导入取消：导入中可取消——
          面板按钮转取消 + ESC（importFiles 注册
@@ -12785,7 +12799,7 @@ BF.ui.error = function (opts) {
   opts = opts || {};
   return '<div class="rd-blank" role="status" style="border-color:var(--danger-bg)">' +
     '<div class="rd-blank__icon" aria-hidden="true">' + BF.dom.ic('diag') + '</div>' +
-    '<p class="rd-blank__msg" style="color:var(--danger-ink)">' + BF.dom.esc(opts.msg || '出错了') + '</p>' +
+    '<p class="rd-blank__msg u-danger-ink" >' + BF.dom.esc(opts.msg || '出错了') + '</p>' +
     (opts.hint ? '<p class="rd-blank__hint">' + BF.dom.esc(opts.hint) + '</p>' : '') +
     (opts.act ? '<div class="rd-blank__act">' + opts.act + '</div>' : '') +
     '</div>';
@@ -20700,7 +20714,7 @@ BF.library.openAcrossSearch = function () {
         '<div class="pk-panel__actions"><button class="pk-panel__close" data-across-close data-panel-close aria-label="关闭">' + (BF.dom.ICON_CLOSE || '×') + '</button></div></header>' +
         '<div class="pk-panel__body" style="display:flex;flex-direction:column;gap:8px;min-height:0">' +
         '<div id="across-hist" class="across-hist"></div>' +
-        '<div style="display:flex;gap:6px"><input class="input" id="across-q" placeholder="在所有书籍正文中搜索..." style="flex:1"/><button class="btn btn-sm" data-across-go>搜索</button></div>' +
+        '<div style="display:flex;gap:6px"><input class="input u-grow" id="across-q" placeholder="在所有书籍正文中搜索..." /><button class="btn btn-sm" data-across-go>搜索</button></div>' +
         '<div id="across-results" style="font-size:12px;color:var(--text-weak);padding:4px 0;overflow-y:auto;flex:1;min-height:0" tabindex="0"></div></div>',
     });
     el = document.getElementById('bf-across-search');
@@ -20852,7 +20866,7 @@ function renderAcross(res, q) {
   let html = '';
   Object.keys(groups).forEach(function (bid) {
     const g = groups[bid];
-    html += '<div style="margin:6px 0 4px"><b style="color:var(--accent-ink)">《' + BF.dom.esc(g.title) + '》</b> <span style="font-size:11px;color:var(--text-weak)">' + g.hits.length + ' 处</span></div>';
+    html += '<div style="margin:6px 0 4px"><b class="u-accent-ink" >《' + BF.dom.esc(g.title) + '》</b> <span class="u-meta-11" >' + g.hits.length + ' 处</span></div>';
     /* 相关性优先：最贴合的命中进前 15，避免「最相关那条排在 200 条之外」。
        稳定排序：同分时按章节序号，用户仍能按顺序读。
        分数先算一次随命中带上（Schwartzian transform），避免在比较器里对同一条
@@ -20869,7 +20883,7 @@ function renderAcross(res, q) {
          同分时已按章序排，最佳即第一条且分数>0（分数 0 说明仅按章序排，不标）。 */
       const best = (e === _ranked[0] && e.s > 0) ? '<span class="across-best">最佳</span>' : '';
       return '<div class="drawer-item across-hit" data-across-goto="' + BF.dom.escAttr(h.bookId) + '" data-across-ch="' + h.idx + '"' + (typeof h.pos === 'number' ? ' data-across-pos="' + h.pos + '"' : '') + ' data-across-q="' + BF.dom.escAttr(q) + '">' +
-        '<b style="color:var(--text-weak)">第' + (h.idx + 1) + '章</b> ' + best + BF.reader.searchExcerpt(h.ctx, q) + '</div>';
+        '<b class="u-weak" >第' + (h.idx + 1) + '章</b> ' + best + BF.reader.searchExcerpt(h.ctx, q) + '</div>';
     }).join('');
     /* 原来「其余 N 处略」把第 16–30 条永久藏掉：跨书每本最多取 30 条，
        却只渲染前 15，书内搜索却能看全，同一个词两处结果数不一致。
@@ -20879,7 +20893,7 @@ function renderAcross(res, q) {
       const rest = _ranked.slice(15).map(function (e) {
         const h = e.h;
         return '<div class="drawer-item across-hit" data-across-goto="' + BF.dom.escAttr(h.bookId) + '" data-across-ch="' + h.idx + '"' + (typeof h.pos === 'number' ? ' data-across-pos="' + h.pos + '"' : '') + ' data-across-q="' + BF.dom.escAttr(q) + '">' +
-          '<b style="color:var(--text-weak)">第' + (h.idx + 1) + '章</b> ' + BF.reader.searchExcerpt(h.ctx, q) + '</div>';
+          '<b class="u-weak" >第' + (h.idx + 1) + '章</b> ' + BF.reader.searchExcerpt(h.ctx, q) + '</div>';
       }).join('');
       html += '<details class="bf-fold across-more"><summary>… 其余 ' + (g.hits.length - 15) + ' 处（点击展开）</summary>' + rest + '</details>';
     }
@@ -21413,7 +21427,7 @@ BF.reader.loadChapter = async function (noFade) {
       (isLast ? '这是最后一章。' : '可尝试重新导入，或跳到下一章。') +
       '</p>' +
       (isLast ? '' : '<button class="btn btn-sm rd-blank__act" data-next-chapter>跳到下一章</button>' +
-       (text ? '' : '<button class="btn btn-sm rd-blank__act" data-reimport-book style="margin-left:6px">重新导入</button>')) +
+       (text ? '' : '<button class="btn btn-sm rd-blank__act u-ml-6" data-reimport-book >重新导入</button>')) +
       '</div>';
     /* 空章同样要走收尾：否则底栏的剩余时间与进度还停在上一章的数字上。 */
     BF.reader._settleChapter(idx);
@@ -22244,7 +22258,7 @@ BF.reader.showReviewCard = function () {
   }
   function stat(label, value) {
     return '<div style="padding:8px 10px;border:1px solid var(--border);border-radius:var(--r-card);background:var(--bg-input)">' +
-      '<div style="font-size:11px;color:var(--text-weak)">' + label + '</div>' +
+      '<div class="u-meta-11" >' + label + '</div>' +
       '<div style="font-size:14px;color:var(--text);margin-top:2px">' + value + '</div></div>';
   }
   const fmtDT = function (ts) { return ts ? new Date(ts).toLocaleString('zh-CN') : '—'; };
@@ -22255,7 +22269,7 @@ BF.reader.showReviewCard = function () {
   body.innerHTML =
     '<div style="text-align:center;padding:2px 0 10px">' +
       '<div style="font-size:17px;font-weight:700;color:var(--text)">《' + BF.dom.esc(d.title) + '》</div>' +
-      '<div style="font-size:11px;color:var(--text-weak)">全书读完 · 数字全部来自数据层确认值</div>' +
+      '<div class="u-meta-11" >全书读完 · 数字全部来自数据层确认值</div>' +
     '</div>' +
     '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:13px">' +
       stat('阅读天数', d.days + ' 天') +
@@ -24140,7 +24154,7 @@ BF.reader.renderTOC = function (c) {
   };
   c.innerHTML = '<input class="input" id="toc-filter" placeholder="过滤目录（输入关键词）..." style="width:100%;margin-bottom:8px" data-toc-filter/>' +
     '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">' +
-    '<span style="font-size:11px;color:var(--text-weak)">共 ' + (titles.length - (_isPseudo ? 1 : 0)) + ' 章 · 当前第 ' + Math.max(1, cur + 1 - (_isPseudo ? 1 : 0)) + ' 章</span>' +
+    '<span class="u-meta-11" >共 ' + (titles.length - (_isPseudo ? 1 : 0)) + ' 章 · 当前第 ' + Math.max(1, cur + 1 - (_isPseudo ? 1 : 0)) + ' 章</span>' +
     '<span style="display:flex;gap:6px">' +
     '<button class="btn btn-xs" id="toc-manage" title="手动合并/拆分/改名章节">✎分章</button>' +
     '<button class="btn btn-xs" id="toc-locate" title="滚动到当前阅读的章节">回到当前位置</button></span></div>';
@@ -24334,10 +24348,10 @@ BF.reader.chapterManager = function () {
 };
 BF.reader.renderSearch = function (c) {
   const hist = BF.store.lsGetArray(BF.store.K.SEARCH_HIST, []) || [];
-  const histHtml = hist.length ? '<div style="margin:4px 0 8px"><span style="font-size:11px;color:var(--text-weak)">最近搜索：</span>' +
+  const histHtml = hist.length ? '<div style="margin:4px 0 8px"><span class="u-meta-11" >最近搜索：</span>' +
     hist.map(function (h) { return '<span class="chip" data-search-hist="' + BF.dom.escAttr(h) + '" style="cursor:pointer;margin:2px;display:inline-block;padding:2px 8px;background:var(--bg-input);border-radius:10px;font-size:11px;color:var(--text-dim)">' + BF.dom.esc(h) + '</span>'; }).join('') + '</div>' : '';
   c.innerHTML = '<div style="display:flex;gap:6px;margin-bottom:8px">' +
-    '<input class="input" id="search-input" placeholder="搜索当前书全文..." style="flex:1" data-search-input/>' +
+    '<input class="input u-grow" id="search-input" placeholder="搜索当前书全文..." data-search-input/>' +
     '<button class="btn btn-sm" data-search-go style="flex:none">搜索</button></div>' +
     histHtml +
     '<div id="search-results" style="font-size:12px;color:var(--text-weak);padding:4px 0">输入关键词后回车搜索</div>';
@@ -24576,7 +24590,7 @@ BF.reader.renderBookmarks = function (c) {
          委托那一处已经会按 pos 定位并高亮，这里只管把坐标交出去。 */
       return '<div class="drawer-item"' + (_ch !== null ? ' data-goto-ch="' + _ch + '"' : '') + (_ch !== null && _off !== null ? ' data-goto-pos="' + _off + '"' : '') + ' style="padding:8px 10px;border:1px solid var(--border);border-radius:var(--r-sm);font-size:12px;cursor:pointer">' +
         '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px">' +
-        '<span style="color:var(--accent-ink)">第' + ((_ch !== null ? +_ch : 0) + 1) + '章</span>' +
+        '<span class="u-accent-ink" >第' + ((_ch !== null ? +_ch : 0) + 1) + '章</span>' +
         '<span style="display:flex;gap:4px;flex-shrink:0">' +
         (_ch !== null && _off !== null ? '<button class="btn btn-xs" data-goto-origin="' + _ch + '" data-origin-off="' + _off + '">原文</button>' : '') +
         '<button class="btn btn-xs" data-del-bm="' + x.bi + '">删除</button></span></div>' +
@@ -26128,7 +26142,7 @@ BF.reader.renderVocab = function (c) {
   const bar = document.createElement('div');
   bar.className = 'vocab-bar';
   bar.innerHTML =
-    '<span style="font-size:11px;color:var(--text-weak)">复习模式：</span>' +
+    '<span class="u-meta-11" >复习模式：</span>' +
     '<button class="btn btn-xs" data-vm-all>全部</button>' +
     '<button class="btn btn-xs" data-vm-unknown>不认识</button>' +
     '<button class="btn btn-xs" data-vm-known>已掌握</button>' +
@@ -29159,13 +29173,13 @@ BF.tts.CAPS = {
     cfgKeys: ['ttsEdgeVoice', 'edgeToken', 'edgeSecVer', 'ttsSentenceBoundary'],
     cfgRows: function () {
       return '' +
-        BF.settingsUI._row('Edge 音色', '<select class="select" data-set="ttsEdgeVoice" style="flex:1">' +
+        BF.settingsUI._row('Edge 音色', '<select class="select u-grow" data-set="ttsEdgeVoice" >' +
           BF.tts.edge.VOICES.map(function (v) {
             return '<option value="' + v.id + '"' + (BF.settings.get('ttsEdgeVoice') === v.id ? ' selected' : '') + '>' + v.display + '</option>';
           }).join('') + '</select>') +
-        BF.settingsUI._row('Edge 凭据 Token', '<input type="text" value="' + BF.dom.escAttr(BF.settings.get('edgeToken') || '') + '" class="input" data-set-text="edgeToken" id="set-edgeToken" style="flex:1" placeholder="留空用内置公开 Token；微软换要求时把新值填这里"/>') +
+        BF.settingsUI._row('Edge 凭据 Token', '<input type="text" value="' + BF.dom.escAttr(BF.settings.get('edgeToken') || '') + '" class="input u-grow" data-set-text="edgeToken" id="set-edgeToken" placeholder="留空用内置公开 Token；微软换要求时把新值填这里"/>') +
         BF.settingsUI._row('校验 Token', '<button class="btn btn-xs" data-edge-token-probe>测一次握手</button><span class="pane-hint" id="edge-token-probe-out"></span>') +
-        BF.settingsUI._row('Edge 版本号', '<input type="text" value="' + BF.dom.escAttr(BF.settings.get('edgeSecVer') || '') + '" class="input" data-set-text="edgeSecVer" style="flex:1" placeholder="留空用内置 2-143.0.3650.75；Token 对但一直 403 时可填浏览器真实版本"/>') +
+        BF.settingsUI._row('Edge 版本号', '<input type="text" value="' + BF.dom.escAttr(BF.settings.get('edgeSecVer') || '') + '" class="input u-grow" data-set-text="edgeSecVer" placeholder="留空用内置 2-143.0.3650.75；Token 对但一直 403 时可填浏览器真实版本"/>') +
         /* 服务端时间轴是 Edge 一档的能力（MiMo 与浏览器语音不回词边界），
            所以这一行跟着 Edge 走，不放在通用「朗读节奏」里承诺做不到的事。 */
         BF.settingsUI._row('按服务端时间轴高亮', BF.settingsUI._sel('ttsSentenceBoundary', [['false', '关闭（默认）'], ['true', '开启（逐词跟随服务端边界）']])) +
@@ -29212,8 +29226,8 @@ BF.tts.CAPS = {
          搬位置可以，改写法不行——写了 type="text" 或换了变量名，
          这一行就再也对不上基线，而「输入框是不是 password」正是这条锚点守的东西。 */
       return '' +
-        BF.settingsUI._row('MiMo API Key', '<input type="password" value="' + BF.dom.escAttr(mimoKey) + '" class="input" data-set-text="mimoApiKey" id="set-mimoApiKey" style="flex:1" placeholder="sk-..."/>') +
-        BF.settingsUI._row('MiMo 音色', '<select class="select" data-set="ttsMimoVoice" style="flex:1">' + mimoSel + '</select>') +
+        BF.settingsUI._row('MiMo API Key', '<input type="password" value="' + BF.dom.escAttr(mimoKey) + '" class="input u-grow" data-set-text="mimoApiKey" id="set-mimoApiKey" placeholder="sk-..."/>') +
+        BF.settingsUI._row('MiMo 音色', '<select class="select u-grow" data-set="ttsMimoVoice" >' + mimoSel + '</select>') +
         BF.settingsUI._row('MiMo 格式', BF.settingsUI._sel('ttsMimoFormat', [['wav', 'WAV'], ['mp3', 'MP3']])) +
         '<div class="pane-hint">密钥只存在这台机器的设置里，朗读时直接把当前正文发给 MiMo 接口；不想外发就把引擎策略设成「浏览器语音」。</div>';
     },
@@ -29269,7 +29283,7 @@ BF.tts.CAPS = {
             BF.dom.esc(v.name) + (v.localService === false ? '（要联网）' : '') + '</option>';
         }).join('');
         const zhLocal = zh.filter(function (v) { return v.localService !== false; }).length;
-        return '<select class="select" data-offline-voice style="flex:1">' + opts + '</select>' +
+        return '<select class="select u-grow" data-offline-voice >' + opts + '</select>' +
           '<button class="btn btn-xs" data-offline-try>试听</button>' +
           '<span class="pane-hint">' + (zhLocal
             ? ('本机 ' + zhLocal + ' 个中文本地语音，断网可用')
@@ -29278,7 +29292,7 @@ BF.tts.CAPS = {
         /* 角色朗读与第二音色都靠 speechSynthesis 的两个 voice 轮替，
            在线档没有这条通路，所以跟着浏览器语音这一组走。 */
         BF.settingsUI._row('角色朗读', BF.settingsUI._sel('ttsRolePlay', [['true', '开启'], ['false', '关闭']])) +
-        BF.settingsUI._row('角色第二音色', '<input type="text" value="' + BF.dom.escAttr(BF.settings.get('ttsVoiceAltName') || '') + '" class="input" data-set-text="ttsVoiceAltName" style="flex:1" placeholder="音色名（留空取另一中文音色）"/>');
+        BF.settingsUI._row('角色第二音色', '<input type="text" value="' + BF.dom.escAttr(BF.settings.get('ttsVoiceAltName') || '') + '" class="input u-grow" data-set-text="ttsVoiceAltName" placeholder="音色名（留空取另一中文音色）"/>');
     },
     synth: null,                       /* 不产字节：speechSynthesis 直接播，没有音频缓存可言 */
     cacheKeyOf: null,
@@ -34951,7 +34965,7 @@ BF.ai.showAdvice = function (items, opts) {
     const body =
       '<div style="font-size:12px;color:var(--text-dim);margin-bottom:10px;line-height:1.6">' +
         BF.dom.esc(opts.reason || '阅读助手想调整以下设置，请挑选你认可的项。') +
-        '<br><span style="color:var(--text-weak)">未勾选的一律不会改动。</span></div>' +
+        '<br><span class="u-weak" >未勾选的一律不会改动。</span></div>' +
       '<div id="adv-list" style="max-height:44vh;overflow:auto">' + rows + '</div>' +
       '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px;flex-wrap:wrap">' +
         '<button class="btn btn-sm" data-bk-cancel>全部拒绝</button>' +
@@ -36108,7 +36122,7 @@ BF.aiUI = (function () {
     const _gw = BF.ai.gateway;
     const _cw = _gw.circuitWait ? _gw.circuitWait() : 0;
     const _gwHtml = _cw > 0
-      ? '<span style="color:var(--danger-ink)">暂时不可用（约 ' + _cw + 's 后自动重试，连续失败 ' + _gw.failCount() + ' 次）</span>'
+      ? '<span class="u-danger-ink" >暂时不可用（约 ' + _cw + 's 后自动重试，连续失败 ' + _gw.failCount() + ' 次）</span>'
       : '服务在线' + (_gw.queueLength() ? '（' + _gw.queueLength() + ' 个请求排队中）' : '') + (_gw.failCount() ? ' · 失败 ' + _gw.failCount() + ' 次' : '');
     body.innerHTML =
       /* 头部：左边是"在哪本书里问"，右边四枚入口（Agent / 历史 / 任务 / 新建）；
@@ -36301,7 +36315,7 @@ BF.aiUI = (function () {
       };
       box.innerHTML = '<div style="border:1px solid var(--border);border-radius:var(--r-card);overflow:hidden">' +
         '<div style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--border);font-size:12px;color:var(--text-weak)">' +
-          '<span style="flex:1">历史对话 · 本书</span>' +
+          '<span class="u-grow" >历史对话 · 本书</span>' +
           '<button class="btn btn-xs" data-sess-new>+ 新对话</button>' +
         '</div>' +
         (list.length ? list.map(function (s) {
@@ -36726,7 +36740,7 @@ BF.aiUI = (function () {
         if (e && e.name === 'AbortError') {
           _aiBox.insertAdjacentHTML('beforeend', '<div style="color:var(--text-weak);font-size:12px;margin-top:6px">（已停止）</div>');
         } else {
-          _aiBox.innerHTML = '<div style="color:var(--danger-ink)">失败：' + BF.dom.esc(e.message || '') + '</div>';
+          _aiBox.innerHTML = '<div class="u-danger-ink" >失败：' + BF.dom.esc(e.message || '') + '</div>';
         }
       });
     }
@@ -36877,13 +36891,13 @@ BF.aiUI = (function () {
     const box = document.getElementById('ai-result');
     if (box) box.innerHTML = '<div style="color:var(--text-weak);font-size:12px">正在解析选中内容…</div>';
     const txt = String(text || '').trim();
-    if (!txt) { if (box) box.innerHTML = '<div style="color:var(--danger-ink)">没有可解析的选中文本</div>'; return; }
+    if (!txt) { if (box) box.innerHTML = '<div class="u-danger-ink" >没有可解析的选中文本</div>'; return; }
     BF.ai.runCard('explain', { content: txt }).then(function (content) {
       if (content == null) return;   /* 无 key 时 runCard 已 toast 提示 */
       if (box) box.innerHTML = BF.dom.sanitize(BF.md ? BF.md.render(content) : BF.dom.esc(content));
     }).catch(function (e) {
       BF.err.report('runExplain', e);
-      if (box) box.innerHTML = '<div style="color:var(--danger-ink)">解析失败：' + BF.dom.esc((e && e.message) || '未知错误') + '</div>';
+      if (box) box.innerHTML = '<div class="u-danger-ink" >解析失败：' + BF.dom.esc((e && e.message) || '未知错误') + '</div>';
     });
   } };
 })();
@@ -37044,7 +37058,7 @@ BF.annAcross = (function () {
       });
       listHtml = groups.map(function (g) {
         return '<div style="margin-bottom:10px">' +
-          '<div style="font-size:12px;color:var(--text-dim);margin-bottom:4px">《' + BF.dom.esc(g.title) + '》 <b style="color:var(--accent-ink)">' + g.list.length + '</b> 条</div>' +
+          '<div style="font-size:12px;color:var(--text-dim);margin-bottom:4px">《' + BF.dom.esc(g.title) + '》 <b class="u-accent-ink" >' + g.list.length + '</b> 条</div>' +
           g.list.map(function (e) { return _row(e.it, e.i); }).join('') + '</div>';
       }).join('');
     }
@@ -41284,7 +41298,7 @@ BF.tools = (function () {
         return '<button class="btn btn-sm" data-noise="' + s.id + '" aria-pressed="' +
           (playing.indexOf(s.id) >= 0 ? 'true' : 'false') + '">' + s.label + '</button>';
       }).join('') + '</div>' +
-      '<div style="margin-top:10px"><input type="range" min="0" max="1" step="0.05" value="0.5" style="width:100%" data-noise-vol aria-label="音量"/></div>';
+      '<div style="margin-top:10px"><input class="u-w-full" type="range" min="0" max="1" step="0.05" value="0.5" data-noise-vol aria-label="音量"/></div>';
   }
 
   function render() {
@@ -42911,7 +42925,7 @@ BF.pluginCenter = (function () {
       const isCore = BF.modules._isCore ? BF.modules._isCore(m.id) : ((BF.modules.CORE || new Set()).has(m.id));
       const on = BF.modules.isEnabled(m.id);
       const toggleBtn = isCore
-        ? '<span style="font-size:11px;color:var(--text-weak)">核心</span>'
+        ? '<span class="u-meta-11" >核心</span>'
         : '<button class="btn btn-xs" data-plugin-toggle="' + esc(m.id) + '" style="min-width:56px">' + (on ? '禁用' : '启用') + '</button>';
       const cfg = BF.modules.getConfig(m.id);
       const cfgBtn = cfg && Object.keys(cfg).length
@@ -42921,7 +42935,7 @@ BF.pluginCenter = (function () {
         '<span style="flex:0 0 22px;display:inline-flex;align-items:center;justify-content:center">' + iconFor(m.id) + '</span>' +
         '<div style="flex:1;min-width:0">' +
           '<div style="font-size:13px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(m.name || m.id) + '</div>' +
-          '<div style="font-size:11px;color:var(--text-weak)">' + esc(m.desc || '') + ' <span style="opacity:.6">v' + esc(m.version || '1.0') + '</span></div>' +
+          '<div class="u-meta-11" >' + esc(m.desc || '') + ' <span style="opacity:.6">v' + esc(m.version || '1.0') + '</span></div>' +
         '</div>' +
         '<div style="flex:0 0 auto;display:flex;align-items:center;gap:6px">' + cfgBtn + toggleBtn + '</div>' +
       '</div>';
@@ -42943,9 +42957,9 @@ BF.pluginCenter = (function () {
           '</button></div>'
         : '')
       : '<div class="cmdk-empty" style="padding:16px 0">没有同时具备 ' + esc(_filter.map(function (t) { return (BF.modules.TAG_CN || {})[t] || t; }).join(' + ')) + ' 的扩展</div>';
-    return '<div class="settings-section" style="margin-bottom:16px"><h4 style="font-size:14px;margin-bottom:8px;color:var(--text)">插件</h4>' +
+    return '<div class="settings-section u-mb-16" ><h4 class="u-title-14" >插件</h4>' +
       '<div style="font-size:11px;color:var(--text-weak);margin-bottom:8px">共 ' + all.length + ' 个扩展' +
-      (_filter.length ? ' · 筛选出 <b style="color:var(--accent-ink)">' + mods.length + '</b> 个（需同时具备所选标签）' : ' · 核心不可禁用 · 功能扩展可启停（立即生效）') +
+      (_filter.length ? ' · 筛选出 <b class="u-accent-ink" >' + mods.length + '</b> 个（需同时具备所选标签）' : ' · 核心不可禁用 · 功能扩展可启停（立即生效）') +
       (!_filter.length && !expanded && hidden > 0 ? ' · 已折叠，仅显示常用 ' + shown.length + ' 个' : '') +
       '</div>' + head + body + '</div>';
   }
@@ -43730,7 +43744,7 @@ BF.settingsUI.render = function (opt) {
       host.setAttribute('data-sec', sec.id);
       host.innerHTML = '<div class="settings-section" style="margin-bottom:16px;opacity:.55">' +
         '<h4 style="font-size:14px;margin-bottom:6px;color:var(--text-dim)">' + BF.dom.esc(title) + '</h4>' +
-        '<div style="font-size:11px;color:var(--text-weak)">向下滚动加载本节…</div></div>';
+        '<div class="u-meta-11" >向下滚动加载本节…</div></div>';
       b.appendChild(host);
       if (!io) {
         io = new IntersectionObserver(function (ents) {
@@ -44076,7 +44090,7 @@ BF.settingsUI._sel = function (name, opts) {
      登记时机是「这一行被画过之后」：没打开过的分区不校验，等价于今日行为，不会误拒。 */
   try { BF.settings.regEnum(name, opts); } catch (e) {}
   const cur = BF.settings.get(name);
-  return '<select class="select" data-set="' + name + '" style="flex:1">' +
+  return '<select class="select u-grow" data-set="' + name + '" >' +
     opts.map(function (o) {
       return '<option value="' + BF.dom.escAttr(o[0]) + '"' + (cur === o[0] || String(cur) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>';
     }).join('') + '</select>';
@@ -44166,7 +44180,7 @@ BF.settingsUI.register('appearance', 1, function () {
      还有 4 个外部条件会让它静默不生效——这一行把原因写出来，避免误以为选错。 */
   const more =
     BF.settingsUI._row('设置页布局', BF.settingsUI._sel('settingsLayout', [['overview', '概览下钻（默认 · 每区一张摘要卡，点进再改）'], ['grouped', '分组平铺（同区分组，控件仍全展开）'], ['flat', '原平铺（全部控件一次铺开）']])) +
-    BF.settingsUI._row('亮度', '<span style="font-size:11px;color:var(--text-weak);flex:none">60</span><input type="range" min="60" max="140" step="5" value="' + (BF.settings.get('brightness') || 100) + '" data-set-num="brightness" style="flex:1"/><span style="font-size:11px;color:var(--text-weak);flex:none">140</span>') +
+    BF.settingsUI._row('亮度', '<span class="u-meta-11-fixed" >60</span><input class="u-grow" type="range" min="60" max="140" step="5" value="' + (BF.settings.get('brightness') || 100) + '" data-set-num="brightness" /><span class="u-meta-11-fixed" >140</span>') +
     BF.settingsUI._row('夜间自动', BF.settingsUI._sel('autoTheme', [['true', '开启（19:00–06:00 深色）'], ['false', '关闭']])) +
     BF.settingsUI._row('减少动效', BF.settingsUI._sel('reduceMotion', [['true', '开启'], ['false', '关闭']])) +
     BF.settingsUI._row('背景氛围', BF.settingsUI._sel('bgAnim', [['none', '关闭'], ['mist', '薄雾'], ['aurora', '极光'], ['ember', '余烬']])) +
@@ -44174,7 +44188,7 @@ BF.settingsUI.register('appearance', 1, function () {
     BF.settingsUI._row('书架密度', BF.settingsUI._sel('shelfDensity', [['compact', '紧凑'], ['normal', '标准'], ['comfortable', '宽松']])) +
     BF.settingsUI._row('隐藏底部标签栏<br/><span class="taste-note">关掉后四页底部导航栏收起，页面切换与数据不受影响；恢复走顶栏齿轮「设置」或终端 settings hideTabBar false</span>',
       BF.settingsUI._sel('hideTabBar', [['false', '关闭'], ['true', '开启']]));
-  return '<div class="settings-section" style="margin-bottom:16px"><h4 style="font-size:14px;margin-bottom:8px;color:var(--text)">外观</h4>' +
+  return '<div class="settings-section u-mb-16" ><h4 class="u-title-14" >外观</h4>' +
     '<div class="settings-intro">调色：明暗、色板、强调字，随时可改、即时生效。</div>' +
     BF.settingsUI._row('外观模式', BF.settingsUI._sel('appearance', BF.skin.opts())) +
     BF.settingsUI._row('强调色', BF.settingsUI._accentSwatches()) +
@@ -44208,7 +44222,7 @@ BF.settingsUI.register('taste', 1.5, function () {
     return BF.settingsUI._row(t.label + '<br/><span class="taste-note">' + t.note + '</span>',
       BF.settingsUI._sel(t.key, [['false', '关闭'], ['true', '开启']]));
   }).join('');
-  return '<div class="settings-section" style="margin-bottom:16px"><h4 style="font-size:14px;margin-bottom:8px;color:var(--text)">界面口味</h4>' +
+  return '<div class="settings-section u-mb-16" ><h4 class="u-title-14" >界面口味</h4>' +
     BF.settingsUI._tastePresetBar() +
     '<details class="bf-fold"><summary id="taste-summary">展开细调（当前已开启 ' + _on + ' 项 · 关掉即回到原样，「减少动效」优先于动效类口味）</summary>' +
     _rows + '</details></div>';
@@ -44248,7 +44262,7 @@ BF.settingsUI.register('readPanel', 2.2, function () {
 });
 BF.settingsUI.register('reading', 2, function () {
   const fs = BF.settings.get('fontSize');
-  return '<div class="settings-section" style="margin-bottom:16px"><h4 style="font-size:14px;margin-bottom:8px;color:var(--text)">阅读</h4>' +
+  return '<div class="settings-section u-mb-16" ><h4 class="u-title-14" >阅读</h4>' +
     /* 排版/字号/行距/配色已收进阅读器「遥控器」（快捷方式，与这里同源）。
        设置区只留一行引导去阅读器召唤；完整排版项折进「＋更多」备查，
        避免与遥控器两套滑块并排、用户不知道哪个权威。 */
@@ -44256,11 +44270,11 @@ BF.settingsUI.register('reading', 2, function () {
     BF.settingsUI._moreFold('字体与排版（完整项）',
       /* 滑块区间取 RANGES：快捷键能把字号推到 10 与 40，滑块只到 12–32 就会
          出现「拖到头的 32」与「快捷键留下的 40」两套显示口径 */
-      BF.settingsUI._row('字号', '<input type="range" min="' + BF.settings.RANGES.fontSize.min + '" max="' + BF.settings.RANGES.fontSize.max + '" step="1" value="' + fs + '" data-set-num="fontSize" style="flex:1"/><span style="font-size:12px;color:var(--text-weak)">' + fs + 'px</span>') +
+      BF.settingsUI._row('字号', '<input class="u-grow" type="range" min="' + BF.settings.RANGES.fontSize.min + '" max="' + BF.settings.RANGES.fontSize.max + '" step="1" value="' + fs + '" data-set-num="fontSize" /><span style="font-size:12px;color:var(--text-weak)">' + fs + 'px</span>') +
       /* R4 口径统一：行距与阅读设置面板同用一条 1.3–2.6 滑块 */
       BF.settingsUI._row('行距', '<input type="range" class="set-range" min="1.3" max="2.6" step="0.1" value="' + Number(BF.settings.get('lineHeight') || 1.9) + '" data-set-num="lineHeight"/><span class="set-val">' + Number(BF.settings.get('lineHeight') || 1.9).toFixed(1) + '</span>') +
-      BF.settingsUI._row('字间距', '<span style="font-size:11px;color:var(--text-weak);flex:none">0</span><input type="range" min="0" max="4" step="0.5" value="' + (BF.settings.get('wordSpacing') || 0) + '" data-set-num="wordSpacing" style="flex:1"/><span style="font-size:11px;color:var(--text-weak);flex:none">4</span>') +
-      BF.settingsUI._row('段间距', '<span style="font-size:11px;color:var(--text-weak);flex:none">0.5</span><input type="range" min="0.5" max="2" step="0.1" value="' + (BF.settings.get('paraSpacing') || 1) + '" data-set-step="paraSpacing" style="flex:1"/><span style="font-size:11px;color:var(--text-weak);flex:none">2</span>') +
+      BF.settingsUI._row('字间距', '<span class="u-meta-11-fixed" >0</span><input class="u-grow" type="range" min="0" max="4" step="0.5" value="' + (BF.settings.get('wordSpacing') || 0) + '" data-set-num="wordSpacing" /><span class="u-meta-11-fixed" >4</span>') +
+      BF.settingsUI._row('段间距', '<span class="u-meta-11-fixed" >0.5</span><input class="u-grow" type="range" min="0.5" max="2" step="0.1" value="' + (BF.settings.get('paraSpacing') || 1) + '" data-set-step="paraSpacing" /><span class="u-meta-11-fixed" >2</span>') +
       BF.settingsUI._row('字体', BF.settingsUI._sel('fontFamily', [['sans', '无衬线'], ['serif', '衬线'], ['kai', '楷体']])) +
       BF.settingsUI._row('首行缩进', BF.settingsUI._sel('noIndent', [['false', '开启'], ['true', '关闭']])) +
       BF.settingsUI._row('对齐方式', BF.settingsUI._sel('textAlign', [['left', '左对齐'], ['justify', '两端对齐'], ['center', '居中'], ['right', '右对齐']])),
@@ -44310,7 +44324,7 @@ BF.settingsUI.register('reading', 2, function () {
       (function () {
         const _bid = BF.appState.currentBookId;
         const _n = (BF.prefs && typeof BF.prefs.count === 'function') ? BF.prefs.count(_bid) : 0;
-        return BF.settingsUI._row('随书偏好', '<span style="font-size:12px;color:var(--text-dim)">' + (_n ? '当前书已记忆 ' + _n + ' 项（如字号）' : '当前书无记忆项（调整字号后自动按书记忆）') + '</span> <button class="btn btn-xs" data-prefs-clear>清除当前书</button>');
+        return BF.settingsUI._row('随书偏好', '<span class="u-dim-12" >' + (_n ? '当前书已记忆 ' + _n + ' 项（如字号）' : '当前书无记忆项（调整字号后自动按书记忆）') + '</span> <button class="btn btn-xs" data-prefs-clear>清除当前书</button>');
       })()
     ) +
     '</div>';
@@ -44350,12 +44364,12 @@ BF.settingsUI.register('shelf', 2.5, function () {
   });
 })();
 BF.settingsUI.register('parse', 3, function () {
-  return '<div class="settings-section" style="margin-bottom:16px"><h4 style="font-size:14px;margin-bottom:8px;color:var(--text)">解析</h4>' +
+  return '<div class="settings-section u-mb-16" ><h4 class="u-title-14" >解析</h4>' +
     BF.settingsUI._row('分章策略', BF.settingsUI._sel('chapterStrategy', [['smart', '自动分章'], ['regex', '正则自定义'], ['wordcount', '按字数'], ['none', '不分章']])) +
     /* 选项由候选表派生：手写一份就会与解码器名单漂移（列出来的编码解不出来 = 假承诺） */
     BF.settingsUI._row('默认编码', BF.settingsUI._sel('encoding', [['auto', '自动']].concat(BF.library.ENC_CANDIDATES.map(function (c) { return [c.enc, c.enc]; })))) +
-    BF.settingsUI._row('按字数分章阈值', '<input type="number" min="1000" max="50000" step="500" value="' + (BF.settings.get('chapterWordCount') || BF.settings.DEFAULTS.chapterWordCount) + '" data-set-num="chapterWordCount" style="flex:1"/>') +
-    BF.settingsUI._row('自定义章节正则', '<input type="text" value="' + BF.dom.escAttr(BF.settings.get('chapterRegex') || '') + '" class="input" data-set-text="chapterRegex" style="flex:1" placeholder="留空用内置规则，例：^\\s*卷[一二三]"/>') +
+    BF.settingsUI._row('按字数分章阈值', '<input class="u-grow" type="number" min="1000" max="50000" step="500" value="' + (BF.settings.get('chapterWordCount') || BF.settings.DEFAULTS.chapterWordCount) + '" data-set-num="chapterWordCount" />') +
+    BF.settingsUI._row('自定义章节正则', '<input type="text" value="' + BF.dom.escAttr(BF.settings.get('chapterRegex') || '') + '" class="input u-grow" data-set-text="chapterRegex" placeholder="留空用内置规则，例：^\\s*卷[一二三]"/>') +
     BF.settingsUI._row('自动识别章标题', BF.settingsUI._sel('autoDetectTitle', [['true', '开启（取首行）'], ['false', '关闭（第 N 章）']])) +
     BF.settingsUI._row('合并目录区块伪章', BF.settingsUI._sel('mergeTocBlock', [['true', '开启（书前小目录不再切成一串假章）'], ['false', '关闭（按章头逐行切）']])) +
     BF.settingsUI._row('拦截乱码书', BF.settingsUI._sel('garbleBlock', [['false', '关闭（照常导入，只给提示）'], ['true', '开启（疑似损坏或非文本拒绝导入）']])) +
@@ -44365,7 +44379,7 @@ BF.settingsUI.register('parse', 3, function () {
     '</div>';
 });
 BF.settingsUI.register('terminal', 3.5, function () {
-  return '<div class="settings-section" style="margin-bottom:16px"><h4 style="font-size:14px;margin-bottom:8px;color:var(--text)">终端</h4>' +
+  return '<div class="settings-section u-mb-16" ><h4 class="u-title-14" >终端</h4>' +
     BF.settingsUI._row('终端语言<br/><span class="taste-note">只影响终端自己说的话：标题、按钮、提示符、状态栏、回执与会话提示；命令自身的输出与 help 手册内容不随它变</span>',
       BF.settingsUI._sel('dslLang', [['en', '英文（默认）'], ['zh', '中文']])) +
     BF.settingsUI._row('会话语言（chat / Agent）<br/><span class="taste-note">只切 chat 与 Agent 会话的壳话术：提示符、开/关会话、运行中、中止/超时回执；终端其余外壳跟「终端语言」走，AI 回答内容的语言不归此档</span>',
@@ -44383,7 +44397,7 @@ BF.settingsUI.register('tts', 4, function () {
   const anyOnline = shown.some(function (e) { const c = BF.tts.cap(e); return !!(c && c.network); });
   const _f = BF.tts.forcedEngine();
   const policyLabel = _f ? ((BF.tts.cap(_f) || {}).label || _f) : '自动';
-  return '<div class="settings-section" style="margin-bottom:16px"><h4 style="font-size:14px;margin-bottom:8px;color:var(--text)">语音</h4>' +
+  return '<div class="settings-section u-mb-16" ><h4 class="u-title-14" >语音</h4>' +
     S._sub('引擎与策略',
       S._row('引擎策略', S._sel('ttsEngine', [['auto', '自动'], ['online', 'Edge 在线'], ['mimo', 'MiMo 在线'], ['google', '谷歌翻译朗读（免费）'], ['offline', '浏览器语音']])) +
       S._row('允许在线引擎', S._sel('ttsAutoOnline', [['true', '开启'], ['false', '关闭']])) +
@@ -44406,8 +44420,8 @@ BF.settingsUI.register('tts', 4, function () {
       : '') +
     S._sub('朗读节奏',
       BF.settingsUI._row('语速', BF.settingsUI._sel('ttsRate', [['0.7', '0.7x'], ['0.85', '0.85x'], ['1.0', '1.0x'], ['1.2', '1.2x'], ['1.5', '1.5x'], ['2.0', '2.0x']])) +
-      BF.settingsUI._row('音调', '<input type="range" min="0.5" max="2" step="0.1" value="' + (BF.settings.get('ttsPitch') || 1) + '" data-set-step="ttsPitch" style="flex:1"/>') +
-      S._row('音量（对 MiMo 不生效）', '<input type="range" min="0" max="1" step="0.05" value="' + (BF.settings.get('ttsVolume') || 0.9) + '" data-set-step="ttsVolume" style="flex:1"/>') +
+      BF.settingsUI._row('音调', '<input class="u-grow" type="range" min="0.5" max="2" step="0.1" value="' + (BF.settings.get('ttsPitch') || 1) + '" data-set-step="ttsPitch" />') +
+      S._row('音量（对 MiMo 不生效）', '<input class="u-grow" type="range" min="0" max="1" step="0.05" value="' + (BF.settings.get('ttsVolume') || 0.9) + '" data-set-step="ttsVolume" />') +
       S._row('自动下一章', S._sel('ttsAutoNext', [['true', '开启'], ['false', '关闭']])) +
       /* 睡眠定时（轮9）：分钟数 + 定时方式（到点 / 读完本章）两维。
          朗读条点击 timer 会在 0→15→…→60→读完本章 之间循环，设置这里拆开呈现更清楚。 */
@@ -44725,24 +44739,24 @@ BF.settingsUI.register('ai', 5, function () {
   const _presetOpts = '<option value="">（无）</option>' + Object.keys(_presets).map(function (n) {
     return '<option value="' + BF.dom.escAttr(n) + '">' + BF.dom.esc(n) + '</option>';
   }).join('');
-  return '<div class="settings-section" style="margin-bottom:16px"><h4 style="font-size:14px;margin-bottom:8px;color:var(--text)">AI 服务</h4>' +
+  return '<div class="settings-section u-mb-16" ><h4 class="u-title-14" >AI 服务</h4>' +
     BF.settingsUI._sub('连接与端点',
       BF.settingsUI._row('AI 总开关', BF.settingsUI._sel('aiEnabled', [['true', '开启（默认）'], ['false', '停用（不发起任何请求）']])) +
-      BF.settingsUI._row('服务商', '<select class="select" data-set="aiProvider" style="flex:1">' + provSel + '</select>') +
+      BF.settingsUI._row('服务商', '<select class="select u-grow" data-set="aiProvider" >' + provSel + '</select>') +
       BF.settingsUI._row('自定义服务商', cpList) +
       /* 自定义端点这一行以前根本没有：选了「自定义」却没地方填地址，那条通道等于不存在。
          地址归一在 BF.ai.joinEndpoint，所以粘服务商文档里那条完整地址也能用。 */
       BF.settingsUI._row('自定义端点', '<input type="text" value="' + BF.dom.escAttr(BF.settings.get('aiEndpoint') || '') + '" class="input set-inp" data-set-text="aiEndpoint" placeholder="选「自定义」时填，例：https://api.xxx.com/v1"/>') +
       BF.settingsUI._row('传输方式', BF.settingsUI._sel('aiTransport', [['auto', '自动（能直连就直连，否则走本机转发）'], ['direct', '仅浏览器直连'], ['proxy', '始终走本机转发']])) +
       BF.settingsUI._row('本机转发地址', '<input type="text" value="' + BF.dom.escAttr(BF.settings.get('aiProxyBase') || '') + '" class="input set-inp" data-set-text="aiProxyBase" placeholder="绿色版自动填同源地址；可留空手动改"/>') +
-      BF.settingsUI._row('API Key', '<input type="password" value="' + BF.dom.escAttr(key) + '" class="input" data-set-text="aiApiKey" data-key-locked="' + (_builtinLocked ? '1' : '0') + '" style="flex:1" placeholder="' + (_builtinLocked ? '已配备免费模型，无需填写；也可填你自己的密钥' : '留空＝用内置免费档；其它服务商填自己的密钥') + '"/>') +
+      BF.settingsUI._row('API Key', '<input type="password" value="' + BF.dom.escAttr(key) + '" class="input u-grow" data-set-text="aiApiKey" data-key-locked="' + (_builtinLocked ? '1' : '0') + '" placeholder="' + (_builtinLocked ? '已配备免费模型，无需填写；也可填你自己的密钥' : '留空＝用内置免费档；其它服务商填自己的密钥') + '"/>') +
       '<div class="pane-hint set-key-warn">默认的「北风内置」已配备免费模型，开箱即用，无需注册或填写。下面的输入框只保存你自己填的密钥。用「启动北风.bat」打开时，本机转发地址会自动填成同源地址（数据服务自带代理），AI 开箱即用、无需手动起转发器；直接双击 HTML（file://）或在线版没有这层代理，需按下方「导出转发脚本」自行启动。选其它服务商或要用付费模型时，才需要填你自己的密钥。你自己填的密钥以明文存于浏览器本地存储；PIN 仅锁定界面、不加密存储。输入框默认打码，只显示尾 4 位；「显示」只作用于你自填的密钥，「复制」直接送进剪贴板，「清除」把这一项恢复成未设置。请勿在公共设备保存，并勿安装来路不明扩展。</div>' +
       BF.settingsUI._row('密钥显示', BF.settingsUI._sel('keyReveal', [['ask', '每次点「显示」问一句（默认）'], ['allow', '直接显示，10 秒后自动打码'], ['mask', '永不显示（公共设备）']])) +
-      BF.settingsUI._row('模型', '<input type="text" list="ai-model-list" value="' + BF.dom.escAttr(BF.settings.get('aiModel') || '') + '" class="input" data-set-text="aiModel" style="flex:1" placeholder="默认取服务商推荐模型"/><datalist id="ai-model-list"></datalist><button class="btn btn-xs" data-ai-models>拉取模型</button><span class="pane-hint" id="ai-models-out"></span>') +
+      BF.settingsUI._row('模型', '<input type="text" list="ai-model-list" value="' + BF.dom.escAttr(BF.settings.get('aiModel') || '') + '" class="input u-grow" data-set-text="aiModel" placeholder="默认取服务商推荐模型"/><datalist id="ai-model-list"></datalist><button class="btn btn-xs" data-ai-models>拉取模型</button><span class="pane-hint" id="ai-models-out"></span>') +
       /* AI 预设：命名配置快照。应用=把所选预设白名单键 patch 进 settings；另存为=抓当前配置存为命名预设
          （可勾选含密钥，默认不含，密钥走 aiApiKey 单独保留）；删除=移除所选预设。
          全部落 settings.aiPresets（已进 KEPT_KEYS，reset/导出均保留，且导出时密钥已被递归剥离）。 */
-      BF.settingsUI._row('AI 预设', '<select class="select" id="ai-preset-sel" aria-label="AI 预设" style="flex:1">' + _presetOpts + '</select>' +
+      BF.settingsUI._row('AI 预设', '<select class="select u-grow" id="ai-preset-sel" aria-label="AI 预设" >' + _presetOpts + '</select>' +
         ' <button class="btn btn-xs" data-preset-apply>应用</button>' +
         ' <button class="btn btn-xs" data-preset-save>另存为</button>' +
         ' <button class="btn btn-xs" data-preset-del>删除</button>' +
@@ -44776,15 +44790,15 @@ BF.settingsUI.register('ai', 5, function () {
         /* 自动降级会用目标服务商的内置 key 把正文改道第三方，必须可拒绝。
            此处与降级通知里的「拒绝降级」按钮写同一个键（aiAutoDegrade）。 */
         BF.settingsUI._row('自动降级', BF.settingsUI._sel('aiAutoDegrade', [['true', '开启（服务商连续失败时自动切换其内置通道）'], ['false', '关闭（失败即提示，不把正文改道第三方）']])) +
-        BF.settingsUI._row('自动切换', '<span style="font-size:12px;color:var(--text-dim)">服务商连续失败自动换一个 · 模型按成功率选择</span> <button class="btn btn-xs" data-smart-reset>重置选择记忆</button>') +
+        BF.settingsUI._row('自动切换', '<span class="u-dim-12" >服务商连续失败自动换一个 · 模型按成功率选择</span> <button class="btn btn-xs" data-smart-reset>重置选择记忆</button>') +
         BF.settingsUI._row('导入后 AI 增强', BF.settingsUI._sel('aiImportEnhance', [['true', '开启（导入自动生成摘要/标签）'], ['false', '关闭']])) +
         BF.settingsUI._row('AI 分章', BF.settingsUI._sel('aiAutoSplit', [['true', '开启（按情节切分章节）'], ['false', '关闭（用字数/正则）']])) +
         BF.settingsUI._row('AI 自动打标签', BF.settingsUI._sel('aiAutoTag', [['true', '开启（导入自动生成标签）'], ['false', '关闭']]))
       ) +
       BF.settingsUI._sub('目标与锁',
-        BF.settingsUI._row('每日阅读目标（分钟，0=不设目标）', '<input type="number" min="0" max="600" value="' + BF.settings.num('readGoal', 30) + '" data-set-num="readGoal" style="flex:1"/>') +
+        BF.settingsUI._row('每日阅读目标（分钟，0=不设目标）', '<input class="u-grow" type="number" min="0" max="600" value="' + BF.settings.num('readGoal', 30) + '" data-set-num="readGoal" />') +
         BF.settingsUI._row('目标纳入专注', BF.settingsUI._sel('goalIncludeFocus', [['false', '关闭（专注不计入阅读目标）'], ['true', '开启（专注计入阅读目标）']])) +
-        BF.settingsUI._row('启动锁（PIN）', '<span style="font-size:12px;color:var(--text-dim)">' + (BF.ai.store.pinLocked() ? '已启用（防误触 / 防翻看，不加密存储）' : '未设置') + '</span> <button class="btn btn-xs" data-pin-manage>' + (BF.ai.store.pinLocked() ? '修改/关闭' : '设置 PIN') + '</button>')
+        BF.settingsUI._row('启动锁（PIN）', '<span class="u-dim-12" >' + (BF.ai.store.pinLocked() ? '已启用（防误触 / 防翻看，不加密存储）' : '未设置') + '</span> <button class="btn btn-xs" data-pin-manage>' + (BF.ai.store.pinLocked() ? '修改/关闭' : '设置 PIN') + '</button>')
       ),
       '并发/重试/自动降级/目标/PIN'
     ) +
@@ -44884,7 +44898,7 @@ BF.settingsUI._fillStoragePanel = function () {
 };
 
 BF.settingsUI.register('data', 6, function () {
-  return '<div class="settings-section" style="margin-bottom:16px"><h4 style="font-size:14px;margin-bottom:8px;color:var(--text)">数据</h4>' +
+  return '<div class="settings-section u-mb-16" ><h4 class="u-title-14" >数据</h4>' +
     BF.settingsUI._sub('备份与维护',
       BF.settingsUI._row('自动备份', BF.settingsUI._sel('autoBackup', [['true', '开启'], ['false', '关闭']])) +
       BF.settingsUI._row('工作区同步', BF.settingsUI._sel('wsSync', [['true', '开启（本地数据同步到 OPFS）'], ['false', '关闭']])) +
@@ -44927,7 +44941,7 @@ BF.settingsUI.register('data', 6, function () {
         BF.settingsUI._row('记录普通日志', BF.settingsUI._sel('captureLog', [['true', '开启'], ['false', '仅警告与错误']])) +
         BF.settingsUI._row('控制台输出', BF.settingsUI._sel('consoleEcho', [['true', '开启'], ['false', '关闭']])) +
         BF.settingsUI._row('日志保留天数', BF.settingsUI._sel('captureLogDays', [['1', '1 天'], ['3', '3 天'], ['7', '7 天'], ['30', '30 天']])) +
-        BF.settingsUI._row('存储持久化', '<span style="font-size:12px;color:var(--text-dim)">' + (BF.store && BF.store.persistLabel ? BF.store.persistLabel() : '检测中…') + '</span>')
+        BF.settingsUI._row('存储持久化', '<span class="u-dim-12" >' + (BF.store && BF.store.persistLabel ? BF.store.persistLabel() : '检测中…') + '</span>')
       ),
       '会话恢复/通知/隐私/日志'
     ) +
@@ -44949,17 +44963,17 @@ BF.settingsUI.register('help', 7, function () {
   }
   const bk = (BF.hotkeys && typeof BF.hotkeys.behaviorKeys === 'function') ? BF.hotkeys.behaviorKeys() : [];
   for (let j = 0; j < bk.length; j++) items.push(bk[j][1] + ' ' + bk[j][2]);
-  return '<div class="settings-section"><h4 style="font-size:14px;margin-bottom:8px;color:var(--text)">帮助</h4>' +
+  return '<div class="settings-section"><h4 class="u-title-14" >帮助</h4>' +
     '<div style="font-size:12px;color:var(--text-weak);line-height:1.9">' +
     '<p>北风 ' + esc(BF.VERSION_DISPLAY || '') + ' · 本地阅读</p>' +
-    '<p style="color:var(--accent-ink)">下方是全部快捷键；常用键速查见「使用手册 → 快捷键」，按 ? 也可随时呼出。</p>' +
+    '<p class="u-accent-ink" >下方是全部快捷键；常用键速查见「使用手册 → 快捷键」，按 ? 也可随时呼出。</p>' +
     /* 快捷键数据为空时显示降级提示，不渲染「快捷键：」空行——
        与 shortcutsHTML 的降级行为保持一致。 */
     (items.length
       ? '<div style="display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 6px">' +
         items.map(function (it) { return '<kbd>' + esc(it) + '</kbd>'; }).join('') +
         '</div>'
-      : '<p style="color:var(--text-weak)">快捷键尚未绑定（启动时绑定，若为空请检查启动日志）</p>') +
+      : '<p class="u-weak" >快捷键尚未绑定（启动时绑定，若为空请检查启动日志）</p>') +
     '<p>DSL 终端内：Ctrl/Cmd+Enter 运行 · Ctrl/Cmd+S 保存 · Esc 关闭</p>' +
     '<div style="padding:10px 0"><button class="btn btn-sm" data-open-help>打开使用手册</button></div>' +
     '<div style="padding:0 0 10px"><button class="btn btn-sm" data-onboard-reset>再看一次首启引导</button></div>' +
@@ -44980,7 +44994,7 @@ BF.settingsUI.register('hotkeys', 8, function () {
     return BF.hotkeys.LABELS[h.id] && !/\.mac$/.test(h.id);
   });
   if (!hk.length) return '';
-  return '<div class="settings-section" style="margin-bottom:16px"><h4 style="font-size:14px;margin-bottom:8px;color:var(--text)">快捷键自定义</h4>' +
+  return '<div class="settings-section u-mb-16" ><h4 class="u-title-14" >快捷键自定义</h4>' +
     '<div style="font-size:12px;color:var(--text-weak)">' +
     hk.map(function (h) {
       /* 冲突可视化：若本项键位同时被另一功能占用，标黄提示（仍可重绑覆盖，但让用户知情） */
@@ -47141,7 +47155,7 @@ BF.bk = (function () {
        绝不带着假设问。 */
     return BF.ask.confirm({
       title: '重置全部',
-      body: '确定删除所有数据？<b style="color:var(--danger-ink)">不可恢复！</b><br/>' +
+      body: '确定删除所有数据？<b class="u-danger-ink" >不可恢复！</b><br/>' +
         '本机现有：书 {books} 本 · 划线 {marks} 条 · 书签 {bookmarks} 条 · 便签 {notes} 条 · 生词 {vocab} 个 · 自动备份 {backups} 份。',
       confirmText: '确认删除', danger: 3, op: 'data.resetAll',
       verify: function () {
@@ -47796,7 +47810,7 @@ BF.diag = (function () {
       (captureOn
         ? '<code>info</code> 已在设置中开启记录。'
         : '<code>info</code> 当前<b>未开启</b>记录，所以「信息」一栏为 0 属正常。' +
-          '<button class="btn btn-xs" data-diag-opencap style="margin-left:6px">去开启</button>') +
+          '<button class="btn btn-xs u-ml-6" data-diag-opencap >去开启</button>') +
       '</div>';
     return h;
   }
@@ -47834,13 +47848,13 @@ BF.diag = (function () {
     h += '<div class="pane-rows">' +
       '<div class="pane-row">' + dot(_hzTone) +
       '<span class="pane-row__k">运行健康</span>' +
-      '<span class="pane-row__v" style="color:var(--text-weak)">近 ' + (_hz2 ? Math.round((_hz2.windowMs || 0) / 60000) : 0) + ' 分钟 ' +
+      '<span class="pane-row__v u-weak" >近 ' + (_hz2 ? Math.round((_hz2.windowMs || 0) / 60000) : 0) + ' 分钟 ' +
       (_hz2 ? _hz2.count : 0) + ' 次异常</span>' +
       '<span class="pane-card__v" style="font-size:13px;color:var(--' + _hzTone + ')">' + esc(_hzText) + '</span></div>' +
       (caps.list.length ? caps.list.map(function (c) {
         return '<div class="pane-row">' + dot(c.ok ? 'ok' : 'warn') +
           '<span class="pane-row__k">' + esc(c.label) + '</span>' +
-          '<span class="pane-row__v" style="color:var(--text-weak)">' + esc(c.detail || '') + '</span></div>';
+          '<span class="pane-row__v u-weak" >' + esc(c.detail || '') + '</span></div>';
       }).join('') : '<div class="pane-empty">探测失败</div>') + '</div>';
     h += '<div class="pane-hint">可用 ' + caps.ok + ' / ' + caps.total + ' 项。' +
       (caps.degraded ? '标黄项在当前访问方式下不可用，通常有降级路径，不影响基本阅读。' : '全部可用。') + '</div>';
@@ -47853,7 +47867,7 @@ BF.diag = (function () {
     const backups = BF.bk.list() || [];
     h += '<div class="pane-rows"><div class="pane-row">' +
       dot(backups.length ? 'ok' : 'warn') +
-      '<span class="pane-row__k" style="width:auto;flex:1">现有 ' + backups.length + ' 份（上限 ' + (BF.CONFIG.BACKUP_MAX || 5) + ' 份）</span>' +
+      '<span class="pane-row__k u-grow-auto" >现有 ' + backups.length + ' 份（上限 ' + (BF.CONFIG.BACKUP_MAX || 5) + ' 份）</span>' +
       '<span class="pane-row__v" style="flex:0 0 auto;color:var(--text-weak)">' +
       (backups.length ? new Date(backups[0].at).toLocaleString('zh-CN') : '尚未备份，数据无法恢复') +
       '</span></div></div>';
@@ -47867,7 +47881,7 @@ BF.diag = (function () {
        内部 _m.size 是同一份，不会出现两处数字打架。 */
     const jobCount = (BF.jobs && BF.jobs.count) ? BF.jobs.count() : 0;
     let h = '<div class="pane-sec">进行中任务' +
-      '<span class="pane-sec__act"><span style="font-size:11px;color:var(--text-weak)">' +
+      '<span class="pane-sec__act"><span class="u-meta-11" >' +
       (jobCount ? jobCount + ' 个进行中' : '空闲') + '</span>' +
       '<button class="btn btn-xs" data-diag-jobs>刷新</button></span></div>';
     const jobs = (BF.jobs && BF.jobs.list) ? BF.jobs.list() : [];
@@ -47882,14 +47896,14 @@ BF.diag = (function () {
         const stLabel = st === 'fail' ? '失败' : (st === 'aborted' ? '已中止' : (isStuck ? '疑似卡死' : '运行中'));
         return '<div class="pane-row">' + dot(stDot) +
           '<span class="pane-row__k">' + esc(j.label) + '</span>' +
-          '<span class="pane-row__v" style="color:var(--text-weak)">' + esc(j.detail || '') + (j.error ? '<span style="color:var(--danger-ink)"> ' + esc(String(j.error).slice(0, 40)) + '</span>' : '') + '</span>' +
+          '<span class="pane-row__v u-weak" >' + esc(j.detail || '') + (j.error ? '<span class="u-danger-ink" > ' + esc(String(j.error).slice(0, 40)) + '</span>' : '') + '</span>' +
           '<span class="pane-row__v" style="flex:0 0 52px;text-align:right;color:var(--' + (st === 'fail' ? 'danger' : st === 'aborted' ? 'warning' : 'text-dim') + ')">' + stLabel + '</span>' +
           '<span class="pane-row__v" style="flex:0 0 74px;text-align:right;color:var(--' + (isStuck ? 'danger' : 'text-dim') + ')">' + fmtMs(j.ms) + '</span>' +
           (st === 'run' && BF.jobs.abort ? '<button class="btn btn-xs" data-diag-jobs-abort="' + j.id + '" title="中止任务">中止</button>' : '') +
           '</div>';
       }).join('') + '</div>'
       : '<div class="pane-empty">当前无进行中任务</div>';
-    if (stuck.length) h += '<div class="pane-hint" style="color:var(--danger-ink)">' + stuck.length + ' 个任务已超过 10 秒未完成，可能卡在超大文件处理上。</div>';
+    if (stuck.length) h += '<div class="pane-hint u-danger-ink" >' + stuck.length + ' 个任务已超过 10 秒未完成，可能卡在超大文件处理上。</div>';
     /* 事件流：最近 40 条任务生命周期事件 */
     const evs = (BF.jobs && BF.jobs.events) ? BF.jobs.events() : [];
     if (evs.length) {
@@ -47897,7 +47911,7 @@ BF.diag = (function () {
         evs.slice(-10).reverse().map(function (ev) {
           return '<div class="pane-row">' + dot(ev.name === 'fail' ? 'bad' : ev.name === 'abort' ? 'warn' : 'ok') +
             '<span class="pane-row__k">' + esc(ev.name) + '</span>' +
-            '<span class="pane-row__v" style="color:var(--text-weak)">' + esc(ev.desc || '') + '</span>' +
+            '<span class="pane-row__v u-weak" >' + esc(ev.desc || '') + '</span>' +
             '<span class="pane-row__v" style="flex:0 0 64px;text-align:right;color:var(--text-weak)">' + new Date(ev.t).toLocaleTimeString('zh-CN', { hour12: false }) + '</span></div>';
         }).join('') + '</div>';
     }
@@ -47935,7 +47949,7 @@ BF.diag = (function () {
       + '其余时间建议停止。停止不影响任何阅读功能，只影响本页读数。</div>';
 
     h += '<div class="pane-sec pane-sec-gap">内核服务' +
-      '<span class="pane-sec__act"><span style="font-size:11px;color:var(--text-weak)">' + (BF.modules.list ? BF.modules.list().length : 0) + ' 个扩展</span></span></div>';
+      '<span class="pane-sec__act"><span class="u-meta-11" >' + (BF.modules.list ? BF.modules.list().length : 0) + ' 个扩展</span></span></div>';
     const mods = (BF.modules && BF.modules.list) ? BF.modules.list() : [];
     if (mods.length) {
       const enabled = mods.filter(function (m) { return BF.modules.isEnabled(m.id); });
@@ -47946,14 +47960,14 @@ BF.diag = (function () {
             const isCore = BF.modules._isCore(m.id);
             const deps = (m.deps && m.deps.length) ? m.deps.join(' ') : '—';
             return '<div class="pane-row">' +
-              '<span class="pane-row__k is-mono" style="width:auto;flex:1" title="' + esc(m.name || m.id) + '">' + esc(m.id) + '</span>' +
+              '<span class="pane-row__k is-mono u-grow-auto" title="' + esc(m.name || m.id) + '">' + esc(m.id) + '</span>' +
               '<span class="pane-row__v">' + dot(isCore ? 'ok' : 'warn') + (isCore ? '核心' : (m.enabled === false ? '已停用' : '扩展')) + '</span>' +
               '<span class="pane-row__v" style="flex:0 0 84px;text-align:right;color:var(--text-weak)">' + esc(deps) + '</span></div>';
           }).join('') + '</div>';
     } else h += '<div class="pane-empty">模块系统未启动</div>';
 
     h += '<div class="pane-sec pane-sec-gap">启动时序' +
-      '<span class="pane-sec__act"><span style="font-size:11px;color:var(--text-weak)">总计 ' + fmtMs(BF.trace ? BF.trace.total() : 0) + '</span></span></div>';
+      '<span class="pane-sec__act"><span class="u-meta-11" >总计 ' + fmtMs(BF.trace ? BF.trace.total() : 0) + '</span></span></div>';
     const tr = (BF.trace && BF.trace.list) ? BF.trace.list() : [];
     if (tr.length) {
       const maxMs = tr.reduce(function (m, x) { return Math.max(m, x.ms); }, 0) || 1;
@@ -47990,20 +48004,20 @@ BF.diag = (function () {
     let h = '<div class="pane-sec">进程操作</div>';
     h += '<div class="pane-rows">' +
       '<div class="pane-row">' + dot(BF.workerPool && BF.workerPool.available() ? 'ok' : 'warn') +
-      '<span class="pane-row__k" style="width:auto;flex:1">重置 Worker 池</span>' +
+      '<span class="pane-row__k u-grow-auto" >重置 Worker 池</span>' +
       '<span class="pane-row__v" style="flex:0 0 auto;color:var(--text-weak)">仅在分章卡死时使用</span>' +
       '<button class="btn btn-xs" data-diag-t="kill">重置</button></div>' +
       '<div class="pane-row">' + dot('ok') +
-      '<span class="pane-row__k" style="width:auto;flex:1">数据修复</span>' +
+      '<span class="pane-row__k u-grow-auto" >数据修复</span>' +
       '<span class="pane-row__v" style="flex:0 0 auto;color:var(--text-weak)">体检书籍元数据与阅读记录</span>' +
       '<button class="btn btn-xs" data-diag-t="repair">执行</button></div>' +
       '</div>';
     h += '<div class="pane-hint">备份、导出、导入、清缓存与重置全部数据已收进<b>基地</b>，那里有完整列表与风险说明。' +
-      '<button class="btn btn-xs" data-diag-gobase style="margin-left:6px">打开基地</button></div>';
+      '<button class="btn btn-xs u-ml-6" data-diag-gobase >打开基地</button></div>';
 
     h += '<div class="pane-sec pane-sec-gap">导出诊断报告</div>';
     h += '<div class="pane-rows"><div class="pane-row" style="flex-wrap:wrap">' +
-      '<span class="pane-row__k" style="width:auto;flex:1">把当前运行状态导出为 JSON，便于反馈问题</span>' +
+      '<span class="pane-row__k u-grow-auto" >把当前运行状态导出为 JSON，便于反馈问题</span>' +
       '<button class="btn btn-xs" data-diag-t="report">导出</button></div></div>';
 
     h += '<div class="pane-sec pane-sec-gap">快捷键' +
@@ -48019,7 +48033,7 @@ BF.diag = (function () {
           const label = L[k.id] || k.id;
           const changed = k._default && k.combo !== k._default;
           return '<div class="pane-row">' +
-            '<span class="pane-row__k" style="width:auto;flex:1">' + esc(label) + '</span>' +
+            '<span class="pane-row__k u-grow-auto" >' + esc(label) + '</span>' +
             '<kbd style="font-family:var(--mono);font-size:11px;background:var(--bg-input);border:1px solid var(--border);border-radius:var(--r-xs);padding:1px 6px;color:var(--text)">' + esc(k.combo) + '</kbd>' +
             (changed ? '<span style="font-size:10px;color:var(--text-weak)">已改</span>' : '') +
             '</div>';
@@ -48518,7 +48532,7 @@ BF.topStatus = (function () {
     '<button class="focus-chip" data-focus-chip hidden title="番茄钟运行中，点击打开工具·专注栏">' +
     '<span class="focus-chip__time">25:00</span>' +
     '<span class="focus-chip__label">专注中</span>' +
-    '<span class="focus-chip__bar" style="width:100%"></span></button>';
+    '<span class="focus-chip__bar u-w-full" ></span></button>';
   /* 自动预案常驻出口：后台体检一直在跑，按项目自己的原则就该在顶栏有一处门。
      不放角标、不抢注意力——只是个安静的入口，想看系统替你做了什么时点开即可。 */
   const PLANS_HTML =
@@ -48626,7 +48640,7 @@ BF.topStatus = (function () {
     body.innerHTML = list.map(function (j) {
       const sec = Math.max(1, Math.round(j.ms / 1000));
       const cancel = j.ctrl && j.ctrl.abort
-        ? '<button class="btn btn-xs" data-tasks-cancel="' + j.id + '" style="margin-left:6px">取消</button>' : '';
+        ? '<button class="btn btn-xs u-ml-6" data-tasks-cancel="' + j.id + '" >取消</button>' : '';
       return '<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 2px;border-bottom:1px solid var(--border)">' +
         '<span style="color:var(--text)">' + BF.dom.esc(j.label) + '</span>' +
         '<span style="color:var(--text-weak);font-size:11px;flex-shrink:0">' + sec + 's' + cancel + '</span></div>' +
@@ -49410,7 +49424,7 @@ BF.notes = (function () {
             (cur.bookId && cur.bookId === BF.appState.currentBookId && BF.appState.currentPage === 'reader'
               ? '<button class="btn btn-xs" data-bn-locate title="在正文中定位">定位</button>' : '') +
             '<button class="btn btn-xs" data-bn-jump title="打开关联书籍">打开书</button>' +
-            '<button class="btn btn-xs" data-bn-del style="color:var(--danger-ink)">删除</button>' +
+            '<button class="btn btn-xs u-danger-ink" data-bn-del >删除</button>' +
           '</div>' +
           '<textarea id="bn-text" data-bn-text placeholder="写点什么…" style="flex:1;min-height:200px;resize:vertical;font-size:13px;line-height:1.75;padding:10px;border:1px solid var(--border);border-radius:var(--r-card);background:var(--bg-input);color:var(--text);font-family:var(--sans)">' + BF.dom.esc(cur.text || '') + '</textarea>' +
           '<div id="bn-preview" data-bn-preview style="flex:1;min-height:200px;overflow-y:auto;display:none;font-size:13px;line-height:1.75;padding:10px;border:1px solid var(--border);border-radius:var(--r-card);background:var(--bg-input);color:var(--text)"></div>' +
@@ -49704,7 +49718,7 @@ BF.base = (function () {
          留2% 的空条至少表明「这一类确实查了、确实是 0」。
          算法与存储页的 Math.max(2, …) 保持一致。 */
       h += '<div class="pane-row">' + dot(g.n ? 'ok' : null) +
-        '<span class="pane-row__k" style="width:auto;flex:1">' + esc(g.k) + '</span>' +
+        '<span class="pane-row__k u-grow-auto" >' + esc(g.k) + '</span>' +
         '<span class="pane-row__v" style="flex:0 0 46px;text-align:right">' + g.n + '</span>' +
         '<span style="flex:0 0 110px"><span class="pane-bar"><span class="pane-bar__fill" style="width:' +
         Math.max(2, Math.round(g.n / sum * 100)) + '%"></span></span></span></div>';
@@ -49715,10 +49729,10 @@ BF.base = (function () {
        这里给出双向入口，避免用户在两个面板间猜哪个是「数据」、哪个是「状态」。 */
     h += '<div class="pane-sec pane-sec-gap">相关面板</div>';
     h += '<div class="pane-rows">' +
-      '<div class="pane-row"><span class="pane-row__k" style="width:auto;flex:1">阅读统计</span>' +
+      '<div class="pane-row"><span class="pane-row__k u-grow-auto" >阅读统计</span>' +
       '<span class="pane-row__v" style="flex:0 0 auto;color:var(--text-weak)">阅读时长与热力图</span>' +
       '<button class="btn btn-xs" data-base-go="stats">打开</button></div>' +
-      '<div class="pane-row"><span class="pane-row__k" style="width:auto;flex:1">运维台</span>' +
+      '<div class="pane-row"><span class="pane-row__k u-grow-auto" >运维台</span>' +
       '<span class="pane-row__v" style="flex:0 0 auto;color:var(--text-weak)">运行日志 · 任务 · 能力</span>' +
       '<button class="btn btn-xs" data-base-go="diag">打开</button></div>' +
       '</div>';
@@ -49729,7 +49743,7 @@ BF.base = (function () {
   /* ============ 视图 2：备份 ============ */
   function viewBackup(d) {
     let h = '<div class="pane-sec">生成与导出' +
-      '<span class="pane-sec__act"><span style="font-size:11px;color:var(--text-weak)">最多保留 ' + (BF.CONFIG.BACKUP_MAX || 5) + ' 份</span></span></div>';
+      '<span class="pane-sec__act"><span class="u-meta-11" >最多保留 ' + (BF.CONFIG.BACKUP_MAX || 5) + ' 份</span></span></div>';
     const cd = BF.bk.cryptoDiagnosis();
     /* 备份命名标签（轮12）：给这次备份起个易认的名字，生成/导出都会带上。
        标签只影响可辨识度，不改备份内容结构；留空则用默认文件名。 */
@@ -49781,7 +49795,7 @@ BF.base = (function () {
     h += '<div class="pane-rows" id="base-quota"><div class="pane-empty">读取中…</div></div>';
 
     h += '<div class="pane-sec pane-sec-gap">本地数据占用' +
-      '<span class="pane-sec__act"><span style="font-size:11px;color:var(--text-weak)">共 ' + fmtBytes(u.total) +
+      '<span class="pane-sec__act"><span class="u-meta-11" >共 ' + fmtBytes(u.total) +
       (u.skippedTotal ? '（不含备份与日志 ' + fmtBytes(u.skippedTotal) + '）' : '') + '</span></span></div>';
     if (u.failed) {
       h += '<div class="pane-empty">无法读取 localStorage（可能被浏览器禁用或处于隐私模式）</div>';
@@ -49878,7 +49892,7 @@ BF.base = (function () {
     h += '<div class="pane-rows">' + (caps.list.length ? caps.list.map(function (c) {
       return '<div class="pane-row">' + dot(c.ok ? 'ok' : 'warn') +
         '<span class="pane-row__k">' + esc(c.label) + '</span>' +
-        '<span class="pane-row__v" style="color:var(--text-weak)">' + esc(c.detail || '') + '</span></div>';
+        '<span class="pane-row__v u-weak" >' + esc(c.detail || '') + '</span></div>';
     }).join('') : '<div class="pane-empty">探测失败</div>') + '</div>';
     h += '<div class="pane-hint">可用 ' + caps.ok + ' / ' + caps.total + ' 项。' +
       (caps.degraded ? '标黄项在当前访问方式下不可用，通常有降级路径，不影响基本阅读。' : '全部可用。') +
@@ -51837,7 +51851,7 @@ BF.ask = (function () {
         tierBadge + ctx.tpl.html + verifiedLine + '</div>' +
         (ctx.requireY
           ? '<div style="margin-bottom:12px"><label for="ask-y" style="display:block;font-size:12px;color:var(--text-weak);margin-bottom:6px">密钥级操作须人工确认：请输入 <b>y</b>：</label>' +
-            '<input class="input" id="ask-y" data-ask-y type="text" inputmode="latin" autocomplete="off" spellcheck="false" placeholder="y" style="width:100%"/>' +
+            '<input class="input u-w-full" id="ask-y" data-ask-y type="text" inputmode="latin" autocomplete="off" spellcheck="false" placeholder="y" />' +
             '<div style="font-size:11px;color:var(--text-weak);margin-top:4px">未输入 y 时确认按钮保持禁用，回车视为取消。</div></div>'
           : '') +
         (ctx.tier <= 1
@@ -52040,7 +52054,7 @@ BF.settingsUI.pinGate = function (onPass) {
       '<div style="font-size:13px;color:var(--text-weak)">请输入 6-12 位 PIN 解锁</div>' +
       '<input id="pin-input" type="password" inputmode="numeric" maxlength="12" placeholder="PIN" style="font-size:18px;padding:10px 14px;width:220px;text-align:center;border:1px solid var(--border);border-radius:8px;background:var(--bg-input);color:var(--text)"/>' +
       '<button id="pin-go" class="btn primary" style="width:220px">解锁</button>' +
-      '<button id="pin-forgot" class="btn btn-xs" style="color:var(--text-weak)">忘记 PIN？</button>' +
+      '<button id="pin-forgot" class="btn btn-xs u-weak" >忘记 PIN？</button>' +
       '<div id="pin-msg" role="status" aria-live="polite" style="font-size:12px;color:var(--danger-ink);height:16px"></div>';
     document.body.appendChild(overlay);
   }
@@ -52737,7 +52751,7 @@ BF.hotkeys = (function () {
     }
     const box = document.createElement('div');
     box.id = 'ai-summary-pop';
-    box.innerHTML = '<div style="font-weight:600;margin-bottom:8px;color:var(--text)">章节摘要</div><div style="color:var(--text-weak)">生成中...</div>';
+    box.innerHTML = '<div style="font-weight:600;margin-bottom:8px;color:var(--text)">章节摘要</div><div class="u-weak" >生成中...</div>';
     document.body.appendChild(box);
     /* 关闭监听在创建时就挂：只在 runCard 尘埃落定后挂会漏掉「一直不回包」的那条路，
        超时文案写着「点击关闭」却点不掉。 */
@@ -52747,7 +52761,7 @@ BF.hotkeys = (function () {
     const _to = setTimeout(function () {
       if (_done || !box.isConnected) return;
       _done = true;
-      box.innerHTML = '<div style="font-weight:600;margin-bottom:8px;color:var(--text)">章节摘要</div><div style="color:var(--danger-ink)">生成超时，请稍后重试（点击关闭）</div>';
+      box.innerHTML = '<div style="font-weight:600;margin-bottom:8px;color:var(--text)">章节摘要</div><div class="u-danger-ink" >生成超时，请稍后重试（点击关闭）</div>';
     }, 10000);
     BF.ai.runCard('summary-chapter', {
       setResult: function (text) {
@@ -52762,7 +52776,7 @@ BF.hotkeys = (function () {
       /* T5：失败态只给中文结论——不再把英文异常拼给用户（复制提示词已统一走 BF.copyText 中文兜底） */
       _done = true; try { clearTimeout(_to); } catch (e2) {}
       const b = document.getElementById('ai-summary-pop');
-      if (b) b.innerHTML = '<div style="font-weight:600;margin-bottom:8px;color:var(--text)">章节摘要</div><div style="color:var(--danger-ink)">生成失败，请稍后重试（点击关闭）</div>';
+      if (b) b.innerHTML = '<div style="font-weight:600;margin-bottom:8px;color:var(--text)">章节摘要</div><div class="u-danger-ink" >生成失败，请稍后重试（点击关闭）</div>';
     });
   });
   /* 书卡菜单（右键 与 卡上「菜单」按钮共用一份 items 与一把游标）：
@@ -53010,7 +53024,7 @@ BF.help = (function () {
          「更新日志」是使用手册独立页签（BF.help.open('changelog')），
          此处仅保留「打开 DSL 终端」按钮。 */
       '<h4>DSL 手册</h4>' +
-      '<div style="font-size:12px;color:var(--text-weak);line-height:1.7">DSL 完整文档（SAFE_BF / ctx / tools 清单）从 DSL 终端顶栏「手册」按钮导出为 .md 查看。<button class="btn btn-xs" data-help-goto-dsl style="margin-left:6px">打开 DSL 终端</button></div>' +
+      '<div style="font-size:12px;color:var(--text-weak);line-height:1.7">DSL 完整文档（SAFE_BF / ctx / tools 清单）从 DSL 终端顶栏「手册」按钮导出为 .md 查看。<button class="btn btn-xs u-ml-6" data-help-goto-dsl >打开 DSL 终端</button></div>' +
       '</div>';
   }
   function changelogHTML() {
@@ -53506,7 +53520,7 @@ BF.enh.v4 = (function () {
     }).join('') : '<div style="color:var(--text-weak);font-size:12px;padding:4px 0">当天没有阅读记录</div>';
     BF.modal.alert(dateKey + ' 阅读明细',
       '<div style="line-height:1.8;font-size:13px;color:var(--text-dim)">' +
-        '当日阅读：<b style="color:var(--accent-ink)">' + min + ' 分钟</b> · 新增标注：<b>' + marks + '</b> 条' +
+        '当日阅读：<b class="u-accent-ink" >' + min + ' 分钟</b> · 新增标注：<b>' + marks + '</b> 条' +
         '<div style="margin-top:8px;border-top:1px solid var(--border);padding-top:6px">' + rows + '</div></div>', { html: true });
   }
   function humanizeContinue() {
@@ -55217,7 +55231,7 @@ BF.ctl = (function () {
     if (on && !s) { try { refresh().then(function () { setTimeout(rerender, 0); }); } catch (e) {} }
     const proxyOn = !!(s && s.proxy && s.proxy.enabled);
     const lines = [];
-    lines.push('<div class="settings-section"><h4 style="font-size:14px;margin-bottom:8px;color:var(--text)">本机服务</h4>');
+    lines.push('<div class="settings-section"><h4 class="u-title-14" >本机服务</h4>');
     if (!on) {
       lines.push('<div class="pane-hint">当前不是本地服务模式（直接用浏览器打开 HTML 或在线版）。' +
         '用「一键启动北风.bat」打开即可启用本机服务：自动起 http、打开网页、开启转发器，并可在这里控制它们。</div>');
