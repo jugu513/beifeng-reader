@@ -193,7 +193,7 @@ BF.diag = (function () {
       (captureOn
         ? '<code>info</code> 已在设置中开启记录。'
         : '<code>info</code> 当前<b>未开启</b>记录，所以「信息」一栏为 0 属正常。' +
-          '<button class="btn btn-xs" data-diag-opencap style="margin-left:6px">去开启</button>') +
+          '<button class="btn btn-xs u-ml-6" data-diag-opencap >去开启</button>') +
       '</div>';
     return h;
   }
@@ -231,13 +231,13 @@ BF.diag = (function () {
     h += '<div class="pane-rows">' +
       '<div class="pane-row">' + dot(_hzTone) +
       '<span class="pane-row__k">运行健康</span>' +
-      '<span class="pane-row__v" style="color:var(--text-weak)">近 ' + (_hz2 ? Math.round((_hz2.windowMs || 0) / 60000) : 0) + ' 分钟 ' +
+      '<span class="pane-row__v u-weak" >近 ' + (_hz2 ? Math.round((_hz2.windowMs || 0) / 60000) : 0) + ' 分钟 ' +
       (_hz2 ? _hz2.count : 0) + ' 次异常</span>' +
       '<span class="pane-card__v" style="font-size:13px;color:var(--' + _hzTone + ')">' + esc(_hzText) + '</span></div>' +
       (caps.list.length ? caps.list.map(function (c) {
         return '<div class="pane-row">' + dot(c.ok ? 'ok' : 'warn') +
           '<span class="pane-row__k">' + esc(c.label) + '</span>' +
-          '<span class="pane-row__v" style="color:var(--text-weak)">' + esc(c.detail || '') + '</span></div>';
+          '<span class="pane-row__v u-weak" >' + esc(c.detail || '') + '</span></div>';
       }).join('') : '<div class="pane-empty">探测失败</div>') + '</div>';
     h += '<div class="pane-hint">可用 ' + caps.ok + ' / ' + caps.total + ' 项。' +
       (caps.degraded ? '标黄项在当前访问方式下不可用，通常有降级路径，不影响基本阅读。' : '全部可用。') + '</div>';
@@ -250,7 +250,7 @@ BF.diag = (function () {
     const backups = BF.bk.list() || [];
     h += '<div class="pane-rows"><div class="pane-row">' +
       dot(backups.length ? 'ok' : 'warn') +
-      '<span class="pane-row__k" style="width:auto;flex:1">现有 ' + backups.length + ' 份（上限 ' + (BF.CONFIG.BACKUP_MAX || 5) + ' 份）</span>' +
+      '<span class="pane-row__k u-grow-auto" >现有 ' + backups.length + ' 份（上限 ' + (BF.CONFIG.BACKUP_MAX || 5) + ' 份）</span>' +
       '<span class="pane-row__v" style="flex:0 0 auto;color:var(--text-weak)">' +
       (backups.length ? new Date(backups[0].at).toLocaleString('zh-CN') : '尚未备份，数据无法恢复') +
       '</span></div></div>';
@@ -264,7 +264,7 @@ BF.diag = (function () {
        内部 _m.size 是同一份，不会出现两处数字打架。 */
     const jobCount = (BF.jobs && BF.jobs.count) ? BF.jobs.count() : 0;
     let h = '<div class="pane-sec">进行中任务' +
-      '<span class="pane-sec__act"><span style="font-size:11px;color:var(--text-weak)">' +
+      '<span class="pane-sec__act"><span class="u-meta-11" >' +
       (jobCount ? jobCount + ' 个进行中' : '空闲') + '</span>' +
       '<button class="btn btn-xs" data-diag-jobs>刷新</button></span></div>';
     const jobs = (BF.jobs && BF.jobs.list) ? BF.jobs.list() : [];
@@ -279,14 +279,14 @@ BF.diag = (function () {
         const stLabel = st === 'fail' ? '失败' : (st === 'aborted' ? '已中止' : (isStuck ? '疑似卡死' : '运行中'));
         return '<div class="pane-row">' + dot(stDot) +
           '<span class="pane-row__k">' + esc(j.label) + '</span>' +
-          '<span class="pane-row__v" style="color:var(--text-weak)">' + esc(j.detail || '') + (j.error ? '<span style="color:var(--danger-ink)"> ' + esc(String(j.error).slice(0, 40)) + '</span>' : '') + '</span>' +
+          '<span class="pane-row__v u-weak" >' + esc(j.detail || '') + (j.error ? '<span class="u-danger-ink" > ' + esc(String(j.error).slice(0, 40)) + '</span>' : '') + '</span>' +
           '<span class="pane-row__v" style="flex:0 0 52px;text-align:right;color:var(--' + (st === 'fail' ? 'danger' : st === 'aborted' ? 'warning' : 'text-dim') + ')">' + stLabel + '</span>' +
           '<span class="pane-row__v" style="flex:0 0 74px;text-align:right;color:var(--' + (isStuck ? 'danger' : 'text-dim') + ')">' + fmtMs(j.ms) + '</span>' +
           (st === 'run' && BF.jobs.abort ? '<button class="btn btn-xs" data-diag-jobs-abort="' + j.id + '" title="中止任务">中止</button>' : '') +
           '</div>';
       }).join('') + '</div>'
       : '<div class="pane-empty">当前无进行中任务</div>';
-    if (stuck.length) h += '<div class="pane-hint" style="color:var(--danger-ink)">' + stuck.length + ' 个任务已超过 10 秒未完成，可能卡在超大文件处理上。</div>';
+    if (stuck.length) h += '<div class="pane-hint u-danger-ink" >' + stuck.length + ' 个任务已超过 10 秒未完成，可能卡在超大文件处理上。</div>';
     /* 事件流：最近 40 条任务生命周期事件 */
     const evs = (BF.jobs && BF.jobs.events) ? BF.jobs.events() : [];
     if (evs.length) {
@@ -294,7 +294,7 @@ BF.diag = (function () {
         evs.slice(-10).reverse().map(function (ev) {
           return '<div class="pane-row">' + dot(ev.name === 'fail' ? 'bad' : ev.name === 'abort' ? 'warn' : 'ok') +
             '<span class="pane-row__k">' + esc(ev.name) + '</span>' +
-            '<span class="pane-row__v" style="color:var(--text-weak)">' + esc(ev.desc || '') + '</span>' +
+            '<span class="pane-row__v u-weak" >' + esc(ev.desc || '') + '</span>' +
             '<span class="pane-row__v" style="flex:0 0 64px;text-align:right;color:var(--text-weak)">' + new Date(ev.t).toLocaleTimeString('zh-CN', { hour12: false }) + '</span></div>';
         }).join('') + '</div>';
     }
@@ -332,7 +332,7 @@ BF.diag = (function () {
       + '其余时间建议停止。停止不影响任何阅读功能，只影响本页读数。</div>';
 
     h += '<div class="pane-sec pane-sec-gap">内核服务' +
-      '<span class="pane-sec__act"><span style="font-size:11px;color:var(--text-weak)">' + (BF.modules.list ? BF.modules.list().length : 0) + ' 个扩展</span></span></div>';
+      '<span class="pane-sec__act"><span class="u-meta-11" >' + (BF.modules.list ? BF.modules.list().length : 0) + ' 个扩展</span></span></div>';
     const mods = (BF.modules && BF.modules.list) ? BF.modules.list() : [];
     if (mods.length) {
       const enabled = mods.filter(function (m) { return BF.modules.isEnabled(m.id); });
@@ -343,14 +343,14 @@ BF.diag = (function () {
             const isCore = BF.modules._isCore(m.id);
             const deps = (m.deps && m.deps.length) ? m.deps.join(' ') : '—';
             return '<div class="pane-row">' +
-              '<span class="pane-row__k is-mono" style="width:auto;flex:1" title="' + esc(m.name || m.id) + '">' + esc(m.id) + '</span>' +
+              '<span class="pane-row__k is-mono u-grow-auto" title="' + esc(m.name || m.id) + '">' + esc(m.id) + '</span>' +
               '<span class="pane-row__v">' + dot(isCore ? 'ok' : 'warn') + (isCore ? '核心' : (m.enabled === false ? '已停用' : '扩展')) + '</span>' +
               '<span class="pane-row__v" style="flex:0 0 84px;text-align:right;color:var(--text-weak)">' + esc(deps) + '</span></div>';
           }).join('') + '</div>';
     } else h += '<div class="pane-empty">模块系统未启动</div>';
 
     h += '<div class="pane-sec pane-sec-gap">启动时序' +
-      '<span class="pane-sec__act"><span style="font-size:11px;color:var(--text-weak)">总计 ' + fmtMs(BF.trace ? BF.trace.total() : 0) + '</span></span></div>';
+      '<span class="pane-sec__act"><span class="u-meta-11" >总计 ' + fmtMs(BF.trace ? BF.trace.total() : 0) + '</span></span></div>';
     const tr = (BF.trace && BF.trace.list) ? BF.trace.list() : [];
     if (tr.length) {
       const maxMs = tr.reduce(function (m, x) { return Math.max(m, x.ms); }, 0) || 1;
@@ -387,20 +387,20 @@ BF.diag = (function () {
     let h = '<div class="pane-sec">进程操作</div>';
     h += '<div class="pane-rows">' +
       '<div class="pane-row">' + dot(BF.workerPool && BF.workerPool.available() ? 'ok' : 'warn') +
-      '<span class="pane-row__k" style="width:auto;flex:1">重置 Worker 池</span>' +
+      '<span class="pane-row__k u-grow-auto" >重置 Worker 池</span>' +
       '<span class="pane-row__v" style="flex:0 0 auto;color:var(--text-weak)">仅在分章卡死时使用</span>' +
       '<button class="btn btn-xs" data-diag-t="kill">重置</button></div>' +
       '<div class="pane-row">' + dot('ok') +
-      '<span class="pane-row__k" style="width:auto;flex:1">数据修复</span>' +
+      '<span class="pane-row__k u-grow-auto" >数据修复</span>' +
       '<span class="pane-row__v" style="flex:0 0 auto;color:var(--text-weak)">体检书籍元数据与阅读记录</span>' +
       '<button class="btn btn-xs" data-diag-t="repair">执行</button></div>' +
       '</div>';
     h += '<div class="pane-hint">备份、导出、导入、清缓存与重置全部数据已收进<b>基地</b>，那里有完整列表与风险说明。' +
-      '<button class="btn btn-xs" data-diag-gobase style="margin-left:6px">打开基地</button></div>';
+      '<button class="btn btn-xs u-ml-6" data-diag-gobase >打开基地</button></div>';
 
     h += '<div class="pane-sec pane-sec-gap">导出诊断报告</div>';
     h += '<div class="pane-rows"><div class="pane-row" style="flex-wrap:wrap">' +
-      '<span class="pane-row__k" style="width:auto;flex:1">把当前运行状态导出为 JSON，便于反馈问题</span>' +
+      '<span class="pane-row__k u-grow-auto" >把当前运行状态导出为 JSON，便于反馈问题</span>' +
       '<button class="btn btn-xs" data-diag-t="report">导出</button></div></div>';
 
     h += '<div class="pane-sec pane-sec-gap">快捷键' +
@@ -416,7 +416,7 @@ BF.diag = (function () {
           const label = L[k.id] || k.id;
           const changed = k._default && k.combo !== k._default;
           return '<div class="pane-row">' +
-            '<span class="pane-row__k" style="width:auto;flex:1">' + esc(label) + '</span>' +
+            '<span class="pane-row__k u-grow-auto" >' + esc(label) + '</span>' +
             '<kbd style="font-family:var(--mono);font-size:11px;background:var(--bg-input);border:1px solid var(--border);border-radius:var(--r-xs);padding:1px 6px;color:var(--text)">' + esc(k.combo) + '</kbd>' +
             (changed ? '<span style="font-size:10px;color:var(--text-weak)">已改</span>' : '') +
             '</div>';

@@ -11,7 +11,7 @@ BF.topStatus = (function () {
     '<button class="focus-chip" data-focus-chip hidden title="番茄钟运行中，点击打开工具·专注栏">' +
     '<span class="focus-chip__time">25:00</span>' +
     '<span class="focus-chip__label">专注中</span>' +
-    '<span class="focus-chip__bar" style="width:100%"></span></button>';
+    '<span class="focus-chip__bar u-w-full" ></span></button>';
   /* 自动预案常驻出口：后台体检一直在跑，按项目自己的原则就该在顶栏有一处门。
      不放角标、不抢注意力——只是个安静的入口，想看系统替你做了什么时点开即可。 */
   const PLANS_HTML =
@@ -119,7 +119,7 @@ BF.topStatus = (function () {
     body.innerHTML = list.map(function (j) {
       const sec = Math.max(1, Math.round(j.ms / 1000));
       const cancel = j.ctrl && j.ctrl.abort
-        ? '<button class="btn btn-xs" data-tasks-cancel="' + j.id + '" style="margin-left:6px">取消</button>' : '';
+        ? '<button class="btn btn-xs u-ml-6" data-tasks-cancel="' + j.id + '" >取消</button>' : '';
       return '<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 2px;border-bottom:1px solid var(--border)">' +
         '<span style="color:var(--text)">' + BF.dom.esc(j.label) + '</span>' +
         '<span style="color:var(--text-weak);font-size:11px;flex-shrink:0">' + sec + 's' + cancel + '</span></div>' +

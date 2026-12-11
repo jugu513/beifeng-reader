@@ -3129,7 +3129,7 @@ BF.tools = (function () {
         return '<button class="btn btn-sm" data-noise="' + s.id + '" aria-pressed="' +
           (playing.indexOf(s.id) >= 0 ? 'true' : 'false') + '">' + s.label + '</button>';
       }).join('') + '</div>' +
-      '<div style="margin-top:10px"><input type="range" min="0" max="1" step="0.05" value="0.5" style="width:100%" data-noise-vol aria-label="音量"/></div>';
+      '<div style="margin-top:10px"><input class="u-w-full" type="range" min="0" max="1" step="0.05" value="0.5" data-noise-vol aria-label="音量"/></div>';
   }
 
   function render() {

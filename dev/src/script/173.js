@@ -126,7 +126,7 @@ BF.help = (function () {
          「更新日志」是使用手册独立页签（BF.help.open('changelog')），
          此处仅保留「打开 DSL 终端」按钮。 */
       '<h4>DSL 手册</h4>' +
-      '<div style="font-size:12px;color:var(--text-weak);line-height:1.7">DSL 完整文档（SAFE_BF / ctx / tools 清单）从 DSL 终端顶栏「手册」按钮导出为 .md 查看。<button class="btn btn-xs" data-help-goto-dsl style="margin-left:6px">打开 DSL 终端</button></div>' +
+      '<div style="font-size:12px;color:var(--text-weak);line-height:1.7">DSL 完整文档（SAFE_BF / ctx / tools 清单）从 DSL 终端顶栏「手册」按钮导出为 .md 查看。<button class="btn btn-xs u-ml-6" data-help-goto-dsl >打开 DSL 终端</button></div>' +
       '</div>';
   }
   function changelogHTML() {

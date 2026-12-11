@@ -433,7 +433,7 @@ BF.ui.error = function (opts) {
   opts = opts || {};
   return '<div class="rd-blank" role="status" style="border-color:var(--danger-bg)">' +
     '<div class="rd-blank__icon" aria-hidden="true">' + BF.dom.ic('diag') + '</div>' +
-    '<p class="rd-blank__msg" style="color:var(--danger-ink)">' + BF.dom.esc(opts.msg || '出错了') + '</p>' +
+    '<p class="rd-blank__msg u-danger-ink" >' + BF.dom.esc(opts.msg || '出错了') + '</p>' +
     (opts.hint ? '<p class="rd-blank__hint">' + BF.dom.esc(opts.hint) + '</p>' : '') +
     (opts.act ? '<div class="rd-blank__act">' + opts.act + '</div>' : '') +
     '</div>';

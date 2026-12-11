@@ -427,7 +427,7 @@
     }
     const box = document.createElement('div');
     box.id = 'ai-summary-pop';
-    box.innerHTML = '<div style="font-weight:600;margin-bottom:8px;color:var(--text)">章节摘要</div><div style="color:var(--text-weak)">生成中...</div>';
+    box.innerHTML = '<div style="font-weight:600;margin-bottom:8px;color:var(--text)">章节摘要</div><div class="u-weak" >生成中...</div>';
     document.body.appendChild(box);
     /* 关闭监听在创建时就挂：只在 runCard 尘埃落定后挂会漏掉「一直不回包」的那条路，
        超时文案写着「点击关闭」却点不掉。 */
@@ -437,7 +437,7 @@
     const _to = setTimeout(function () {
       if (_done || !box.isConnected) return;
       _done = true;
-      box.innerHTML = '<div style="font-weight:600;margin-bottom:8px;color:var(--text)">章节摘要</div><div style="color:var(--danger-ink)">生成超时，请稍后重试（点击关闭）</div>';
+      box.innerHTML = '<div style="font-weight:600;margin-bottom:8px;color:var(--text)">章节摘要</div><div class="u-danger-ink" >生成超时，请稍后重试（点击关闭）</div>';
     }, 10000);
     BF.ai.runCard('summary-chapter', {
       setResult: function (text) {
@@ -452,7 +452,7 @@
       /* T5：失败态只给中文结论——不再把英文异常拼给用户（复制提示词已统一走 BF.copyText 中文兜底） */
       _done = true; try { clearTimeout(_to); } catch (e2) {}
       const b = document.getElementById('ai-summary-pop');
-      if (b) b.innerHTML = '<div style="font-weight:600;margin-bottom:8px;color:var(--text)">章节摘要</div><div style="color:var(--danger-ink)">生成失败，请稍后重试（点击关闭）</div>';
+      if (b) b.innerHTML = '<div style="font-weight:600;margin-bottom:8px;color:var(--text)">章节摘要</div><div class="u-danger-ink" >生成失败，请稍后重试（点击关闭）</div>';
     });
   });
   /* 书卡菜单（右键 与 卡上「菜单」按钮共用一份 items 与一把游标）：

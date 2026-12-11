@@ -73,7 +73,7 @@ BF.reader.showReviewCard = function () {
   }
   function stat(label, value) {
     return '<div style="padding:8px 10px;border:1px solid var(--border);border-radius:var(--r-card);background:var(--bg-input)">' +
-      '<div style="font-size:11px;color:var(--text-weak)">' + label + '</div>' +
+      '<div class="u-meta-11" >' + label + '</div>' +
       '<div style="font-size:14px;color:var(--text);margin-top:2px">' + value + '</div></div>';
   }
   const fmtDT = function (ts) { return ts ? new Date(ts).toLocaleString('zh-CN') : '—'; };
@@ -84,7 +84,7 @@ BF.reader.showReviewCard = function () {
   body.innerHTML =
     '<div style="text-align:center;padding:2px 0 10px">' +
       '<div style="font-size:17px;font-weight:700;color:var(--text)">《' + BF.dom.esc(d.title) + '》</div>' +
-      '<div style="font-size:11px;color:var(--text-weak)">全书读完 · 数字全部来自数据层确认值</div>' +
+      '<div class="u-meta-11" >全书读完 · 数字全部来自数据层确认值</div>' +
     '</div>' +
     '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:13px">' +
       stat('阅读天数', d.days + ' 天') +

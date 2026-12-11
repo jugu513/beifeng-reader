@@ -886,7 +886,7 @@ BF.bk = (function () {
        绝不带着假设问。 */
     return BF.ask.confirm({
       title: '重置全部',
-      body: '确定删除所有数据？<b style="color:var(--danger-ink)">不可恢复！</b><br/>' +
+      body: '确定删除所有数据？<b class="u-danger-ink" >不可恢复！</b><br/>' +
         '本机现有：书 {books} 本 · 划线 {marks} 条 · 书签 {bookmarks} 条 · 便签 {notes} 条 · 生词 {vocab} 个 · 自动备份 {backups} 份。',
       confirmText: '确认删除', danger: 3, op: 'data.resetAll',
       verify: function () {

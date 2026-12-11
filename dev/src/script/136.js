@@ -64,7 +64,7 @@ BF.settingsUI._sel = function (name, opts) {
      登记时机是「这一行被画过之后」：没打开过的分区不校验，等价于今日行为，不会误拒。 */
   try { BF.settings.regEnum(name, opts); } catch (e) {}
   const cur = BF.settings.get(name);
-  return '<select class="select" data-set="' + name + '" style="flex:1">' +
+  return '<select class="select u-grow" data-set="' + name + '" >' +
     opts.map(function (o) {
       return '<option value="' + BF.dom.escAttr(o[0]) + '"' + (cur === o[0] || String(cur) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>';
     }).join('') + '</select>';
@@ -154,7 +154,7 @@ BF.settingsUI.register('appearance', 1, function () {
      还有 4 个外部条件会让它静默不生效——这一行把原因写出来，避免误以为选错。 */
   const more =
     BF.settingsUI._row('设置页布局', BF.settingsUI._sel('settingsLayout', [['overview', '概览下钻（默认 · 每区一张摘要卡，点进再改）'], ['grouped', '分组平铺（同区分组，控件仍全展开）'], ['flat', '原平铺（全部控件一次铺开）']])) +
-    BF.settingsUI._row('亮度', '<span style="font-size:11px;color:var(--text-weak);flex:none">60</span><input type="range" min="60" max="140" step="5" value="' + (BF.settings.get('brightness') || 100) + '" data-set-num="brightness" style="flex:1"/><span style="font-size:11px;color:var(--text-weak);flex:none">140</span>') +
+    BF.settingsUI._row('亮度', '<span class="u-meta-11-fixed" >60</span><input class="u-grow" type="range" min="60" max="140" step="5" value="' + (BF.settings.get('brightness') || 100) + '" data-set-num="brightness" /><span class="u-meta-11-fixed" >140</span>') +
     BF.settingsUI._row('夜间自动', BF.settingsUI._sel('autoTheme', [['true', '开启（19:00–06:00 深色）'], ['false', '关闭']])) +
     BF.settingsUI._row('减少动效', BF.settingsUI._sel('reduceMotion', [['true', '开启'], ['false', '关闭']])) +
     BF.settingsUI._row('背景氛围', BF.settingsUI._sel('bgAnim', [['none', '关闭'], ['mist', '薄雾'], ['aurora', '极光'], ['ember', '余烬']])) +
@@ -162,7 +162,7 @@ BF.settingsUI.register('appearance', 1, function () {
     BF.settingsUI._row('书架密度', BF.settingsUI._sel('shelfDensity', [['compact', '紧凑'], ['normal', '标准'], ['comfortable', '宽松']])) +
     BF.settingsUI._row('隐藏底部标签栏<br/><span class="taste-note">关掉后四页底部导航栏收起，页面切换与数据不受影响；恢复走顶栏齿轮「设置」或终端 settings hideTabBar false</span>',
       BF.settingsUI._sel('hideTabBar', [['false', '关闭'], ['true', '开启']]));
-  return '<div class="settings-section" style="margin-bottom:16px"><h4 style="font-size:14px;margin-bottom:8px;color:var(--text)">外观</h4>' +
+  return '<div class="settings-section u-mb-16" ><h4 class="u-title-14" >外观</h4>' +
     '<div class="settings-intro">调色：明暗、色板、强调字，随时可改、即时生效。</div>' +
     BF.settingsUI._row('外观模式', BF.settingsUI._sel('appearance', BF.skin.opts())) +
     BF.settingsUI._row('强调色', BF.settingsUI._accentSwatches()) +
@@ -196,7 +196,7 @@ BF.settingsUI.register('taste', 1.5, function () {
     return BF.settingsUI._row(t.label + '<br/><span class="taste-note">' + t.note + '</span>',
       BF.settingsUI._sel(t.key, [['false', '关闭'], ['true', '开启']]));
   }).join('');
-  return '<div class="settings-section" style="margin-bottom:16px"><h4 style="font-size:14px;margin-bottom:8px;color:var(--text)">界面口味</h4>' +
+  return '<div class="settings-section u-mb-16" ><h4 class="u-title-14" >界面口味</h4>' +
     BF.settingsUI._tastePresetBar() +
     '<details class="bf-fold"><summary id="taste-summary">展开细调（当前已开启 ' + _on + ' 项 · 关掉即回到原样，「减少动效」优先于动效类口味）</summary>' +
     _rows + '</details></div>';
@@ -236,7 +236,7 @@ BF.settingsUI.register('readPanel', 2.2, function () {
 });
 BF.settingsUI.register('reading', 2, function () {
   const fs = BF.settings.get('fontSize');
-  return '<div class="settings-section" style="margin-bottom:16px"><h4 style="font-size:14px;margin-bottom:8px;color:var(--text)">阅读</h4>' +
+  return '<div class="settings-section u-mb-16" ><h4 class="u-title-14" >阅读</h4>' +
     /* 排版/字号/行距/配色已收进阅读器「遥控器」（快捷方式，与这里同源）。
        设置区只留一行引导去阅读器召唤；完整排版项折进「＋更多」备查，
        避免与遥控器两套滑块并排、用户不知道哪个权威。 */
@@ -244,11 +244,11 @@ BF.settingsUI.register('reading', 2, function () {
     BF.settingsUI._moreFold('字体与排版（完整项）',
       /* 滑块区间取 RANGES：快捷键能把字号推到 10 与 40，滑块只到 12–32 就会
          出现「拖到头的 32」与「快捷键留下的 40」两套显示口径 */
-      BF.settingsUI._row('字号', '<input type="range" min="' + BF.settings.RANGES.fontSize.min + '" max="' + BF.settings.RANGES.fontSize.max + '" step="1" value="' + fs + '" data-set-num="fontSize" style="flex:1"/><span style="font-size:12px;color:var(--text-weak)">' + fs + 'px</span>') +
+      BF.settingsUI._row('字号', '<input class="u-grow" type="range" min="' + BF.settings.RANGES.fontSize.min + '" max="' + BF.settings.RANGES.fontSize.max + '" step="1" value="' + fs + '" data-set-num="fontSize" /><span style="font-size:12px;color:var(--text-weak)">' + fs + 'px</span>') +
       /* R4 口径统一：行距与阅读设置面板同用一条 1.3–2.6 滑块 */
       BF.settingsUI._row('行距', '<input type="range" class="set-range" min="1.3" max="2.6" step="0.1" value="' + Number(BF.settings.get('lineHeight') || 1.9) + '" data-set-num="lineHeight"/><span class="set-val">' + Number(BF.settings.get('lineHeight') || 1.9).toFixed(1) + '</span>') +
-      BF.settingsUI._row('字间距', '<span style="font-size:11px;color:var(--text-weak);flex:none">0</span><input type="range" min="0" max="4" step="0.5" value="' + (BF.settings.get('wordSpacing') || 0) + '" data-set-num="wordSpacing" style="flex:1"/><span style="font-size:11px;color:var(--text-weak);flex:none">4</span>') +
-      BF.settingsUI._row('段间距', '<span style="font-size:11px;color:var(--text-weak);flex:none">0.5</span><input type="range" min="0.5" max="2" step="0.1" value="' + (BF.settings.get('paraSpacing') || 1) + '" data-set-step="paraSpacing" style="flex:1"/><span style="font-size:11px;color:var(--text-weak);flex:none">2</span>') +
+      BF.settingsUI._row('字间距', '<span class="u-meta-11-fixed" >0</span><input class="u-grow" type="range" min="0" max="4" step="0.5" value="' + (BF.settings.get('wordSpacing') || 0) + '" data-set-num="wordSpacing" /><span class="u-meta-11-fixed" >4</span>') +
+      BF.settingsUI._row('段间距', '<span class="u-meta-11-fixed" >0.5</span><input class="u-grow" type="range" min="0.5" max="2" step="0.1" value="' + (BF.settings.get('paraSpacing') || 1) + '" data-set-step="paraSpacing" /><span class="u-meta-11-fixed" >2</span>') +
       BF.settingsUI._row('字体', BF.settingsUI._sel('fontFamily', [['sans', '无衬线'], ['serif', '衬线'], ['kai', '楷体']])) +
       BF.settingsUI._row('首行缩进', BF.settingsUI._sel('noIndent', [['false', '开启'], ['true', '关闭']])) +
       BF.settingsUI._row('对齐方式', BF.settingsUI._sel('textAlign', [['left', '左对齐'], ['justify', '两端对齐'], ['center', '居中'], ['right', '右对齐']])),
@@ -298,7 +298,7 @@ BF.settingsUI.register('reading', 2, function () {
       (function () {
         const _bid = BF.appState.currentBookId;
         const _n = (BF.prefs && typeof BF.prefs.count === 'function') ? BF.prefs.count(_bid) : 0;
-        return BF.settingsUI._row('随书偏好', '<span style="font-size:12px;color:var(--text-dim)">' + (_n ? '当前书已记忆 ' + _n + ' 项（如字号）' : '当前书无记忆项（调整字号后自动按书记忆）') + '</span> <button class="btn btn-xs" data-prefs-clear>清除当前书</button>');
+        return BF.settingsUI._row('随书偏好', '<span class="u-dim-12" >' + (_n ? '当前书已记忆 ' + _n + ' 项（如字号）' : '当前书无记忆项（调整字号后自动按书记忆）') + '</span> <button class="btn btn-xs" data-prefs-clear>清除当前书</button>');
       })()
     ) +
     '</div>';
@@ -338,12 +338,12 @@ BF.settingsUI.register('shelf', 2.5, function () {
   });
 })();
 BF.settingsUI.register('parse', 3, function () {
-  return '<div class="settings-section" style="margin-bottom:16px"><h4 style="font-size:14px;margin-bottom:8px;color:var(--text)">解析</h4>' +
+  return '<div class="settings-section u-mb-16" ><h4 class="u-title-14" >解析</h4>' +
     BF.settingsUI._row('分章策略', BF.settingsUI._sel('chapterStrategy', [['smart', '自动分章'], ['regex', '正则自定义'], ['wordcount', '按字数'], ['none', '不分章']])) +
     /* 选项由候选表派生：手写一份就会与解码器名单漂移（列出来的编码解不出来 = 假承诺） */
     BF.settingsUI._row('默认编码', BF.settingsUI._sel('encoding', [['auto', '自动']].concat(BF.library.ENC_CANDIDATES.map(function (c) { return [c.enc, c.enc]; })))) +
-    BF.settingsUI._row('按字数分章阈值', '<input type="number" min="1000" max="50000" step="500" value="' + (BF.settings.get('chapterWordCount') || BF.settings.DEFAULTS.chapterWordCount) + '" data-set-num="chapterWordCount" style="flex:1"/>') +
-    BF.settingsUI._row('自定义章节正则', '<input type="text" value="' + BF.dom.escAttr(BF.settings.get('chapterRegex') || '') + '" class="input" data-set-text="chapterRegex" style="flex:1" placeholder="留空用内置规则，例：^\\s*卷[一二三]"/>') +
+    BF.settingsUI._row('按字数分章阈值', '<input class="u-grow" type="number" min="1000" max="50000" step="500" value="' + (BF.settings.get('chapterWordCount') || BF.settings.DEFAULTS.chapterWordCount) + '" data-set-num="chapterWordCount" />') +
+    BF.settingsUI._row('自定义章节正则', '<input type="text" value="' + BF.dom.escAttr(BF.settings.get('chapterRegex') || '') + '" class="input u-grow" data-set-text="chapterRegex" placeholder="留空用内置规则，例：^\\s*卷[一二三]"/>') +
     BF.settingsUI._row('自动识别章标题', BF.settingsUI._sel('autoDetectTitle', [['true', '开启（取首行）'], ['false', '关闭（第 N 章）']])) +
     BF.settingsUI._row('合并目录区块伪章', BF.settingsUI._sel('mergeTocBlock', [['true', '开启（书前小目录不再切成一串假章）'], ['false', '关闭（按章头逐行切）']])) +
     BF.settingsUI._row('拦截乱码书', BF.settingsUI._sel('garbleBlock', [['false', '关闭（照常导入，只给提示）'], ['true', '开启（疑似损坏或非文本拒绝导入）']])) +
@@ -353,7 +353,7 @@ BF.settingsUI.register('parse', 3, function () {
     '</div>';
 });
 BF.settingsUI.register('terminal', 3.5, function () {
-  return '<div class="settings-section" style="margin-bottom:16px"><h4 style="font-size:14px;margin-bottom:8px;color:var(--text)">终端</h4>' +
+  return '<div class="settings-section u-mb-16" ><h4 class="u-title-14" >终端</h4>' +
     BF.settingsUI._row('终端语言<br/><span class="taste-note">只影响终端自己说的话：标题、按钮、提示符、状态栏、回执与会话提示；命令自身的输出与 help 手册内容不随它变</span>',
       BF.settingsUI._sel('dslLang', [['en', '英文（默认）'], ['zh', '中文']])) +
     BF.settingsUI._row('会话语言（chat / Agent）<br/><span class="taste-note">只切 chat 与 Agent 会话的壳话术：提示符、开/关会话、运行中、中止/超时回执；终端其余外壳跟「终端语言」走，AI 回答内容的语言不归此档</span>',
@@ -371,7 +371,7 @@ BF.settingsUI.register('tts', 4, function () {
   const anyOnline = shown.some(function (e) { const c = BF.tts.cap(e); return !!(c && c.network); });
   const _f = BF.tts.forcedEngine();
   const policyLabel = _f ? ((BF.tts.cap(_f) || {}).label || _f) : '自动';
-  return '<div class="settings-section" style="margin-bottom:16px"><h4 style="font-size:14px;margin-bottom:8px;color:var(--text)">语音</h4>' +
+  return '<div class="settings-section u-mb-16" ><h4 class="u-title-14" >语音</h4>' +
     S._sub('引擎与策略',
       S._row('引擎策略', S._sel('ttsEngine', [['auto', '自动'], ['online', 'Edge 在线'], ['mimo', 'MiMo 在线'], ['google', '谷歌翻译朗读（免费）'], ['offline', '浏览器语音']])) +
       S._row('允许在线引擎', S._sel('ttsAutoOnline', [['true', '开启'], ['false', '关闭']])) +
@@ -394,8 +394,8 @@ BF.settingsUI.register('tts', 4, function () {
       : '') +
     S._sub('朗读节奏',
       BF.settingsUI._row('语速', BF.settingsUI._sel('ttsRate', [['0.7', '0.7x'], ['0.85', '0.85x'], ['1.0', '1.0x'], ['1.2', '1.2x'], ['1.5', '1.5x'], ['2.0', '2.0x']])) +
-      BF.settingsUI._row('音调', '<input type="range" min="0.5" max="2" step="0.1" value="' + (BF.settings.get('ttsPitch') || 1) + '" data-set-step="ttsPitch" style="flex:1"/>') +
-      S._row('音量（对 MiMo 不生效）', '<input type="range" min="0" max="1" step="0.05" value="' + (BF.settings.get('ttsVolume') || 0.9) + '" data-set-step="ttsVolume" style="flex:1"/>') +
+      BF.settingsUI._row('音调', '<input class="u-grow" type="range" min="0.5" max="2" step="0.1" value="' + (BF.settings.get('ttsPitch') || 1) + '" data-set-step="ttsPitch" />') +
+      S._row('音量（对 MiMo 不生效）', '<input class="u-grow" type="range" min="0" max="1" step="0.05" value="' + (BF.settings.get('ttsVolume') || 0.9) + '" data-set-step="ttsVolume" />') +
       S._row('自动下一章', S._sel('ttsAutoNext', [['true', '开启'], ['false', '关闭']])) +
       /* 睡眠定时（轮9）：分钟数 + 定时方式（到点 / 读完本章）两维。
          朗读条点击 timer 会在 0→15→…→60→读完本章 之间循环，设置这里拆开呈现更清楚。 */

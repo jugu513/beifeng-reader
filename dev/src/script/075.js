@@ -280,7 +280,7 @@ BF.reader.renderTOC = function (c) {
   };
   c.innerHTML = '<input class="input" id="toc-filter" placeholder="过滤目录（输入关键词）..." style="width:100%;margin-bottom:8px" data-toc-filter/>' +
     '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">' +
-    '<span style="font-size:11px;color:var(--text-weak)">共 ' + (titles.length - (_isPseudo ? 1 : 0)) + ' 章 · 当前第 ' + Math.max(1, cur + 1 - (_isPseudo ? 1 : 0)) + ' 章</span>' +
+    '<span class="u-meta-11" >共 ' + (titles.length - (_isPseudo ? 1 : 0)) + ' 章 · 当前第 ' + Math.max(1, cur + 1 - (_isPseudo ? 1 : 0)) + ' 章</span>' +
     '<span style="display:flex;gap:6px">' +
     '<button class="btn btn-xs" id="toc-manage" title="手动合并/拆分/改名章节">✎分章</button>' +
     '<button class="btn btn-xs" id="toc-locate" title="滚动到当前阅读的章节">回到当前位置</button></span></div>';
@@ -474,10 +474,10 @@ BF.reader.chapterManager = function () {
 };
 BF.reader.renderSearch = function (c) {
   const hist = BF.store.lsGetArray(BF.store.K.SEARCH_HIST, []) || [];
-  const histHtml = hist.length ? '<div style="margin:4px 0 8px"><span style="font-size:11px;color:var(--text-weak)">最近搜索：</span>' +
+  const histHtml = hist.length ? '<div style="margin:4px 0 8px"><span class="u-meta-11" >最近搜索：</span>' +
     hist.map(function (h) { return '<span class="chip" data-search-hist="' + BF.dom.escAttr(h) + '" style="cursor:pointer;margin:2px;display:inline-block;padding:2px 8px;background:var(--bg-input);border-radius:10px;font-size:11px;color:var(--text-dim)">' + BF.dom.esc(h) + '</span>'; }).join('') + '</div>' : '';
   c.innerHTML = '<div style="display:flex;gap:6px;margin-bottom:8px">' +
-    '<input class="input" id="search-input" placeholder="搜索当前书全文..." style="flex:1" data-search-input/>' +
+    '<input class="input u-grow" id="search-input" placeholder="搜索当前书全文..." data-search-input/>' +
     '<button class="btn btn-sm" data-search-go style="flex:none">搜索</button></div>' +
     histHtml +
     '<div id="search-results" style="font-size:12px;color:var(--text-weak);padding:4px 0">输入关键词后回车搜索</div>';
@@ -716,7 +716,7 @@ BF.reader.renderBookmarks = function (c) {
          委托那一处已经会按 pos 定位并高亮，这里只管把坐标交出去。 */
       return '<div class="drawer-item"' + (_ch !== null ? ' data-goto-ch="' + _ch + '"' : '') + (_ch !== null && _off !== null ? ' data-goto-pos="' + _off + '"' : '') + ' style="padding:8px 10px;border:1px solid var(--border);border-radius:var(--r-sm);font-size:12px;cursor:pointer">' +
         '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px">' +
-        '<span style="color:var(--accent-ink)">第' + ((_ch !== null ? +_ch : 0) + 1) + '章</span>' +
+        '<span class="u-accent-ink" >第' + ((_ch !== null ? +_ch : 0) + 1) + '章</span>' +
         '<span style="display:flex;gap:4px;flex-shrink:0">' +
         (_ch !== null && _off !== null ? '<button class="btn btn-xs" data-goto-origin="' + _ch + '" data-origin-off="' + _off + '">原文</button>' : '') +
         '<button class="btn btn-xs" data-del-bm="' + x.bi + '">删除</button></span></div>' +

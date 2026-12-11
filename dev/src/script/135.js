@@ -61,7 +61,7 @@ BF.pluginCenter = (function () {
       const isCore = BF.modules._isCore ? BF.modules._isCore(m.id) : ((BF.modules.CORE || new Set()).has(m.id));
       const on = BF.modules.isEnabled(m.id);
       const toggleBtn = isCore
-        ? '<span style="font-size:11px;color:var(--text-weak)">核心</span>'
+        ? '<span class="u-meta-11" >核心</span>'
         : '<button class="btn btn-xs" data-plugin-toggle="' + esc(m.id) + '" style="min-width:56px">' + (on ? '禁用' : '启用') + '</button>';
       const cfg = BF.modules.getConfig(m.id);
       const cfgBtn = cfg && Object.keys(cfg).length
@@ -71,7 +71,7 @@ BF.pluginCenter = (function () {
         '<span style="flex:0 0 22px;display:inline-flex;align-items:center;justify-content:center">' + iconFor(m.id) + '</span>' +
         '<div style="flex:1;min-width:0">' +
           '<div style="font-size:13px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(m.name || m.id) + '</div>' +
-          '<div style="font-size:11px;color:var(--text-weak)">' + esc(m.desc || '') + ' <span style="opacity:.6">v' + esc(m.version || '1.0') + '</span></div>' +
+          '<div class="u-meta-11" >' + esc(m.desc || '') + ' <span style="opacity:.6">v' + esc(m.version || '1.0') + '</span></div>' +
         '</div>' +
         '<div style="flex:0 0 auto;display:flex;align-items:center;gap:6px">' + cfgBtn + toggleBtn + '</div>' +
       '</div>';
@@ -93,9 +93,9 @@ BF.pluginCenter = (function () {
           '</button></div>'
         : '')
       : '<div class="cmdk-empty" style="padding:16px 0">没有同时具备 ' + esc(_filter.map(function (t) { return (BF.modules.TAG_CN || {})[t] || t; }).join(' + ')) + ' 的扩展</div>';
-    return '<div class="settings-section" style="margin-bottom:16px"><h4 style="font-size:14px;margin-bottom:8px;color:var(--text)">插件</h4>' +
+    return '<div class="settings-section u-mb-16" ><h4 class="u-title-14" >插件</h4>' +
       '<div style="font-size:11px;color:var(--text-weak);margin-bottom:8px">共 ' + all.length + ' 个扩展' +
-      (_filter.length ? ' · 筛选出 <b style="color:var(--accent-ink)">' + mods.length + '</b> 个（需同时具备所选标签）' : ' · 核心不可禁用 · 功能扩展可启停（立即生效）') +
+      (_filter.length ? ' · 筛选出 <b class="u-accent-ink" >' + mods.length + '</b> 个（需同时具备所选标签）' : ' · 核心不可禁用 · 功能扩展可启停（立即生效）') +
       (!_filter.length && !expanded && hidden > 0 ? ' · 已折叠，仅显示常用 ' + shown.length + ' 个' : '') +
       '</div>' + head + body + '</div>';
   }
@@ -880,7 +880,7 @@ BF.settingsUI.render = function (opt) {
       host.setAttribute('data-sec', sec.id);
       host.innerHTML = '<div class="settings-section" style="margin-bottom:16px;opacity:.55">' +
         '<h4 style="font-size:14px;margin-bottom:6px;color:var(--text-dim)">' + BF.dom.esc(title) + '</h4>' +
-        '<div style="font-size:11px;color:var(--text-weak)">向下滚动加载本节…</div></div>';
+        '<div class="u-meta-11" >向下滚动加载本节…</div></div>';
       b.appendChild(host);
       if (!io) {
         io = new IntersectionObserver(function (ents) {
