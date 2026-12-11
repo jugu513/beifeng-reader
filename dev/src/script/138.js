@@ -72,7 +72,7 @@ BF.settingsUI.cpDel = function (id) {
     BF.ask.confirm({ title: '删除自定义服务商', body: '确定删除「' + BF.dom.esc(p.name) + '」？' + (p.key ? '<br/><b class="cp-danger">它保存的密钥会一并移除。</b>' : '') + '（可撤销一次）', confirmText: '删除', danger: 2, op: 'settings.cpDel' }).then(function (ok) {
       if (!ok) return;
       /* 走撤销通道：用户数据与密钥销毁必须可回响 */
-      const prev = JSON.parse(JSON.stringify(M.all()));
+      const prev = BF.util.clone(M.all());
       BF.act.run('删除自定义服务商：' + p.name, function () {
         M.remove(id);
         if (BF.settings.get('aiProvider') === id) BF.settings.set('aiProvider', 'xinghuo');
@@ -138,7 +138,7 @@ function _doSavePreset(name) {
     (BF.settingsUI.AI_PRESET_KEYS || []).forEach(function (k) { snap[k] = BF.settings.get(k); });
     if (incKey) { const k = BF.settings.get('aiApiKey'); if (k) snap.aiApiKey = k; }
     const cur = BF.settings.get('aiPresets') || {};
-    const prev = JSON.parse(JSON.stringify(cur));
+    const prev = BF.util.clone(cur);
     cur[name] = snap;
     /* 覆盖同名预设会抹掉原有配置，所以走唯一撤销通道留一条逆操作 */
     BF.act.run('保存预设：' + name, function () { BF.settings.set('aiPresets', cur); }, {
@@ -160,7 +160,7 @@ BF.settingsUI.delPreset = function () {
     BF.ask.confirm({ title: '删除预设', body: '确定删除预设「' + BF.dom.esc(name) + '」？该预设保存的配置' + (_hasKey ? '（含 API 密钥，删除后密钥引用将丢失，需敲字确认）' : '（含勾选过「含密钥」时的凭证引用）') + '会一并移除（可撤销一次）。', confirmText: '删除', danger: 2, requireY: _hasKey, op: 'settings.delPreset' }).then(function (ok) {
       if (!ok) return;
       const cur = BF.settings.get('aiPresets') || {};
-      const prev = JSON.parse(JSON.stringify(cur));
+      const prev = BF.util.clone(cur);
       delete cur[name];
       /* 走唯一撤销通道：用户数据被销毁必须能回响（不做裸 push） */
       BF.act.run('删除预设：' + name, function () { BF.settings.set('aiPresets', cur); }, {

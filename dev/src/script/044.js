@@ -552,6 +552,83 @@ BF.library._dropOpfsBook = async function (bookId) {
 /* OPFS 里现存的书 id 清单（books/ 下的一层目录名）。
    孤儿扫描要的是「磁盘上实际有哪些正文」，而 IDB 索引只能回答「IDB 里有哪些」，
    两者之差就是分批层的残留。目录不存在时返回空数组（常态）。 */
+/* 清一本「未上架/写失败」书的正文残留：IDB 章节、LS 兜底 chap_ 键、章节标题。
+   三条导入通道（文件 / 剪贴板 / 在线）此前各抄一份循环，清漏一层就是永久孤儿。
+   phase 只进日志键（import.bodyfail / import.rollback），清理顺序与旧实现一致。 */
+BF.library._purgeChapterRecords = async function (id, total, phase, opts) {
+  const n = total || 0;
+  const _ls = !opts || opts.ls !== false;
+  for (let i = 0; i < n; i++) {
+    try { await BF.store.idbDelete(BF.store.K.CHAPTERS, id + '_' + i); } catch (e) { BF.err.report(phase + '.chapter', e); }
+    if (_ls) { try { BF.store.lsRemove('chap_' + id + '_' + i); } catch (e) { BF.err.report(phase + '.ls', e); } }
+  }
+  try { await BF.store.idbDelete(BF.store.K.CHAPTER_TITLES, id); } catch (e) { BF.err.report(phase + '.titles', e); }
+};
+/* meta 写失败 = 书未上架：清三层（IDB / LS / OPFS 分批）后抛同一句，三个通道共用。 */
+BF.library._rollbackImport = async function (id, total) {
+  await BF.library._purgeChapterRecords(id, total, 'import.rollback');
+  try { await BF.library._dropOpfsBook(id); } catch (e) { BF.log.warn('导入回滚时清理 OPFS 失败：' + (e && e.message)); }
+  throw new Error('存储空间不足，本书未加入书架');
+};
+/* 书架/首页是一对，任何一次数据变更都必须两处同刷，否则一边新一边旧。
+   漏刷一处是这类 bug 的高发点，集中成一个入口；safe=true 时吞错并按 phase 上报。 */
+BF.library._refreshShelves = function (safe, phase) {
+  try {
+    BF.app.renderBookshelf();
+    BF.app.renderHome();
+  } catch (e) {
+    if (!safe) throw e;
+    if (phase) BF.err.report(phase, e);
+  }
+};
+/* 统一构造书架 meta：三个导入通道字段必须一致，漏一个 chapterWords 就会让
+   进度退回按章数估算。importedAt 取调用时刻，其余默认值集中在此。 */
+BF.library._newBookRecord = function (o) {
+  const chapters = o.chapters || [];
+  return {
+    id: o.id, title: o.title, size: o.size, importedAt: Date.now(),
+    totalChapters: chapters.length, currentChapter: 0, lastRead: null,
+    starred: false, tags: [], enc: o.enc || '', src: o.src,
+    wordCount: chapters.reduce(function (s, c) { return s + (c.content || '').length; }, 0),
+    chapterWords: chapters.map(function (c) { return (c.content || '').length; }),
+  };
+};
+/* 正文落库：IDB 优先，整批抛错时退 LS 兜底；两条都败才算 failed。
+   部分批次失败只告警不上抛（书仍可上架，缺章打开会报读取失败）。
+   返回 { failed, rc }；调用方只需 failed，rc 留给需要统计的通道。 */
+BF.library._writeChapterBody = async function (book, chapters, opts) {
+  opts = opts || {};
+  let failed = false, rc = null;
+  try {
+    rc = await BF.library.__putChapters(book.id, chapters, opts.onProgress);
+  } catch (e) {
+    BF.err.report('import.idb', e);
+    book._lsFallback = true;
+    if (!BF.library.__lsFallback(book.id, chapters)) failed = true;
+    else BF.noti.warn('IndexedDB 不可用，已回退本地存储');
+  }
+  if (!failed && rc && rc.failed > 0) {
+    BF.noti.warn('《' + BF.dom.esc(book.title) + '》已存 ' + rc.written + ' 章、失败 ' + rc.failed +
+      ' 章（缺章打开会显示读取失败，可释放空间后重新导入续写）');
+  }
+  return { failed: failed, rc: rc };
+};
+/* 把书提交进书架：串行 mutate + 失败三层回滚 + 广播。
+   回调里只 push 入参 book，不读外部状态；返回 false 直接走统一回滚并抛出。 */
+BF.library._commitBookToShelf = async function (book) {
+  const pushed = await BF.store.mutate(BF.store.K.BOOKS_META, function (arr) {
+    arr = arr || [];
+    arr.push(book);
+    return arr;
+  });
+  if (pushed === false) await BF.library._rollbackImport(book.id, book.totalChapters);
+  try { BF.bus.emit(BF.EVENTS.BOOKSHELF, book.id); } catch (e) {}
+};
+/* 正文一条没落进去的统一告警：三通道文案一致，入口不同只决定要不要先关遮罩。 */
+BF.library._bodyFailNotice = function (name) {
+  BF.noti.error('《' + BF.dom.esc(name) + '》正文写入失败（存储不可用或空间不足），本书未加入书架。可释放空间后重试。',
+    { action: { label: '查看运维台', run: function () { try { if (BF.workbench && BF.workbench.open) BF.workbench.open('data'); } catch (e) { BF.err.report('import.bodyfail.toLog', e); } } } });
+};
 BF.library._listOpfsBookIds = async function () {
   try {
     if (!BF.fsync || !BF.fsync.available) return [];

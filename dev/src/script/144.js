@@ -202,7 +202,7 @@ BF.bk = (function () {
   const PRIV_KEYS = BF.store.PRIV_KEYS || new Set(['aiApiKey', 'mimoApiKey', 'aiEndpoint', 'aiModel', 'pinHash', 'pinSalt', 'pinLock', 'aiLock']);
   function _stripPriv(settings) {
     if (!settings || typeof settings !== 'object') return settings;
-    const s = JSON.parse(JSON.stringify(settings));
+    const s = BF.util.clone(settings);
     PRIV_KEYS.forEach(function (k) { delete s[k]; });
     return BF.store.stripPresetSecrets(s);
   }
@@ -530,7 +530,7 @@ BF.bk = (function () {
     const D = (BF.settings && BF.settings.DEFAULTS) || {};
     const cur = (BF.settings && BF.settings.all) ? BF.settings.all() : {};
     let next = {};
-    try { next = JSON.parse(JSON.stringify(data[BF.store.K.SETTINGS] || {})) || {}; } catch (e) { next = {}; }
+    try { next = BF.util.clone(data[BF.store.K.SETTINGS] || {}) || {}; } catch (e) { next = {}; }
     for (const k in SECURITY_LABELS) {
       const line = _secCmp(cur, next, k, D[k]);
       if (line) out.push(SECURITY_LABELS[k] + '（' + line + '）');

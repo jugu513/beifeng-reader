@@ -32,7 +32,7 @@ BF.enh.ws = (function () {
       if (v === null) continue;
       let val = v;
       if (k === BF.store.K.SETTINGS && typeof v === 'object') {
-        val = JSON.parse(JSON.stringify(v));
+        val = BF.util.clone(v);
         PRIV.forEach(function (p) { delete val[p]; });
         val = BF.store.stripPresetSecrets(val);
       }

@@ -18,6 +18,9 @@ BF.QUOTES = [
 ];
 let _te = null;   /* TextEncoder 单例：byteLen 在 sanitize 热路径上每次调用 */
 BF.util = {
+  /* 结构化深拷贝（纯 JSON 语义）：快照、脏值备份、预设副本共用；
+     环引用仍按原样抛错，调用方的 try/catch 口径不变 */
+  clone(v) { return JSON.parse(JSON.stringify(v)); },
   titleHue(str) {
     let h = 0;
     for (let i = 0; i < str.length; i++) h = str.charCodeAt(i) + ((h << 5) - h);

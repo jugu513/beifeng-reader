@@ -305,7 +305,7 @@ BF.selfPackage = (function () {
     all[BF.store.K.BOOKS_META] = books;
     /* 剥离密钥（与 exportFull 同一套规则） */
     if (all[BF.store.K.SETTINGS]) {
-      try { all[BF.store.K.SETTINGS] = JSON.parse(JSON.stringify(all[BF.store.K.SETTINGS])); } catch (e) { BF.log && BF.log.warn('storage.设置深拷贝失败：' + (e && e.message)); }
+      try { all[BF.store.K.SETTINGS] = BF.util.clone(all[BF.store.K.SETTINGS]); } catch (e) { BF.log && BF.log.warn('storage.设置深拷贝失败：' + (e && e.message)); }
       BF.bk.PRIV_KEYS.forEach(function (kk) { delete all[BF.store.K.SETTINGS][kk]; });
       all[BF.store.K.SETTINGS] = BF.store.stripPresetSecrets(all[BF.store.K.SETTINGS]);
     }

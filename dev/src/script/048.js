@@ -121,7 +121,7 @@ BF.library.resplitBook = async function (bookId) {
       /* 换章界即换 key 语义：预取缓存（bookId_idx 键）不清就是把新章节号
          对上旧正文的静默串页——重分章与撤销两条路都必须清。 */
       try { if (BF.reader && BF.reader.clearPrefetch) BF.reader.clearPrefetch(); } catch (e) {}
-      try { BF.app.renderBookshelf(); BF.app.renderHome(); } catch (e) { BF.err.report('render.afterResplit', e); }
+      BF.library._refreshShelves(true, 'render.afterResplit');
       try { BF.bus.emit(BF.EVENTS.BOOKSHELF); } catch (e) {}
     })();
   }, _undoable ? {
@@ -134,7 +134,7 @@ BF.library.resplitBook = async function (bookId) {
            连 meta 的章数/字数/每章字数/手动边界一起回到快照那一刻 */
         await BF.library.__restoreChapters(snap);
         try { if (BF.reader && BF.reader.clearPrefetch) BF.reader.clearPrefetch(); } catch (e) {}
-        try { BF.app.renderBookshelf(); BF.app.renderHome(); } catch (e) {}
+        BF.library._refreshShelves(true);
         if (BF.appState.currentBookId === bookId) { try { BF.reader.loadChapter(true); BF.reader.refreshDrawer(); } catch (e) {} }
         try { BF.bus.emit(BF.EVENTS.BOOKSHELF); } catch (e) {}
       })().catch(function (e) { BF.err.report('resplit.undo', e); });

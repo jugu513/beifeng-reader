@@ -81,7 +81,7 @@ BF.app.renameBook = function (id) {
       return arr;
     }).then(function (ok) {
       if (ok === false) return;
-      BF.app.renderBookshelf(); BF.app.renderHome();
+      BF.library._refreshShelves();
       BF.noti.success('已重命名为《' + t + '》');
     });
   });
@@ -231,7 +231,7 @@ BF.app._doDelete = async function (id) {
      只在彻底销毁这里挂——「移进回收站」必须无损可恢复，分组也跟着原样留着。 */
   try { await BF.shelf.purgeBook(id); } catch (e) { _failed++; BF.err.report('deleteBook.shelf', e); }
   try { BF.bus.emit(BF.EVENTS.BOOK_DELETED, id); } catch (e) {}
-  BF.app.renderBookshelf(); BF.app.renderHome();
+  BF.library._refreshShelves();
   return { ok: _failed === 0, failed: _failed };
 };
 /* ============================================================
@@ -306,7 +306,7 @@ BF.trash = (function () {
       }
     } catch (e) { BF.err.report('trash.ghostGuard', e); }
     try { uniq.forEach(function (id) { BF.appState.selectedBooks.delete(id); }); BF.app.updateBatch(); } catch (e) {}
-    BF.app.renderBookshelf(); BF.app.renderHome();
+    BF.library._refreshShelves();
     try { BF.bus.emit(BF.EVENTS.BOOKSHELF); } catch (e) {}
     renderIfOpen();
     return victims.length;
@@ -337,7 +337,7 @@ BF.trash = (function () {
     if (back === false) { BF.noti.error('写回书架失败，《' + BF.dom.esc(titleOf(it.meta)) + '》仍在回收站'); return false; }
     const cutOk = await dropOne(bid);
     if (cutOk === false) BF.log.warn('回收站：已回到书架但入站记录没删掉（写入失败），刷新后会同时出现在两处');
-    BF.app.renderBookshelf(); BF.app.renderHome();
+    BF.library._refreshShelves();
     renderIfOpen();
     BF.noti.success('《' + BF.dom.esc(titleOf(it.meta)) + '》已恢复到书架');
     return true;
@@ -412,7 +412,7 @@ BF.trash = (function () {
         if (_r && _r.ok === true) n++; else { failed.push(id); if (!_r) BF.err.report('trash.emptyOne', new Error('_doDelete 无返回')); }
       } catch (e) { failed.push(id); BF.err.report('trash.emptyOne', e); }
     }
-    BF.app.renderBookshelf(); BF.app.renderHome(); renderIfOpen();
+    BF.library._refreshShelves(); renderIfOpen();
     /* 提示必须与实际一致：删了 1 本却报「已清空」是假成功 ——
        失败那本的正文会留在库里（下次启动由 BF.heal.repairOrphans 收走），
        但用户有权知道这一本没删干净、以及去哪儿看原因。 */
