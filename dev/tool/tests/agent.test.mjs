@@ -2,7 +2,7 @@
    用法：node tool/tests/agent.test.mjs [母本路径] */
 import { readMaster, runBlock, fakeEnv, makeTally } from '../harness.mjs';
 
-const MASTER = process.argv[2] || 'work/北风V0.0.1-alpha.txt';
+const MASTER = process.argv[2] || 'work/北风V0.0.1-rc.txt';
 const src = readMaster(MASTER);
 const { check, report } = makeTally();
 

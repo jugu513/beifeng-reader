@@ -25,7 +25,7 @@ set "SELF=%~f0"
 set "NODEF=%TEMP%\bf_serve.js"
 set "PYF=%TEMP%\bf_serve.py"
 set "PSF=%TEMP%\bf_serve.ps1"
-set "APP=北风V0.0.1-alpha.html"
+set "APP=北风V0.0.1-rc.html"
 
 rem ---- ① 引擎探测 ----
 call :probe

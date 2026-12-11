@@ -13,11 +13,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { ROOT } from './patch.mjs';
+import { ROOT, PKG } from './patch.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SRC = path.join(ROOT, 'src');
-const MASTER = path.join(ROOT, '北风V0.0.1-alpha.txt');
+const MASTER = path.join(ROOT, PKG + '.txt');
 const TPL = path.join(SRC, 'index.template.html');
 const md5 = (p) => crypto.createHash('md5').update(fs.readFileSync(p)).digest('hex');
 

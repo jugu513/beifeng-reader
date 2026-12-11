@@ -1,7 +1,7 @@
 /* 能力画像跨会话持久化端到端：首轮未探明→观察落定→持久化→重启后直接走原生。
    用观测值驱动（不触网），模拟真实 GLM-4-Flash 回 tool_calls 的场景。 */
 import vm from 'node:vm'; import fs from 'node:fs';
-const src=fs.readFileSync(process.argv[2]||'work/北风V0.0.1-alpha.txt','utf8');
+const src=fs.readFileSync(process.argv[2]||'work/北风V0.0.1-rc.txt','utf8');
 let pass=0,fail=0; const ck=(n,c)=>{c?pass++:(fail++,console.log('FAIL '+n));};
 function boot(store){
   const BF={ CONFIG:{}, settings:{ get:(k)=> (k==='aiModel'?'glm-4-flash':store[k]), set:(k,v)=>{store[k]=v;} },

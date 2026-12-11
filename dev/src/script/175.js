@@ -475,7 +475,7 @@ BF.enh.v4 = (function () {
     try {
       /* 版本号：读全局显示值 BF.VERSION_DISPLAY，不写死 */
       const ver = document.getElementById('topbar-ver');
-      if (ver) ver.textContent = BF.VERSION_DISPLAY || 'V0.0.1-alpha';
+      if (ver) ver.textContent = BF.VERSION_DISPLAY || 'V0.0.1-rc';
     } catch (e) {}
     /* keydown 监听由模块资源系统登记，disable 时统一摘除（否则永不卸载） */
     if (BF.modules && BF.modules.resources) {

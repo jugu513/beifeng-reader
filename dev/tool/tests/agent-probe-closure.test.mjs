@@ -1,7 +1,7 @@
 /* 用 GLM-4-Flash 实测响应格式喂给真实 agentRun，验证探测闭环。纯逻辑、不触网。 */
 import vm from 'node:vm';
 import fs from 'node:fs';
-const src = fs.readFileSync(process.argv[2]||'work/北风V0.0.1-alpha.txt','utf8');
+const src = fs.readFileSync(process.argv[2]||'work/北风V0.0.1-rc.txt','utf8');
 const a = src.indexOf('BF.ai.agentRun = async function');
 const b = src.indexOf('\n};', a);
 const code = src.slice(a, b+3);

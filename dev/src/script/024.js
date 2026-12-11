@@ -323,11 +323,11 @@ BF.settings = (function () {
       if (!warm) return '';
       _s.warmth = 'off';
       _s.readerFilter = 'none';
-      return '「' + _skinLabel(ap) + '」是' + (axis === 'light' ? '浅' : '深') + '色主题，不能配暖色，已帮你关掉暖色和滤镜';
+      return '「' + _skinLabel(ap) + '」是' + (axis === 'light' ? '浅' : '深') + '色主题，不能配暖色，暖色和滤镜已关掉';
     }
     if ((t.warmth || t.readerFilter) && warm) {
       _s.appearance = (axis === 'light') ? 'light' : 'dark';
-      return '暖色不能配「' + _skinLabel(ap) + '」，已帮你换成「' + _skinLabel(_s.appearance) + (BF.SKIN_SUBS[_s.appearance] ? ' · ' + BF.SKIN_SUBS[_s.appearance] : '') + '」';
+      return '暖色不能配「' + _skinLabel(ap) + '」，已换成「' + _skinLabel(_s.appearance) + (BF.SKIN_SUBS[_s.appearance] ? ' · ' + BF.SKIN_SUBS[_s.appearance] : '') + '」';
     }
     return '';
   }

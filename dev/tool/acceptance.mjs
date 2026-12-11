@@ -39,7 +39,7 @@ const argOf = (k) => {
 if (argOf('help') || argv.includes('-h')) {
   console.log([
     '用法：node tool/acceptance.mjs [选项]',
-    '  --file=<路径>    审指定母本（默认 work/北风V0.0.1-alpha.txt）',
+    '  --file=<路径>    审指定母本（默认 work/<PKG>.txt）',
     '  --json           机器可读输出（抄基线表用）',
     '  --report-only    永远退出 0（写对照列时用）',
     '  --help           这一屏',

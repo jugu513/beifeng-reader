@@ -173,7 +173,7 @@ BF.qj = (function () {
         '</div>' +
         '<span class="qj-ticket__go">读 →</span></div>';
     }).join('')
-      : '<div class="qj-empty qj-empty--wide">' + (n ? '没有匹配「' + esc(shelfQ.q) + '」的书' : '书架空空 —— 导入第一本，或按 Ctrl O') + '</div>';
+      : '<div class="qj-empty qj-empty--wide">' + (n ? '没有匹配「' + esc(shelfQ.q) + '」的书' : '书架空空。导入第一本，或按 Ctrl O') + '</div>';
 
     const sortBtn = function (id, lb) {
       return '<button class="qj-qbtn' + (shelfQ.sort === id ? ' on' : '') + '" data-qj-sort="' + id + '">' + lb + '</button>';
@@ -245,7 +245,7 @@ BF.qj = (function () {
       { act: 'tts', ch: '声', t: '朗读开关', d: '当前书从头念起或停止；朗读中也可用 Ctrl 空格切换', live: true },
       { cmd: 'tts.stop', ch: '止', t: '停止朗读', d: '立刻安静，断点自动落盘' },
       { cmd: 'ws.focus', ch: '专', t: '番茄钟', d: '25 分钟专注一段，与白噪音搭着用' },
-      { cmd: 'ws.noise', ch: '噪', t: '白噪音', d: '雨声、篝火、翻页——环境伴读' },
+      { cmd: 'ws.noise', ch: '噪', t: '白噪音', d: '雨声、篝火、翻页，环境伴读' },
       { cmd: 'theme.cycle', ch: '肤', t: '轮换外观', d: '七档外观逐档换，含明暗与色板' },
       { cmd: 'data.autobackup', ch: '存', t: '立即备份', d: '全量快照落到本地' },
       { cmd: 'dev.console', ch: '码', t: 'DSL 终端', d: 'Ctrl Shift J，脚本驱动阅读器' },
