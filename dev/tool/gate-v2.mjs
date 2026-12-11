@@ -4,13 +4,15 @@ import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 
 /* gate-v2 · 当前版本闸门（2026-11-14 重建；判据与阈值不随版本放松）
-   默认审唯一测试输入 pre/target/（见 patch.mjs 的 TARGET）；argv[2] 可指任意快照做反证。
-   19 道判据经母本实测复核：结构判据跨版本不变，数值基线（内联 style ≤533、确认写点 ≥23、undo ≥9）未变。
+   默认审唯一测试输入 pre/target/（见 patch.mjs 的 TARGET）；argv[2] 可指任意快照做抽样复核。
+   18 道判据经母本实测复核：结构判据跨版本不变；数值棘轮以各判据内实际常量为准
+     （内联 style 基线 301 / 相对基线新增即红；确认通道唯一、计数由⑭继承；undo ≥9 已降级报告层）。
    ⑤⑮ 已闭环：⑤ 母本两处令牌谎报已删兜底；⑮ SKIN_ORDER/PALETTE_ORDER 随母本登记表走（现 8 档 / 4 色板，版本数据，判据不变）。
    路径单一真源在 patch.mjs；编辑母本在根，测试输入在 pre/target/，两者由 tool/deploy.mjs 同步。
-   2026-11-23：③ 从「比对不外发基线（永远 SKIP）」改为「内联验 5 个密钥保护机制锚点各 1 处」——
-     母本无硬编码密钥，那 5 处是保护用户密钥的代码；改后 ③ 真能跑、删了机制真会红，不再依赖外发文件。
-   argv[2] 可指历史快照做反证，证明判据真会红。旧版闸门见 gate.mjs。 */
+   2026-12-11：③（密钥保护机制在场）按 owner 要求停用——程序内已无硬编码密钥，
+     密钥字面量的形状与归档比对归 key-audit 职责；本闸门不再验此锚点，判据 19→18。
+   「证红反证」能力（pre/ 历史快照 + argv[2] 自证）按 owner 要求取消：不再保留快照、
+     也不声称 argv[2] 能证红，它只用于拿本闸门审任意指定快照。旧版闸门见 gate.mjs。 */
 import { ROOT, TXT, HTML, PRE, TARGET, TARGET_HTML } from './patch.mjs';
 const TMP = path.resolve(import.meta.dirname, '..', 'tmp');
 
@@ -54,32 +56,12 @@ styles.forEach((m, i) => {
 });
 gate('② CSS 配平', cssOk, `${styles.length} 个 style 块` + (cssNotes.length ? ' :: ' + cssNotes.join('; ') : ''));
 
-/* ③ 密钥保护机制在场 —— 2026-11-23 改造。
-   历史：这道闸门叫「密钥逐字节」，靠一个刻意不外发的基线 pre/baseline-v0.4.3.txt 比对
-   5 个锚点的全文。但 (1) 母本里根本没有硬编码密钥值，那 5 个锚点其实是「保护用户密钥的
-   机制代码」：PRIV_KEYS 真源/副本、_secretGate 函数、两个密钥输入框；(2) 基线不外发 ⇒
-   接手方手里这道闸门永远 SKIP，形同虚设。owner 指出「程序里没密钥了，闸门却还挂着
-   API 密钥比对」——于是改为内联结构断言：直接验这 5 个机制锚点各在场且恰好 1 处。
-   这样 ③ 不再依赖外发文件，真能跑、删了机制真会红；判据强度不降反升（原基线只比
-   有文件的那一方，现在无文件也能守）。若将来真往母本里写入密钥字面量，那是 key-audit
-   的职责（形状+归档比对），不在本闸门口径内。 */
-const SECRET_ANCHORS = [
-  ['PRIV_KEYS 真源', "const PRIV_KEYS = new Set(['aiApiKey'"],
-  ['PRIV_KEYS 副本', 'const PRIV_KEYS = BF.store.PRIV_KEYS ||'],
-  ['_secretGate 函数', 'async function _secretGate(label) {'],
-  ['密钥输入行 mimo', 'data-set-text="mimoApiKey"'],
-  ['密钥输入行 ai', 'data-set-text="aiApiKey"'],
-];
-const secretMissing = [], secretDup = [];
-for (const [name, needle] of SECRET_ANCHORS) {
-  const n = src.split(needle).length - 1;
-  if (n === 0) secretMissing.push(name);
-  else if (n > 1) secretDup.push(name + '×' + n);
-}
-gate('③ 密钥保护机制在场', secretMissing.length === 0 && secretDup.length === 0,
-  `5 个锚点各恰好 1 处` +
-  (secretMissing.length ? ' :: 缺失 ' + secretMissing.join('/') : '') +
-  (secretDup.length ? ' :: 重复 ' + secretDup.join('/') : ''));
+/* ③ 已停用（2026-12-11，owner 决定）——保留墓碑，不调用 gate()，不计入判据总数。
+   沿革：曾名「密钥逐字节」，比对不外发的 pre/baseline-v0.4.3.txt；因基线不外发⇒接手方
+   永远 SKIP，2026-11-23 改为内联验 5 个「保护用户密钥的机制代码」锚点各 1 处。
+   本次停用理由：程序内已无硬编码密钥，密钥字面量的形状与归档比对由 key-audit 承担，
+   本闸门再验一遍属重复；owner 明确 ③ 不用。停用的是判据本身（不绿不红、不计数），
+   不是把它吞成 SKIP——SKIP 只留给「环境缺件」，这里是主动摘除，故留墓碑说明。 */
 
 /* ④ txt / html 双生同步 —— 恒审编辑母本那一对（TXT/HTML），固定 import，不随 CHECK 漂移。
    历史：曾从 CHECK 派生 twinHtml，导致 --file 指历史快照时 ④ 跟着跑偏、违背"恒审母本"的承诺；
@@ -241,7 +223,7 @@ gate('⑪ 开合状态单一读点', clsOpenReads === 0 && handToggle === 0 && s
    下一个人加面板时照抄一句旧写法，功能照常、界面照常，单一事实源却已经破了一道。
    棘轮只设上限不设目标 —— 每项都是实测当前值 + 不许回潮；
    要抬高基线必须显式改这里的数字，而「改基线」这个动作本身就是评审。
-     (a) 全文内联 style=" 的处数。基线 542，各改前快照是 543–552。
+     (a) 全文内联 style=" 的处数。基线 301（历次 542→533→531→513→392→301，只降不升）。
      (b) 260 / 340 这两个数只准住在 --h-* / --w-toast 令牌里：CSS 别处再现一次，
          就是「同一个事实的第二个副本」回来了。同理模态外壳只准一条 .pk-panel.dlg-shell
          规则，各弹窗的差异只准走 --dlg-* —— 把 max-height:84vh 抄回 cssText，
@@ -251,15 +233,11 @@ gate('⑪ 开合状态单一读点', clsOpenReads === 0 && handToggle === 0 && s
          四个实测无效组员不得回组（<select> 不渲染伪元素 / 自身 overflow:hidden 把它裁掉），
          它们改走的 min-height 先例两条都得在场；共用伪元素必须横向也扩（left 为负），
          否则 30×30 那批方形按钮只能长高、到不了 32 宽。 */
-/* 上限 533（R1.4 并回时下调：539 → 533，交回件里「最近在读」空状态的
-   字号/居中写成了两份内联样式，外提成 .recent-empty 后一处都不留） */
-const INLINE_STYLE_CEIL = 321;
-/* 2026-11-23 增量判据：533 是数量棘轮（只收不放），但"只卡数量不卡位置"——
-   加一处内联 style 从 531→532 根本不红，直到 533 才拦，等于默许两处新增。
-   钉一条相对基线：任何新增（>BASELINE）即红，逼新增样式外提到 CSS。
-   这是棘轮收紧，不是放松；基线只能下调不能上调（下调=清掉一处内联）。
-   2026-11-25 维护批次：诊断/工作台 18 处 margin-top:18px 内联外提为 .pane-sec-gap 类，
-   基线 531 → 513（收紧 18 处）。 */
+/* 内联 style 唯一阈值 = 相对基线：任何新增（>BASELINE）即红，逼新增样式外提到 CSS。
+   基线只许下调不许上调（下调=清掉一处内联），改基线这个动作本身就是评审。
+   2026-12-11 删去原「硬顶 CEIL=321」：BASELINE 早已全覆盖它（>301 就红，永远到不了 321），
+   硬顶是个永不会触发的死阈值、只会让人困惑哪个说了算，故合并为单一口径。
+   沿革：533(R1.4)→531→513(工作台 18 处外提)→392(第一轮外提)→301(第二轮外提)。 */
 const INLINE_STYLE_BASELINE = 301;
 const inlineStyles = (src.match(/(?<![\w-])style="/g) || []).length;
 const SIZE_TOKEN_OK = ['--h-log', '--h-log-max', '--h-ai-thread', '--h-ai-result', '--h-stats-books', '--w-toast'];
@@ -292,7 +270,6 @@ const wideExpand = /left: -\d+px; right: -\d+px/.test(hot);
 const minHPrecedent = [/\.input, \.select, textarea\.input \{[^}]*min-height: 32px/s, /\.mr-ts-sel \{[^}]*min-height: 32px/s]
   .filter((re) => !re.test(cssAll)).length;
 const ratchet = [];
-if (inlineStyles > INLINE_STYLE_CEIL) ratchet.push(`内联 style ${inlineStyles} 超硬顶 ${INLINE_STYLE_CEIL}`);
 if (inlineStyles > INLINE_STYLE_BASELINE) ratchet.push(`内联 style 相对基线新增 ${inlineStyles - INLINE_STYLE_BASELINE} 处（${INLINE_STYLE_BASELINE}→${inlineStyles}，新增样式须外提 CSS；基线只许下调不许上调）`);
 if (sizeLost.length) ratchet.push('尺寸令牌缺失 ' + sizeLost.join('/'));
 if (sizeCopies.length) ratchet.push('260/340 副本回潮 ' + sizeCopies.join(' / '));
@@ -305,7 +282,7 @@ if (bannedBack.length) ratchet.push('无效组员回组 ' + bannedBack.join('/')
 if (!wideExpand) ratchet.push('共用伪元素横向不扩（方形控件到不了 32 宽）');
 if (minHPrecedent) ratchet.push('min-height 先例缺 ' + minHPrecedent + '/2');
 gate('⑫ S2 成果棘轮', ratchet.length === 0,
-  `内联 style ${inlineStyles}/${INLINE_STYLE_CEIL}（基线 ${INLINE_STYLE_BASELINE}）| 尺寸令牌 ${SIZE_TOKEN_OK.length - sizeLost.length}/6 在位·副本 ${sizeCopies.length} | 外壳规则 ${shellRules}/1·抄回 ${shellCopies} | 热区两组 ${posMembers.length}/${aftMembers.length} 成对·无效组员 ${bannedBack.length}·横扩 ${wideExpand ? '是' : '否'}·min-height 先例 ${2 - minHPrecedent}/2` +
+  `内联 style ${inlineStyles}（基线 ${INLINE_STYLE_BASELINE}·新增即红）| 尺寸令牌 ${SIZE_TOKEN_OK.length - sizeLost.length}/6 在位·副本 ${sizeCopies.length} | 外壳规则 ${shellRules}/1·抄回 ${shellCopies} | 热区两组 ${posMembers.length}/${aftMembers.length} 成对·无效组员 ${bannedBack.length}·横扩 ${wideExpand ? '是' : '否'}·min-height 先例 ${2 - minHPrecedent}/2` +
   (ratchet.length ? ' :: ' + ratchet.join(' · ') : ' · S2.6/2.7/2.8 三处成果均未回潮'));
 
 /* ⑬ 确认只有一个写点（R1.1 + R1.2 + R1.3-a）
