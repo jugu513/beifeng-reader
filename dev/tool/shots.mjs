@@ -80,17 +80,17 @@ class WS {
 /* 场景：id → 页面内执行的切换表达式（用公开 API，不注入样式）。
    切页后再延时等渲染稳定，截图前关掉通知气泡避免遮挡。 */
 const SCENES = [
-  ['01-reader',     `BF.app.go('reader')`],
-  ['02-workbench',  `BF.app.go('home')`],
+  ['01-reader',     `BF.uiStyle.set('classic');BF.settings.set('appearance','light');BF.theme.apply();BF.app.go('reader')`],
+  ['02-workbench',  `BF.uiStyle.set('classic');BF.app.go('home')`],
   ['03-settings',   `BF.settingsUI.open()`],
   ['04-dark-mode',  `BF.settings.set('appearance','dark');BF.theme.apply();BF.app.go('reader')`],
-  ['05-notes',      `BF.app.go('notes')`],
-  ['06-shelf',      `BF.app.go('bookshelf')`],
+  ['05-notes',      `BF.uiStyle.set('classic');BF.settings.set('appearance','light');BF.theme.apply();BF.app.go('notes')`],
+  ['06-shelf',      `BF.uiStyle.set('classic');BF.app.go('bookshelf')`],
   ['07-settings-appearance', `BF.settingsUI.open('appearance')`],
-  ['08-gazette-home',   `BF.uiStyle.set('gazette');BF.app.go('home')`],
+  ['08-gazette-home',   `BF.uiStyle.set('gazette');BF.settings.set('appearance','light');BF.theme.apply();BF.app.go('home')`],
   ['09-gazette-reader', `BF.uiStyle.set('gazette');BF.app.go('reader')`],
   ['10-gazette-settings',`BF.uiStyle.set('gazette');BF.settingsUI.open()`],
-  ['11-stats',      `BF.app.go('mine')`],
+  ['11-stats',      `BF.uiStyle.set('classic');BF.settings.set('appearance','light');BF.theme.apply();BF.app.go('mine');BF.statsPanel&&BF.statsPanel.open()`],
 ];
 
 (async () => {
@@ -128,11 +128,31 @@ const SCENES = [
       if (r === true) { ready = true; break; } await delay(250);
     }
     if (!ready) throw new Error('页面 BF 未就绪');
+    console.log('[SHOT] page-ready');
     await delay(400);
+    // 截图要的是「有正文的真实界面」：先造一本小样书并打开，空库状态拍出来是空白，
+    // 没法判断排版/配色有没有回归。已导入过就复用，不重复造。
+    const _seedR=await ws.eval(`(async()=>{try{
+      if(!(BF.library&&BF.library.importFile)) return 'no-lib';
+      var t=['第一章 风起','北风从山口灌进来，院里的老槐树先响，屋里的窗纸才跟着响。',
+        '他把书页压平，指尖沾了一点墨，读到「人事有代谢，往来成古今」时停了停。',
+        '第二章 夜读','灯芯剪短一半，光就收了回去，恰好落在字上，不晃眼。',
+        '窗外有人走过，脚步很轻；他没有抬头，只把下一页翻得更慢。',
+        '第三章 旧信','信纸发黄，折痕深得像一道旧伤。落款处的名字被水洇开，认不真切。',
+        '他把信放回匣子，匣子放回原处，像什么都没发生过。',
+        '第四章 雨停','雨停在傍晚。檐角还在滴水，一声一声，把院子里的寂静敲出层次。',
+        '他忽然想起很多年前也是这样的天气，只是那时他还不读这些书。',
+        '第五章 归途','路窄，草深，鞋底沾了泥。远处的灯一盏一盏亮起来，像有人在替他数时辰。'].join('\\n\\n');
+      var r=await BF.library.importFile(new File([t],'截图样书-'+Date.now()+'.txt',{type:'text/plain'}));
+      window.__shotBook=(r&&r.book&&r.book.id)||null;
+      if(window.__shotBook) await BF.app.openBook(window.__shotBook);
+      return JSON.stringify({status:r&&r.status,id:window.__shotBook,open:!!(BF.reader&&BF.reader.cur&&BF.reader.cur.book)});
+    }catch(e){return 'err:'+(e&&e.message||e)}})()`);
+    console.log('[SHOT] 样书='+JSON.stringify(_seedR));
     let done = 0;
     for (const [id, expr] of scenes) {
       // 每场景先回经典、清气泡，再执行切换表达式
-      await ws.eval(`(()=>{try{BF.uiStyle&&BF.uiStyle.set('classic')}catch(e){};try{var n=document.querySelector('.bf-noti-list,.bf-noti');if(n)n.innerHTML=''}catch(e){};})()`);
+      await ws.eval(`(()=>{try{BF.settingsUI&&BF.settingsUI.close()}catch(e){};try{BF.uiStyle&&BF.uiStyle.set('classic')}catch(e){};try{var n=document.querySelector('.bf-noti-list,.bf-noti');if(n)n.innerHTML=''}catch(e){};})()`);
       const r = await ws.eval(`(()=>{try{${expr};return 'ok'}catch(e){return 'err:'+(e&&e.message||e)}})()`);
       await delay(500);
       const shot = await ws.send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });

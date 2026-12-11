@@ -145,6 +145,14 @@ AI 服务、自定义端点和密钥都在「设置 → AI 服务」里。
 |---|---|
 | ![设置](screenshots/03-settings.png) | ![夜间模式](screenshots/04-dark-mode.png) |
 
+| gazette 首页 | gazette 阅读器 |
+|---|---|
+| ![gazette 首页](screenshots/08-gazette-home.png) | ![gazette 阅读器](screenshots/09-gazette-reader.png) |
+
+| gazette 设置 | 统计 |
+|---|---|
+| ![gazette 设置](screenshots/10-gazette-settings.png) | ![统计](screenshots/11-stats.png) |
+
 ## 目录结构
 
 ```
@@ -172,9 +180,9 @@ dev/                    开发者区（源码与工具，使用者不用管）
 
 ```bash
 md5sum 北风V0.0.1-alpha.html
-# 期望：ae33015e59beb96934111d073c9ae364
+# 期望：1b4876fbf5fbafce124e89dfefae0549
 wc -lc 北风V0.0.1-alpha.html
-# 期望：57642 行 / 3499105 字节
+# 期望：57637 行 / 3498934 字节
 ```
 
 程序完整时，仓库根的 `北风V0.0.1-alpha.html` 与 `index.html` 字节完全相同；`dev/` 里的契约副本由 `selfcheck` 自动验证。
