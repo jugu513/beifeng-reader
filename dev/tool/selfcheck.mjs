@@ -106,6 +106,21 @@ for (const f of files) {
 const consistent = hashes.length === 8 && hashes.every((h) => h === hashes[0]);
 if (consistent) say('  ✓ 八份一致（dev 6 + 仓库根发布 2）');
 else { say('  ✗ 八份不一致 —— dev↔仓库根未同步 / html 未重生成'); gateFail('fingerprint', '八份指纹不一致'); }
+/* 五处指纹的第五处（2026-12-11 纳入）：根 README 的「# 期望：xxxx 行 / yyyy 字节」。
+   此前只有四处 MD5 上闸门、行数靠人工同步，rc7 就漏过一次（停在 rc5 旧值）。
+   这里从实际母本 TXT 现算行列与 README 声明比对，不一致即红——隐性纪律显性化。 */
+const readmePath = path.join(PUB, 'README.md');
+if (fs.existsSync(readmePath)) {
+  const rm = fs.readFileSync(readmePath, 'utf8');
+  const mLines = rm.match(/期望[：:]\s*(\d+)\s*行\s*\/\s*(\d+)\s*字节/);
+  const actualTxt = fs.readFileSync(TXT);
+  const aLines = actualTxt.toString('utf8').split('\n').length - 1, aBytes = actualTxt.length;
+  if (!mLines) { say('  ✗ README 未找到「期望：N 行 / M 字节」声明'); gateFail('fingerprint', 'README 期望行列声明缺失'); }
+  else if (+mLines[1] !== aLines || +mLines[2] !== aBytes) {
+    say(`  ✗ README 期望 ${mLines[1]} 行/${mLines[2]} 字节 ≠ 实际 ${aLines} 行/${aBytes} 字节（第五处指纹漏同步）`);
+    gateFail('fingerprint', 'README 期望行列与实际母本不符');
+  } else say(`  ✓ 第五处指纹：README 期望 ${aLines} 行/${aBytes} 字节 与实际一致`);
+} else { say('  ✗ 根 README 缺失，无法核对第五处指纹'); gateFail('fingerprint', '根 README 缺失'); }
 say('');
 
 /* ② gate-v2 */
@@ -115,7 +130,9 @@ const gSummary = g.out.split('\n').find((l) => /═\s*\d+\/\d+/.test(l)) || '(�
 g.out.split('\n').filter((l) => /^\s+(PASS|FAIL|SKIP)\s/.test(l)).forEach((l) => say('  ' + l.trim()));
 say('  ' + (g.code === 0 ? '✓' : '✗') + ' ' + gSummary.trim());
 if (g.code !== 0) gateFail('gate-v2', '闸门有 FAIL');
-if (!/19\/19/.test(g.out)) { say('  ⚠ 未见 19/19——确认③判据是否接上、是否有闸门未过'); gateFail('gate-v2', '闸门非 19/19'); }
+/* 2026-12-11：③ 停用后判据 19→18；③ 曾两度改造（外发基线→密钥锚点→停用），
+   每次都靠这里卡住「判据数对不上」。数字写死是刻意——判据被静默摘除必须在这里红。 */
+if (!/18\/18/.test(g.out)) { say('  ⚠ 未见 18/18——确认判据是否齐全、是否有闸门未过'); gateFail('gate-v2', '闸门非 18/18'); }
 say('');
 
 /* ③ acceptance */
