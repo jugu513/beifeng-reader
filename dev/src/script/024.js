@@ -500,7 +500,7 @@ BF.settings = (function () {
     if (!set._applying) {
       (set._dirtyAt = set._dirtyAt || {})[k] = Date.now();
       /* 连值一起留：启动恢复可能在 set 之后才落盘，仅记时间戳无法把值补回来。 */
-      try { (set._dirtyVal = set._dirtyVal || {})[k] = (_cv && typeof _cv === 'object') ? JSON.parse(JSON.stringify(_cv)) : _cv; } catch (e) { (set._dirtyVal = set._dirtyVal || {})[k] = _cv; }
+      try { (set._dirtyVal = set._dirtyVal || {})[k] = (_cv && typeof _cv === 'object') ? BF.util.clone(_cv) : _cv; } catch (e) { (set._dirtyVal = set._dirtyVal || {})[k] = _cv; }
     }
     /* 转发地址被清空（任何路径：设置页 / DSL / 代码）⇒ 关掉「自动接入」标记，
        下次启动器启动不再回填，尊重用户「我不要代理」的选择。非空写入不动标记。 */
@@ -567,7 +567,7 @@ BF.settings = (function () {
      拿到引用就能绕过 set() 直接改（不入库、不广播），表现是「改了没生效」。 */
   function getCopy(k) {
     const v = get(k);
-    try { return v && typeof v === 'object' ? JSON.parse(JSON.stringify(v)) : v; } catch (e) { return v; }
+    try { return v && typeof v === 'object' ? BF.util.clone(v) : v; } catch (e) { return v; }
   }
   return { DEFAULTS, load, save, persist, set, get, getCopy, num, all, reset, patch, RANGES, clampRange, regEnum,
     _dirtyAt: function () { return set._dirtyAt || {}; }, _setApplying: function (v) { set._applying = !!v; },

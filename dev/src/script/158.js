@@ -301,7 +301,7 @@ BF.base = (function () {
     try {
       const obj = JSON.parse(s);
       if (obj && typeof obj === 'object' && !Array.isArray(obj)) {
-        const cp = JSON.parse(JSON.stringify(obj));
+        const cp = BF.util.clone(obj);
         BF.store.PRIV_KEYS.forEach(function (kk) { delete cp[kk]; });
         out = JSON.stringify(BF.store.stripPresetSecrets(cp), null, 2);
       }

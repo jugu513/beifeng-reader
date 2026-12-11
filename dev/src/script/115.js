@@ -248,7 +248,7 @@ BF.ai.runCard = async function (cardId, opts) {
               return arr;
             }).then(function (ok) {
               if (ok === false) return;
-              try { BF.app.renderBookshelf(); BF.app.renderHome(); } catch (e) { BF.err.report('render.afterSummarySave', e); }
+              BF.library._refreshShelves(true, 'render.afterSummarySave');
               BF.noti.success('AI 摘要已保存到本书信息');
             });
           }

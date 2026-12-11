@@ -188,7 +188,7 @@ BF.library.importFiles = async function (files, batchOpts) {
     BF.library._importCtrl = null;
     BF.app.closeImport();
     BF.library.__importing = false;
-    BF.app.renderBookshelf(); BF.app.renderHome();
+    BF.library._refreshShelves();
     if (ctrl.signal.aborted) {
       BF.noti.info('已取消导入' + (ok ? '：成功 ' + ok + ' 本' : '') + (fail ? '，失败 ' + fail + ' 本' : ''));
     } else if (ok || dup || skipped) {
@@ -442,13 +442,7 @@ BF.library.importFile = async function (file, opts) {
       }
     }
   } catch (e) { BF.err.report('import.pseudo', e); }
-  const book = {
-    id, title: name, size: file.size, importedAt: Date.now(),
-    totalChapters: chapters.length, currentChapter: 0, lastRead: null,
-    starred: false, tags: [], enc, src: 'file',
-    wordCount: chapters.reduce((s, c) => s + (c.content || '').length, 0),
-    chapterWords: chapters.map(c => (c.content || '').length),  /* 每章字数：进度按字数计算；无则回退章数 */
-  };
+  const book = BF.library._newBookRecord({ id: id, title: name, size: file.size, chapters: chapters, enc: enc, src: 'file' });
   /* 图片书（CBZ）：正文槽留空，图片存在章节记录的 img 字段里。
      书级 img 是读取侧的开关——getChapterText 短路成空串，搜索 / 朗读 /
      AI 摘要 / 导出这些只认文本的通路自动跳过；阅读器改走 getChapterImage 取图。 */
@@ -456,26 +450,11 @@ BF.library.importFile = async function (file, opts) {
   /* 正文入库前取消——尚未持久化
      任何状态，直接停止 */
   if (_aborted()) return { status: 'aborted' };
-    let _bodyFailed = false;
-    try {
-      var _putRc = await BF.library.__putChapters(id, chapters, function (doneN, totalN) {
+    const _bodyFailed = (await BF.library._writeChapterBody(book, chapters, {
+      onProgress: function (doneN, totalN) {
         if (BF.app && BF.app.setImport) BF.app.setImport(40 + Math.round(60 * doneN / (totalN || 1)), '写入正文 ' + doneN + '/' + (totalN || 1) + ' 章…');
-      });
-    } catch (e) {
-      BF.err.report('import.idb', e);
-      book._lsFallback = true;
-      /* IDB 与本地兜底双双失败 ⇒ 正文一条都没落进去。此时仍把书加进书架，
-         用户拿到的是一本「N 章、点开全空」的书：
-         它不在回收站、不会被自愈收走，只能手动再删一次。
-         与其留一本读不了的书，不如明说失败、放弃上架。 */
-      if (!BF.library.__lsFallback(id, chapters)) _bodyFailed = true;
-      else BF.noti.warn('IndexedDB 不可用，已回退本地存储');
-    }
-    /* 部分批次失败（腾退续写后仍败）：回执口径出声，不上抛——书照常上架，
-       缺的章节点开会显示读取失败。 */
-    if (!_bodyFailed && _putRc && _putRc.failed > 0) {
-      BF.noti.warn('《' + BF.dom.esc(name) + '》已存 ' + _putRc.written + ' 章、失败 ' + _putRc.failed + ' 章（缺章打开会显示读取失败，可释放空间后重新导入续写）');
-    }
+      },
+    })).failed;
     if (!_bodyFailed && BF.app && BF.app.setImport) BF.app.setImport(100, '入库完成 · 写书架…');
   /* 正文入库后、meta 提交前取消——
      回滚已入库章节（IDB 逐条删除；LS
@@ -483,62 +462,27 @@ BF.library.importFile = async function (file, opts) {
      meta 写失败回滚同范式，避免孤儿
      章节残留。 */
   if (_aborted()) {
-    for (let _ri = 0; _ri < (book.totalChapters || 0); _ri++) {
-      try { await BF.store.idbDelete(BF.store.K.CHAPTERS, id + '_' + _ri); } catch (e) { BF.err.report('import.cancel.rollback.chapter', e); }
-    }
-    try { await BF.store.idbDelete(BF.store.K.CHAPTER_TITLES, id); } catch (e) { BF.err.report('import.cancel.rollback.titles', e); }
-    if (book._lsFallback) {
-      for (let _ri = 0; _ri < (book.totalChapters || 0); _ri++) {
-        try { BF.store.lsRemove('chap_' + id + '_' + _ri); } catch (e) { BF.err.report('import.cancel.rollback.ls', e); }
-      }
-    }
+    await BF.library._purgeChapterRecords(id, book.totalChapters, 'import.cancel.rollback', { ls: !!book._lsFallback });
     return { status: 'aborted' };
   }
   if (_bodyFailed) {
     /* 正文一条都没落进去 ⇒ 不上架。先把可能写进去的半截章节回滚干净
        （IDB 与 LS 兜底两条路径都清），再明说哪一本失败、为什么。 */
-    for (let _bi = 0; _bi < (book.totalChapters || 0); _bi++) {
-      try { await BF.store.idbDelete(BF.store.K.CHAPTERS, id + '_' + _bi); } catch (e) { BF.err.report('import.bodyfail.chapter', e); }
-      try { BF.store.lsRemove('chap_' + id + '_' + _bi); } catch (e) { BF.err.report('import.bodyfail.ls', e); }
-    }
-    try { await BF.store.idbDelete(BF.store.K.CHAPTER_TITLES, id); } catch (e) { BF.err.report('import.bodyfail.titles', e); }
-    BF.noti.error('《' + BF.dom.esc(name) + '》正文写入失败（存储不可用或空间不足），本书未加入书架。可释放空间后重试。',
-      { action: { label: '查看运维台', run: function () { try { if (BF.workbench && BF.workbench.open) BF.workbench.open('data'); } catch (e) { BF.err.report('import.bodyfail.toLog', e); } } } });
+    await BF.library._purgeChapterRecords(id, book.totalChapters, 'import.bodyfail');
+    BF.library._bodyFailNotice(name);
     return { status: 'failed', name: name, error: '正文写入失败，本书未加入书架' };
   }
   /* books 声明必须与 importClipboard/importURL 通道对齐：
      漏掉 `const books = ...` 时 books.push(book) 直接 ReferenceError
      → 文件/拖拽导入 100% 崩溃。
      写走 mutate 串行通道，回调内只 push 入参 book、不读回调外状态；
-     mutate 返回 false = 写入失败，走下方逐条回滚路径。 */
-  const _pushed = await BF.store.mutate(BF.store.K.BOOKS_META, function (arr) {
-    arr = arr || [];
-    arr.push(book);
-    return arr;
-  });
-  /* meta 写失败回滚：meta 写入失败时删除已入库章节，
-     避免孤儿章节残留（配合 BF.heal.repairOrphans 双保险） */
-  if (_pushed === false) {
-    /* idbDelete 的抛错不可吞：此处 fire-and-forget 的拒绝会成为
-       unhandled rejection，必须逐条 await + 逐条捕获。 */
-    for (let _i = 0; _i < (book.totalChapters || 0); _i++) {
-      try { await BF.store.idbDelete(BF.store.K.CHAPTERS, id + '_' + _i); } catch (e) { BF.err.report('import.rollback.chapter', e); }
-      /* LS 兜底层的 chap_ 键也要收：chapters 落到 LS 层时正文在这里，
-         不清就成永久孤儿（meta 写失败⇒书未上架⇒删书级联和 repairOrphans 都收不到）。
-         lsRemove 不存在的键是空操作，无条件调用安全。 */
-      try { BF.store.lsRemove('chap_' + id + '_' + _i); } catch (e) { BF.err.report('import.rollback.ls', e); }
-    }
-    try { await BF.store.idbDelete(BF.store.K.CHAPTER_TITLES, id); } catch (e) { BF.err.report('import.rollback.titles', e); }
-    /* 回滚必须连第三层一起收：IDB 失败批写进的 OPFS 分批不在孤儿清单里，谁也收不走 */
-    try { await BF.library._dropOpfsBook(id); } catch (e) { BF.log.warn('导入回滚时清理 OPFS 失败：' + (e && e.message)); }
-    throw new Error('存储空间不足，本书未加入书架');
-  }
-  try { BF.bus.emit(BF.EVENTS.BOOKSHELF, book.id); } catch (e) {}
+     mutate 返回 false = 写入失败，由 _commitBookToShelf 统一做三层回滚并抛出。 */
+  await BF.library._commitBookToShelf(book);
   /* 单本入口也必须重绘书架：没有这一步，原生文件选择器
      pickAndImport 单选 / DSL 工具 importFile 导入后
      「导入成功」书架却无书。此处重绘幂等；
      批量入口的 finally 保留汇总提示不重复。 */
-  try { BF.app.renderBookshelf(); BF.app.renderHome(); } catch (e) { BF.err.report('render.afterImport', e); }
+  BF.library._refreshShelves(true, 'render.afterImport');
   /* 导入 AI 增强：开启且有 key 时，异步生成摘要/标签写回 meta（不阻塞导入完成） */
   /* 导入后 AI 增强：静默判定（不给提示）。此处是导入完成后的后台增强，
    不是用户主动点的功能——为一个可选增强弹一次「需要密钥」是纯噪音。
@@ -546,7 +490,7 @@ BF.library.importFile = async function (file, opts) {
   if (BF.settings.get('aiImportEnhance') && BF.ai.requireKey('导入增强', { silent: true })) {
     Promise.resolve().then(function () {
       BF.smart.importEnrich(id).then(function (ok) {
-        if (ok) { try { BF.app.renderBookshelf(); BF.app.renderHome(); } catch (e) { BF.err.report('render.afterEnrich', e); } }
+        if (ok) { BF.library._refreshShelves(true, 'render.afterEnrich'); }
       }).catch(function (e) { BF.err.report('import.enrich', e); });
     });
   }

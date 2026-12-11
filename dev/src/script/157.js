@@ -380,7 +380,7 @@ BF.workshop = (function () {
         });
         if (_pushed === false) BF.log && BF.log.warn('工坊制作的书籍条目写入失败（存储异常，如配额耗尽）');
         try { BF.bus.emit(BF.EVENTS.BOOKSHELF, id); } catch (e) {}
-        BF.app.renderBookshelf(); BF.app.renderHome();
+        BF.library._refreshShelves();
         BF.noti.success('已制作《' + book.title + '》' + book.totalChapters + ' 章');
         BF.app.openBook(id);
       } catch (e) {
@@ -418,7 +418,7 @@ BF.workshop = (function () {
         return arr;
       }).then(function (ok) {
         if (ok === false) { BF.log && BF.log.warn('批量作者写入失败，书架数据可能未更新'); return; }
-        BF.app.renderBookshelf(); BF.app.renderHome();
+        BF.library._refreshShelves();
         BF.noti.success('已为 ' + c + ' 本书设置作者');
       });
     });

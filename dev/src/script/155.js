@@ -65,7 +65,7 @@ BF.enh.showBookInfo = function (id) {
         }).then(function (ok) {
           if (okBtn) { okBtn.disabled = false; okBtn.textContent = '保存'; }
           if (ok === false) { say('保存失败：书可能已被删除，弹窗已保留你的修改'); return false; }
-          try { BF.app.renderBookshelf(); BF.app.renderHome(); } catch (e) {}
+          BF.library._refreshShelves(true);
           dismiss(); BF.modal.hide();
           BF.noti.success('书籍信息已更新');
           return true;

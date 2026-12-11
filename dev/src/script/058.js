@@ -101,13 +101,7 @@ BF.library.importURL = async function (url) {
     if (_aborted()) return _abortExit();
     const name = BF.library.cleanName(decodeURIComponent(u.pathname.split('/').pop() || '在线书籍').replace(BF.library.BOOK_EXT_RE, ''));
     const id = BF.library.newBookId();
-    const book = {
-      id, title: name, size: buf.byteLength, importedAt: Date.now(),
-      totalChapters: chapters.length, currentChapter: 0, lastRead: null,
-      starred: false, tags: [], enc: enc, src: 'url',
-      wordCount: chapters.reduce((s, c) => s + (c.content || '').length, 0),
-      chapterWords: chapters.map(c => (c.content || '').length),  /* 每章字数 */
-    };
+    const book = BF.library._newBookRecord({ id: id, title: name, size: buf.byteLength, chapters: chapters, enc: enc, src: 'url' });
     /* 图片书（CBZ）：与文件通道同一个开关，读取侧据此短路正文、改取图片 */
     if (chapters.some(function (c) { return c && c.img; })) book.img = 1;
     BF.app.setImport(70, '正在入库...');
@@ -119,56 +113,18 @@ BF.library.importURL = async function (url) {
       BF.app.closeImport();
       return null;
     }
-    let _bodyFailed = false;
-    try {
-      var _putRc = await BF.library.__putChapters(id, chapters);
-    } catch (e) {
-      BF.err.report('import.idb', e);
-      book._lsFallback = true;
-      /* 与文件通道同判据：双写皆败 ⇒ 正文一条没落进去，不上架「N 章、点开全空」的书。 */
-      if (!BF.library.__lsFallback(id, chapters)) _bodyFailed = true;
-      else BF.noti.warn('IndexedDB 不可用，已回退本地存储');
-    }
-    /* 部分批次失败（腾退续写后仍败）：回执口径出声，不上抛（同文件通道） */
-    if (!_bodyFailed && _putRc && _putRc.failed > 0) {
-      BF.noti.warn('《' + BF.dom.esc(name) + '》已存 ' + _putRc.written + ' 章、失败 ' + _putRc.failed + ' 章（缺章打开会显示读取失败，可释放空间后重新导入续写）');
-    }
+    const _bodyFailed = (await BF.library._writeChapterBody(book, chapters)).failed;
     if (_bodyFailed) {
-      for (let _bi = 0; _bi < (book.totalChapters || 0); _bi++) {
-        try { await BF.store.idbDelete(BF.store.K.CHAPTERS, id + '_' + _bi); } catch (e) { BF.err.report('import.bodyfail.chapter', e); }
-        try { BF.store.lsRemove('chap_' + id + '_' + _bi); } catch (e) { BF.err.report('import.bodyfail.ls', e); }
-      }
-      try { await BF.store.idbDelete(BF.store.K.CHAPTER_TITLES, id); } catch (e) { BF.err.report('import.bodyfail.titles', e); }
+      await BF.library._purgeChapterRecords(id, book.totalChapters, 'import.bodyfail');
       BF.app.closeImport();
-      BF.noti.error('《' + BF.dom.esc(name) + '》正文写入失败（存储不可用或空间不足），本书未加入书架。可释放空间后重试。',
-        { action: { label: '查看运维台', run: function () { try { if (BF.workbench && BF.workbench.open) BF.workbench.open('data'); } catch (e) { BF.err.report('import.bodyfail.toLog', e); } } } });
+      BF.library._bodyFailNotice(name);
       return null;
     }
     /* 写库走 mutate 串行通道。回调内只 push 入参 book。 */
-    const _pushed = await BF.store.mutate(BF.store.K.BOOKS_META, function (arr) {
-      arr = arr || [];
-      arr.push(book);
-      return arr;
-    });
-    /* meta 写失败回滚：与 importFile 同一路径（逐条 idbDelete + 逐条 try/catch）。
-       URL 通道必须有回滚：meta 写失败否则会留下不可见的孤儿章节。 */
-    if (_pushed === false) {
-      for (let _i = 0; _i < (book.totalChapters || 0); _i++) {
-        try { await BF.store.idbDelete(BF.store.K.CHAPTERS, id + '_' + _i); } catch (e) { BF.err.report('import.rollback.chapter', e); }
-        /* LS 兜底层的 chap_ 键也要收：chapters 落到 LS 层时正文在这里，
-           不清就成永久孤儿（meta 写失败⇒书未上架⇒删书级联和 repairOrphans 都收不到）。
-           lsRemove 不存在的键是空操作，无条件调用安全。 */
-        try { BF.store.lsRemove('chap_' + id + '_' + _i); } catch (e) { BF.err.report('import.rollback.ls', e); }
-      }
-      try { await BF.store.idbDelete(BF.store.K.CHAPTER_TITLES, id); } catch (e) { BF.err.report('import.rollback.titles', e); }
-      /* 回滚必须连第三层一起收：IDB 失败批写进的 OPFS 分批不在孤儿清单里，谁也收不走 */
-      try { await BF.library._dropOpfsBook(id); } catch (e) { BF.log.warn('导入回滚时清理 OPFS 失败：' + (e && e.message)); }
-      throw new Error('存储空间不足，本书未加入书架');
-    }
-    try { BF.bus.emit(BF.EVENTS.BOOKSHELF, book.id); } catch (e) {}
+    await BF.library._commitBookToShelf(book);
     BF.app.setImport(100, '完成');
     BF.app.closeImport();
-    BF.app.renderBookshelf(); BF.app.renderHome();
+    BF.library._refreshShelves();
     BF.library.importHistAdd({ name: name, size: buf.byteLength, fmt: '在线', status: 'ok', chapters: chapters.length, ms: Date.now() - _t0 });
     BF.noti.success('在线导入成功：《' + name + '》 ' + chapters.length + ' 章',
       (BF.next && BF.next.afterImport) ? BF.next.afterImport(book.id) : undefined);
