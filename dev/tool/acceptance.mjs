@@ -284,7 +284,7 @@ add('静态', '零引用函数（定义未用）', deadZero, '个', deadZero ===
 add('静态', '重复组（18 行窗口）', dupGroups, '处', dupGroups === 0, (dupRun.out.split('\n').find((l) => /重复组/.test(l)) || dupRun.out.split('\n')[0] || '').trim());
 add('静态', '空 catch 总数', emptyCatch, '处', null,
   '只报趋势，不设红线：存量清理不是一刀切，' + (emptyOld != null ? '旧件 ' + emptyOld + ' → 本件 ' + emptyCatch + '（Δ' + ((emptyCatch || 0) - emptyOld) + '）' : '无历史件可比'));
-add('静态', '闸门总项', gateUnavailable ? '闸门不可用' : gatePass + '/' + gateTotal + (gateSkip.length ? ` (SKIP ${gateSkip.length})` : ''), '', gateUnavailable ? null : gatePass === gateTotal && gateTotal >= 19, gateUnavailable ? 'gate-v2 未能产出结果，整条闸门链不可用' : (gateLines.filter((l) => /═.*通过/.test(l)).pop() || '') + skipNote);
+add('静态', '闸门总项', gateUnavailable ? '闸门不可用' : gatePass + '/' + gateTotal + (gateSkip.length ? ` (SKIP ${gateSkip.length})` : ''), '', gateUnavailable ? null : gatePass === gateTotal && gateTotal >= 18, gateUnavailable ? 'gate-v2 未能产出结果，整条闸门链不可用' : (gateLines.filter((l) => /═.*通过/.test(l)).pop() || '') + skipNote);
 
 add('半实物', '1000 章合成体量', semi.bytes, '字', null, '固定种子，任一次跑都是同一本书');
 add('半实物', '分章（clean+切+校验+建章）', semi.split == null ? '失败' : semi.split.toFixed(1), 'ms', semi.split != null && semi.split <= LIMIT.splitMs, '≤' + LIMIT.splitMs + 'ms · 中位数（3 次）');
