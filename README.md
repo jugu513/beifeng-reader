@@ -172,6 +172,12 @@ assets/收款码.png        微信收款码
 dev/                    开发者区（源码与工具，使用者不用管）
 ```
 
+> 这是**存储库**的内容：源码、判据基准与文档。
+> 给你下载的**发布资产**（成品单文件、绿色免安装包）在
+> [Releases](https://github.com/jugu513/beifeng-reader/releases) 与
+> [Pages](https://jugu513.github.io/beifeng-reader/)，两者不互相混装。
+> 界线说明见 `dev/docs/资产边界.md`，由 `dev/tool/repo-boundary.mjs` 判红守护。
+
 ## 怎么确认拿到的是完整程序
 
 最简单的方式是双击 `校验文件.bat`，它会自动比对官方指纹并给出结论。
