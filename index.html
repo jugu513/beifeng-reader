@@ -4479,6 +4479,22 @@ body.reduce-motion .add-card:hover { transform: none; }
 .u-dim-12.u-dim-12{font-size:12px;color:var(--text-dim)}
 .u-mb-16.u-mb-16{margin-bottom:16px}
 .u-ml-6.u-ml-6{margin-left:6px}
+.u-fixed-weak.u-fixed-weak{flex:0 0 auto;color:var(--text-weak)}
+.u-row-between-6.u-row-between-6{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.u-h-strong.u-h-strong{font-weight:600;margin-bottom:8px;color:var(--text)}
+.u-meta-12.u-meta-12{font-size:12px;color:var(--text-weak)}
+.u-row-end-8.u-row-end-8{display:flex;gap:8px;justify-content:flex-end}
+.u-w-full-mt4.u-w-full-mt4{width:100%;margin-top:4px}
+.u-mt-6.u-mt-6{margin-top:6px}
+.u-ml-auto.u-ml-auto{margin-left:auto}
+.u-sub-16.u-sub-16{margin-bottom:12px;font-size:16px}
+.u-mb-12.u-mb-12{margin-bottom:12px}
+.u-m-0-0-10.u-m-0-0-10{margin:0 0 10px}
+.u-mono-20.u-mono-20{font-family:var(--mono);font-size:20px}
+.u-noshrink.u-noshrink{flex-shrink:0}
+.u-row-4-fixed.u-row-4-fixed{display:flex;gap:4px;flex-shrink:0}
+.u-warning-ink.u-warning-ink{color:var(--warning-ink)}
+.u-border-accent.u-border-accent{border-color:var(--accent);color:var(--accent-ink)}
 /* ============================================================
    北风 · 界面与交互升级
    一、DSL 终端（终端式 REPL 重排为工作区）
@@ -4831,7 +4847,26 @@ body.reduce-motion .dwb-code { transition: none; }
 }
 body.reduce-motion #dsl-console { transition: opacity var(--dur-base), visibility var(--dur-base); transform: translate(-50%, -50%); }
 body.reduce-motion #dsl-console.open { transform: translate(-50%, -50%); }
+.u-mb-sp3.u-mb-sp3{margin-bottom:var(--sp-3)}
+.u-pad-8-12.u-pad-8-12{padding:8px 12px}
+.u-row-6-center.u-row-6-center{display:flex;gap:6px;align-items:center}
+.u-pointer.u-pointer{cursor:pointer}
+.u-accent-11-fixed.u-accent-11-fixed{color:var(--accent-ink);font-size:11px;flex-shrink:0}
+.u-ellipsis-main.u-ellipsis-main{color:var(--text);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.u-note-10.u-note-10{color:var(--text-weak);font-size:10px;margin-top:2px}
+.u-grow-min.u-grow-min{flex:1;min-width:0}
+.u-fs-14.u-fs-14{font-size:14px}
+.u-copy-12.u-copy-12{font-size:12px;color:var(--text-weak);line-height:1.6;margin-bottom:8px}
+.u-mt-10.u-mt-10{margin-top:10px}
+.u-text.u-text{color:var(--text)}
+.u-mono.u-mono{font-family:var(--mono)}
+.u-op-60.u-op-60{opacity:.6}
+.u-mt-8.u-mt-8{margin-top:8px}
+.u-box-12.u-box-12{border:1px solid var(--border);border-radius:var(--r-sm);padding:8px 10px;font-size:12px}
+.u-label-11.u-label-11{color:var(--text-weak);font-size:11px;margin-bottom:4px}
+.u-cap-110.u-cap-110.u-cap-110{max-width:110px;font-size:12px}
 </style>
+
 
 <style>
 /* ===== 增强层 V4 样式 ===== */
@@ -5755,8 +5790,8 @@ body.a-line .noti-card {
     </button>
     <span class="tts-status" id="tts-status-label2"></span>
     <button class="focus-chip" data-focus-chip="" hidden="" title="番茄钟运行中，点击打开面板"><span class="focus-chip__time">25:00</span><span class="focus-chip__label">休息中</span><span class="focus-chip__bar u-w-full" ></span></button>    <span class="topbar-spacer"></span>
-    <div class="bf-sel-trigger" role="combobox" aria-haspopup="listbox" aria-expanded="false" tabindex="0" aria-label="标签筛选"><span class="bf-sel-val">全部标签</span><svg class="bf-sel-arw" viewBox="0 0 10 6" width="10" height="6" aria-hidden="true"><path d="M0 1l5 5 5-5z" fill="currentColor"></path></svg></div><select class="select bf-sel-native" id="tag-filter" aria-label="标签筛选" style="max-width:110px;font-size:12px" data-tag-filter=""><option value="">全部标签</option></select>
-    <div class="bf-sel-trigger" role="combobox" aria-haspopup="listbox" aria-expanded="false" tabindex="0" aria-label="分组筛选"><span class="bf-sel-val">全部分组</span><svg class="bf-sel-arw" viewBox="0 0 10 6" width="10" height="6" aria-hidden="true"><path d="M0 1l5 5 5-5z" fill="currentColor"></path></svg></div><select class="select bf-sel-native" id="group-filter" aria-label="分组筛选" style="max-width:110px;font-size:12px" data-group-filter=""><option value="">全部分组</option></select>
+    <div class="bf-sel-trigger" role="combobox" aria-haspopup="listbox" aria-expanded="false" tabindex="0" aria-label="标签筛选"><span class="bf-sel-val">全部标签</span><svg class="bf-sel-arw" viewBox="0 0 10 6" width="10" height="6" aria-hidden="true"><path d="M0 1l5 5 5-5z" fill="currentColor"></path></svg></div><select class="select bf-sel-native u-cap-110" id="tag-filter" aria-label="标签筛选" data-tag-filter=""><option value="">全部标签</option></select>
+    <div class="bf-sel-trigger" role="combobox" aria-haspopup="listbox" aria-expanded="false" tabindex="0" aria-label="分组筛选"><span class="bf-sel-val">全部分组</span><svg class="bf-sel-arw" viewBox="0 0 10 6" width="10" height="6" aria-hidden="true"><path d="M0 1l5 5 5-5z" fill="currentColor"></path></svg></div><select class="select bf-sel-native u-cap-110" id="group-filter" aria-label="分组筛选" data-group-filter=""><option value="">全部分组</option></select>
     <button class="btn btn-sm btn-icon" data-shelf-manage="" title="分组管理" aria-label="分组管理"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 7h6l2 2h10v10H3z"></path><path d="M3 7V5h6"></path></svg></button>
     <button class="btn btn-sm btn-icon noti-bell" data-noti-bell="" title="通知中心" aria-label="通知中心"><span class="noti-bell-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg></span><span class="noti-bell__n">3</span></button>
     <button class="btn btn-sm btn-icon" data-more-menu="shelf" title="更多" aria-label="更多操作">
@@ -9284,7 +9319,7 @@ body[data-ui="gazette"] [hidden] { display: none !important; }
          面板按钮转取消 + ESC（importFiles 注册
          一次性 keydown）；取消后清理中间态
          （已入库章节逐条回滚，importFile 内） -->
-    <button class="btn btn-xs" id="import-cancel" style="margin-top:6px">取消导入</button>
+    <button class="btn btn-xs u-mt-6" id="import-cancel" >取消导入</button>
   </div>
 </div>
 
@@ -15517,7 +15552,7 @@ BF.app.recentCardHTML = function (b) {
   /* 最近在读的横条也给一条进度环：和书架卡同一份读数，不在两处各算一遍。
      读数口径与 _shelfCardHTML 共用 recFor（老数据镜像退回也一致）。 */
   const _p = Math.round(BF.reader.bookFrac(b, BF.reader.recFor(b, BF.store.lsGetMemo(BF.store.K.READING_STATE, {}) || {})) * 100);
-  return '<div class="book-card" style="cursor:pointer" data-open-book="' + BF.dom.escAttr(b.id) + '">' +
+  return '<div class="book-card u-pointer" data-open-book="' + BF.dom.escAttr(b.id) + '">' +
     '<div class="cover cover-art" style="' + BF.util.coverArt(t) + '">' +
     '<span class="seal" aria-hidden="true">' + BF.dom.esc(t.charAt(0) || '?') + '</span>' +
     '<span class="vtitle" aria-hidden="true">' + BF.dom.esc(t.slice(0, 8)) + '</span>' +
@@ -24589,9 +24624,9 @@ BF.reader.renderBookmarks = function (c) {
          点条目却只切章、落在章首，等于把存下来的坐标丢掉——
          委托那一处已经会按 pos 定位并高亮，这里只管把坐标交出去。 */
       return '<div class="drawer-item"' + (_ch !== null ? ' data-goto-ch="' + _ch + '"' : '') + (_ch !== null && _off !== null ? ' data-goto-pos="' + _off + '"' : '') + ' style="padding:8px 10px;border:1px solid var(--border);border-radius:var(--r-sm);font-size:12px;cursor:pointer">' +
-        '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px">' +
+        '<div class="u-row-between-6" >' +
         '<span class="u-accent-ink" >第' + ((_ch !== null ? +_ch : 0) + 1) + '章</span>' +
-        '<span style="display:flex;gap:4px;flex-shrink:0">' +
+        '<span class="u-row-4-fixed" >' +
         (_ch !== null && _off !== null ? '<button class="btn btn-xs" data-goto-origin="' + _ch + '" data-origin-off="' + _off + '">原文</button>' : '') +
         '<button class="btn btn-xs" data-del-bm="' + x.bi + '">删除</button></span></div>' +
         (bm.text ? '<div style="color:var(--text-dim);margin-top:4px">' + BF.dom.esc(bm.text.slice(0, 80)) + '</div>' : '<div style="color:var(--text-weak);margin-top:4px">（位置书签）</div>') +
@@ -24613,9 +24648,9 @@ BF.reader.renderNotes = function (c) {
     notes.map(function (n) {
       const _ch = BF.dom.intAttr(n.chapterIdx), _off = BF.dom.intAttr(n.charOffset);
       return '<div style="padding:8px 10px;border:1px solid var(--border);border-radius:var(--r-sm);font-size:12px">' +
-        '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px">' +
+        '<div class="u-row-between-6" >' +
         '<span class="pk-hl-' + BF.dom.esc(n.color || 'yellow') + '" style="padding:0 4px">' + BF.dom.esc((n.text || '').slice(0, 60)) + '</span>' +
-        '<span style="display:flex;gap:4px;flex-shrink:0">' +
+        '<span class="u-row-4-fixed" >' +
         (_ch !== null && _off !== null ? '<button class="btn btn-xs" data-goto-origin="' + _ch + '" data-origin-off="' + _off + '">原文</button>' : '') +
         '<button class="btn btn-xs" data-edit-hl="' + BF.dom.escAttr(n.id) + '">批注</button>' +
         '<button class="btn btn-xs" data-del-note="' + BF.dom.escAttr(n.id) + '">删除</button></span></div>' +
@@ -26185,7 +26220,7 @@ BF.reader.renderVocab = function (c) {
     if (!v) return;
     const st = v.status || 'unknown';
     card.innerHTML = _flipped
-      ? '<div style="font-size:15px;line-height:1.7;color:var(--text-dim)">「' + BF.dom.esc(v.word) + '」<br/><br/>出自 第' + ((v.chapterIdx || 0) + 1) + ' 章' + (v.ctx ? '<br/><span style="font-size:12px;color:var(--text-weak)">' + BF.dom.esc(v.ctx) + '</span>' : '') + '<br/><span style="font-size:11px;color:' + (st === 'mastered' ? 'var(--success-ink)' : 'var(--warning-ink)') + '">' + (st === 'mastered' ? '已掌握' : st === 'known' ? '认识' : '未掌握') + '</span>' + '<br/><span data-vocab-goto="' + BF.dom.escAttr(v.word) + '" data-vocab-goto-ch="' + ((v.chapterIdx || 0)) + '" style="font-size:12px;color:var(--accent-ink);cursor:pointer;text-decoration:underline">回到原文</span></div>'
+      ? '<div style="font-size:15px;line-height:1.7;color:var(--text-dim)">「' + BF.dom.esc(v.word) + '」<br/><br/>出自 第' + ((v.chapterIdx || 0) + 1) + ' 章' + (v.ctx ? '<br/><span class="u-meta-12" >' + BF.dom.esc(v.ctx) + '</span>' : '') + '<br/><span style="font-size:11px;color:' + (st === 'mastered' ? 'var(--success-ink)' : 'var(--warning-ink)') + '">' + (st === 'mastered' ? '已掌握' : st === 'known' ? '认识' : '未掌握') + '</span>' + '<br/><span data-vocab-goto="' + BF.dom.escAttr(v.word) + '" data-vocab-goto-ch="' + ((v.chapterIdx || 0)) + '" style="font-size:12px;color:var(--accent-ink);cursor:pointer;text-decoration:underline">回到原文</span></div>'
       : '<div class="vocab-word" style="font-size:22px;font-weight:700;color:var(--text)">' + BF.dom.esc(v.word) + '</div><div style="font-size:12px;color:var(--text-weak);margin-top:8px">点击翻面</div>';
     info.textContent = (list.indexOf(v) + 1) + ' / ' + list.length + '（' + all.filter(function (x) { return (x.status || 'unknown') === 'unknown'; }).length + ' 未掌握）';
     nav.innerHTML = _flipped
@@ -26355,12 +26390,12 @@ BF.reader.renderMarks = function (c) {
     /* 问 AI：标注出处随问书注入研读中心取材，回答下方附出处卡片可定位原文 */
     const askBtn = '<button class="btn btn-xs" data-marks-ask="' + i + '">问 AI</button>';
     return '<div style="padding:7px 8px;border:1px solid var(--border);border-radius:var(--r-sm);font-size:12px;margin-bottom:4px">' +
-      '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px">' +
-      '<span style="color:var(--accent-ink);font-size:11px;flex-shrink:0">[' + it.type + ']</span>' +
-      '<span style="color:var(--text);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + BF.dom.esc(it.text) + '</span>' +
-      '<span style="display:flex;gap:4px;flex-shrink:0">' + gotoBtn + askBtn + delBtn + '</span></div>' +
+      '<div class="u-row-between-6" >' +
+      '<span class="u-accent-11-fixed" >[' + it.type + ']</span>' +
+      '<span class="u-ellipsis-main" >' + BF.dom.esc(it.text) + '</span>' +
+      '<span class="u-row-4-fixed" >' + gotoBtn + askBtn + delBtn + '</span></div>' +
       (it.note ? '<div style="color:var(--text-dim);margin-top:3px;font-size:11px">批注：' + BF.dom.esc(it.note) + '</div>' : '') +
-      '<div style="color:var(--text-weak);font-size:10px;margin-top:2px">' + chLabel + (time ? ' · ' + time : '') + '</div></div>';
+      '<div class="u-note-10" >' + chLabel + (time ? ' · ' + time : '') + '</div></div>';
   }).join('');
   const emptyFiltered = !shown.length
     ? '<div class="cmdk-empty">该分类暂无标注，点「全部」看其他</div>' : '';
@@ -33624,7 +33659,7 @@ BF.ai.promptEditor = (function () {
     var body = document.getElementById('ai-prompts-body');
     if (!body) return;
     body.innerHTML = BF.ai.promptKeys().map(function (k) {
-      return '<div style="margin-bottom:12px"><label style="display:block;font-size:12px;color:var(--text-dim);margin-bottom:4px">' + (LABELS[k] || k) + ' <code style="opacity:.6">' + k + '</code></label>' +
+      return '<div class="u-mb-12" ><label style="display:block;font-size:12px;color:var(--text-dim);margin-bottom:4px">' + (LABELS[k] || k) + ' <code class="u-op-60" >' + k + '</code></label>' +
         '<textarea data-prompt-key="' + k + '" class="input" style="width:100%;min-height:64px;font-size:12px;line-height:1.5">' + BF.dom.esc(BF.ai.prompts[k] || '') + '</textarea>' +
         (BF.ai.prompts[k] !== BF.ai._promptDefaults[k] ? '<button class="btn btn-xs" data-prompt-reset="' + k + '" style="margin-top:4px">恢复此项默认</button>' : '') + '</div>';
     }).join('') +
@@ -34946,7 +34981,7 @@ BF.ai.showAdvice = function (items, opts) {
            被解析为 `A + (+B)`——一元 `+` 把后面整段 HTML 转成 NaN，
            整行只剩 `<div class="adv-row">NaN`，复选框与文案全部消失。 */
         '<input type="checkbox" class="bf-check" data-adv-pick="' + i + '" aria-label="' + BF.dom.escAttr(it.spec.cn) + '"/>' +
-        '<span style="flex:1;min-width:0">' +
+        '<span class="u-grow-min" >' +
           '<span style="display:block;font-size:13px;color:var(--text)">' + BF.dom.esc(it.spec.cn) +
             ' <code style="opacity:.55;font-size:11px">' + BF.dom.esc(it.k) + '</code></span>' +
           '<span style="display:block;font-size:11px;color:var(--text-weak)">' +
@@ -36151,18 +36186,18 @@ BF.aiUI = (function () {
       /* Agent 运行状态条：跑的时候有呼吸点与扫光，跑完留一句"已完成 · 用时"再自己收起 */
       '<div id="ai-agent-strip" hidden></div>' +
       /* 历史对话：默认收起，点头部「历史」展开（一列会话，按最后活动排序） */
-      '<div id="ai-history-wrap" hidden style="margin:0 0 10px"></div>' +
-      '<div id="ai-notes" style="margin:0 0 10px"></div>' +
+      '<div class="u-m-0-0-10" id="ai-history-wrap" hidden ></div>' +
+      '<div class="u-m-0-0-10" id="ai-notes" ></div>' +
       /* 任务面板：默认收起，点头部「任务」展开 */
-      (_assistant ? '' : '<div id="ai-cards-wrap" hidden style="margin:0 0 10px"><div id="ai-cards"></div></div>') +
+      (_assistant ? '' : '<div class="u-m-0-0-10" id="ai-cards-wrap" hidden ><div id="ai-cards"></div></div>') +
       '<div id="ai-thread"></div>' +
       /* 推理过程（深度思考模型才有）：回答上方一块默认折叠的「已深度思考 · N s · M 字」 */
       '<div id="ai-reason"></div>' +
       '<div id="ai-result"></div>' +
       /* 标注出处卡片容器（问书注入标注时，回答下方附出处） */
-      '<div id="ai-ann-src" style="margin-top:8px"></div>' +
+      '<div class="u-mt-8" id="ai-ann-src" ></div>' +
       /* AI 回答引用出处卡片容器（引用文本反查定位锚） */
-      '<div id="ai-cite-src" style="margin-top:8px"></div>' +
+      '<div class="u-mt-8" id="ai-cite-src" ></div>' +
       '<div id="ai-actions" style="margin-top:10px;display:flex;gap:8px">' +
       '<button class="btn btn-xs" data-ai-rerun style="display:none">重新生成</button></div>' +
       /* 输入区：多行、Enter 发送 / Shift+Enter 换行；「发送」与「停止」同一行 */
@@ -36442,11 +36477,11 @@ BF.aiUI = (function () {
       const box = document.getElementById('ai-ann-src');
       if (!box || !ann) return;
       box.innerHTML =
-        '<div style="border:1px solid var(--border);border-radius:var(--r-sm);padding:8px 10px;font-size:12px">' +
-        '<div style="color:var(--text-weak);font-size:11px;margin-bottom:4px">标注出处（随本次问书注入）</div>' +
-        '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px">' +
+        '<div class="u-box-12" >' +
+        '<div class="u-label-11" >标注出处（随本次问书注入）</div>' +
+        '<div class="u-row-between-6" >' +
         '<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text-dim)">《' + BF.dom.esc(ann.title || '') + '》第' + ((ann.chapterIdx || 0) + 1) + '章 · ' + BF.dom.esc(String(ann.text || '').slice(0, 80)) + '</span>' +
-        '<button class="btn btn-xs" data-ai-ann-goto style="flex-shrink:0">定位原文</button></div></div>';
+        '<button class="btn btn-xs u-noshrink" data-ai-ann-goto >定位原文</button></div></div>';
       const g = box.querySelector('[data-ai-ann-goto]');
       if (g) g.addEventListener('click', function () { _gotoAnn(ann); });
     }
@@ -36604,12 +36639,12 @@ BF.aiUI = (function () {
         return;
       }
       box.innerHTML =
-        '<div style="border:1px solid var(--border);border-radius:var(--r-sm);padding:8px 10px;font-size:12px">' +
-        '<div style="color:var(--text-weak);font-size:11px;margin-bottom:4px">引用出处（反查原文定位）</div>' +
+        '<div class="u-box-12" >' +
+        '<div class="u-label-11" >引用出处（反查原文定位）</div>' +
         res.cites.map(function (c, i) {
           return '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:4px">' +
             '<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text-dim)">《' + BF.dom.esc(c.title || '') + '》第' + (c.chapterIdx + 1) + '章 · ' + BF.dom.esc(String(c.text || '').slice(0, 80)) + '</span>' +
-            '<button class="btn btn-xs" data-ai-cite-goto="' + i + '" style="flex-shrink:0">定位原文</button></div>';
+            '<button class="btn btn-xs u-noshrink" data-ai-cite-goto="' + i + '" >定位原文</button></div>';
         }).join('') + '</div>';
       box.querySelectorAll('[data-ai-cite-goto]').forEach(function (btn) {
         btn.addEventListener('click', function () {
@@ -36962,17 +36997,17 @@ BF.annAcross = (function () {
        入口：给缺 chapterIdx 条目渲染按钮是死胡同
        （gotoChapter(0) 后三段定位全不命中、无反馈） */
     const gotoBtn = (typeof it.ch === 'number')
-      ? '<button class="btn btn-xs" data-ann-across-goto="' + i + '" style="flex-shrink:0">定位</button>' : '';
+      ? '<button class="btn btn-xs u-noshrink" data-ann-across-goto="' + i + '" >定位</button>' : '';
     /* 章号呈现：缺 chapterIdx 标「（未定位）」，
        不能按 (it.ch || 0) + 1 误呈「第1章」 */
     const chLabel = (typeof it.ch === 'number')
       ? '第' + (it.ch + 1) + '章' : '（未定位）';
     return '<div style="padding:6px 8px;border:1px solid var(--border);border-radius:var(--r-sm);font-size:12px;margin-bottom:4px">' +
-      '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px">' +
-      '<span style="color:var(--accent-ink);font-size:11px;flex-shrink:0">[' + it.type + ']</span>' +
-      '<span style="color:var(--text);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + BF.dom.esc(it.text) + '</span>' +
+      '<div class="u-row-between-6" >' +
+      '<span class="u-accent-11-fixed" >[' + it.type + ']</span>' +
+      '<span class="u-ellipsis-main" >' + BF.dom.esc(it.text) + '</span>' +
       gotoBtn + '</div>' +
-      '<div style="color:var(--text-weak);font-size:10px;margin-top:2px">' + chLabel +
+      '<div class="u-note-10" >' + chLabel +
       (bookTitle ? ' · 《' + BF.dom.esc(bookTitle) + '》' : '') +
       (time ? ' · ' + time : '') + '</div>' +
       /* 标签徽章。无标签时整段不渲染，不留空占位行 */
@@ -37925,9 +37960,9 @@ BF.statsPanel = (function () {
          不该跟着消失。一次 streakInfo 取全，两处口径同源。 */
       const _si = BF.stats.streakInfo ? BF.stats.streakInfo() : { current: BF.stats.streak(), best: 0 };
       const _fmtH = function (sec) { return sec >= 3600 ? (Math.round(sec / 360) / 10) + 'h' : Math.round(sec / 60) + 'm'; };
-      nums.innerHTML = '<div style="display:flex;gap:20px;flex-wrap:wrap"><div><span style="font-family:var(--mono);font-size:20px">' + totalTxt + '</span> ' + totalUnit + '</div>' +
-        '<div><span style="font-family:var(--mono);font-size:20px">' + Math.round(weekSec / 60) + '</span> 分钟近7天</div>' +
-        '<div><span style="font-family:var(--mono);font-size:20px">' + BF.stats.todayDisplay() + '</span> 分钟今天</div></div>' +
+      nums.innerHTML = '<div style="display:flex;gap:20px;flex-wrap:wrap"><div><span class="u-mono-20" >' + totalTxt + '</span> ' + totalUnit + '</div>' +
+        '<div><span class="u-mono-20" >' + Math.round(weekSec / 60) + '</span> 分钟近7天</div>' +
+        '<div><span class="u-mono-20" >' + BF.stats.todayDisplay() + '</span> 分钟今天</div></div>' +
         '<div class="stat-periods" aria-label="连续阅读与自然周期汇总">' +
         '<span>当前连续 ' + _si.current + ' 天 · 最佳 ' + _si.best + ' 天</span>' +
         '<span>本周（自然周）' + _fmtH(_wk.sec) + ' · ' + _wk.activeDays + '/' + _wk.days + ' 天</span>' +
@@ -37980,7 +38015,7 @@ BF.statsPanel = (function () {
         fWeek = Math.round(BF.stats.windowSum(fd, 7) / 60);
       } catch (e) { BF.log && BF.log.warn('store.专注日账读取失败，今日/本周专注会显示为 0 分钟：' + (e && e.message)); }
       sf.innerHTML = '<div style="font-size:12px;color:var(--text-dim);display:flex;justify-content:space-between;padding:3px 0">' +
-        '<span>今日专注</span><span style="font-family:var(--mono)">' + fToday + ' 分钟' +
+        '<span>今日专注</span><span class="u-mono" >' + fToday + ' 分钟' +
         (fWeek > 0 ? ' · 本周 ' + fWeek + ' 分钟' : '') +
         /* 目标纳入专注关闭时如实标注口径，避免用户误以为
            专注分钟在撑当日目标进度。空态（0 分钟）不标，留给空态文案。 */
@@ -38010,7 +38045,7 @@ BF.statsPanel = (function () {
         bl.innerHTML = rows.map(function (r) {
           return '<div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid var(--border)">' +
             '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:60%">' + BF.dom.esc(r.name) + '</span>' +
-            '<span style="font-family:var(--mono)">' + (r.min >= 60 ? Math.floor(r.min / 60) + ' 小时 ' + (r.min % 60) + ' 分钟' : r.min + ' 分钟') + '</span></div>';
+            '<span class="u-mono" >' + (r.min >= 60 ? Math.floor(r.min / 60) + ' 小时 ' + (r.min % 60) + ' 分钟' : r.min + ' 分钟') + '</span></div>';
         }).join('') +
           /* 截断要说出来：只列 20 本而不告诉用户还剩多少本，读起来像「就这些」 */
           (_rest ? '<div class="v4-heat-tip">其余 ' + _rest + ' 本未列出</div>' : '');
@@ -38884,7 +38919,7 @@ BF.dsl = (function () {
           (level === 'data' ? '可写：书架元数据 / 便签 / 书签 / 划线 / 生词本 / 普通设置项。'
             : level === 'secrets' ? '可读取 AI 密钥明文，并同时包含 full 档的全部写入与不可逆操作权限。请确认你信任当前运行的脚本。'
               : '可写：任意本地存储键 + 全部设置项 + 写入 AI 密钥。') +
-          '<br/><span style="color:var(--warning-ink)">仅本次会话生效，关闭页面后复位为只读。</span>',
+          '<br/><span class="u-warning-ink" >仅本次会话生效，关闭页面后复位为只读。</span>',
         confirmText: '授权',
         danger: level === 'data' ? 1 : level === 'secrets' ? 3 : 2,
         force: level === 'data', op: 'dsl.elevate.' + level, facts: {},
@@ -41241,7 +41276,7 @@ BF.tools = (function () {
     el.id = PANEL_ID;
     el.className = 'pk-panel';
     el.innerHTML =
-      '<header class="pk-panel__head" style="height:44px;padding:0 var(--sp-4)"><span class="pk-panel__title" style="font-size:14px">工具</span><div class="pk-panel__actions"><button class="pk-panel__close" data-tools-close data-panel-close aria-label="关闭">' + BF.dom.ICON_CLOSE + '</button></div></header>' +
+      '<header class="pk-panel__head" style="height:44px;padding:0 var(--sp-4)"><span class="pk-panel__title u-fs-14" >工具</span><div class="pk-panel__actions"><button class="pk-panel__close" data-tools-close data-panel-close aria-label="关闭">' + BF.dom.ICON_CLOSE + '</button></div></header>' +
       '<nav class="pane-tabs" role="tablist" style="padding:0 var(--sp-3);border-bottom:1px solid var(--border)"><button class="pane-tab" role="tab" data-tools-sec="focus" aria-selected="false">专注</button><button class="pane-tab" role="tab" data-tools-sec="noise" aria-selected="false">环境音</button></nav>' +
       '<div class="pk-panel__body" id="tools-body" style="padding:var(--sp-3);overflow-y:auto"></div>';
     document.body.appendChild(el);
@@ -41263,7 +41298,7 @@ BF.tools = (function () {
 
   /* 专注栏：番茄钟 */
   function viewFocus() {
-    return '<div class="ws-hint" style="font-size:12px;color:var(--text-weak);line-height:1.6;margin-bottom:8px">番茄钟保持专注节奏：点「开始」计时，专注结束自动进入 5 分钟休息；可在设置里开启「专注时自动白噪音」。</div>' +
+    return '<div class="ws-hint u-copy-12" >番茄钟保持专注节奏：点「开始」计时，专注结束自动进入 5 分钟休息；可在设置里开启「专注时自动白噪音」。</div>' +
       '<div style="text-align:center;padding:10px 0">' +
       '<div class="focus-time" id="focus-time" style="font-family:var(--mono);font-size:44px;font-weight:700">25:00</div>' +
       '<div class="focus-label" id="focus-label" style="font-size:13px;color:var(--text-weak);margin:6px 0 14px">专注</div>' +
@@ -41292,13 +41327,13 @@ BF.tools = (function () {
        否则重开面板、切栏、专注自动播放（BF.focus._applyAutoNoise）之后
        按钮会显示「未播放」，而声音其实在响。 */
     const playing = BF.noise.active();
-    return '<div class="ws-hint" style="font-size:12px;color:var(--text-weak);line-height:1.6;margin-bottom:8px">白噪音营造安静背景：选一种环境音即可播放（首次需联网加载），拖动下方滑块调音量，再点一次停止。</div>' +
+    return '<div class="ws-hint u-copy-12" >白噪音营造安静背景：选一种环境音即可播放（首次需联网加载），拖动下方滑块调音量，再点一次停止。</div>' +
       '<div class="noise-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:6px">' +
       BF.noise.SOUNDS.map(function (s) {
         return '<button class="btn btn-sm" data-noise="' + s.id + '" aria-pressed="' +
           (playing.indexOf(s.id) >= 0 ? 'true' : 'false') + '">' + s.label + '</button>';
       }).join('') + '</div>' +
-      '<div style="margin-top:10px"><input class="u-w-full" type="range" min="0" max="1" step="0.05" value="0.5" data-noise-vol aria-label="音量"/></div>';
+      '<div class="u-mt-10" ><input class="u-w-full" type="range" min="0" max="1" step="0.05" value="0.5" data-noise-vol aria-label="音量"/></div>';
   }
 
   function render() {
@@ -41376,7 +41411,7 @@ BF.workbench = (function () {
     el.innerHTML =
       '<header class="pk-panel__head"><span class="pk-panel__title">工作台</span>' +
       /* 头部健康胶囊与版本：原运维台头部件（全局信号，随栏保留） */
-      '<span class="diag-hpill" id="diag-health" data-diag-tabgo="logs" title="错误健康度（点击查看日志）" style="cursor:pointer"><i></i><span>检测中…</span></span>' +
+      '<span class="diag-hpill u-pointer" id="diag-health" data-diag-tabgo="logs" title="错误健康度（点击查看日志）" ><i></i><span>检测中…</span></span>' +
       '<span class="diag-hpill" title="当前版本">V' + esc(BF.version || '') + '</span>' +
       '<div class="pk-panel__actions"><button class="pk-panel__close" data-wb-close data-panel-close aria-label="关闭">' + BF.dom.ICON_CLOSE + '</button></div></header>' +
       '<div style="display:flex;flex:1;min-height:0">' +
@@ -42933,9 +42968,9 @@ BF.pluginCenter = (function () {
         : '';
       return '<div class="setting-row" style="display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--border)">' +
         '<span style="flex:0 0 22px;display:inline-flex;align-items:center;justify-content:center">' + iconFor(m.id) + '</span>' +
-        '<div style="flex:1;min-width:0">' +
+        '<div class="u-grow-min" >' +
           '<div style="font-size:13px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(m.name || m.id) + '</div>' +
-          '<div class="u-meta-11" >' + esc(m.desc || '') + ' <span style="opacity:.6">v' + esc(m.version || '1.0') + '</span></div>' +
+          '<div class="u-meta-11" >' + esc(m.desc || '') + ' <span class="u-op-60" >v' + esc(m.version || '1.0') + '</span></div>' +
         '</div>' +
         '<div style="flex:0 0 auto;display:flex;align-items:center;gap:6px">' + cfgBtn + toggleBtn + '</div>' +
       '</div>';
@@ -42944,9 +42979,9 @@ BF.pluginCenter = (function () {
     const tags = (BF.modules.allTags ? BF.modules.allTags() : []).filter(function (t) { return t.count > 0; });
     const chips = tags.map(function (t) {
       const active = _filter.indexOf(t.tag) !== -1;
-      return '<button class="btn btn-xs" data-pc-tag="' + BF.dom.escAttr(t.tag) + '"' +
-        (active ? ' style="border-color: var(--accent);color:var(--accent-ink)"' : '') +
-        ' title="' + esc(t.count + ' 个扩展') + '">' + esc(t.cn) + ' ' + t.count + '</button>';
+      return '<button class="btn btn-xs u-border-accent" data-pc-tag="' + BF.dom.escAttr(t.tag) + '"' +
+    (active ? ' ' : '') +
+    ' title="' + esc(t.count + ' 个扩展') + '">' + esc(t.cn) + ' ' + t.count + '</button>';
     }).join('');
     const head = '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px">' +
       '<button class="btn btn-xs" data-pc-tag-clear' + (_filter.length ? '' : ' disabled') + '>全部</button>' + chips + '</div>';
@@ -44270,7 +44305,7 @@ BF.settingsUI.register('reading', 2, function () {
     BF.settingsUI._moreFold('字体与排版（完整项）',
       /* 滑块区间取 RANGES：快捷键能把字号推到 10 与 40，滑块只到 12–32 就会
          出现「拖到头的 32」与「快捷键留下的 40」两套显示口径 */
-      BF.settingsUI._row('字号', '<input class="u-grow" type="range" min="' + BF.settings.RANGES.fontSize.min + '" max="' + BF.settings.RANGES.fontSize.max + '" step="1" value="' + fs + '" data-set-num="fontSize" /><span style="font-size:12px;color:var(--text-weak)">' + fs + 'px</span>') +
+      BF.settingsUI._row('字号', '<input class="u-grow" type="range" min="' + BF.settings.RANGES.fontSize.min + '" max="' + BF.settings.RANGES.fontSize.max + '" step="1" value="' + fs + '" data-set-num="fontSize" /><span class="u-meta-12" >' + fs + 'px</span>') +
       /* R4 口径统一：行距与阅读设置面板同用一条 1.3–2.6 滑块 */
       BF.settingsUI._row('行距', '<input type="range" class="set-range" min="1.3" max="2.6" step="0.1" value="' + Number(BF.settings.get('lineHeight') || 1.9) + '" data-set-num="lineHeight"/><span class="set-val">' + Number(BF.settings.get('lineHeight') || 1.9).toFixed(1) + '</span>') +
       BF.settingsUI._row('字间距', '<span class="u-meta-11-fixed" >0</span><input class="u-grow" type="range" min="0" max="4" step="0.5" value="' + (BF.settings.get('wordSpacing') || 0) + '" data-set-num="wordSpacing" /><span class="u-meta-11-fixed" >4</span>') +
@@ -44995,12 +45030,12 @@ BF.settingsUI.register('hotkeys', 8, function () {
   });
   if (!hk.length) return '';
   return '<div class="settings-section u-mb-16" ><h4 class="u-title-14" >快捷键自定义</h4>' +
-    '<div style="font-size:12px;color:var(--text-weak)">' +
+    '<div class="u-meta-12" >' +
     hk.map(function (h) {
       /* 冲突可视化：若本项键位同时被另一功能占用，标黄提示（仍可重绑覆盖，但让用户知情） */
       const dup = BF.hotkeys.findConflict ? BF.hotkeys.findConflict(h.id, h.combo) : null;
       return '<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--border)">' +
-        '<span style="color:var(--text)">' + BF.dom.esc(BF.hotkeys.LABELS[h.id]) +
+        '<span class="u-text" >' + BF.dom.esc(BF.hotkeys.LABELS[h.id]) +
           (dup ? ' <span style="font-size:10px;color:var(--warning-ink)">（与「' + BF.dom.esc(BF.hotkeys.LABELS[dup] || dup) + '」撞键）</span>' : '') + '</span>' +
         '<button class="btn btn-xs" data-rebind="' + BF.dom.escAttr(h.id) + '"' + (dup ? ' style="border-color:var(--warning-ink)"' : '') + '>' + BF.dom.esc(h.combo === 'none' ? '已禁用' : ((h.combo || '').toUpperCase())) + '</button>' +
         '</div>';
@@ -45284,7 +45319,7 @@ BF.settingsUI.updateLogBlock = function () {
     } else {
       body += '<ul style="margin:6px 0 0 18px;padding:0;font-size:12px;line-height:1.7;color:var(--text-dim)">' + (entry.items || []).map(li).join('') + '</ul>';
     }
-    return '<div style="margin-bottom:12px">' +
+    return '<div class="u-mb-12" >' +
       '<div style="font-weight:600;color:var(--accent-ink);font-size:13px">' + BF.dom.esc(entry.ver) +
         (entry.date ? ' <span style="color:var(--text-weak);font-weight:400;font-size:11px">' + BF.dom.esc(entry.date) + '</span>' : '') +
       '</div>' +
@@ -47092,7 +47127,7 @@ BF.bk = (function () {
         /* 默认剥离密钥；勾选后备份将包含 AI 密钥与 PIN（仅限迁移到新设备，请妥善保管） */
         '<label class="dlg-check" style="margin-top:10px;color:var(--text-dim)">' +
         '<input type="checkbox" id="bk-secrets"/>包含 AI 密钥与 PIN（默认不包含）</label></div>' +
-        '<div style="display:flex;gap:8px;justify-content:flex-end">' +
+        '<div class="u-row-end-8" >' +
         '<button class="btn btn-sm" data-bk-cancel>取消</button>' +
         '<button class="btn btn-sm" data-bk-plain>明文导出</button>' +
         '<button class="btn btn-sm primary" data-bk-enc>加密导出</button>' +
@@ -47783,7 +47818,7 @@ BF.diag = (function () {
         return '<button class="diag-lv diag-lv--' + lv + '" data-diag-lv="' + lv + '" aria-pressed="' + (S.lv[lv] ? 'true' : 'false') + '">' +
           esc(LVCN[lv]) + '<span class="diag-lv__n">' + cnt[lv] + '</span></button>';
       }).join('') +
-      '<span class="pane-tab__n" style="margin-left:auto">' + shown.length + ' / ' + all + '</span>' +
+      '<span class="pane-tab__n u-ml-auto" >' + shown.length + ' / ' + all + '</span>' +
       '<button class="btn btn-xs" data-diag-logmax>' + (S.max ? '还原' : '最大化') + '</button>' +
       '<button class="btn btn-xs" data-diag-logclear>清空</button>' +
       '</div>';
@@ -47868,7 +47903,7 @@ BF.diag = (function () {
     h += '<div class="pane-rows"><div class="pane-row">' +
       dot(backups.length ? 'ok' : 'warn') +
       '<span class="pane-row__k u-grow-auto" >现有 ' + backups.length + ' 份（上限 ' + (BF.CONFIG.BACKUP_MAX || 5) + ' 份）</span>' +
-      '<span class="pane-row__v" style="flex:0 0 auto;color:var(--text-weak)">' +
+      '<span class="pane-row__v u-fixed-weak" >' +
       (backups.length ? new Date(backups[0].at).toLocaleString('zh-CN') : '尚未备份，数据无法恢复') +
       '</span></div></div>';
     return h;
@@ -48005,11 +48040,11 @@ BF.diag = (function () {
     h += '<div class="pane-rows">' +
       '<div class="pane-row">' + dot(BF.workerPool && BF.workerPool.available() ? 'ok' : 'warn') +
       '<span class="pane-row__k u-grow-auto" >重置 Worker 池</span>' +
-      '<span class="pane-row__v" style="flex:0 0 auto;color:var(--text-weak)">仅在分章卡死时使用</span>' +
+      '<span class="pane-row__v u-fixed-weak" >仅在分章卡死时使用</span>' +
       '<button class="btn btn-xs" data-diag-t="kill">重置</button></div>' +
       '<div class="pane-row">' + dot('ok') +
       '<span class="pane-row__k u-grow-auto" >数据修复</span>' +
-      '<span class="pane-row__v" style="flex:0 0 auto;color:var(--text-weak)">体检书籍元数据与阅读记录</span>' +
+      '<span class="pane-row__v u-fixed-weak" >体检书籍元数据与阅读记录</span>' +
       '<button class="btn btn-xs" data-diag-t="repair">执行</button></div>' +
       '</div>';
     h += '<div class="pane-hint">备份、导出、导入、清缓存与重置全部数据已收进<b>基地</b>，那里有完整列表与风险说明。' +
@@ -48059,7 +48094,7 @@ BF.diag = (function () {
     const d = collectOverview();
     let h = '';
     if (S.tab !== 'logs' && S.tab !== 'runtime') {
-      h += '<nav class="pane-tabs" role="tablist" style="margin-bottom:var(--sp-3)">' + SUBS.map(function (t) {
+      h += '<nav class="pane-tabs u-mb-sp3" role="tablist" >' + SUBS.map(function (t) {
         return '<button class="pane-tab" role="tab" data-diag-tab="' + t.id + '" aria-selected="false">' + t.icon + esc(t.label) + '</button>';
       }).join('') + '</nav>';
     }
@@ -48109,7 +48144,7 @@ BF.diag = (function () {
             '<div class="pane-row"><span class="pane-row__k">配额</span><span class="pane-row__v">' + (est.quota ? fmtBytes(est.quota) + (est.proxy ? '（浏览器不提供，按 5M 字符上限≈10MB 估）' : '') : '未知') + '</span></div>' +
             '<div class="pane-row"><span class="pane-row__k">占用率</span>' +
             '<span class="pane-row__v" style="flex:0 0 52px;text-align:right">' + pct.toFixed(1) + '%</span></div>' +
-            '<div style="padding:8px 12px"><span class="pane-bar"><span class="pane-bar__fill ' + tone + '" style="width:' + Math.min(100, Math.max(2, pct)) + '%"></span></span></div>';
+            '<div class="u-pad-8-12" ><span class="pane-bar"><span class="pane-bar__fill ' + tone + '" style="width:' + Math.min(100, Math.max(2, pct)) + '%"></span></span></div>';
         })();
       }
     }
@@ -48642,7 +48677,7 @@ BF.topStatus = (function () {
       const cancel = j.ctrl && j.ctrl.abort
         ? '<button class="btn btn-xs u-ml-6" data-tasks-cancel="' + j.id + '" >取消</button>' : '';
       return '<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 2px;border-bottom:1px solid var(--border)">' +
-        '<span style="color:var(--text)">' + BF.dom.esc(j.label) + '</span>' +
+        '<span class="u-text" >' + BF.dom.esc(j.label) + '</span>' +
         '<span style="color:var(--text-weak);font-size:11px;flex-shrink:0">' + sec + 's' + cancel + '</span></div>' +
         (j.detail ? '<div style="color:var(--text-weak);font-size:11px;padding:0 2px 4px">' + BF.dom.esc(j.detail) + '</div>' : '');
     }).join('');
@@ -49106,9 +49141,9 @@ BF.enh.showBookInfo = function (id) {
     '<div>进度：' + ((b.currentChapter || 0) + 1) + '/' + (b.totalChapters || 1) + ' 章 · 收藏：' + (b.starred ? '★' : '—') + (b.pinned ? ' · 置顶' : '') + '</div>' +
     '<div>导入：' + (b.importedAt ? new Date(b.importedAt).toLocaleString('zh-CN') : '—') + ' · 最近读：' + (b.lastRead ? new Date(b.lastRead).toLocaleString('zh-CN') : '—') + '</div>' +
     '<div>便签：' + (function () { try { return (BF.store.lsGetArray(BF.store.K.NOTES, []) || []).filter(n => n && n.bookId === id).length; } catch (e) { return 0; } })() + ' 条（AI 研读中心可查看）</div>' +
-    '<div style="margin-top:10px">书名：<input class="input" id="bi-title" maxlength="' + MAX_TITLE + '" style="width:100%;margin-top:4px" value="' + esc(b.title) + '"/></div>' +
-    '<div style="margin-top:6px">作者：<input class="input" id="bi-author" maxlength="' + MAX_AUTHOR + '" style="width:100%;margin-top:4px" value="' + esc(b.author) + '" placeholder="作者（可选）"/></div>' +
-    '<div style="margin-top:6px">标签：<input class="input" id="bi-tags" style="width:100%;margin-top:4px" value="' + esc(tagStr) + '" placeholder="多个标签用空格分隔"/></div>' +
+    '<div class="u-mt-10" >书名：<input class="input u-w-full-mt4" id="bi-title" maxlength="' + MAX_TITLE + '" value="' + esc(b.title) + '"/></div>' +
+    '<div class="u-mt-6" >作者：<input class="input u-w-full-mt4" id="bi-author" maxlength="' + MAX_AUTHOR + '" value="' + esc(b.author) + '" placeholder="作者（可选）"/></div>' +
+    '<div class="u-mt-6" >标签：<input class="input u-w-full-mt4" id="bi-tags" value="' + esc(tagStr) + '" placeholder="多个标签用空格分隔"/></div>' +
     '<div id="bi-msg" role="status" aria-live="polite" style="min-height:16px;margin-top:6px;font-size:11px;color:var(--danger-ink)"></div>' +
     '</div>' +
     '<div class="dlg-foot">' +
@@ -49388,9 +49423,9 @@ BF.notes = (function () {
             books.map(function (b) { return '<option value="' + BF.dom.escAttr(b.id) + '"' + (_book === b.id ? ' selected' : '') + '>' + BF.dom.esc(b.t) + '</option>'; }).join('') +
           '</select>' +
           (tg.length ? '<div style="display:flex;flex-wrap:wrap;gap:4px">' +
-            '<button class="btn btn-xs" data-bn-tag=""' + (_tag ? '' : ' style="border-color: var(--accent);color:var(--accent-ink)"') + '>无筛选</button>' +
+            '<button class="btn btn-xs u-border-accent" data-bn-tag=""' + (_tag ? '' : ' ') + '>无筛选</button>' +
             tg.slice(0, 12).map(function (t) {
-              return '<button class="btn btn-xs" data-bn-tag="' + BF.dom.escAttr(t.tag) + '"' + (_tag === t.tag ? ' style="border-color: var(--accent);color:var(--accent-ink)"' : '') + '>#' + BF.dom.esc(t.tag) + ' ' + t.n + '</button>';
+              return '<button class="btn btn-xs u-border-accent" data-bn-tag="' + BF.dom.escAttr(t.tag) + '"' + (_tag === t.tag ? ' ' : '') + '>#' + BF.dom.esc(t.tag) + ' ' + t.n + '</button>';
             }).join('') + '</div>' : '') +
           /* 排序/分组切换（轮10） */
           '<div style="display:flex;gap:4px"><button class="btn btn-xs" data-bn-group="time"' + (_groupBy === 'time' ? ' style="border-color:var(--accent);color:var(--accent-ink)"' : '') + '>按时间</button><button class="btn btn-xs" data-bn-group="chapter"' + (_groupBy === 'chapter' ? ' style="border-color:var(--accent);color:var(--accent-ink)"' : '') + '>按章节</button></div>' +
@@ -49408,7 +49443,7 @@ BF.notes = (function () {
               '<div style="font-size:10px;color:var(--text-weak);margin-top:3px;display:flex;gap:6px;align-items:center">' +
                 '<span>' + BF.dom.esc(bookTitle(n.bookId)) + '</span>' +
                 tagsOf(n).slice(0, 3).map(function (t) { return '<span>#' + BF.dom.esc(t) + '</span>'; }).join('') +
-                '<span style="margin-left:auto">' + new Date(n.updated || n.created || Date.now()).toLocaleDateString('zh-CN') + '</span>' +
+                '<span class="u-ml-auto" >' + new Date(n.updated || n.created || Date.now()).toLocaleDateString('zh-CN') + '</span>' +
               '</div></div>';
           }).join('') : (all().length
             ? BF.ui.blank({ compact: true, icon: BF.dom.ic('find'), msg: '没有匹配的便签', hint: '调整搜索词或筛选' })
@@ -49419,7 +49454,7 @@ BF.notes = (function () {
     const right = cur
       ? '<div style="flex:1;min-width:0;display:flex;flex-direction:column;padding:12px;gap:8px">' +
           '<input id="bn-title" class="input" data-bn-title placeholder="标题（可留空）" value="' + BF.dom.escAttr(cur.title || '') + '" style="height:30px;font-size:13.5px;font-weight:600">' +
-          '<div style="display:flex;gap:6px;align-items:center">' +
+          '<div class="u-row-6-center" >' +
             '<input id="bn-tags" class="input" data-bn-tags placeholder="标签，逗号分隔" value="' + BF.dom.escAttr(tagsOf(cur).join(', ')) + '" style="flex:1;height:26px;font-size:12px">' +
             (cur.bookId && cur.bookId === BF.appState.currentBookId && BF.appState.currentPage === 'reader'
               ? '<button class="btn btn-xs" data-bn-locate title="在正文中定位">定位</button>' : '') +
@@ -49431,7 +49466,7 @@ BF.notes = (function () {
           '<div style="display:flex;gap:8px;align-items:center;font-size:11px;color:var(--text-weak)">' +
             '<button class="btn btn-xs" data-bn-prev-toggle>预览</button>' +
             '<span data-bn-saved>' + (cur.updated ? '已保存 ' + new Date(cur.updated).toLocaleTimeString('zh-CN') : '未修改') + '</span>' +
-            '<span style="margin-left:auto" data-bn-cnt>' + String(cur.text || '').length + ' 字</span>' +
+            '<span class="u-ml-auto" data-bn-cnt>' + String(cur.text || '').length + ' 字</span>' +
           '</div>' +
         '</div>'
       : BF.ui.blank({ icon: BF.dom.ic('md'), msg: all().length ? '在左侧选择一条便签，或点右上角「+ 新建」' : '还没有便签' });
@@ -49730,10 +49765,10 @@ BF.base = (function () {
     h += '<div class="pane-sec pane-sec-gap">相关面板</div>';
     h += '<div class="pane-rows">' +
       '<div class="pane-row"><span class="pane-row__k u-grow-auto" >阅读统计</span>' +
-      '<span class="pane-row__v" style="flex:0 0 auto;color:var(--text-weak)">阅读时长与热力图</span>' +
+      '<span class="pane-row__v u-fixed-weak" >阅读时长与热力图</span>' +
       '<button class="btn btn-xs" data-base-go="stats">打开</button></div>' +
       '<div class="pane-row"><span class="pane-row__k u-grow-auto" >运维台</span>' +
-      '<span class="pane-row__v" style="flex:0 0 auto;color:var(--text-weak)">运行日志 · 任务 · 能力</span>' +
+      '<span class="pane-row__v u-fixed-weak" >运行日志 · 任务 · 能力</span>' +
       '<button class="btn btn-xs" data-base-go="diag">打开</button></div>' +
       '</div>';
     h += viewCorrupt();
@@ -49758,7 +49793,7 @@ BF.base = (function () {
       '<button class="base-act" data-base-a="allbk">下载全部书籍<small>TXT 打包，换机迁移用</small></button>' +
       '</div>';
     if (!cd.encrypted) {
-      h += '<div class="pane-hint" style="color:var(--warning-ink)">加密不可用：' + esc(cd.reason) + '</div>';
+      h += '<div class="pane-hint u-warning-ink" >加密不可用：' + esc(cd.reason) + '</div>';
     }
 
     h += '<div class="pane-sec pane-sec-gap">备份历史</div>';
@@ -50016,7 +50051,7 @@ BF.base = (function () {
     const scroll = body.scrollTop;
     const d = collect();
     let h = '';
-    h += '<nav class="pane-tabs" role="tablist" style="margin-bottom:var(--sp-3)">' + TABS.map(function (t) {
+    h += '<nav class="pane-tabs u-mb-sp3" role="tablist" >' + TABS.map(function (t) {
       return '<button class="pane-tab" role="tab" data-base-tab="' + t.id + '" aria-selected="false">' + esc(t.label) + '</button>';
     }).join('') + '</nav>';
     if (S.tab === 'overview') h += viewOverview(d);
@@ -50046,7 +50081,7 @@ BF.base = (function () {
             '<div class="pane-row"><span class="pane-row__k">配额</span><span class="pane-row__v">' + (est.quota ? fmtBytes(est.quota) + (est.proxy ? '（浏览器不提供，按 5M 字符上限≈10MB 估）' : '') : '未知') + '</span></div>' +
             '<div class="pane-row"><span class="pane-row__k">占用率</span>' +
             '<span class="pane-row__v" style="flex:0 0 44px;text-align:right">' + pct.toFixed(1) + '%</span></div>' +
-            '<div style="padding:8px 12px"><span class="pane-bar"><span class="pane-bar__fill ' + tone + '" style="width:' + w + '%"></span></span></div>';
+            '<div class="u-pad-8-12" ><span class="pane-bar"><span class="pane-bar__fill ' + tone + '" style="width:' + w + '%"></span></span></div>';
           if (pct > BF.store.QUOTA_WARN) {
             q.innerHTML += '<div class="pane-hint" style="padding:0 12px 10px' +
               (pct > BF.store.QUOTA_ALERT ? ';color:var(--danger-ink)' : ';color:var(--warning-ink)') + '">' +
@@ -51448,10 +51483,10 @@ BF.modal = (function () {
       let settled = false;
       const done = function (v) { if (settled) return; settled = true; _hide(); res(v); };
       _show(
-        '<h3 style="margin-bottom:12px;font-size:16px">' + BF.dom.esc(title) + '</h3>' +
+        '<h3 class="u-sub-16" >' + BF.dom.esc(title) + '</h3>' +
         '<input class="input" id="modal-prompt-input" type="' + ptype + '" placeholder="' + BF.dom.escAttr(placeholder || '') + '" style="width:100%;margin-bottom:16px" value="' + BF.dom.escAttr(opts.value || '') + '"/>' +
         '<div class="modal-prompt-err" id="modal-prompt-err" role="alert" aria-live="assertive"></div>' +
-        '<div style="display:flex;gap:8px;justify-content:flex-end">' +
+        '<div class="u-row-end-8" >' +
         '<button class="btn btn-sm" data-modal-cancel>取消</button>' +
         '<button class="btn btn-sm primary" data-modal-ok>确定</button>' +
         '</div>',
@@ -51483,9 +51518,9 @@ BF.modal = (function () {
       let settled = false;
       const done = function () { if (settled) return; settled = true; _hide(); res(); };
       _show(
-        '<h3 style="margin-bottom:12px;font-size:16px">' + BF.dom.esc(title) + '</h3>' +
+        '<h3 class="u-sub-16" >' + BF.dom.esc(title) + '</h3>' +
         '<div style="font-size:13px;line-height:1.7;color:var(--text-dim);margin-bottom:16px">' + _body + '</div>' +
-        '<div style="display:flex;gap:8px;justify-content:flex-end">' +
+        '<div class="u-row-end-8" >' +
         '<button class="btn btn-sm primary" data-modal-ok>确定</button>' +
         '</div>',
         function (box) { box.querySelector('[data-modal-ok]').onclick = function () { done(); }; },
@@ -51508,7 +51543,7 @@ BF.modal = (function () {
        现在 dismiss 与 Esc / 遮罩点击共用 _hide 同一出口（onClose 见 answered 已置位即跳过，不会重复触发）。 */
     let dismiss = function () { answered = true; _hide(); };
     _show(
-      '<h3 style="margin-bottom:12px;font-size:16px">' + BF.dom.esc(title) + '</h3>' + bodyHtml,
+      '<h3 class="u-sub-16" >' + BF.dom.esc(title) + '</h3>' + bodyHtml,
       function (box) { if (onRender) { try { onRender(box, dismiss); } catch (e) { BF.err.report('modal.render', e); dismiss(); } } },
       function () {
         if (answered) return;
@@ -51850,7 +51885,7 @@ BF.ask = (function () {
         '<div style="font-size:13px;line-height:1.7;color:var(--text-dim);margin-bottom:12px">' +
         tierBadge + ctx.tpl.html + verifiedLine + '</div>' +
         (ctx.requireY
-          ? '<div style="margin-bottom:12px"><label for="ask-y" style="display:block;font-size:12px;color:var(--text-weak);margin-bottom:6px">密钥级操作须人工确认：请输入 <b>y</b>：</label>' +
+          ? '<div class="u-mb-12" ><label for="ask-y" style="display:block;font-size:12px;color:var(--text-weak);margin-bottom:6px">密钥级操作须人工确认：请输入 <b>y</b>：</label>' +
             '<input class="input u-w-full" id="ask-y" data-ask-y type="text" inputmode="latin" autocomplete="off" spellcheck="false" placeholder="y" />' +
             '<div style="font-size:11px;color:var(--text-weak);margin-top:4px">未输入 y 时确认按钮保持禁用，回车视为取消。</div></div>'
           : '') +
@@ -51863,7 +51898,7 @@ BF.ask = (function () {
             '<option value="forever"' + (ctx.scope === 'forever' ? ' selected' : '') + '>永久</option>' +
             '</select></label>'
           : '') +
-        '<div style="display:flex;gap:8px;justify-content:flex-end">' +
+        '<div class="u-row-end-8" >' +
         '<button class="btn btn-sm" data-modal-cancel>' + esc(opts.cancelText || '取消') + '</button>' +
         '<button class="btn btn-sm primary' + (ctx.tier >= 2 ? ' danger' : '') + '" data-ask-ok' + (ctx.requireY ? ' disabled' : '') + '>' + esc(opts.confirmText || (ctx.tier === 3 ? '继续执行' : '确认')) + '</button>' +
         '</div>' +
@@ -52751,7 +52786,7 @@ BF.hotkeys = (function () {
     }
     const box = document.createElement('div');
     box.id = 'ai-summary-pop';
-    box.innerHTML = '<div style="font-weight:600;margin-bottom:8px;color:var(--text)">章节摘要</div><div class="u-weak" >生成中...</div>';
+    box.innerHTML = '<div class="u-h-strong" >章节摘要</div><div class="u-weak" >生成中...</div>';
     document.body.appendChild(box);
     /* 关闭监听在创建时就挂：只在 runCard 尘埃落定后挂会漏掉「一直不回包」的那条路，
        超时文案写着「点击关闭」却点不掉。 */
@@ -52761,7 +52796,7 @@ BF.hotkeys = (function () {
     const _to = setTimeout(function () {
       if (_done || !box.isConnected) return;
       _done = true;
-      box.innerHTML = '<div style="font-weight:600;margin-bottom:8px;color:var(--text)">章节摘要</div><div class="u-danger-ink" >生成超时，请稍后重试（点击关闭）</div>';
+      box.innerHTML = '<div class="u-h-strong" >章节摘要</div><div class="u-danger-ink" >生成超时，请稍后重试（点击关闭）</div>';
     }, 10000);
     BF.ai.runCard('summary-chapter', {
       setResult: function (text) {
@@ -52770,13 +52805,13 @@ BF.hotkeys = (function () {
         /* 无 sanitize 兜底 esc 纯文本，避免 TypeError 被吞导致卡在「生成中」 */
         const _rendered = BF.md ? BF.md.render(text) : String(text || '');
         const _safe = BF.dom.sanitize ? BF.dom.sanitize(_rendered) : BF.dom.esc(String(text || ''));
-        if (b) b.innerHTML = '<div style="font-weight:600;margin-bottom:8px;color:var(--text)">章节摘要</div>' + _safe;
+        if (b) b.innerHTML = '<div class="u-h-strong" >章节摘要</div>' + _safe;
       },
     }).catch(function (e) {
       /* T5：失败态只给中文结论——不再把英文异常拼给用户（复制提示词已统一走 BF.copyText 中文兜底） */
       _done = true; try { clearTimeout(_to); } catch (e2) {}
       const b = document.getElementById('ai-summary-pop');
-      if (b) b.innerHTML = '<div style="font-weight:600;margin-bottom:8px;color:var(--text)">章节摘要</div><div class="u-danger-ink" >生成失败，请稍后重试（点击关闭）</div>';
+      if (b) b.innerHTML = '<div class="u-h-strong" >章节摘要</div><div class="u-danger-ink" >生成失败，请稍后重试（点击关闭）</div>';
     });
   });
   /* 书卡菜单（右键 与 卡上「菜单」按钮共用一份 items 与一把游标）：
@@ -52942,7 +52977,7 @@ BF.help = (function () {
       cat(groups[g].name);
       for (let i = 0; i < groups[g].items.length; i++) kv(groups[g].items[i][1], groups[g].items[i][2]);
     }
-    if (!rows.length) return '<div style="font-size:12px;color:var(--text-weak)">快捷键尚未绑定（启动时绑定，若为空请检查启动日志）</div>';
+    if (!rows.length) return '<div class="u-meta-12" >快捷键尚未绑定（启动时绑定，若为空请检查启动日志）</div>';
     return '<table class="help-tbl"><tbody>' + rows.join('') + '</tbody></table>';
   }
   function manualHTML() {
@@ -52965,7 +53000,7 @@ BF.help = (function () {
          要用别家或付费模型，需在「设置 → AI 服务」自行填写密钥，
          自填密钥只存本机，导出/分享/上传设置或备份即等于交出密钥。
          手册是用户首次接触 AI 功能的入口，说明必须在此可见。 */
-      '<p style="color:var(--warning-ink)">程序已配备「北风内置」免费模型，开箱即用，无需注册或填写。要用其它服务商或付费模型，需在「设置 → AI 服务」自行填密钥；自填密钥只存本机，导出设置或备份即等于交出密钥。</p>' +
+      '<p class="u-warning-ink" >程序已配备「北风内置」免费模型，开箱即用，无需注册或填写。要用其它服务商或付费模型，需在「设置 → AI 服务」自行填密钥；自填密钥只存本机，导出设置或备份即等于交出密钥。</p>' +
       '<h4 id="help-sec-core" class="help-sec">核心功能</h4><ul>' +
       '<li><b>导入</b>：TXT 文件 / 剪贴板 / URL；支持自动分章与正则自定义分章。</li>' +
       '<li><b>阅读</b>：滚动 / 分页双模式；字号、行距、配色、朗读在阅读器「更多 → 快捷设置」（遥控器）里调最顺手，改了与设置面板同源同步；色温、阅读滤镜在设置→阅读调；场景预设用设置顶部的下拉一键套用。</li>' +
@@ -53052,7 +53087,7 @@ BF.help = (function () {
     const p = BF._panel('help-panel', '', {
       cls: 'dlg-shell', cssText: '--dlg-w:min(680px,92vw);--dlg-maxh:82vh',   /* 使用手册：唯一 92vw / 82vh 的一对 */
       headCss: 'flex:0 0 auto;display:flex;align-items:center;gap:12px;padding-right:8px',
-      headHTML: '<span class="pk-panel__title" id="help-title" style="font-size:14px">使用手册</span>' +
+      headHTML: '<span class="pk-panel__title u-fs-14" id="help-title" >使用手册</span>' +
                 '<div class="help-tabs" id="help-tabs" role="tablist" aria-label="帮助页签">' +
                   '<button type="button" class="help-tab" data-help-tab="manual" role="tab" aria-selected="false">使用手册</button>' +
                   '<button type="button" class="help-tab" data-help-tab="changelog" role="tab" aria-selected="false">更新日志</button>' +
@@ -53515,7 +53550,7 @@ BF.enh.v4 = (function () {
       const bm = Math.round((min * ((bt[b.id] || 0) / (totalBt || 1))));
       return '<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px solid var(--border)">' +
         '<span style="color:var(--text);font-size:12px">' + BF.dom.esc(b.title) + '</span>' +
-        '<span style="display:flex;gap:6px;align-items:center"><span style="color:var(--text-weak);font-size:11px">' + (bm > 0 ? '约 ' + bm + ' 分钟' : '—') + '</span>' +
+        '<span class="u-row-6-center" ><span style="color:var(--text-weak);font-size:11px">' + (bm > 0 ? '约 ' + bm + ' 分钟' : '—') + '</span>' +
         '<button class="btn btn-xs" data-heat-open="' + BF.dom.escAttr(b.id) + '">继续读</button></span></div>';
     }).join('') : '<div style="color:var(--text-weak);font-size:12px;padding:4px 0">当天没有阅读记录</div>';
     BF.modal.alert(dateKey + ' 阅读明细',
