@@ -71,7 +71,7 @@ AI 服务、自定义端点和密钥都在「设置 → AI 服务」里。
 | 最省事、真免安装（推荐） | 双击 `一键启动北风.bat`。包内自带运行时，不依赖电脑是否安装 Python 或 Node；它会解除下载标记、启动本机服务、打开网页并开启转发器。之后可以在「设置 → 本机服务」里开关转发器、查看状态、打开数据目录 |
 | 最快读起来 | 双击 `北风V0.0.1-rc.html`，浏览器直接打开。数据存在浏览器里，界面会提示存储边界 |
 | 电脑已有 Python 或 Node | 双击 `启动北风.bat`，自动选择系统 Python、Node 或 Windows 自带方式，功能与强化版一致 |
-| 想要安装版（开始菜单和桌面图标） | 下载 [V0.0.1-rc-Setup.exe](https://github.com/jugu513/beifeng-reader/releases/download/v0.0.1-rc/V0.0.1-rc-Setup.exe)。安装器在 Windows 上构建（需 NSIS），Linux 环境不出该产物；绿色版是全平台可用的选择 |
+| 想直接下载成品 | [V0.0.1-rc.html](https://github.com/jugu513/beifeng-reader/releases/download/v0.0.1-rc/V0.0.1-rc.html)（浏览器直接打开）或 [V0.0.1-rc-win.zip](https://github.com/jugu513/beifeng-reader/releases/download/v0.0.1-rc/V0.0.1-rc-win.zip)（绿色免安装包，含运行时）。安装版需在 Windows 上用 NSIS 构建，本仓库暂未提供该产物 |
 | 绿色版想要桌面图标 | 双击 `创建桌面快捷方式.bat`，图标用旁边的 `北风.ico` |
 | 想让数据落到自己指定的文件夹 | 用强化版启动器打开后，到「设置 → 数据 → 存储位置」选一个根目录。数据会写进真实文件夹，可备份、可迁移 |
 | 启动出问题 | 双击最外层的 `诊断北风.bat`，它会检查端口、运行时、服务和日志，并给出处理指引 |
