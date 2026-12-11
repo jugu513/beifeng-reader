@@ -13,13 +13,14 @@ import { execFileSync } from 'node:child_process';
    2026-12-11：③（密钥保护机制在场）按 owner 要求停用——程序内已无硬编码密钥，
      密钥字面量的形状与归档比对归 key-audit 职责；本闸门不再验此锚点，判据 19→18。
    旧版闸门见 gate.mjs。 */
-import { ROOT, TXT, HTML, TARGET } from './patch.mjs';
+import { ROOT, TXT, HTML, TARGET, GATE_COUNT } from './patch.mjs';
 const TMP = path.resolve(import.meta.dirname, '..', 'tmp');
 
 const md5 = (b) => crypto.createHash('md5').update(b).digest('hex');
 const results = [];
-/* 三态：ok=true 通过 / false 失败 / 'skip' 未验（环境缺件，不计通过也不计失败）。
-   SKIP 必须显式打印成 SKIP，绝不吞成 PASS——否则"没验的密钥锚点"会被绿色总览盖掉。 */
+/* 二态：ok=true 通过 / false 失败。2026-12-11 移除 SKIP 三态——自 ③ 停用后无任何判据
+   会产出 skip，分支成了永不执行的死代码；且"环境缺件"场景已由路径真源统一后不再存在。
+   判据数由 patch.mjs 的 GATE_COUNT 单一真源约束，见文末自检。 */
 const gate = (name, ok, detail) => results.push({ name, ok, detail: detail || '' });
 
 fs.mkdirSync(TMP, { recursive: true });
@@ -680,14 +681,17 @@ gate('⑱ 无自我覆盖与越界引用', g18.length === 0,
 
 /* 报告 */
 const fail = results.filter((r) => r.ok === false).length;
-const skipped = results.filter((r) => r.ok === 'skip');
 const passed = results.filter((r) => r.ok === true).length;
 console.log(`\n══ 北风 验收闸门 ${new Date().toISOString().slice(0, 19)} ══`);
 results.forEach((x) => {
-  const tag = x.ok === true ? '  PASS' : x.ok === false ? '  FAIL' : '  SKIP';
+  const tag = x.ok === true ? '  PASS' : '  FAIL';
   console.log(`${tag}  ${x.name}${x.detail ? '   — ' + x.detail : ''}`);
 });
-const skipNote = skipped.length ? ` · ${skipped.length} 项 SKIP（${skipped.map((s) => s.name.slice(0, 3)).join('、')}，基线未提供故未验）` : '';
-console.log(`══ ${passed}/${results.length - skipped.length} 通过${skipNote} · ${(src.split('\n').length - 1)} 行 · ${Buffer.byteLength(src)} B ══\n`);
-/* 有 SKIP 时退出码仍可为 0（环境缺件不是失败），但总览必须带 SKIP 字样，绝不静默。 */
+console.log(`══ ${passed}/${results.length} 通过 · ${(src.split('\n').length - 1)} 行 · ${Buffer.byteLength(src)} B ══\n`);
+/* 判据数自检：实际 gate() 次数必须与唯一真源一致，少一道就是判据被摘/漏接——直接判红，
+   比上层靠 "18/18" 正则匹配更早、更准。此前 ③ 停用靠人工同步 4 处数字，本行杜绝此类漂移。 */
+if (results.length !== GATE_COUNT) {
+  console.error(`✗ 判据数 ${results.length} ≠ 约定 ${GATE_COUNT}（patch.mjs::GATE_COUNT）——判据被摘或漏接，闸门不可信`);
+  process.exit(2);
+}
 process.exit(fail ? 1 : 0);

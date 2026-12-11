@@ -3,7 +3,7 @@
    做法：build.mjs 构建到临时文件 → 与八份副本（dev 契约六份 + 仓库根发布两份）逐一比对 md5 → 全一致才过。
    意义：src 与产物不许漂移。任何人改了 src 下的 CSS/模板，构建产物必须仍等于交付单文件；
          若要合法改变产物，须显式走"改根txt→deploy→再从产物重拆src"的流程（见 README）。
-   本闸门独立于 gate-v2 的 19 道判据，不扰动现有全绿体系。 */
+   本闸门独立于 gate-v2 的 18 道判据（判据数见 patch.mjs::GATE_COUNT），不扰动现有全绿体系。 */
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';

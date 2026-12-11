@@ -18,6 +18,9 @@ export const TARGET_DIR = path.join(PRE, 'target');
 export const TARGET = path.join(TARGET_DIR, '北风V0.0.1-alpha.txt');
 export const TARGET_HTML = path.join(TARGET_DIR, '北风V0.0.1-alpha.html');
 export const GATE = path.join(ROOT, 'tool', 'gate-v2.mjs');
+/* 闸门判据数唯一真源：③ 2026-12-11 停用后为 18。凡需「判据齐全」断言的脚本一律引用此值，
+   不再各自硬编码 19/19 或 18/18——此前 ledger.mjs 漏改就是硬编码散落的代价。改判据数只动这里。 */
+export const GATE_COUNT = 18;
 
 export const read = () => fs.readFileSync(TXT, 'utf8');
 export const lineOf = (src, needle) => src.split('\n').findIndex((l) => l.includes(needle)) + 1;
