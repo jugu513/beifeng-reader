@@ -7,24 +7,24 @@
      ① 核对仓库根发布文件齐全、成品指纹与 pack.mjs 同源；
      ② makensis 构建到 ASCII 临时名（中文输出名在 -D 传参下有编码风险，构建后改名）；
      ③ 7z 列包验尸：安装器里必须有那 7 个发布文件，缺一个就报错。
-   产出：dist/北风V0.0.1-alpha-Setup.exe */
+   产出：dist/<PKG>-Setup.exe */
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
-import { ROOT } from './patch.mjs';
+import { ROOT, PKG } from './patch.mjs';
 
 const PUB = path.dirname(ROOT);
 const NSI = path.join(ROOT, 'tool', 'installer.nsi');
 const ICON = path.join(PUB, '北风.ico');
 const OUT_DIR = path.join(PUB, 'dist');
 const TMP_OUT = path.join(OUT_DIR, '_setup-tmp.exe');
-const OUT = path.join(OUT_DIR, '北风V0.0.1-alpha-Setup.exe');
+const OUT = path.join(OUT_DIR, PKG + '-Setup.exe');
 const PKG_FILES = [
-  '北风V0.0.1-alpha.html', '启动北风.bat', '安装环境.bat', '校验文件.bat',
+  PKG + '.html', '启动北风.bat', '安装环境.bat', '校验文件.bat',
   '创建桌面快捷方式.bat', 'README.md', 'LICENSE', '北风.ico',
 ];
-const EXPECT_MD5 = '53645b0f0fd41a23c39ac0c229fbfba3';
+const EXPECT_MD5 = '13cc3c97a8596ca5efffa32500afe1a5';
 
 /* ⓪ BOM 校验：NSIS 只认带 BOM 的 UTF-8 脚本里的中文字面量 */
 const head = fs.readFileSync(NSI).subarray(0, 3);

@@ -407,7 +407,7 @@ BF.dslUI = (function () {
           '</div>' +
           '<div class="dwb-console">' +
             '<div class="dwb-console__body">' +
-              '<div class="dwb-banner">' + esc(T('banner', { ver: (BF.VERSION_DISPLAY || 'V0.0.1-alpha') })) + '</div>' +
+              '<div class="dwb-banner">' + esc(T('banner', { ver: (BF.VERSION_DISPLAY || 'V0.0.1-rc') })) + '</div>' +
               '<div class="dwb-log" id="dwb-log"></div>' +
               '<div class="dwb-repl" id="dwb-replrow">' +
                 '<span class="dwb-ps1" aria-hidden="true">bf://&gt;</span>' +
@@ -1051,7 +1051,7 @@ BF.dslUI = (function () {
     attr('#dsl-code', 'placeholder', T('phCode'));
     attr('#dsl-repl', 'aria-label', T('replAria'));
     const bn = el.querySelector('.dwb-banner');
-    if (bn) bn.textContent = T('banner', { ver: (BF.VERSION_DISPLAY || 'V0.0.1-alpha') });
+    if (bn) bn.textContent = T('banner', { ver: (BF.VERSION_DISPLAY || 'V0.0.1-rc') });
     const sx = el.querySelector('#dsl-selfxss');
     if (sx) {
       const st = sx.querySelector('.dwb-selfxss__t');

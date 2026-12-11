@@ -23,7 +23,7 @@ rem    而注释却声称覆盖了它。改为直接按 <路径>:Zone.Identifier
 powershell -NoProfile -Command "$root='%~dp0'; $items=@(Get-Item -LiteralPath $root -Force -ErrorAction SilentlyContinue) + @(Get-ChildItem -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue); foreach($i in $items){ $p=$i.FullName; if($i.PSIsContainer){ $p=$p.TrimEnd('\') }; Remove-Item -LiteralPath ($p + ':Zone.Identifier') -Force -ErrorAction SilentlyContinue }" >nul 2>&1
 
 set "APPDIR=%~dp0程序"
-set "APP=%APPDIR%\北风V0.0.1-alpha.html"
+set "APP=%APPDIR%\北风V0.0.1-rc.html"
 set "GUARD=%APPDIR%\北风服务.py"
 set "PYEXE=%APPDIR%\运行时\python\python.exe"
 

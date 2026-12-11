@@ -10,7 +10,7 @@ rem  HTML 是否完整 / 令牌与日志。把结果打印出来，照着提示�
 rem ═══════════════════════════════════════════════════════════════
 set "APPDIR=%~dp0程序"
 set "PYEXE=%APPDIR%\运行时\python\python.exe"
-set "APP=%APPDIR%\北风V0.0.1-alpha.html"
+set "APP=%APPDIR%\北风V0.0.1-rc.html"
 set "GUARD=%APPDIR%\北风服务.py"
 
 echo.

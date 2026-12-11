@@ -136,7 +136,7 @@ BF.dsl = (function () {
     if (!rows.length) {
       const near = _nearWords(word);
       return '不是内部或外部命令，也不是可运行的脚本：' + word +
-        '（输入 help 看全部命令' + (near.length ? '；你是不是想输 ' + near.join(' / ') : '') + '）';
+        '（输入 help 看全部命令' + (near.length ? '；相近的命令：' + near.join(' / ') : '') + '）';
     }
     const out = [];
     const aliasOf = rows.filter(function (c) { return (c.alias || []).indexOf(word) >= 0; });

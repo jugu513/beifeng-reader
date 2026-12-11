@@ -4,7 +4,7 @@
    已保存音色被尊重、空表返回 null。 */
 import vm from 'node:vm';
 import fs from 'node:fs';
-const src = fs.readFileSync(process.argv[2] || 'work/北风V0.0.1-alpha.txt', 'utf8');
+const src = fs.readFileSync(process.argv[2] || 'work/北风V0.0.1-rc.txt', 'utf8');
 let pass = 0, fail = 0;
 const ck = (n, c, extra) => { if (c) pass++; else { fail++; console.log('FAIL ' + n + (extra !== undefined ? ' :: ' + extra : '')); } };
 

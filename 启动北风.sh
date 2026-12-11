@@ -11,7 +11,7 @@
 set -u
 cd "$(dirname "$0")" || exit 1
 
-APP="北风V0.0.1-alpha.html"
+APP="北风V0.0.1-rc.html"
 PYF="${TMPDIR:-/tmp}/bf_serve_$$.py"
 
 cleanup() { [ -n "${PYF:-}" ] && rm -f "$PYF" 2>/dev/null; }

@@ -47,19 +47,19 @@ AI 服务、自定义端点和密钥都在「设置 → AI 服务」里。
 
 ## 快速开始
 
-完整程序只有一个文件：[`北风V0.0.1-alpha.html`](北风V0.0.1-alpha.html)（约 3.3 MB）。
+完整程序只有一个文件：[`北风V0.0.1-rc.html`](北风V0.0.1-rc.html)（约 3.3 MB）。
 
-建议直接下载绿色免安装版：到 [Releases](https://github.com/jugu513/beifeng-reader/releases) 下载 `北风V0.0.1-alpha-win.zip`，解压后双击 `一键启动北风.bat`。它自带运行时，不依赖本机 Python 或 Node，也不写注册表。安装版适合需要开始菜单和桌面图标的场景。
+建议直接下载绿色免安装版：到 [Releases](https://github.com/jugu513/beifeng-reader/releases) 下载 `北风V0.0.1-rc-win.zip`，解压后双击 `一键启动北风.bat`。它自带运行时，不依赖本机 Python 或 Node，也不写注册表。安装版适合需要开始菜单和桌面图标的场景。
 
 绿色版解压后的目录如下。启动器在最外层，双击即可；其余文件在 `程序/` 里：
 
 ```
-北风V0.0.1-alpha/
+北风V0.0.1-rc/
 ├── 一键启动北风.bat      双击启动（自带运行时，免安装）
 ├── 诊断北风.bat          出问题时双击，自查端口、运行时、服务和日志
 ├── 打开北风.url          启动后自动生成；浏览器没弹出时双击它
 └── 程序/
-    ├── 北风V0.0.1-alpha.html
+    ├── 北风V0.0.1-rc.html
     ├── 北风服务.py
     ├── 启动北风.bat / 启动北风.sh
     ├── 运行时/python/
@@ -69,9 +69,9 @@ AI 服务、自定义端点和密钥都在「设置 → AI 服务」里。
 | 你想做什么 | 怎么做 |
 |---|---|
 | 最省事、真免安装（推荐） | 双击 `一键启动北风.bat`。包内自带运行时，不依赖电脑是否安装 Python 或 Node；它会解除下载标记、启动本机服务、打开网页并开启转发器。之后可以在「设置 → 本机服务」里开关转发器、查看状态、打开数据目录 |
-| 最快读起来 | 双击 `北风V0.0.1-alpha.html`，浏览器直接打开。数据存在浏览器里，界面会提示存储边界 |
+| 最快读起来 | 双击 `北风V0.0.1-rc.html`，浏览器直接打开。数据存在浏览器里，界面会提示存储边界 |
 | 电脑已有 Python 或 Node | 双击 `启动北风.bat`，自动选择系统 Python、Node 或 Windows 自带方式，功能与强化版一致 |
-| 想要安装版（开始菜单和桌面图标） | 下载 [V0.0.1-alpha-Setup.exe](https://github.com/jugu513/beifeng-reader/releases/download/v0.0.1-alpha/V0.0.1-alpha-Setup.exe) |
+| 想要安装版（开始菜单和桌面图标） | 下载 [V0.0.1-rc-Setup.exe](https://github.com/jugu513/beifeng-reader/releases/download/v0.0.1-rc/V0.0.1-rc-Setup.exe)。安装器在 Windows 上构建（需 NSIS），Linux 环境不出该产物；绿色版是全平台可用的选择 |
 | 绿色版想要桌面图标 | 双击 `创建桌面快捷方式.bat`，图标用旁边的 `北风.ico` |
 | 想让数据落到自己指定的文件夹 | 用强化版启动器打开后，到「设置 → 数据 → 存储位置」选一个根目录。数据会写进真实文件夹，可备份、可迁移 |
 | 启动出问题 | 双击最外层的 `诊断北风.bat`，它会检查端口、运行时、服务和日志，并给出处理指引 |
@@ -156,7 +156,7 @@ AI 服务、自定义端点和密钥都在「设置 → AI 服务」里。
 ## 目录结构
 
 ```
-北风V0.0.1-alpha.html   完整程序（下载这个，双击即用）
+北风V0.0.1-rc.html   完整程序（下载这个，双击即用）
 index.html              网页版入口（GitHub Pages 用，内容与上面一致）
 一键启动北风.bat         绿色版启动器（自带运行时，Windows）
 诊断北风.bat             一键自查
@@ -179,13 +179,13 @@ dev/                    开发者区（源码与工具，使用者不用管）
 手动核对也可以：
 
 ```bash
-md5sum 北风V0.0.1-alpha.html
-# 期望：53645b0f0fd41a23c39ac0c229fbfba3
-wc -lc 北风V0.0.1-alpha.html
-# 期望：57571 行 / 3492501 字节
+md5sum 北风V0.0.1-rc.html
+# 期望：13cc3c97a8596ca5efffa32500afe1a5
+wc -lc 北风V0.0.1-rc.html
+# 期望：57588 行 / 3493569 字节
 ```
 
-程序完整时，仓库根的 `北风V0.0.1-alpha.html` 与 `index.html` 字节完全相同；`dev/` 里的契约副本由 `selfcheck` 自动验证。
+程序完整时，仓库根的 `北风V0.0.1-rc.html` 与 `index.html` 字节完全相同；`dev/` 里的契约副本由 `selfcheck` 自动验证。
 
 ## 改代码
 
@@ -240,4 +240,4 @@ MIT。做点什么都行，留个出处就好。
 
 ## English
 
-**Beifeng** is an offline-first novel reader shipped as one self-contained HTML file (about 57k lines, 3.3 MB, no runtime dependencies). Download `北风V0.0.1-alpha.html` and open it; that is the whole program. On Windows, `启动北风.bat` starts a loopback-only local server, mirrors books, notes and settings into a `data/` folder next to the package, and provides a same-origin proxy for the built-in free model, presented as **Beifeng Built-in**. It is provisioned out of the box — nothing to enter or configure. An **AI assistant** menu entry opens a full-width Agent panel that can search the book, jump chapters, take notes and adjust settings; writes ask for confirmation. AI study sends the selected excerpt to the provider you choose; without AI, text stays local. You can also point it at any OpenAI-compatible endpoint of your own. The data folder can be moved with `BEIFENG_DATA_DIR` or a `data-dir.txt`. `校验文件.bat` checks the download against the official MD5. Source lives in `dev/src/`; `node dev/tool/selfcheck.mjs` verifies a checkout. MIT licensed.
+**Beifeng** is an offline-first novel reader shipped as one self-contained HTML file (about 57k lines, 3.3 MB, no runtime dependencies). Download `北风V0.0.1-rc.html` and open it; that is the whole program. On Windows, `启动北风.bat` starts a loopback-only local server, mirrors books, notes and settings into a `data/` folder next to the package, and provides a same-origin proxy for the built-in free model, presented as **Beifeng Built-in**. It is provisioned out of the box — nothing to enter or configure. An **AI assistant** menu entry opens a full-width Agent panel that can search the book, jump chapters, take notes and adjust settings; writes ask for confirmation. AI study sends the selected excerpt to the provider you choose; without AI, text stays local. You can also point it at any OpenAI-compatible endpoint of your own. The data folder can be moved with `BEIFENG_DATA_DIR` or a `data-dir.txt`. `校验文件.bat` checks the download against the official MD5. Source lives in `dev/src/`; `node dev/tool/selfcheck.mjs` verifies a checkout. MIT licensed.

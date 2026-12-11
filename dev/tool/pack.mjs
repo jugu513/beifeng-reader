@@ -5,15 +5,15 @@
    打什么：只有用户要的东西——成品单文件 + 三个 bat + macOS/Linux 启动器 sh + README + LICENSE。
    不打：dev/（源码与工具）、screenshots/（README 里引用，网页看仓库即可）、index.html（Pages 入口）。
    打之前先验成品指纹，指纹对不上说明成品没同步，打出去的是坏包。
-   产出：dist/北风V0.0.1-alpha-win.zip，内部套一层同名文件夹，解压不散文件。 */
+   产出：dist/<PKG>-win.zip，内部套一层同名文件夹，解压不散文件。 */
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
-import { ROOT } from './patch.mjs';
+import { ROOT, PKG } from './patch.mjs';
 
 const PUB = path.dirname(ROOT);   /* 仓库根：面向使用者的发布成品与 bat 都在这里 */
-const PKG = '北风V0.0.1-alpha';
+/* PKG 由 patch.mjs 派生，避免版本号散落 */
 const OUT_DIR = path.join(PUB, 'dist');
 const OUT = path.join(OUT_DIR, PKG + '-win.zip');
 /* 启动器与诊断工具放 zip 顶层：解压后一眼可见，双击即用；其余程序文件进「程序」子目录。 */
@@ -36,7 +36,7 @@ const FILES = [
    不依赖系统是否装 Python/Node，双击「一键启动北风.bat」必定能跑。 */
 const DIRS = ['运行时'];
 /* 官方指纹：与 README、校验文件.bat 保持一致；改成品必须三处同步（selfcheck 八份闸门会盯成品）。 */
-const EXPECT_MD5 = '53645b0f0fd41a23c39ac0c229fbfba3';
+const EXPECT_MD5 = '13cc3c97a8596ca5efffa32500afe1a5';
 
 const md5 = (p) => crypto.createHash('md5').update(fs.readFileSync(p)).digest('hex');
 

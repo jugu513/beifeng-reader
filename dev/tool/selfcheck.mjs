@@ -26,7 +26,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { ROOT, TXT, HTML, TARGET, TARGET_HTML, GATE_COUNT } from './patch.mjs';
+import { ROOT, TXT, HTML, TARGET, TARGET_HTML, GATE_COUNT, PKG } from './patch.mjs';
 
 const md5 = (b) => crypto.createHash('md5').update(b).digest('hex');
 const run = (script, args = []) => {
@@ -92,8 +92,8 @@ say('');
 /* ① 八份母本指纹（dev 契约六份 + 仓库根发布两份） */
 const PUB = path.dirname(ROOT);
 const files = [
-  TXT, HTML, path.join(ROOT, 'work', '北风V0.0.1-alpha.txt'), path.join(ROOT, 'work', '北风V0.0.1-alpha.html'), TARGET, TARGET_HTML,
-  path.join(PUB, '北风V0.0.1-alpha.html'), path.join(PUB, 'index.html'),
+  TXT, HTML, path.join(ROOT, 'work', PKG + '.txt'), path.join(ROOT, 'work', PKG + '.html'), TARGET, TARGET_HTML,
+  path.join(PUB, PKG + '.html'), path.join(PUB, 'index.html'),
 ];
 say('[GATE] 【① 母本指纹】');
 const hashes = [];

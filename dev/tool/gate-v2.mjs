@@ -13,10 +13,12 @@ import { execFileSync } from 'node:child_process';
    2026-12-11：③（密钥保护机制在场）按 owner 要求停用——程序内已无硬编码密钥，
      密钥字面量的形状与归档比对归 key-audit 职责；本闸门不再验此锚点，判据 19→18。
    旧版闸门见 gate.mjs。 */
-import { ROOT, TXT, HTML, TARGET, GATE_COUNT } from './patch.mjs';
+import { ROOT, TXT, HTML, TARGET, GATE_COUNT, VER, VER_DISPLAY } from './patch.mjs';
 const TMP = path.resolve(import.meta.dirname, '..', 'tmp');
 
 const md5 = (b) => crypto.createHash('md5').update(b).digest('hex');
+/* 正则转义：版本号里的 '.' 在正则里是通配，派生判据必须先转义 */
+const escRe = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const results = [];
 /* 二态：ok=true 通过 / false 失败。2026-12-11 移除 SKIP 三态——自 ③ 停用后无任何判据
    会产出 skip，分支成了永不执行的死代码；且"环境缺件"场景已由路径真源统一后不再存在。
@@ -110,15 +112,17 @@ fs.writeFileSync(path.join(TMP, 'orphans.txt'), [...orphans].sort().join('\n'), 
 fs.writeFileSync(path.join(TMP, 'fallbacks.txt'), [...new Set(cssAll.match(/var\(\s*--[A-Za-z0-9-]+\s*,[^)]*\)/g) || [])].sort().join('\n'), 'utf8');
 
 /* ⑥ 版本串 5 身份写入点（UPDATE_LOG 与历史注释不参与判定，防止改写历史） */
+/* 版本串判据从 patch.mjs 的 VER/VER_DISPLAY 派生，不再写死版本号——
+   此前判据里硬编码 alpha，改版号要连闸门一起改，漏了就变成「红」而没人知道原因。 */
 const verChecks = [
-  ['<title>', /<title>北风 V0\.0\.1-alpha<\/title>/],
-  ['topbar', /id="topbar-ver">V0\.0\.1-alpha</],
-  ['BF.version', /BF\.version\s*=\s*'0\.0\.1-alpha';/],
-  ['VERSION_DISPLAY', /BF\.VERSION_DISPLAY\s*=\s*'V0\.0\.1-alpha';/],
-  ['ver 兜底', /BF\.VERSION_DISPLAY\s*\|\|\s*'V0\.0\.1-alpha'/],
+  ['<title>', new RegExp('<title>北风 ' + escRe(VER_DISPLAY) + '</title>')],
+  ['topbar', new RegExp('id="topbar-ver">' + escRe(VER_DISPLAY) + '<')],
+  ['BF.version', new RegExp("BF\\.version\\s*=\\s*'" + escRe(VER) + "';")],
+  ['VERSION_DISPLAY', new RegExp("BF\\.VERSION_DISPLAY\\s*=\\s*'" + escRe(VER_DISPLAY) + "';")],
+  ['ver 兜底', new RegExp("BF\\.VERSION_DISPLAY\\s*\\|\\|\\s*'" + escRe(VER_DISPLAY) + "'")],
 ];
 const hit = verChecks.filter(([, re]) => re.test(src)).length;
-gate('⑥ 版本串', hit === 5, `身份写入点 ${hit}/5 命中 V0.0.1-alpha`);
+gate('⑥ 版本串', hit === 5, `身份写入点 ${hit}/5 命中 ${VER_DISPLAY}`);
 
 /* ⑦ 红线签名在场 */
 const signatures = [
