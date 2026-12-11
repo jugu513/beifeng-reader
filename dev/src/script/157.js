@@ -115,7 +115,6 @@ BF.notes = (function () {
     });
     return true;
   }
-  /* 打开面板 */
   function open() {
     let el = document.getElementById('bf-notes');
     if (!el) {
@@ -344,7 +343,6 @@ BF.notes = (function () {
 
 BF.workshop = (function () {
   function esc(s) { return BF.dom.esc(s); }
-  /* 打开文本制作弹窗 */
   function open() {
     const make = async function () {
       const titleEl = document.getElementById('wk-title');

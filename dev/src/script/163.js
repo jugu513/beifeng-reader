@@ -197,7 +197,6 @@ BF.uiMenu = (function () {
     menu.style.left = Math.max(8, r.right - (_isPanel ? 640 : 180)) + 'px';
     /* 箭头指向按钮 */
     menu.style.setProperty('--arrow-x', Math.min(170, r.right - r.left - 14) + 'px');
-    /* 绑定项点击 */
     menu.querySelectorAll('[data-more-item]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         _hideMore();
