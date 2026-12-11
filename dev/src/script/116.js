@@ -944,7 +944,7 @@ BF.ai.showAdvice = function (items, opts) {
            被解析为 `A + (+B)`——一元 `+` 把后面整段 HTML 转成 NaN，
            整行只剩 `<div class="adv-row">NaN`，复选框与文案全部消失。 */
         '<input type="checkbox" class="bf-check" data-adv-pick="' + i + '" aria-label="' + BF.dom.escAttr(it.spec.cn) + '"/>' +
-        '<span style="flex:1;min-width:0">' +
+        '<span class="u-grow-min" >' +
           '<span style="display:block;font-size:13px;color:var(--text)">' + BF.dom.esc(it.spec.cn) +
             ' <code style="opacity:.55;font-size:11px">' + BF.dom.esc(it.k) + '</code></span>' +
           '<span style="display:block;font-size:11px;color:var(--text-weak)">' +

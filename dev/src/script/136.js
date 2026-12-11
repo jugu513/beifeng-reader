@@ -244,7 +244,7 @@ BF.settingsUI.register('reading', 2, function () {
     BF.settingsUI._moreFold('字体与排版（完整项）',
       /* 滑块区间取 RANGES：快捷键能把字号推到 10 与 40，滑块只到 12–32 就会
          出现「拖到头的 32」与「快捷键留下的 40」两套显示口径 */
-      BF.settingsUI._row('字号', '<input class="u-grow" type="range" min="' + BF.settings.RANGES.fontSize.min + '" max="' + BF.settings.RANGES.fontSize.max + '" step="1" value="' + fs + '" data-set-num="fontSize" /><span style="font-size:12px;color:var(--text-weak)">' + fs + 'px</span>') +
+      BF.settingsUI._row('字号', '<input class="u-grow" type="range" min="' + BF.settings.RANGES.fontSize.min + '" max="' + BF.settings.RANGES.fontSize.max + '" step="1" value="' + fs + '" data-set-num="fontSize" /><span class="u-meta-12" >' + fs + 'px</span>') +
       /* R4 口径统一：行距与阅读设置面板同用一条 1.3–2.6 滑块 */
       BF.settingsUI._row('行距', '<input type="range" class="set-range" min="1.3" max="2.6" step="0.1" value="' + Number(BF.settings.get('lineHeight') || 1.9) + '" data-set-num="lineHeight"/><span class="set-val">' + Number(BF.settings.get('lineHeight') || 1.9).toFixed(1) + '</span>') +
       BF.settingsUI._row('字间距', '<span class="u-meta-11-fixed" >0</span><input class="u-grow" type="range" min="0" max="4" step="0.5" value="' + (BF.settings.get('wordSpacing') || 0) + '" data-set-num="wordSpacing" /><span class="u-meta-11-fixed" >4</span>') +

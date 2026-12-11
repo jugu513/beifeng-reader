@@ -274,7 +274,7 @@ BF.settingsUI.updateLogBlock = function () {
     } else {
       body += '<ul style="margin:6px 0 0 18px;padding:0;font-size:12px;line-height:1.7;color:var(--text-dim)">' + (entry.items || []).map(li).join('') + '</ul>';
     }
-    return '<div style="margin-bottom:12px">' +
+    return '<div class="u-mb-12" >' +
       '<div style="font-weight:600;color:var(--accent-ink);font-size:13px">' + BF.dom.esc(entry.ver) +
         (entry.date ? ' <span style="color:var(--text-weak);font-weight:400;font-size:11px">' + BF.dom.esc(entry.date) + '</span>' : '') +
       '</div>' +

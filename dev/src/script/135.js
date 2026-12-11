@@ -69,9 +69,9 @@ BF.pluginCenter = (function () {
         : '';
       return '<div class="setting-row" style="display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--border)">' +
         '<span style="flex:0 0 22px;display:inline-flex;align-items:center;justify-content:center">' + iconFor(m.id) + '</span>' +
-        '<div style="flex:1;min-width:0">' +
+        '<div class="u-grow-min" >' +
           '<div style="font-size:13px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(m.name || m.id) + '</div>' +
-          '<div class="u-meta-11" >' + esc(m.desc || '') + ' <span style="opacity:.6">v' + esc(m.version || '1.0') + '</span></div>' +
+          '<div class="u-meta-11" >' + esc(m.desc || '') + ' <span class="u-op-60" >v' + esc(m.version || '1.0') + '</span></div>' +
         '</div>' +
         '<div style="flex:0 0 auto;display:flex;align-items:center;gap:6px">' + cfgBtn + toggleBtn + '</div>' +
       '</div>';
@@ -80,9 +80,9 @@ BF.pluginCenter = (function () {
     const tags = (BF.modules.allTags ? BF.modules.allTags() : []).filter(function (t) { return t.count > 0; });
     const chips = tags.map(function (t) {
       const active = _filter.indexOf(t.tag) !== -1;
-      return '<button class="btn btn-xs" data-pc-tag="' + BF.dom.escAttr(t.tag) + '"' +
-        (active ? ' style="border-color: var(--accent);color:var(--accent-ink)"' : '') +
-        ' title="' + esc(t.count + ' 个扩展') + '">' + esc(t.cn) + ' ' + t.count + '</button>';
+      return '<button class="btn btn-xs u-border-accent" data-pc-tag="' + BF.dom.escAttr(t.tag) + '"' +
+    (active ? ' ' : '') +
+    ' title="' + esc(t.count + ' 个扩展') + '">' + esc(t.cn) + ' ' + t.count + '</button>';
     }).join('');
     const head = '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px">' +
       '<button class="btn btn-xs" data-pc-tag-clear' + (_filter.length ? '' : ' disabled') + '>全部</button>' + chips + '</div>';

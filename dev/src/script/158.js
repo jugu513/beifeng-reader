@@ -105,10 +105,10 @@ BF.base = (function () {
     h += '<div class="pane-sec pane-sec-gap">相关面板</div>';
     h += '<div class="pane-rows">' +
       '<div class="pane-row"><span class="pane-row__k u-grow-auto" >阅读统计</span>' +
-      '<span class="pane-row__v" style="flex:0 0 auto;color:var(--text-weak)">阅读时长与热力图</span>' +
+      '<span class="pane-row__v u-fixed-weak" >阅读时长与热力图</span>' +
       '<button class="btn btn-xs" data-base-go="stats">打开</button></div>' +
       '<div class="pane-row"><span class="pane-row__k u-grow-auto" >运维台</span>' +
-      '<span class="pane-row__v" style="flex:0 0 auto;color:var(--text-weak)">运行日志 · 任务 · 能力</span>' +
+      '<span class="pane-row__v u-fixed-weak" >运行日志 · 任务 · 能力</span>' +
       '<button class="btn btn-xs" data-base-go="diag">打开</button></div>' +
       '</div>';
     h += viewCorrupt();
@@ -133,7 +133,7 @@ BF.base = (function () {
       '<button class="base-act" data-base-a="allbk">下载全部书籍<small>TXT 打包，换机迁移用</small></button>' +
       '</div>';
     if (!cd.encrypted) {
-      h += '<div class="pane-hint" style="color:var(--warning-ink)">加密不可用：' + esc(cd.reason) + '</div>';
+      h += '<div class="pane-hint u-warning-ink" >加密不可用：' + esc(cd.reason) + '</div>';
     }
 
     h += '<div class="pane-sec pane-sec-gap">备份历史</div>';
@@ -391,7 +391,7 @@ BF.base = (function () {
     const scroll = body.scrollTop;
     const d = collect();
     let h = '';
-    h += '<nav class="pane-tabs" role="tablist" style="margin-bottom:var(--sp-3)">' + TABS.map(function (t) {
+    h += '<nav class="pane-tabs u-mb-sp3" role="tablist" >' + TABS.map(function (t) {
       return '<button class="pane-tab" role="tab" data-base-tab="' + t.id + '" aria-selected="false">' + esc(t.label) + '</button>';
     }).join('') + '</nav>';
     if (S.tab === 'overview') h += viewOverview(d);
@@ -421,7 +421,7 @@ BF.base = (function () {
             '<div class="pane-row"><span class="pane-row__k">配额</span><span class="pane-row__v">' + (est.quota ? fmtBytes(est.quota) + (est.proxy ? '（浏览器不提供，按 5M 字符上限≈10MB 估）' : '') : '未知') + '</span></div>' +
             '<div class="pane-row"><span class="pane-row__k">占用率</span>' +
             '<span class="pane-row__v" style="flex:0 0 44px;text-align:right">' + pct.toFixed(1) + '%</span></div>' +
-            '<div style="padding:8px 12px"><span class="pane-bar"><span class="pane-bar__fill ' + tone + '" style="width:' + w + '%"></span></span></div>';
+            '<div class="u-pad-8-12" ><span class="pane-bar"><span class="pane-bar__fill ' + tone + '" style="width:' + w + '%"></span></span></div>';
           if (pct > BF.store.QUOTA_WARN) {
             q.innerHTML += '<div class="pane-hint" style="padding:0 12px 10px' +
               (pct > BF.store.QUOTA_ALERT ? ';color:var(--danger-ink)' : ';color:var(--warning-ink)') + '">' +
