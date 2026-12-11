@@ -253,14 +253,14 @@ gate('⑪ 开合状态单一读点', clsOpenReads === 0 && handToggle === 0 && s
          否则 30×30 那批方形按钮只能长高、到不了 32 宽。 */
 /* 上限 533（R1.4 并回时下调：539 → 533，交回件里「最近在读」空状态的
    字号/居中写成了两份内联样式，外提成 .recent-empty 后一处都不留） */
-const INLINE_STYLE_CEIL = 533;
+const INLINE_STYLE_CEIL = 412;
 /* 2026-11-23 增量判据：533 是数量棘轮（只收不放），但"只卡数量不卡位置"——
    加一处内联 style 从 531→532 根本不红，直到 533 才拦，等于默许两处新增。
    钉一条相对基线：任何新增（>BASELINE）即红，逼新增样式外提到 CSS。
    这是棘轮收紧，不是放松；基线只能下调不能上调（下调=清掉一处内联）。
    2026-11-25 维护批次：诊断/工作台 18 处 margin-top:18px 内联外提为 .pane-sec-gap 类，
    基线 531 → 513（收紧 18 处）。 */
-const INLINE_STYLE_BASELINE = 513;
+const INLINE_STYLE_BASELINE = 392;
 const inlineStyles = (src.match(/(?<![\w-])style="/g) || []).length;
 const SIZE_TOKEN_OK = ['--h-log', '--h-log-max', '--h-ai-thread', '--h-ai-result', '--h-stats-books', '--w-toast'];
 const sizeLost = SIZE_TOKEN_OK.filter((t) => !defined.has(t));
