@@ -6,7 +6,7 @@
 
 项目地址：[github.com/jugu513/beifeng-reader](https://github.com/jugu513/beifeng-reader)。
 
-[![阅读器](screenshots/01-reader.png)](screenshots/01-reader.png)
+[![阅读器](screenshots/01-reader.webp)](screenshots/01-reader.webp)
 
 ## 为什么用北风
 
@@ -41,7 +41,7 @@
 
 AI 研读会把选中的正文片段发给对应的服务商；不使用 AI 时，正文不出本机。
 
-![设置](screenshots/03-settings.png)
+![设置](screenshots/03-settings.webp)
 
 AI 服务、自定义端点和密钥都在「设置 → AI 服务」里。
 
@@ -126,7 +126,7 @@ Windows 绿色免安装版和安装版都有，按你的习惯挑：
 
 直接双击 HTML 或用 GitHub Pages 打开时，探测不到数据服务，数据仍只存在浏览器里。实测 `file://` 下 IndexedDB 可用、进度和书籍存得住，但所有本地网页共用同一存储域，本机任何网页文件都能读到这些数据，界面会如实提示这条隐私边界。用强化版启动器打开即可把数据落到自己选的目录。程序内没有内置服务器地址，数据 API 只走本机回环；除 AI 研读按你的配置外发所选片段外，正文、笔记和设置没有外发路径。
 
-![工作台](screenshots/02-workbench.png)
+![工作台](screenshots/02-workbench.webp)
 
 工作台里能看到存储用量、备份记录和运行日志。
 
@@ -140,7 +140,7 @@ Windows 绿色免安装版和安装版都有，按你的习惯挑：
 
 界面分两根相互独立的轴：**外观**管调色（明暗档、色板、强调色），**界面**管骨架（界面方案、材质、黑白简约）。在「设置 → 外观」下用分段片切换这三页（外观 / 界面口味 / 界面）；每页只露高频项，长尾收在「更多」里。
 
-![设置外观](screenshots/07-settings-appearance.png)
+![设置外观](screenshots/07-settings-appearance.webp)
 
 界面方案有两套，默认「经典」保持原样；想换口味可在「设置 → 外观 → 界面 → 界面方案」切到「刊 · GAZETTE」——一套印刷编辑风（顶部刊头、右缘停靠面板、衬线正文），功能与配色完全不变，随时可切回。两套界面并存于同一文件，切换即时生效、无需重启。
 
@@ -150,23 +150,23 @@ Windows 绿色免安装版和安装版都有，按你的习惯挑：
 
 | 阅读器 | 书架 |
 |---|---|
-| ![阅读器](screenshots/01-reader.png) | ![书架](screenshots/06-shelf.png) |
+| ![阅读器](screenshots/01-reader.webp) | ![书架](screenshots/06-shelf.webp) |
 
 | 笔记统计 | 工作台 |
 |---|---|
-| ![笔记统计](screenshots/05-notes.png) | ![工作台](screenshots/02-workbench.png) |
+| ![笔记统计](screenshots/05-notes.webp) | ![工作台](screenshots/02-workbench.webp) |
 
 | 设置 | 夜间模式 |
 |---|---|
-| ![设置](screenshots/03-settings.png) | ![夜间模式](screenshots/04-dark-mode.png) |
+| ![设置](screenshots/03-settings.webp) | ![夜间模式](screenshots/04-dark-mode.webp) |
 
 | gazette 首页 | gazette 阅读器 |
 |---|---|
-| ![gazette 首页](screenshots/08-gazette-home.png) | ![gazette 阅读器](screenshots/09-gazette-reader.png) |
+| ![gazette 首页](screenshots/08-gazette-home.webp) | ![gazette 阅读器](screenshots/09-gazette-reader.webp) |
 
 | gazette 设置 | 统计 |
 |---|---|
-| ![gazette 设置](screenshots/10-gazette-settings.png) | ![统计](screenshots/11-stats.png) |
+| ![gazette 设置](screenshots/10-gazette-settings.webp) | ![统计](screenshots/11-stats.webp) |
 
 ## 目录结构
 
@@ -183,7 +183,7 @@ index.html              网页版入口（GitHub Pages 用，内容与上面一�
 创建桌面快捷方式.bat      给绿色版补一个带图标的桌面快捷方式
 北风.ico                 程序图标（快捷方式与安装包都用它）
 screenshots/            界面截图
-assets/收款码.png        微信收款码
+assets/收款码.webp        微信收款码
 dev/                    开发者区（源码与工具，使用者不用管）
 ```
 
@@ -240,7 +240,7 @@ node dev/tool/deploy.mjs     # 母本 → 其余七份（含仓库根发布两�
 
 北风是免费的开源项目。如果它帮到了你，可以扫码请作者喝杯咖啡。完全自愿，不影响任何功能。
 
-![微信收款码](assets/收款码.png)
+![微信收款码](assets/收款码.webp)
 
 ## 限制
 
