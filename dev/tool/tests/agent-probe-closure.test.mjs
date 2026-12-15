@@ -1,7 +1,12 @@
 /* 用 GLM-4-Flash 实测响应格式喂给真实 agentRun，验证探测闭环。纯逻辑、不触网。 */
 import vm from 'node:vm';
 import fs from 'node:fs';
-const src = fs.readFileSync(process.argv[2]||'work/北风V0.0.1-rc.txt','utf8');
+import { PKG } from '../patch.mjs';
+
+/* 母本路径从 patch.mjs 的 PKG 派生，不写死版本串（C 组判定）。
+   regress-gate 以 cwd=dev/ 运行本文件，故相对路径基准是 dev/ 目录。
+   2026-12-15 副本层收敛后母本唯一（原先默认指向 work/ 副本，该目录已移除）。 */
+const src = fs.readFileSync(process.argv[2]||(PKG + '.txt'),'utf8');
 const a = src.indexOf('BF.ai.agentRun = async function');
 const b = src.indexOf('\n};', a);
 const code = src.slice(a, b+3);

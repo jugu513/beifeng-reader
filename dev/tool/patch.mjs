@@ -5,11 +5,14 @@ import { execFileSync } from 'node:child_process';
 /* 路径唯一真源：编辑母本与双生在工程根目录（beifeng/），闸门 ③ 的密钥参照基线在 pre/。
    历史：曾迁入 work/，2026-11-14 清理后回归根目录，本文件位置推导即可定位。
 
-   2026-11-23 分工（owner 定）：编辑真源在根（TXT/HTML），**测试输入**统一收敛到
-   pre/target/（TARGET/TARGET_HTML）——所有只读工具默认审 target 那一份，不再各自
-   去读根 / work / 别的层级。改完母本必须 `node tool/deploy.mjs` 同步进 target，
-   selfcheck 开头会自动做这一步，保证「工具永远审到最新程序」。
-   这样工具只有一个输入目录，杜绝「验到旧代码 / 路径解析到工程外直接崩」两类事故。 */
+   2026-12-15 副本层收敛（owner 定）：原先有八份字节相同的成品——dev 根 TXT/HTML、
+   work/ 两份、pre/target/ 两份、仓库根发布两份。work/ 与 pre/target/ 两层本质是
+   「测试输入」＝构建产物的副本，不是独立真源，工具审它们与审母本等价（已实测同 md5）。
+   遂删掉这两层：工具直接审 dev 根母本（TXT），少一次复制、少一份入库体积、
+   也杜绝了「改了母本忘了同步 target」这类事故。
+   现在入库的成品只剩三份：dev 根 TXT（唯一母本）+ dev 根 HTML（双生校验）
+   + 仓库根发布两份（北风V*.html + index.html，供 Pages 与下载）。
+   pre/ 目录保留（密钥参照基线等本地材料），但 pre/target/ 不再入库——它是构建产物。 */
 export const ROOT = path.resolve(import.meta.dirname, '..');   /* 脚本住在 beifeng/tool/ 下，工程根是它的上一级 */
 /* 版本名单一真源：改版号只动这三行。此前文件名里的版本号散落在 35 个文件
    （工具链 / 成品 / 文档 / 测试），改一次要处处跟着改，漏一处就出现
@@ -20,9 +23,10 @@ export const PKG = '北风' + VER_DISPLAY;                        /* 文件名�
 export const TXT = path.join(ROOT, PKG + '.txt');
 export const HTML = path.join(ROOT, PKG + '.html');
 export const PRE = path.join(ROOT, 'pre');
-export const TARGET_DIR = path.join(PRE, 'target');
-export const TARGET = path.join(TARGET_DIR, PKG + '.txt');
-export const TARGET_HTML = path.join(TARGET_DIR, PKG + '.html');
+/* 测试输入＝唯一编辑母本本身（2026-12-15 起）。工具恒审这一份，
+   不再有 pre/target/ 副本层，也不再需要「改完先 deploy 同步 target」这一步。 */
+export const TARGET = TXT;
+export const TARGET_HTML = HTML;
 export const GATE = path.join(ROOT, 'tool', 'gate-v2.mjs');
 /* 闸门判据数唯一真源：③ 2026-12-11 停用后为 18。凡需「判据齐全」断言的脚本一律引用此值，
    不再各自硬编码 19/19 或 18/18——此前 ledger.mjs 漏改就是硬编码散落的代价。改判据数只动这里。 */

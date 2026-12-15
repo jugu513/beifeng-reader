@@ -39,7 +39,7 @@ const argOf = (k) => {
 if (argOf('help') || argv.includes('-h')) {
   console.log([
     '用法：node tool/acceptance.mjs [选项]',
-    '  --file=<路径>    审指定母本（默认 work/<PKG>.txt）',
+    '  --file=<路径>    审指定母本（默认 dev 根母本 <PKG>.txt）',
     '  --json           机器可读输出（抄基线表用）',
     '  --report-only    永远退出 0（写对照列时用）',
     '  --help           这一屏',
@@ -173,8 +173,13 @@ const CAP_CHECK = (() => {
   if (pg.test(edge) || pg.test(mimo) || pg.test(google)) fail.push('在线引擎拿 location.protocol 当门禁');
   if (!/\/Edg\/i\.test\(navigator\.userAgent\)/.test(edge)) fail.push('Edge 可用判据不再是 Edg UA');
   if (!['edge:', 'mimo:', 'google:', 'offline:'].every((k) => s092.includes(k))) fail.push('能力表四档不齐');
-  /* 用户可见文本：禁旧说法、必正向说明。 */
-  const visible = (FILE === path.resolve(TXT) ? src : fs.readFileSync(FILE, 'utf8'))
+  /* 用户可见文本：禁旧说法、必正向说明。
+     这里要读的是「被审文件」的全文。原先写成 (FILE === path.resolve(TXT) ? src : ...)，
+     但 src 这个变量在本文件里从未定义——基线能过是因为 FILE 指向 pre/target/ 副本，
+     恒不等于 TXT，于是 else 分支永远生效、src 分支是死代码。
+     2026-12-15 副本层收敛后 TARGET ≡ TXT，该分支会被走到并抛 ReferenceError。
+     改为直接按 FILE 读：审母本就是读母本，审指定文件就是读那个文件，无分支无歧义。 */
+  const visible = fs.readFileSync(FILE, 'utf8')
     .match(/'[^'\n]{0,400}'|"[^"\n]{0,400}"|`[^`]{0,600}`/g).join('\n');
   const stale = /在线朗读语音(在 file:\/\/ 下)?用不了|在线语音在 file:\/\/ 下用不了/;
   if (stale.test(visible) || stale.test(readme)) fail.push('用户可见文案仍含「file:// 下语音用不了」旧说法');

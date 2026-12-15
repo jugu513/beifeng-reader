@@ -18,18 +18,20 @@ const fail = (msg) => { bad++; console.error('  ✗ ' + msg); };
 const pass = (msg) => console.log('  ✓ ' + msg);
 
 /* ── A 必须入库 ─────────────────────────────────────────────
-   八份契约副本：dev 六份是闸门基准（pre/target 是判据比对对象），
-   仓库根两份是发布入口（index.html 供 Pages）。少任何一份，闸门会红或 Pages 会失效。 */
+   2026-12-15 副本层收敛后，入库的成品只剩四份：
+     dev/ 根 TXT（唯一编辑母本，工具恒审这一份）
+     dev/ 根 HTML（母本双生，闸门④审两者逐字节一致）
+     仓库根 <PKG>.html（用户下载的发布成品）
+     仓库根 index.html（GitHub Pages 入口，GitHub 只读这个路径）
+   少任何一份，闸门会红或 Pages 会失效。
+   原先 dev/work/ 与 dev/pre/target/ 两层共四份副本已移除——它们与母本恒等，
+   属构建产物不是独立真源（详见 dev/docs/资产边界.md 与 patch.mjs 注释）。 */
 console.log('\n【A】必须入库的资产');
 const mustTrack = [
   'index.html',                                  /* Pages 入口 */
   PKG + '.html',                                 /* 仓库根发布成品 */
-  'dev/' + PKG + '.txt',                         /* 编辑真源 */
-  'dev/' + PKG + '.html',                        /* dev 根 html */
-  'dev/work/' + PKG + '.txt',                    /* 契约副本 */
-  'dev/work/' + PKG + '.html',
-  'dev/pre/target/' + PKG + '.txt',              /* 闸门判据基准 */
-  'dev/pre/target/' + PKG + '.html',
+  'dev/' + PKG + '.txt',                         /* 唯一编辑母本 */
+  'dev/' + PKG + '.html',                        /* dev 根双生 */
   'README.md', 'LICENSE',
   '.gitignore', '.gitattributes',
 ];
@@ -65,6 +67,8 @@ const mustNotTrack = [
   'tmp/',
   '*.log',
   '*.pyc',
+  'dev/work/',           /* 2026-12-15 已移除的副本层，若复活即为误操作 */
+  'dev/pre/target/',     /* 同上：测试输入＝母本，不再需要副本 */
 ];
 for (const pat of mustNotTrack) {
   const hits = [...tracked].filter((f) => {

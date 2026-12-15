@@ -1,9 +1,13 @@
 /* 网关 tool_calls 解析回归：非流式从 message.tool_calls 提、流式增量拼接 delta.tool_calls，
    两者同形返回。针对「支持工具调用的流式模型」（如 DeepSeek 系）。先红后绿，纯逻辑。 */
+/* 母本路径从 patch.mjs 的 PKG 派生，不写死版本串（C 组判定）。
+   regress-gate 以 cwd=dev/ 运行本文件，故相对路径基准是 dev/ 目录。
+   2026-12-15 副本层收敛后母本唯一（原先默认指向 work/ 副本，该目录已移除）。 */
 import vm from 'node:vm';
+import { PKG } from '../patch.mjs';
 import { readMaster, makeTally } from '../harness.mjs';
 
-const MASTER = process.argv[2] || 'work/北风V0.0.1-rc.txt';
+const MASTER = process.argv[2] || (PKG + '.txt');
 const src = readMaster(MASTER);
 const { check, report } = makeTally();
 

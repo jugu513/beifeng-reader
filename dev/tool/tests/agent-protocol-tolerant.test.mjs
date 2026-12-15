@@ -3,10 +3,14 @@
    括号传参等变体；旧正则强制 [[tool:名:参]] 三段齐全，把这些全判成「无工具调用」，
    结果原样吐给用户。这里先红后绿：先证明 parseToolCall 不存在/解析不了，再修。
    纯逻辑，不触网、不写密钥。 */
+/* 母本路径从 patch.mjs 的 PKG 派生，不写死版本串（C 组判定）。
+   regress-gate 以 cwd=dev/ 运行本文件，故相对路径基准是 dev/ 目录。
+   2026-12-15 副本层收敛后母本唯一（原先默认指向 work/ 副本，该目录已移除）。 */
 import vm from 'node:vm';
+import { PKG } from '../patch.mjs';
 import { readMaster, makeTally } from '../harness.mjs';
 
-const MASTER = process.argv[2] || 'work/北风V0.0.1-rc.txt';
+const MASTER = process.argv[2] || (PKG + '.txt');
 const src = readMaster(MASTER);
 const { check, report } = makeTally();
 

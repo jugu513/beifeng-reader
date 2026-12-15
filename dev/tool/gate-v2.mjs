@@ -4,12 +4,13 @@ import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 
 /* gate-v2 · 当前版本闸门（2026-11-14 重建；判据与阈值不随版本放松）
-   恒审唯一测试输入 pre/target/（见 patch.mjs 的 TARGET），不接受任何外部指定——
+   恒审唯一测试输入 = dev 根编辑母本（见 patch.mjs 的 TARGET，2026-12-15 起 TARGET 即 TXT 本身），
+   不接受任何外部指定——
    旧版「argv[2] 指任意快照做抽样复核 / 证红反证」能力 2026-12-11 按 owner 要求整体取消。
    18 道判据经母本实测复核：结构判据跨版本不变；数值棘轮以各判据内实际常量为准
      （内联 style 基线 301 / 相对基线新增即红；确认通道唯一、计数由⑭继承；undo ≥9 已降级报告层）。
    ⑤⑮ 已闭环：⑤ 母本两处令牌谎报已删兜底；⑮ SKIN_ORDER/PALETTE_ORDER 随母本登记表走（现 8 档 / 4 色板，版本数据，判据不变）。
-   路径单一真源在 patch.mjs；编辑母本在根，测试输入在 pre/target/，两者由 tool/deploy.mjs 同步。
+   路径单一真源在 patch.mjs；编辑母本即测试输入（2026-12-15 副本层收敛后 TARGET ≡ TXT）。
    2026-12-11：③（密钥保护机制在场）按 owner 要求停用——程序内已无硬编码密钥，
      密钥字面量的形状与归档比对归 key-audit 职责；本闸门不再验此锚点，判据 19→18。
    旧版闸门见 gate.mjs。 */
@@ -27,7 +28,7 @@ const gate = (name, ok, detail) => results.push({ name, ok, detail: detail || ''
 
 fs.mkdirSync(TMP, { recursive: true });
 /* 恒审母本：2026-12-11 起不再接受 argv[2] 指定快照，「证红反证」能力整体取消。
-   闸门只审唯一测试输入 pre/target/，任何位置参数一律忽略；④ 恒审根 TXT/HTML 双生。 */
+   闸门只审唯一测试输入（dev 根母本），任何位置参数一律忽略；④ 恒审根 TXT/HTML 双生。 */
 const CHECK = TARGET;
 console.log('[输入] ' + path.relative(ROOT, CHECK) + '（恒审母本）');
 const src = fs.readFileSync(CHECK, 'utf8');

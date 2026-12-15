@@ -2,10 +2,14 @@
    目标：小模型（内置 lite 等）走精简 prompt + 收紧循环 + 低预算 + 强收尾文本协议；
          大模型放开原生工具 + 多轮 + 高预算。两者共用同一白名单执行链。
    用法：node tool/tests/model-tier.test.mjs [母本路径] */
+/* 母本路径从 patch.mjs 的 PKG 派生，不写死版本串（C 组判定）。
+   regress-gate 以 cwd=dev/ 运行本文件，故相对路径基准是 dev/ 目录。
+   2026-12-15 副本层收敛后母本唯一（原先默认指向 work/ 副本，该目录已移除）。 */
 import vm from 'node:vm';
+import { PKG } from '../patch.mjs';
 import { readMaster, makeTally } from '../harness.mjs';
 
-const MASTER = process.argv[2] || 'work/北风V0.0.1-rc.txt';
+const MASTER = process.argv[2] || (PKG + '.txt');
 const src = readMaster(MASTER);
 const { check, report } = makeTally();
 
