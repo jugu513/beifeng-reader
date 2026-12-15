@@ -10,11 +10,14 @@
 
 ```
 src/index.template.html   ┐
-src/styles/01–10.css      ├─ build.mjs ─→ 北风V0.0.1-rc.txt ─ deploy.mjs ─┬─ dev 根目录 .html
-src/script/000–190.js     ┘                                                  ├─ work/ 两份
-                                                                             ├─ pre/target/ 两份
-                                                                             └─ 仓库根发布两份（北风V0.0.1-rc.html + index.html）
+src/styles/01–10.css      ├─ build.mjs ─→ 北风V0.0.1-rc.txt ─ deploy.mjs ─┬─ dev 根目录 .html（双生）
+src/script/000–190.js     ┘       ↑                                        └─ 仓库根发布两份
+                                └────────── 工具恒审这一份（母本即测试输入）
 ```
+
+> 2026-12-15 副本层收敛：原先 dev 根 TXT/HTML、work/ 两份、pre/target/ 两份、仓库根发布两份
+> 共八份字节相同。现在只剩四份——`work/` 与 `pre/target/` 两层已移除，母本唯一。
+> 工具恒审母本本身（`patch.mjs` 的 `TARGET ≡ TXT`），不再需要「改完先同步 target」这一步。
 
 ## 数据服务层（P0 目录镜像）
 
@@ -30,10 +33,10 @@ src/script/000–190.js     ┘                                                 
 
 - **`src/` 是唯一编辑源。** 母本 txt 已经是构建产物，不要直接改它。
 - `build.mjs` 把模板里的 `{{STYLE_NN}}` 和 `{{SCRIPT_NNN}}` 占位符替换成对应的 CSS/JS 文件，拼成单文件。
-- `deploy.mjs` 把产物同步到另外七份，让所有工具审到的是同一份代码，使用者拿到的发布成品也不会漂移。
+- `deploy.mjs` 把产物同步到另外三份，让使用者拿到的发布成品不会漂移。
 - `selfcheck.mjs` 把上面两步串起来，再跑全部检查。日常改完直接跑它。
 
-八份副本（dev 契约六份 + 仓库根发布两份）字节级一致是硬契约。任何一份对不上，`selfcheck` 会红。
+四份成品（dev 根母本 + 双生 + 仓库根发布两份）字节级一致是硬契约。任何一份对不上，`selfcheck` 会红。
 
 ## 源码分区
 
@@ -52,19 +55,20 @@ src/script/000–190.js     ┘                                                 
 
 `tool/` 里的脚本分两类，区别很重要：
 
-**闸门（失败就卡住，不能交付）**——`selfcheck.mjs` 的白名单有 11 道：
+**闸门（失败就卡住，不能交付）**——`selfcheck.mjs` 的白名单有 12 道：
 
 | 闸门 | 查什么 |
 |---|---|
-| build / deploy | 源码能拼成成品、七份同步 |
-| fingerprint | 八份字节一致（dev 6 + 发布 2） |
+| build / deploy | 源码能拼成成品、三份派生物同步 |
+| fingerprint | 四份成品字节一致（dev 母本 + 双生 + 发布 2） |
 | gate-v2 | 18 道结构判据（脚本语法、标题、内联样式数量棘轮、确认写点、尺寸令牌等；③ 密钥锚点 2026-12-11 停用） |
 | acceptance | 静态验收与红线 |
 | dup-scan | 代码里有没有重复定义的组 |
 | build-check | 从 src 重新构建，和母本逐字节比对 |
 | src-gate / layer | src 结构干净、分层清单覆盖全部段 |
 | parity | 同一事实在多处声明是否一致（G21，四族零漂移） |
-| regress | 123 套行为回归，2087 条断言 |
+| regress | 行为回归汇总闸（125 套，纯逻辑套组） |
+| boundary | 存储库与发布资产边界（`repo-boundary.mjs`，第 12 道） |
 
 **报告（只出数，不卡交付）**——文案对账、死函数、空 catch、注释质量、对比度等 12 项。红项提示人工复核，不阻断交付。
 
