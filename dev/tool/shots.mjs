@@ -155,10 +155,12 @@ const SCENES = [
       await ws.eval(`(()=>{try{BF.settingsUI&&BF.settingsUI.close()}catch(e){};try{BF.uiStyle&&BF.uiStyle.set('classic')}catch(e){};try{var n=document.querySelector('.bf-noti-list,.bf-noti');if(n)n.innerHTML=''}catch(e){};})()`);
       const r = await ws.eval(`(()=>{try{${expr};return 'ok'}catch(e){return 'err:'+(e&&e.message||e)}})()`);
       await delay(500);
-      const shot = await ws.send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
+      /* 直接出 webp：仓库里的截图一律是 webp（体积约为 png 的 1/6），
+         这里保持同一格式，产物可直接覆盖仓库对应文件。 */
+      const shot = await ws.send('Page.captureScreenshot', { format: 'webp', quality: 90, captureBeyondViewport: false });
       if (shot.result?.data) {
-        fs.writeFileSync(path.join(OUT, id + '.png'), Buffer.from(shot.result.data, 'base64'));
-        console.log('  ✓ ' + id + '.png' + (r === 'ok' ? '' : ' [' + r + ']')); done++;
+        fs.writeFileSync(path.join(OUT, id + '.webp'), Buffer.from(shot.result.data, 'base64'));
+        console.log('  ✓ ' + id + '.webp' + (r === 'ok' ? '' : ' [' + r + ']')); done++;
       } else console.log('  ✗ ' + id + ' 截图失败: ' + JSON.stringify(shot.error || shot));
     }
     console.log('\n✓ 完成 ' + done + '/' + scenes.length + ' 张截图，目录：' + OUT);
