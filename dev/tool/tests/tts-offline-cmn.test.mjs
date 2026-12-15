@@ -2,9 +2,13 @@
    把选声判据抽成纯函数 BF.tts.offline.pickVoice(voices, savedName)，独立验证：
    中文语言码 zh/cmn 都认、本地音色优先、网络音色不误当离线保底、
    已保存音色被尊重、空表返回 null。 */
+/* 母本路径从 patch.mjs 的 PKG 派生，不写死版本串（C 组判定）。
+   regress-gate 以 cwd=dev/ 运行本文件，故相对路径基准是 dev/ 目录。
+   2026-12-15 副本层收敛后母本唯一（原先默认指向 work/ 副本，该目录已移除）。 */
 import vm from 'node:vm';
+import { PKG } from '../patch.mjs';
 import fs from 'node:fs';
-const src = fs.readFileSync(process.argv[2] || 'work/北风V0.0.1-rc.txt', 'utf8');
+const src = fs.readFileSync(process.argv[2] || (PKG + '.txt'), 'utf8');
 let pass = 0, fail = 0;
 const ck = (n, c, extra) => { if (c) pass++; else { fail++; console.log('FAIL ' + n + (extra !== undefined ? ' :: ' + extra : '')); } };
 

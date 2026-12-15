@@ -1,8 +1,12 @@
 /* 代理内核回归（A 线 P0 验收口径）—— 加载母本真实 BF.agent 块，假模型驱动，不触网、不写密钥。
    用法：node tool/tests/agent.test.mjs [母本路径] */
+/* 母本路径从 patch.mjs 的 PKG 派生，不写死版本串（C 组判定）。
+   regress-gate 以 cwd=dev/ 运行本文件，故相对路径基准是 dev/ 目录。
+   2026-12-15 副本层收敛后母本唯一（原先默认指向 work/ 副本，该目录已移除）。 */
 import { readMaster, runBlock, fakeEnv, makeTally } from '../harness.mjs';
 
-const MASTER = process.argv[2] || 'work/北风V0.0.1-rc.txt';
+import { PKG } from '../patch.mjs';
+const MASTER = process.argv[2] || (PKG + '.txt');
 const src = readMaster(MASTER);
 const { check, report } = makeTally();
 

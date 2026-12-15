@@ -1,10 +1,14 @@
 /* 自定义服务商 CRUD 回归：创建/编辑/删除多个自定义 OpenAI 兼容服务商，
    并能注入 PROVIDERS 供 currentProvider/网关使用。先红后绿，纯逻辑不触网。
    从母本抽 BF.ai.customProviders 模块，在 vm 里配假 settings 跑。 */
+/* 母本路径从 patch.mjs 的 PKG 派生，不写死版本串（C 组判定）。
+   regress-gate 以 cwd=dev/ 运行本文件，故相对路径基准是 dev/ 目录。
+   2026-12-15 副本层收敛后母本唯一（原先默认指向 work/ 副本，该目录已移除）。 */
 import vm from 'node:vm';
+import { PKG } from '../patch.mjs';
 import { readMaster, makeTally } from '../harness.mjs';
 
-const MASTER = process.argv[2] || 'work/北风V0.0.1-rc.txt';
+const MASTER = process.argv[2] || (PKG + '.txt');
 const src = readMaster(MASTER);
 const { check, report } = makeTally();
 

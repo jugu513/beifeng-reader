@@ -1,9 +1,13 @@
 /* 谷歌翻译免费朗读引擎（google 档）先红后绿测试。
    覆盖：URL 构造 / 走代理 / 文本切片 / MIME 嗅探 / 错误归一 / canUse 门槛。
    纯逻辑，不触网——用 fetch 桩喂响应。 */
+/* 母本路径从 patch.mjs 的 PKG 派生，不写死版本串（C 组判定）。
+   regress-gate 以 cwd=dev/ 运行本文件，故相对路径基准是 dev/ 目录。
+   2026-12-15 副本层收敛后母本唯一（原先默认指向 work/ 副本，该目录已移除）。 */
 import vm from 'node:vm';
+import { PKG } from '../patch.mjs';
 import fs from 'node:fs';
-const src = fs.readFileSync(process.argv[2] || 'work/北风V0.0.1-rc.txt', 'utf8');
+const src = fs.readFileSync(process.argv[2] || (PKG + '.txt'), 'utf8');
 let pass = 0, fail = 0;
 const ck = (n, c) => { if (c) pass++; else { fail++; console.log('FAIL ' + n); } };
 

@@ -9,7 +9,7 @@
        汇总单列「报告（不卡）」栏提示人工复核。彻底解决"清单冒充闸门"。
      · 每步打印 [GATE]/[REPORT] 角色标签，签字结论只看闸门栏。
 
-   做什么：⓪a build(src→母本)  ⓪b deploy(母本→七份)  ① 八份指纹  ② gate-v2  ③ acceptance  ④ dup-scan
+   做什么：⓪a build(src→母本)  ⓪b deploy(母本→三份派生物)  ① 四份指纹  ② gate-v2  ③ acceptance  ④ dup-scan
            ⑤ build-check  ⑤b repo-boundary(存储库与发布资产边界)  ⑥ src-gate
            ⑥b layer-gate(方案B分层清单)  ⑦ parity(G21,--strict)
            ⑦b regress(行为回归汇总闸，纯逻辑套组)
@@ -90,10 +90,12 @@ dep.out.split('\n').filter(Boolean).forEach((l) => say('  ' + l));
 if (dep.code !== 0) gateFail('deploy', '同步失败');
 say('');
 
-/* ① 八份母本指纹（dev 契约六份 + 仓库根发布两份） */
+/* ① 四份成品指纹（dev 根母本 + 双生 + 仓库根发布两份）
+   2026-12-15 副本层收敛：原先审八份（dev 契约六份 + 仓库根发布两份），
+   现 work/ 与 pre/target/ 两层已移除，母本唯一，四份即可覆盖全部同步面。 */
 const PUB = path.dirname(ROOT);
 const files = [
-  TXT, HTML, path.join(ROOT, 'work', PKG + '.txt'), path.join(ROOT, 'work', PKG + '.html'), TARGET, TARGET_HTML,
+  TXT, HTML,
   path.join(PUB, PKG + '.html'), path.join(PUB, 'index.html'),
 ];
 say('[GATE] 【① 母本指纹】');
@@ -105,9 +107,9 @@ for (const f of files) {
   hashes.push(h);
   say('  ' + h + '  ' + path.relative(ROOT, f) + '  (' + (b.toString('utf8').split('\n').length - 1) + ' 行 / ' + b.length + ' B)');
 }
-const consistent = hashes.length === 8 && hashes.every((h) => h === hashes[0]);
-if (consistent) say('  ✓ 八份一致（dev 6 + 仓库根发布 2）');
-else { say('  ✗ 八份不一致 —— dev↔仓库根未同步 / html 未重生成'); gateFail('fingerprint', '八份指纹不一致'); }
+const consistent = hashes.length === 4 && hashes.every((h) => h === hashes[0]);
+if (consistent) say('  ✓ 四份一致（dev 母本 + 双生 + 仓库根发布 2）');
+else { say('  ✗ 四份不一致 —— dev↔仓库根未同步 / html 未重生成'); gateFail('fingerprint', '成品指纹不一致'); }
 /* 五处指纹的第五处（2026-12-11 纳入）：根 README 的「# 期望：xxxx 行 / yyyy 字节」。
    此前只有四处 MD5 上闸门、行数靠人工同步，rc7 就漏过一次（停在 rc5 旧值）。
    这里从实际母本 TXT 现算行列与 README 声明比对，不一致即红——隐性纪律显性化。 */

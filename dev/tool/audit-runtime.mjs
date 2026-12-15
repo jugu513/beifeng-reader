@@ -8,7 +8,7 @@
       指出潜在不同步点，不下"必须改"结论。
    E2 口径：addEventListener 与 removeEventListener 的配对率。单文件长生命周期下，
       add 远多于 remove 是泄漏候选；但很多监听随页面常驻、无需 remove，故只报 Top N 归属模块。
-   用法：node tool/audit-runtime.mjs [--json] [文件]  （默认 pre/target 母本） */
+   用法：node tool/audit-runtime.mjs [--json] [文件]  （默认 dev 根母本） */
 import fs from 'node:fs';
 import { TARGET } from './patch.mjs';
 const asJson = process.argv.includes('--json');

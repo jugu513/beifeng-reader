@@ -2,8 +2,12 @@
    两条轨共用同一套白名单执行。并验证流式 onDelta 透传。先红后绿，纯逻辑。 */
 import vm from 'node:vm';
 import { readMaster, makeTally } from '../harness.mjs';
+import { PKG } from '../patch.mjs';
 
-const MASTER = process.argv[2] || 'work/北风V0.0.1-rc.txt';
+/* 母本路径从 patch.mjs 的 PKG 派生，不写死版本串（C 组判定：配置与脚本里不得出现写死的版本号）。
+   regress-gate 以 cwd=dev/ 运行本文件，故相对路径基准是 dev/ 目录。
+   2026-12-15 副本层收敛后母本唯一（原先默认指向 work/ 副本，该目录已移除）。 */
+const MASTER = process.argv[2] || (PKG + '.txt');
 const src = readMaster(MASTER);
 const { check, report } = makeTally();
 
