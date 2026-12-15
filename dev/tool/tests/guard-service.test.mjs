@@ -1,10 +1,14 @@
 /* 守护服务 v2（自带运行时·真免安装）：独立文件随包携带，不再从 bat 抽取。
    职责：静态 HTML + 数据 API + 同源代理 + /api/ctl/* 控制接口。
-   断言读 dev/guard/北风服务.baseline.py（闸门基准快照，非交付物），改坏就红。
-   交付物是仓库根的 北风服务.py —— 两者是同职责的两个分叉副本，文件名必须区分：
-     · 北风服务.py           交付物，随绿色包分发，实际运行的那份
-     · 北风服务.baseline.py  闸门基准快照，供本测试断言用，不参与运行
-   2026-12-15 改名：原名与交付物完全同名，靠目录层级区分，易误读为同一份。 */
+   断言读交付物 仓库根/北风服务.py —— 那是唯一随绿色包分发、实际运行的那份，
+   改坏就红。2026-12-15：原先读 dev/guard/ 下的同职责副本，该副本已删除。
+
+   沿革（供后人理解，别再走回头路）：
+     · 曾经存在 dev/guard/北风服务.py 与根目录 北风服务.py 两份同职责副本，
+       各自只修对方的一半（副本有整轮互斥锁、交付物有 7 项安全加固），
+       而测试分审两份 —— 于是「交付物缺锁」长期无人看守。
+     · 2026-12-15 互斥锁回合交付物、交锁后的测试改守交付物，
+       交付物已完整覆盖副本，副本遂删除。分叉源从根上消除。 */
 import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT } from '../patch.mjs';
@@ -16,7 +20,7 @@ const ok = (name, cond, extra) => {
 };
 
 const PUB = path.dirname(ROOT);
-const guardPath = path.join(PUB, 'dev', 'guard', '北风服务.baseline.py');
+const guardPath = path.join(PUB, '北风服务.py');
 ok('守护服务脚本存在', fs.existsSync(guardPath));
 const g = fs.existsSync(guardPath) ? fs.readFileSync(guardPath, 'utf8') : '';
 
