@@ -1,6 +1,10 @@
 /* 守护服务 v2（自带运行时·真免安装）：独立文件随包携带，不再从 bat 抽取。
    职责：静态 HTML + 数据 API + 同源代理 + /api/ctl/* 控制接口。
-   断言读真实交付物 dev/guard/北风服务.py，改坏就红。 */
+   断言读 dev/guard/北风服务.baseline.py（闸门基准快照，非交付物），改坏就红。
+   交付物是仓库根的 北风服务.py —— 两者是同职责的两个分叉副本，文件名必须区分：
+     · 北风服务.py           交付物，随绿色包分发，实际运行的那份
+     · 北风服务.baseline.py  闸门基准快照，供本测试断言用，不参与运行
+   2026-12-15 改名：原名与交付物完全同名，靠目录层级区分，易误读为同一份。 */
 import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT } from '../patch.mjs';
@@ -12,7 +16,7 @@ const ok = (name, cond, extra) => {
 };
 
 const PUB = path.dirname(ROOT);
-const guardPath = path.join(PUB, 'dev', 'guard', '北风服务.py');
+const guardPath = path.join(PUB, 'dev', 'guard', '北风服务.baseline.py');
 ok('守护服务脚本存在', fs.existsSync(guardPath));
 const g = fs.existsSync(guardPath) ? fs.readFileSync(guardPath, 'utf8') : '';
 

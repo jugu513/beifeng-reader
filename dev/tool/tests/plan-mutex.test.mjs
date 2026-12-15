@@ -7,7 +7,7 @@ import { ROOT } from '../patch.mjs';
 import { execFileSync } from 'node:child_process';
 
 const PUB = path.dirname(ROOT);
-const guardPath = path.join(PUB, 'dev', 'guard', '北风服务.py');
+const guardPath = path.join(PUB, 'dev', 'guard', '北风服务.baseline.py');
 const g = fs.existsSync(guardPath) ? fs.readFileSync(guardPath, 'utf8') : '';
 let pass = 0, fail = 0;
 const ok = (n, c) => { if (c) { pass++; console.log('  ✓ ' + n); } else { fail++; console.log('  ✗ ' + n); } };
