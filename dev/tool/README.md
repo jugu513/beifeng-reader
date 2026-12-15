@@ -11,14 +11,14 @@ node tool/selfcheck.mjs          # 交付前完整检查
 node tool/selfcheck.mjs --quick  # 日常自查，秒级
 ```
 
-`selfcheck` 是唯一入口：它先从 `src/` 构建母本、同步七份副本并核对八份指纹，再依次跑 11 道闸门和 12 项报告，最后给出能不能交付的结论。日常改完代码直接跑它就行。
+`selfcheck` 是唯一入口：它先从 `src/` 构建母本、同步三份派生物并核对四份指纹，再依次跑 12 道闸门和 12 项报告，最后给出能不能交付的结论。日常改完代码直接跑它就行。
 
 ## 构建
 
 | 脚本 | 作用 |
 |---|---|
 | `build.mjs` | 读 `src/`，替换占位符，拼成单文件，写到根目录的母本 txt |
-| `deploy.mjs` | 把母本同步到另外七份副本（含仓库根发布两份） |
+| `deploy.mjs` | 把母本同步到另外三份派生物（dev 根双生 + 仓库根发布两份） |
 | `build-check.mjs` | 从 src 构建到临时文件，和母本逐字节比对 |
 
 改代码的正确顺序：编辑 `src/` → `node tool/build.mjs` → `node tool/deploy.mjs`。或者直接跑 `selfcheck`，前两步它会自动做。
@@ -35,7 +35,7 @@ node tool/selfcheck.mjs --quick  # 日常自查，秒级
 
 发布时的资源名**照抄 `release-manifest.mjs` 的 `asset` 字段**，不要另起名：线上名是给人看的，必须自带形态信息（`Green-Portable` / `Setup` / `Html`）。GitHub 的 Release 资源名不接受非 ASCII，中文名会被剥成空字符串。
 
-依赖：`zip`/`unzip`、`makensis`（apt 装 nsis）、`7z`（apt 装 p7zip-full，仅安装包验尸用）；`dist/` 不入库。三个打包脚本都会**先核对成品指纹再打包**，指纹写死在脚本顶部的 `EXPECT_MD5`——成品一改要同步四处：`pack.mjs`、`pack-installer.mjs`、根目录 `校验文件.bat`、`README.md`（selfcheck 的八份闸门盯成品本身，但不会替你改这四处）。
+依赖：`zip`/`unzip`、`makensis`（apt 装 nsis）、`7z`（apt 装 p7zip-full，仅安装包验尸用）；`dist/` 不入库。三个打包脚本都会**先核对成品指纹再打包**，指纹写死在脚本顶部的 `EXPECT_MD5`——成品一改要同步四处：`pack.mjs`、`pack-installer.mjs`、根目录 `校验文件.bat`、`README.md`（selfcheck 的成品指纹闸门盯成品本身，但不会替你改这四处）。
 
 ## 闸门
 
@@ -81,4 +81,6 @@ node tool/serve.mjs 8791   # 起本地服务
 
 新增检查必须先证明它能红：先在修复前跑出失败，再在修复后归零，最后临时注入一个真问题确认它还会红，验完即撤。只绿不红的检查等于没检查。
 
-> 2026-12-11 起 gate-v2 的 `argv[2]` 指历史快照能力已取消，恒审唯一母本 `pre/target/`。需要证红时用临时脏数据/临时改判据的方式验证，验完恢复；不要再依赖"指旧快照"这条路径。
+> 2026-12-11 起 gate-v2 的 `argv[2]` 指历史快照能力已取消，恒审唯一母本。
+> 2026-12-15 副本层收敛后恒审的就是 `dev/` 根的编辑母本本身（`patch.mjs` 的 `TARGET ≡ TXT`），
+> `pre/target/` 副本层已移除。需要证红时用临时脏数据/临时改判据的方式验证，验完恢复；不要再依赖"指旧快照"这条路径。
