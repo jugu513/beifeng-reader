@@ -174,22 +174,33 @@ PLANS = [
     ('counters', '计数状态', _chk_counters, _fix_counters, '归零异常计数'),
 ]
 
+# 执行互斥：自动巡检线程（_plan_loop → run_plans(False)）与手动接口
+# （/api/ctl/plans/run → run_plans(True)）可能同时进 run_plans。
+# 同一修复（重建令牌 / 轮转日志）跑两次 ⇒ 令牌二次失效、日志重复，故整轮串行。
+# 与 _plan_lock（护历史表）分开，两把锁职责不同：
+#   _plan_lock     —— 短临界区，只护 _plan_log 环形缓冲的读写
+#   _plan_run_lock —— 长临界区，覆盖整轮预案执行
+# 加锁顺序恒为 _plan_run_lock → _plan_lock，无反向路径，不存在死锁。
+_plan_run_lock = threading.Lock()
+
 def run_plans(force=False):
-    """跑一轮自动预案；返回本轮触发并执行的结果列表。force=True 时忽略检查、全跑一遍（手动触发）。"""
+    """跑一轮自动预案；返回本轮触发并执行的结果列表。force=True 时忽略检查、全跑一遍（手动触发）。
+       整轮持锁：后来者等待上一轮结束再跑，不丢弃任何一次体检请求。"""
     fired = []
-    for id_, name, chk, fix, action in PLANS:
-        try:
-            need = True if force else bool(chk())
-        except Exception:
-            need = False
-        if not need:
-            continue
-        try:
-            ok = bool(fix())
-        except Exception:
-            ok = False
-        plan_record(id_, name, action, ok)
-        fired.append({'id': id_, 'name': name, 'action': action, 'ok': ok})
+    with _plan_run_lock:
+        for id_, name, chk, fix, action in PLANS:
+            try:
+                need = True if force else bool(chk())
+            except Exception:
+                need = False
+            if not need:
+                continue
+            try:
+                ok = bool(fix())
+            except Exception:
+                ok = False
+            plan_record(id_, name, action, ok)
+            fired.append({'id': id_, 'name': name, 'action': action, 'ok': ok})
     return fired
 
 def _plan_loop():
