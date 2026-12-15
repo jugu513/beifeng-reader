@@ -13,7 +13,7 @@ const ok = (name, cond, extra) => {
 };
 
 const PUB = path.dirname(ROOT);
-const g = fs.readFileSync(path.join(PUB, 'dev', 'guard', '北风服务.baseline.py'), 'utf8');
+const g = fs.readFileSync(path.join(PUB, '北风服务.py'), 'utf8');
 const src = readMaster(TXT);
 
 /* ① 守护服务：自动巡检线程常驻 */
