@@ -250,7 +250,7 @@ BF.diag = (function () {
     const backups = BF.bk.list() || [];
     h += '<div class="pane-rows"><div class="pane-row">' +
       dot(backups.length ? 'ok' : 'warn') +
-      '<span class="pane-row__k u-grow-auto" >现有 ' + backups.length + ' 份（上限 ' + (BF.CONFIG.BACKUP_MAX || 5) + ' 份）</span>' +
+      '<span class="pane-row__k u-grow-auto" >现有 ' + backups.length + ' 份（上限 ' + (function () { try { const v = Number(BF.settings.get('backupMax')); if (Number.isFinite(v) && v >= 5 && v <= 30) return v; } catch (e) {} return BF.CONFIG.BACKUP_MAX || 5; })() + ' 份）</span>' +
       '<span class="pane-row__v u-fixed-weak" >' +
       (backups.length ? new Date(backups[0].at).toLocaleString('zh-CN') : '尚未备份，数据无法恢复') +
       '</span></div></div>';

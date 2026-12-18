@@ -5,11 +5,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT, PKG } from '../patch.mjs';
 
-let pass = 0, fail = 0;
+let pass = 0, fail = 0, skipped = 0;
 const ok = (name, cond, extra) => {
   if (cond) { pass++; console.log('  ✓ ' + name + (extra ? ' — ' + extra : '')); }
   else { fail++; console.log('  ✗ ' + name + (extra ? ' — ' + extra : '')); }
 };
+/* 环境性检查：运行时 python 按设计不入库（.gitignore 排除，只在 pack.mjs 打绿色包时
+   才需要）。源码仓库里没有它属正常，不该让 selfcheck 的 regress 闸常红——红灯常亮会
+   训练人忽略红灯。有运行时目录时照常验完整性；没有就显式跳过并出声，不静默。 */
+const skip = (name, why) => { skipped++; console.log('  ⊘ ' + name + ' — 跳过：' + why); };
 
 const PUB = path.dirname(ROOT);
 const bat = fs.existsSync(path.join(PUB, '一键启动北风.bat')) ? fs.readFileSync(path.join(PUB, '一键启动北风.bat'), 'utf8') : '';
@@ -40,11 +44,17 @@ ok('端口 8791 顺延', /8791,1,8811/.test(bat));
 ok('延迟展开正确（for 块内读新值）', /setlocal enabledelayedexpansion/.test(bat) && /!PORT!/.test(bat));
 ok('提示界面可控转发器', /设置 → 本机服务/.test(bat));
 
-/* ③ 运行时目录完整（Windows embeddable Python 关键件） */
-ok('运行时目录存在', fs.existsSync(rtDir));
-['python.exe', 'python312.dll', 'python312.zip', '_ssl.pyd', '_socket.pyd', '_hashlib.pyd', 'libssl-3.dll'].forEach(function (f) {
-  ok('运行时含 ' + f, fs.existsSync(path.join(rtDir, f)));
-});
+/* ③ 运行时目录完整（Windows embeddable Python 关键件）——仅当目录存在时验。
+   源码仓库按设计不带运行时，此时显式跳过；打包产物里带运行时则必须完整。 */
+const RT_FILES = ['python.exe', 'python312.dll', 'python312.zip', '_ssl.pyd', '_socket.pyd', '_hashlib.pyd', 'libssl-3.dll'];
+if (fs.existsSync(rtDir)) {
+  ok('运行时目录存在', true);
+  RT_FILES.forEach(function (f) {
+    ok('运行时含 ' + f, fs.existsSync(path.join(rtDir, f)));
+  });
+} else {
+  skip('运行时目录完整（' + RT_FILES.length + ' 个关键件）', '运行时按设计不入库，仅绿色包打包时需要；源码仓库无此目录属正常');
+}
 ok('守护脚本用 hmac.compare_digest 不用 secrets', /hmac\.compare_digest/.test(guard) && !/^import secrets|^from secrets/m.test(guard) && !/secrets\.(token_hex|compare_digest)/.test(guard));
 
 /* ④ 打包清单纳入强化版文件，且启动器在上层、程序进子目录 */
@@ -58,5 +68,5 @@ ok('守护脚本在清单内', /北风服务\.py/.test(pack));
 ok('打包清单运行时目录', /const DIRS = \['运行时'\]/.test(pack));
 ok('打包递归复制目录并进子目录', /function copyDir/.test(pack) && /copyDir\(path\.join\(PUB, d\), path\.join\(sub, d\)\)/.test(pack));
 
-console.log('\n=== 强化版启动器: ' + pass + ' pass / ' + fail + ' fail ===');
+console.log('\n=== 强化版启动器: ' + pass + ' pass / ' + fail + ' fail' + (skipped ? ' / ' + skipped + ' skip（环境性）' : '') + ' ===');
 process.exit(fail ? 1 : 0);

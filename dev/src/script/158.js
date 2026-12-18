@@ -45,11 +45,16 @@ BF.base = (function () {
     const totalWords = books.reduce(function (s, b) { return s + (b.wordCount || 0); }, 0);
     const totalChapters = books.reduce(function (s, b) { return s + (b.totalChapters || 0); }, 0);
     const readDays = Object.keys(daily).length;
+    /* 数据目录镜像状态（冲突可视化）：BF.disk.status 是只读快照，取不到就给空对象，
+       面板据此显示「浏览器 / 数据目录」模式、上次同步时间与冲突次数。 */
+    let disk = null;
+    try { disk = BF.disk && BF.disk.status && BF.disk.status(); } catch (e) { disk = null; }
     return {
       books: books, hls: hls, bms: bms, vocab: vocab, notes: notes, daily: daily,
       backups: backups, totalWords: totalWords, totalChapters: totalChapters, readDays: readDays,
       starred: books.filter(function (b) { return b.starred; }).length,
       usage: BF.store.usage(),
+      disk: disk,
     };
   }
 
@@ -79,6 +84,35 @@ BF.base = (function () {
        索引没了而正文还在时，这里给出「恢复书架」；
        残留量大到自愈不敢自动删时，这里给出「清理残留」。两者都要用户点头。 */
     h += '<div id="base-recover"></div>';
+
+    /* 数据镜像状态（冲突可视化）：让用户一眼看到数据在哪、上次何时同步、有无冲突。
+       file:// / 在线版无目录服务时如实显示「浏览器存储」，不谎报能力。 */
+    if (d.disk) {
+      const _dm = d.disk;
+      const _last = _dm.lastAt ? new Date(_dm.lastAt).toLocaleString('zh-CN') : '尚无同步';
+      const _conf = Number(_dm.conflicts) || 0;
+      h += '<div class="pane-sec pane-sec-gap">数据镜像' +
+        '<span class="pane-sec__act">' +
+        (_dm.mode === 'dir' ? '<button class="btn btn-xs" data-base-a="diskSync">立即同步</button>' : '') +
+        '</span></div>';
+      h += '<div class="pane-rows">' +
+        '<div class="pane-row">' + dot(_dm.mode === 'dir' ? 'ok' : 'warn') +
+        '<span class="pane-row__k u-grow-auto" >存储位置</span>' +
+        '<span class="pane-row__v u-fixed-weak" >' + esc(_dm.label || '检测中') +
+        (_dm.dataDir ? ' · ' + esc(_dm.dataDir) : '') + '</span></div>' +
+        '<div class="pane-row"><span class="pane-row__k u-grow-auto" >上次同步</span>' +
+        '<span class="pane-row__v u-fixed-weak" >' + esc(_last) + '</span></div>' +
+        (_dm.mode === 'dir'
+          ? '<div class="pane-row"><span class="pane-row__k u-grow-auto" >推送 / 恢复</span>' +
+            '<span class="pane-row__v u-fixed-weak" >' + (_dm.pushes || 0) + ' / ' + (_dm.pulls || 0) + '</span></div>'
+          : '') +
+        (_conf > 0
+          ? '<div class="pane-row">' + dot('warn') +
+            '<span class="pane-row__k u-grow-auto" >版本冲突（已保护对方数据，未覆盖）</span>' +
+            '<span class="pane-row__v u-fixed-weak" >' + _conf + ' 次</span></div>'
+          : '') +
+        '</div>';
+    }
 
     h += '<div class="pane-sec pane-sec-gap">数据分布</div>';
     h += '<div class="pane-rows">';
@@ -117,8 +151,15 @@ BF.base = (function () {
 
   /* ============ 视图 2：备份 ============ */
   function viewBackup(d) {
+    const _bkMax = (function () {
+      try { const v = Number(BF.settings.get('backupMax')); if (Number.isFinite(v) && v >= 5 && v <= 30) return v; } catch (e) {}
+      return BF.CONFIG.BACKUP_MAX || 5;
+    })();
     let h = '<div class="pane-sec">生成与导出' +
-      '<span class="pane-sec__act"><span class="u-meta-11" >最多保留 ' + (BF.CONFIG.BACKUP_MAX || 5) + ' 份</span></span></div>';
+      '<span class="pane-sec__act"><span class="u-meta-11" >最多保留 ' + _bkMax + ' 份</span></span></div>' +
+      '<div class="pane-row"><span class="pane-row__k u-grow-auto" >自动备份保留份数</span>' +
+      '<input class="u-grow" type="range" min="5" max="30" step="1" value="' + _bkMax + '" data-set-num="backupMax" aria-label="自动备份保留份数" />' +
+      '<span class="pane-row__v u-fixed-weak" >' + _bkMax + ' 份</span></div>';
     const cd = BF.bk.cryptoDiagnosis();
     /* 备份命名标签（轮12）：给这次备份起个易认的名字，生成/导出都会带上。
        标签只影响可辨识度，不改备份内容结构；留空则用默认文件名。 */
@@ -158,7 +199,7 @@ BF.base = (function () {
           '<button class="btn btn-xs danger" data-base-delbk="' + i + '">删除</button></div>';
       }).join('') + '</div>';
       h += '<div class="pane-hint">最新一份在最上。恢复会<b>覆盖当前全部数据</b>，点「恢复」后仍需二次确认。' +
-        (d.backups.length >= (BF.CONFIG.BACKUP_MAX || 5) ? '已达保留上限，再生成会自动挤掉最旧一份。' : '') + '</div>';
+        (d.backups.length >= _bkMax ? '已达保留上限，再生成会自动挤掉最旧一份。' : '') + '</div>';
     }
     return h;
   }
@@ -478,6 +519,14 @@ BF.base = (function () {
      成功提示由 BF.bk.autoNow 自己发（带份数），这里不再重复弹。 */
   async function doAction(kind, el) {
     try {
+      if (kind === 'diskSync') {
+        /* 立即把浏览器数据镜像到目录（数据目录模式下才可用）。结果可见，失败出声。 */
+        let r = { ok: false };
+        try { r = await BF.disk.syncNow(); } catch (e) { r = { ok: false, error: String(e && e.message || e) }; }
+        if (r && r.ok) BF.noti.success('已同步到数据目录');
+        else BF.noti.warn('同步未完成：' + ((r && (r.error || r.reason)) || '未知原因') + '（浏览器数据仍在）');
+        return;
+      }
       if (kind === 'backup') {
         /* 备份标签（轮12）：读取输入框，记住这次标签（下次打开回填），传给 autoNow。 */
         const _li = document.getElementById('bk-label');

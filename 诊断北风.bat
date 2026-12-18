@@ -9,6 +9,8 @@ rem  只读检查、不改任何数据：自带运行时 / 端口占用 / 服务
 rem  HTML 是否完整 / 令牌与日志。把结果打印出来，照着提示处理即可。
 rem ═══════════════════════════════════════════════════════════════
 set "APPDIR=%~dp0程序"
+rem 兼容：绿色包为「程序\」子目录结构；本查阅包为根目录平铺，找不到时退回根目录。
+if not exist "%APPDIR%\北风服务.py" set "APPDIR=%~dp0"
 set "PYEXE=%APPDIR%\运行时\python\python.exe"
 set "APP=%APPDIR%\北风V0.0.1-rc.html"
 set "GUARD=%APPDIR%\北风服务.py"
