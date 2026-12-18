@@ -210,6 +210,11 @@ wc -lc 北风V0.0.1-rc.html
 
 ## 改代码
 
+想直接接着开发、不必先 clone：到 [Releases](https://github.com/jugu513/beifeng-reader/releases) 下载
+[`beifeng-full-project-1218.zip`](https://github.com/jugu513/beifeng-reader/releases/download/v0.0.1-rc/beifeng-full-project-1218.zip)
+——完整工作副本，含源码、工具链、测试和 git 历史（解压即 `git status` 干净），
+包内《接手开发说明.md》写了验证与构建流程。
+
 唯一编辑源是 `dev/src/`：
 
 ```
@@ -226,7 +231,7 @@ node dev/tool/build.mjs      # src/ → 母本
 node dev/tool/deploy.mjs     # 母本 → 其余三份（dev 根双生 + 仓库根发布两份）
 ```
 
-`dev/tool/` 里是一套只读检查和验收脚本。常用的是 `node dev/tool/selfcheck.mjs`：它会从 `dev/src/` 重新构建母本，检查四份成品字节一致，跑 12 道闸门（gate-v2 内含 18 道结构判据）和 2000 余条行为回归（125 套），最后给出能不能交付的结论。日常快速自查用 `node dev/tool/selfcheck.mjs --quick`。细节见 [dev/tool/README.md](dev/tool/README.md)，架构见 [dev/docs/ARCHITECTURE.md](dev/docs/ARCHITECTURE.md)。
+`dev/tool/` 里是一套只读检查和验收脚本。常用的是 `node dev/tool/selfcheck.mjs`：它会从 `dev/src/` 重新构建母本，检查四份成品字节一致，跑 12 道闸门（gate-v2 内含 18 道结构判据）和 2000 余条行为回归（126 套），最后给出能不能交付的结论。日常快速自查用 `node dev/tool/selfcheck.mjs --quick`。细节见 [dev/tool/README.md](dev/tool/README.md)，架构见 [dev/docs/ARCHITECTURE.md](dev/docs/ARCHITECTURE.md)。
 
 本地预览服务（开发者用）：`node dev/tool/serve.mjs 8791`。
 
