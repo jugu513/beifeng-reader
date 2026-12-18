@@ -178,6 +178,9 @@ BF.settings = (function () {
     mrTheme: 'wr-white', mrZoom: 100, mrCanvas: false,
     wsSync: false,   /* 工作区同步：本地 LS 增量同步到 OPFS */
     askOnExport: true,   /* 导出备份时弹窗询问是否加密 */
+    /* 自动备份保留份数：默认 5（沿用历史行为），可在设置里调到 30。
+       BF.bk 的轮转上限读此键，clamp 到 [5,30]；BF.CONFIG.BACKUP_MAX 仅作缺省兜底。 */
+    backupMax: 5,
     dslMode: 'terminal',   /* DSL 终端显示形态：terminal=命令行 / editor=脚本缓冲 */
     dslPos: null,   /* DSL 终端窗口落点 {x,y}（视口左上角坐标）；null=按 CSS 居中 */
     dslMax: false,  /* DSL 终端是否占满整屏（双击标题栏切换） */
@@ -379,6 +382,7 @@ BF.settings = (function () {
     swipeThreshold: { min: 30, max: 120 },
     brightness: { min: 60, max: 140 },
     chapterWordCount: { min: 1000, max: 50000 },
+    backupMax: { min: 5, max: 30 },
     readGoal: { min: 0, max: 600 },
     scrollSpeed: { min: 1, max: 10 },
     ttsRate: { min: 0.5, max: 3 },

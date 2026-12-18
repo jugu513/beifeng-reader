@@ -23,6 +23,8 @@ rem    而注释却声称覆盖了它。改为直接按 <路径>:Zone.Identifier
 powershell -NoProfile -Command "$root='%~dp0'; $items=@(Get-Item -LiteralPath $root -Force -ErrorAction SilentlyContinue) + @(Get-ChildItem -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue); foreach($i in $items){ $p=$i.FullName; if($i.PSIsContainer){ $p=$p.TrimEnd('\') }; Remove-Item -LiteralPath ($p + ':Zone.Identifier') -Force -ErrorAction SilentlyContinue }" >nul 2>&1
 
 set "APPDIR=%~dp0程序"
+rem 兼容：绿色包为「程序\」子目录结构；本查阅包为根目录平铺，找不到时退回根目录。
+if not exist "%APPDIR%\北风服务.py" set "APPDIR=%~dp0"
 set "APP=%APPDIR%\北风V0.0.1-rc.html"
 set "GUARD=%APPDIR%\北风服务.py"
 set "PYEXE=%APPDIR%\运行时\python\python.exe"
