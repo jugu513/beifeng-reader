@@ -385,6 +385,9 @@ BF.reader.gotoChapter = async function (idx, opts) {
   const _i = Math.floor(Number(idx));
   if (!Number.isFinite(_i) || _i < 0 || _i >= (b.totalChapters || 0)) return;
   idx = _i;
+  /* 切章即收起选区工具条并清备份：否则上一章划选的浮层会跨章残留、遮挡新章正文，
+     快捷键划线还会把旧章的 text/loc 写进新章（选区状态跨章泄漏）。 */
+  try { BF.reader.hideSel && BF.reader.hideSel(); BF.reader.clearSelState && BF.reader.clearSelState(); } catch (e) {}
   /* 非自动续播的切章（目录 / 搜索 / AI 定位 / 进度条）作废在途令牌：
      用户已经改主意换章了，等待中的那次自动起播不该再念起来。 */
   if (BF.tts && BF.tts.state && !(opts && opts.autoNext)) BF.tts.state._autoTok = null;
@@ -412,14 +415,28 @@ BF.reader.gotoChapter = async function (idx, opts) {
      用 rAF 等正文布局完成再算 scrollHeight（loadChapter 后图片/分节可能还在布局）。 */
   const _frac = opts && typeof opts.frac === 'number' ? Math.min(1, Math.max(0, opts.frac)) : null;
   if (_frac != null && wrap) {
+    /* 分页态：把 frac 落成页码。原先只写 scrollTop，而分页容器不滚动（max=0），
+       拖进度条选到章中 60% 仍然停在章首第 1 页 —— 拖动反馈与落点两张皮。 */
+    if (BF.reader.pageModeActive && BF.reader.pageModeActive()) {
+      const _pgs = BF.reader.state.pkPages || [];
+      if (_pgs.length > 1) {
+        BF.reader.state.pkPageIdx = Math.min(_pgs.length - 1, Math.round(_frac * (_pgs.length - 1)));
+        try { BF.reader.renderPage(); } catch (e) { BF.err.report('goto.pageFrac', e); }
+      }
+    }
     requestAnimationFrame(function () {
       const max = Math.max(0, wrap.scrollHeight - wrap.clientHeight);
       wrap.scrollTop = max * _frac;
+      /* 落盘挪到定位之后、并带 force：原先在 rAF 前就 saveProgress，章内分数记的是
+         「回到章首」那一刻的 0；定位完成后的滚动又被稳定判据当作首次观察跳过，
+         用户随手离开再回来，位置就从拖到的 60% 回跳到章首。定位已确定，直接强制落盘。 */
+      try { BF.reader.saveProgress(true); } catch (e) { BF.err.report('goto.saveProgress', e); }
     });
+  } else {
+    BF.reader.saveProgress();
   }
   /* 章内查找框开着时切章：旧命中表的段索引指向上一章，按 ↓ 会跳错位置。
      切章后按新章段重扫（invalidate 内部判断框是否开着，关着则空操作）。 */
   try { if (BF.findInPage && BF.findInPage.invalidate) BF.findInPage.invalidate(); } catch (e) {}
-  BF.reader.saveProgress();
   if (BF.nav && BF.nav.record) BF.nav.record();
 };

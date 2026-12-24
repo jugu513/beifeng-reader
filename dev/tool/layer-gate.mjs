@@ -76,9 +76,21 @@ for (const x of list) {
   else if (x.layer !== mapped[0]) bad.push('段 ' + x.n + ' 层为 ' + x.layer + '，但定义 ' + defs.join(',') + ' 归属 ' + mapped[0]);
 }
 
-const ok = bad.length === 0;
+// d) dist 汇总与逐段实数一致：清单里的分布数字是给人和工具读的统计口径，
+//    段增删后没人回头改它就会长期写错（2026-12 实测 ui 写 64、实际 65，闸门没检）。
+//    汇总不是第二份事实，必须由逐段计数推出来。
 const dist = {};
 list.forEach((x) => dist[x.layer] = (dist[x.layer] || 0) + 1);
+if (data.dist && typeof data.dist === 'object') {
+  Object.keys(dist).forEach((k) => {
+    if (Number(data.dist[k]) !== dist[k]) bad.push('dist.' + k + ' 写 ' + data.dist[k] + '，逐段实数为 ' + dist[k]);
+  });
+  Object.keys(data.dist).forEach((k) => {
+    if (dist[k] === undefined) bad.push('dist.' + k + ' 有汇总但清单里没有这一层的段');
+  });
+}
+
+const ok = bad.length === 0;
 console.log((ok ? '✓' : '✗') + ' 分层清单审计：' + list.length + ' 段 / 分布 ' + JSON.stringify(dist) + ' / 校验定义段 ' + checkedDefs);
 if (bad.length) console.log('  - ' + bad.slice(0, 12).join('\n  - '));
 else console.log('  · 清单覆盖全部段、层合法、命名空间归属一致；分层是标注，段序与字节未变');

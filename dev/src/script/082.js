@@ -106,6 +106,18 @@ BF.stats = (function () {
     const s = BF.store.lsGet(BF.store.K.DAILY, {});
     return Math.round(Object.values(s).reduce((a, b) => a + (Number(b) || 0), 0) / 3600);
   }
+  function totalMinutes() {
+    const s = BF.store.lsGet(BF.store.K.DAILY, {});
+    return Math.round(Object.values(s).reduce((a, b) => a + (Number(b) || 0), 0) / 60);
+  }
+  /* 累计时长的唯一展示串（B4）：不足 1 小时按分钟报 —— 旧口径 total() 四舍五入成小时，
+     读过 40 分钟会显示「累计 0 小时」。我的页 / 统计卡片 / AI 工具 getStats 全部走这里。 */
+  function totalLabel() {
+    const m = totalMinutes();
+    if (m < 60) return m + ' 分钟';
+    const h = Math.floor(m / 60), r = m % 60;
+    return r ? h + ' 小时 ' + r + ' 分钟' : h + ' 小时';
+  }
   /* 「今日已读 X 分钟」的唯一实现：界面上所有该数字必须走这一个函数。
      today() 只读已落盘日账，落盘窗口里的当前阅读段不进它——统计面板用 today()、
      目标环自拼 today()+pending(+专注)，同一块屏就会出现两个打架的「今天」。
@@ -198,6 +210,6 @@ BF.stats = (function () {
     }
     return { sec: sec, days: days, activeDays: activeDays };
   }
-  return { todayKey, add, addBook, startReaderTimer, stopReaderTimer, _flush, today, todayDisplay, total, pending, takePendingSec, streak, bestStreak, streakInfo, bookMin, bookList, windowSum, periodSum };
+  return { todayKey, add, addBook, startReaderTimer, stopReaderTimer, _flush, today, todayDisplay, total, totalMinutes, totalLabel, pending, takePendingSec, streak, bestStreak, streakInfo, bookMin, bookList, windowSum, periodSum };
 })();
 

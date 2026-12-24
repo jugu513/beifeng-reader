@@ -819,17 +819,21 @@ BF.ctl = (function () {
       if (tid) clearTimeout(tid);
     }
   }
+  let _noCtl = false;   /* 引擎在 /api/boot 明确不带 guard：不承载控制面（PowerShell 兜底引擎） */
   async function _tokenOf() {
     if (_token) return _token;
     const r = await _fetchJson('/api/boot', null, 5000);
     const j = r.data;
     const t = j && j.guard && j.guard.ctlToken;
-    if (t) _token = t;
+    if (t) { _token = t; _noCtl = false; }
+    else if (r.ok && j && j.ok && !j.guard) _noCtl = true;
     return t || null;
   }
   async function _call(p, opts) {
     const t = await _tokenOf();
-    if (!t) return { ok: false, error: '拿不到本地控制令牌（本机服务可能未运行或已退出）' };
+    if (!t) return { ok: false, error: _noCtl
+      ? '当前本机引擎不支持控制台（PowerShell 兜底引擎不承载 /api/ctl）。请改用「一键启动北风.bat」的默认 Node/Python 引擎启动。'
+      : '拿不到本地控制令牌（本机服务可能未运行或已退出）' };
     const o = Object.assign({ headers: { 'X-BF-Token': t } }, opts || {});
     if (o.headers && opts && opts.body) o.headers['content-type'] = 'application/json';
     const r = await _fetchJson(p, o, 6000);

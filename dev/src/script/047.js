@@ -22,6 +22,23 @@ BF.library.retryLast = function () {
   try { r.run(); } catch (e) { BF.err.report('import.retry', e); }
 };
 BF.library.__importing = false;
+/* 并发导入忙态（V4-B4）：唯一写入口。除了防止 importFiles 重入，还要让用户看见「正在导入」——
+   旧行为只弹一条瞬时 toast，导入入口（FAB / 空态按钮 / 加书卡）仍是可点的常态，
+   连点两下第二次被静默丢弃且第二次选的 picker 还会真的弹出来。
+   现在：body.bf-importing + 所有 [data-trigger-import] 打 aria-disabled/is-busy（CSS 置灰 + 进度光标），
+   点击命中忙态在入口处拦下并说明，不再弹文件选择器。 */
+BF.library._setImporting = function (on) {
+  on = !!on;
+  BF.library.__importing = on;
+  try {
+    if (document.body) document.body.classList.toggle('bf-importing', on);
+    const els = document.querySelectorAll('[data-trigger-import]');
+    for (let i = 0; i < els.length; i++) {
+      if (on) { els[i].setAttribute('aria-disabled', 'true'); els[i].classList.add('is-busy'); }
+      else { els[i].removeAttribute('aria-disabled'); els[i].classList.remove('is-busy'); }
+    }
+  } catch (e) { BF.err && BF.err.report && BF.err.report('import.busyUI', e); }
+};
 /* 导入取消：导入全程一个
    AbortController——面板按钮 / ESC / 任务
    中心三路都经 cancelImport 中止。 */
@@ -92,7 +109,7 @@ BF.library.pickAndImport = async function () {
 };
 BF.library.importFiles = async function (files, batchOpts) {
   if (BF.library.__importing) { BF.noti.warn('导入进行中，请稍候'); return; }
-  BF.library.__importing = true;
+  BF.library._setImporting(true);
   /* 一次拖十个文件里若有重名，逐本弹「仍要导入 / 取消」会把整批挂住
      （10 本同名 90 秒仍未结束，且 Promise 永挂）。
      多文件时改成：整批默认跳过重复，一次决定；
@@ -109,6 +126,23 @@ BF.library.importFiles = async function (files, batchOpts) {
      signal.aborted，命中即停并清理中间态。 */
   const ctrl = new AbortController();
   BF.library._importCtrl = ctrl;
+  /* H1 · 批量 TXT 包：单文件 .zip、中央目录里是 .txt/.md（EPUB/DOCX/CBZ 的 zip 里没有 .txt，不会误伤）
+     → 拆成同批文件继续走同一条管线。此前这种 zip 走不到任何解析器：实测 2 个 txt 的 batch.zip
+     导入后书数不变、无提示、importFiles 返回 undefined（静默丢包）。 */
+  if (files && files.length === 1 && /\.zip$/i.test(String(files[0].name || '')) && !/\.fb2\.zip$/i.test(String(files[0].name || ''))) {
+    try {
+      const _zbuf = new Uint8Array(await files[0].arrayBuffer());
+      const _zmap = await BF.epub._unzip(_zbuf);
+      const _znames = Object.keys(_zmap).filter(function (n) {
+        return /\.(txt|text|md|markdown)$/i.test(n) && !/(^|\/)(__MACOSX|\._)/.test(n);
+      }).sort();
+      if (_znames.length) {
+        files = _znames.map(function (n) { return new File([_zmap[n]], String(n).split('/').pop(), { type: 'text/plain' }); });
+        _policy = 'skip';
+        BF.noti.info('压缩包内有 ' + files.length + ' 个文本文件，按批量导入处理');
+      }
+    } catch (eZip) { BF.err.report('import.zip', eZip); BF.noti.warn('压缩包解不开，跳过'); }
+  }
   /* T1：单文件重名确认前移到 openImport 之前——否则 #import-bg 进度层会把 #modal-bg 确认框压在下面，
      且确认 Promise 不接中止信号、取消后卡在 await。这里先确认，确认后再以 dupPolicy:'import' 进 importFile，
      取消则直接返回、不建进度层（复原 __importing / _importCtrl，不挂 _esc 监听）。 */
@@ -118,7 +152,7 @@ BF.library.importFiles = async function (files, batchOpts) {
     const _dup = BF.library.isDuplicate(_nm, _single.size);
     if (_dup) {
       const _goOn = await BF.library._askDup(_nm, _dup);
-      if (!_goOn) { BF.noti.info('已取消导入《' + _nm + '》'); BF.library.__importing = false; BF.library._importCtrl = null; return; }
+      if (!_goOn) { BF.noti.info('已取消导入《' + _nm + '》'); BF.library._setImporting(false); BF.library._importCtrl = null; return; }
       _policy = 'import';
     }
   }
@@ -187,7 +221,7 @@ BF.library.importFiles = async function (files, batchOpts) {
     document.removeEventListener('keydown', _esc);
     BF.library._importCtrl = null;
     BF.app.closeImport();
-    BF.library.__importing = false;
+    BF.library._setImporting(false);
     BF.library._refreshShelves();
     if (ctrl.signal.aborted) {
       BF.noti.info('已取消导入' + (ok ? '：成功 ' + ok + ' 本' : '') + (fail ? '，失败 ' + fail + ' 本' : ''));
@@ -353,12 +387,24 @@ BF.library.importFile = async function (file, opts) {
      解析失败如实报错，不产出半成品书。 */
   let chapters = null;
   let enc = '';
+  /* H1 元数据：容器格式自带书名/作者（EPUB 的 dc:title / dc:creator 等），解析层已经抽出来了，
+     但此前只用了文件名当书名、作者永远为空——「导入时自动识别书名/作者」形同虚设。
+     规则：容器元数据优先、文件名兜底；清洗控制字符并按编辑弹窗同一上限截断（书名 120 / 作者 80）。 */
+  let _metaTitle = '';
+  let _metaAuthor = '';
+  const _metaClean = function (x, max) {
+    return String(x == null ? '' : x).replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
+  };
   const _binFmt = BF.fmt.sniff(buf, rawName);
   if (_binFmt) {
     const _label = BF.fmt.label(_binFmt);
     if (BF.app && BF.app.setImport) BF.app.setImport(8, '解析 ' + _label + '《' + name + '》…');
     try {
       const parsed = await BF.fmt.parse(_binFmt, buf);
+      try {
+        _metaTitle = _metaClean(parsed && parsed.title, 120);
+        _metaAuthor = _metaClean(parsed && (parsed.creator || parsed.author), 80);
+      } catch (eMeta) { BF.err.report('import.meta', eMeta); }
       if (BF.app && BF.app.setImport) BF.app.setImport(24, '分章《' + name + '》…');
       chapters = await BF.fmt.chapterize(_binFmt, parsed, '文件');
     } catch (eBin) {
@@ -442,7 +488,8 @@ BF.library.importFile = async function (file, opts) {
       }
     }
   } catch (e) { BF.err.report('import.pseudo', e); }
-  const book = BF.library._newBookRecord({ id: id, title: name, size: file.size, chapters: chapters, enc: enc, src: 'file' });
+  const book = BF.library._newBookRecord({ id: id, title: _metaTitle || name, size: file.size, chapters: chapters, enc: enc, src: 'file' });
+  if (_metaAuthor) book.author = _metaAuthor;
   /* 图片书（CBZ）：正文槽留空，图片存在章节记录的 img 字段里。
      书级 img 是读取侧的开关——getChapterText 短路成空串，搜索 / 朗读 /
      AI 摘要 / 导出这些只认文本的通路自动跳过；阅读器改走 getChapterImage 取图。 */

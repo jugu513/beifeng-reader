@@ -79,7 +79,11 @@
   d.onClick('[data-rebind]', function (e) { BF.hotkeys.beginCapture(e.target.closest('[data-rebind]').dataset.rebind); });
   /* 导入非破坏（不想要的书走书架删除进回收站），
      无可撤对象 —— 不传 undo；失败人话化反馈走通道。 */
-  d.onClick('[data-trigger-import]', function () { BF.act.run('导入文件', function () { BF.library.pickAndImport(); }); });
+  d.onClick('[data-trigger-import]', function () {
+    /* 忙态在入口拦下：不弹选择器、不再走一轮必然被丢弃的导入（V4-B4） */
+    if (BF.library.__importing) { BF.noti.warn('导入进行中，请稍候'); return; }
+    BF.act.run('导入文件', function () { BF.library.pickAndImport(); });
+  });
   /* 阅读状态筛选（轮14）：档位按钮走统一 applyStateFilter；再点当前档回到全部。 */
   d.onClick('[data-shelf-state]', function (e) {
     const t = e.target.closest('[data-shelf-state]'); if (!t) return;
@@ -173,12 +177,17 @@
     BF.sheet.close('bf-across-search');
     /* 跨书搜索跳转带章内偏移 pos（与书内搜索同款 gotoCharOffset 定位）。
        BF.app.openBook 返回 Promise，此处 .then 可用。 */
+    /* 等切章真的落地再定位：gotoChapter 是 async（要读 IDB + 解压 + 渲染），
+       原先固定等 60ms 就调 gotoCharOffset——大章/慢存储时 DOM 还是上一章，
+       定位落在旧正文上等于没动，用户回到第一条命中才发现「点了没反应」。
+       与书签/生词「回到原文」同一口径（Promise.resolve 包一层，两处返回类型不一）。 */
     BF.app.openBook(id).then(function () {
-      BF.reader.gotoChapter(ch);
+      return Promise.resolve(BF.reader.gotoChapter(ch));
+    }).then(function () {
+      /* 章号已被并发的另一次跳转改掉时不再定位：否则会把偏移套在别人的章上 */
+      if (BF.appState.currentChapterIdx !== ch) return;
       if (typeof pos === 'number' && BF.reader.gotoCharOffset) {
-        /* 等章节渲染完成后再定位（openBook/gotoChapter 是 async，但 DOM 渲染在其内部同步完成；
-           仍加一层微任务确保 loadChapter 的 DOM 已挂载） */
-        BF.timers.timeout(function () { try { BF.reader.gotoCharOffset(pos, { highlight: true, q: hitQ }); } catch (err2) { BF.err.report('across-pos', err2); } }, 60);
+        try { BF.reader.gotoCharOffset(pos, { highlight: true, q: hitQ }); } catch (err2) { BF.err.report('across-pos', err2); }
       }
     }).catch(function (err) { BF.err.report('across-goto', err); });
   });

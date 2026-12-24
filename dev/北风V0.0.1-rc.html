@@ -1309,8 +1309,11 @@ body.light .pk-hl-slate  { mix-blend-mode: multiply; }
 .back-top.show { opacity: 1; visibility: visible; }
 .back-top svg { width: 16px; height: 16px; }
 /* 选中工具条 */
+/* 横向定位由 JS 设左缘（080.js positionSel 按工具条实测宽钳制）——
+   不用 left:50% + translateX(-50%)：CSS 动画期间 animation 会整体接管 transform，
+   fadeInUp 的 150ms 里 -50% 消失，动画结束工具条会「跳」半宽。 */
 .selbar {
-  position: fixed; top: 70px; left: 50%; transform: translateX(-50%);
+  position: fixed; top: 70px; left: 50%;
   display: none; align-items: center; gap: 2px; z-index: var(--z-popover);
   background: var(--bg-panel); border: 1px solid var(--border); border-radius: var(--r-full);
   padding: 3px; box-shadow: var(--shadow-md);
@@ -1325,6 +1328,11 @@ body.light .pk-hl-slate  { mix-blend-mode: multiply; }
 .selbar button:active { transform: scale(0.95); }
 .selbar button.selbar-ai { margin-left: 6px; color: var(--accent-ink); border-left: 1px solid var(--border); padding-left: 10px; font-weight: 600; }
 .selbar button.selbar-ai:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); color: var(--accent-ink); }
+/* 窄屏：工具条（十条按钮约 480px+）比视口还宽时，定位层的横向钳制无从谈起——
+   限宽 + 换行，让「不出视口」在任意宽度下都有解（高度增长由 JS 量测实时跟随）。 */
+@media (max-width: 600px) {
+  .selbar { max-width: calc(100vw - 16px); flex-wrap: wrap; justify-content: center; border-radius: 18px; row-gap: 2px; }
+}
 /* 三种笔记（划线/波浪线/底色）若只是纯文字按钮，用户点之前看不出区别。
    加一个 12px 的样式预览字，让「按下去长什么样」在按下之前就可见。
    预览样式与正文实际渲染共用同一套视觉（pk-hl-yellow / note-wavy / note-bg）。 */
@@ -3555,6 +3563,10 @@ body.reduce-motion .page { animation: none; }
 @media (max-width: 640px) {
   .bf-fab { right: 16px; bottom: 84px; width: 48px; height: 48px; }
 }
+/* 导入忙态（V4-B4）：入口置灰 + 进度光标；仍可点击（点了给「导入进行中」的说明，不弹选择器） */
+body.bf-importing [data-trigger-import] { opacity: .55; cursor: progress; }
+body.bf-importing .bf-fab { opacity: .55; cursor: progress; }
+
 /* 非-apple 皮肤下笔记/我的页默认样式（与 apple 一致的基础布局，但用默认主题色） */
 .note-stat-row { display:grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap:12px; margin-bottom:20px; }
 @media (max-width: 679px) {
@@ -3631,6 +3643,10 @@ body.reduce-motion .page { animation: none; }
   .topbar #reader-book-title,
   .topbar .topbar-spacer { min-width: 0; }
   .topbar .topbar-spacer { flex: 1 1 auto; }
+  /* V4-B4 实测（390×844，阅读页）：书名 189px 且 flex:0 0 auto 不肯缩，顶栏 5+1 个子项合计 ≈466px，
+     scrollWidth 464 > clientWidth 390，右侧「通知 / 设置」两个图标被裁到视口外（378..464）。
+     spacer 的 basis 是 0 抢不到空间，真正能吸收溢出的是书名：允许收缩 + 省略号（已有 overflow/text-overflow）。 */
+  .topbar #reader-book-title { flex: 0 1 auto; }
 
   /* 图标按钮统一为 44×44 触摸目标（无障碍底线） */
   .topbar .btn-icon {
@@ -4463,7 +4479,25 @@ body.reduce-motion .add-card:hover { transform: none; }
 .import-elapsed { display: block; margin-top: 4px; font-size: 11px; color: var(--text-faint); font-variant-numeric: tabular-nums }
 .import-elapsed:empty { display: none }
 
+/* 打印 / 另存为 PDF（H2）：阅读页只留正文。顶栏、悬浮钮、弹层、朗读条、抽屉一律不进纸面；
+   正文容器高度放开，避免只印出当前一屏（.reader-body 原本是固定高度+内部滚动）。 */
+@media print {
+  body.reading .topbar,
+  body.reading .bf-fab,
+  body.reading .toast-wrap,
+  body.reading .drawer,
+  body.reading .drawer-mask,
+  body.reading .modal-mask,
+  body.reading .reader-bar,
+  body.reading #reader-drawer { display: none !important; }
+  body.reading .reader-wrap,
+  body.reading .reader-body,
+  body.reading #reader-main { height: auto !important; max-height: none !important; overflow: visible !important; }
+  body.reading #reader-main { padding-left: 0 !important; padding-right: 0 !important; }
+  body.reading { background: #fff !important; }
+}
 </style>
+
 <style>
 /* 静态内联外提（2026-12-09）：只承载「固定值」，不参与状态切换；
    动态/style 由 JS 计算的一律保留内联。规则按语义归此块，不做后置覆盖。 */
@@ -7088,7 +7122,8 @@ body[data-ui="gazette"] .back-top {
 body[data-ui="gazette"] .back-top.show { opacity: 1; visibility: visible; }
 body[data-ui="gazette"] .back-top svg { width: 16px; height: 16px; }
 body[data-ui="gazette"] .selbar {
-  position: fixed; top: 70px; left: 50%; transform: translateX(-50%);
+  /* 横向定位由 JS 设左缘（同 01.css：translateX 会被入场动画覆盖导致跳位） */
+  position: fixed; top: 70px; left: 50%;
   display: none; align-items: center; gap: 2px; z-index: var(--z-popover);
   background: var(--bg-panel); border: 1px solid var(--border-strong); border-radius: var(--r-sm);
   padding: 3px; box-shadow: var(--shadow-md);
@@ -9404,6 +9439,7 @@ BF.CONFIG = {
     RETRY_AFTER_MAX: 30000,    /* Retry-After 等待上限 30s（再长受单句硬顶约束） */
     SEG_CAP_MS: 30000,         /* 30s 单句硬顶（含重试） */
     BUDGET_CAP: 8,             /* 单次播放重试预算上界（引擎切换不重置，不无限重试） */
+    FIRST_PACKET_MS: 6000,     /* B3 首包超时：点朗读后 6s 没任何音频/语音事件直接判失败（不再干等 15s 看门狗） */
     COOL_T1_MS: 1500,          /* 瞬时错误后引擎冷却去抖 */
     SKEW_MS: 300000,           /* 时钟偏差 >5min 判为 403 根因，调 skew 重试一次 */
     PROBE_TIMEOUT_MS: 5000,    /* 按需健康探针超时 */
@@ -9449,6 +9485,7 @@ BF.CONFIG = {
   WORKER_TASK_TIMEOUT: 60000,   // 单任务超时 60s（压缩大文本较慢）
   WORKER_MAX_PENDING: 128,      // pending 上限，超出直接拒绝
   WORKER_TEXT_THRESHOLD: 128 * 1024, // >128KB 文本的压缩/解压移入 Worker
+  PLAIN_MAX_BYTES: 200,       // 正文 ≤200 UTF-8 字节直存明文 base64，跳过 gzip（短章压缩既慢又膨胀，见 050.js）
 
   /* 备份（BF.bk） */
   BACKUP_MAX: 5,             // OPFS 快照保留份数
@@ -9456,6 +9493,10 @@ BF.CONFIG = {
   /* 通知（BF.noti） */
   NOTI_HIST_MAX: 100,        // 通知历史条数
   NOTI_VISIBLE_MAX: 5,       // 同屏可见通知上限，超出复用最早的
+
+  /* 阅读器章节正文内存缓存（BF.reader.__prefetched，LRU）：
+     预取写入的淘汰判据与读取注释引用同一份上限，不在两处各写字面量。 */
+  CHAPTER_CACHE_MAX: 9,
 
   /* AI（BF.ai） */
   AGENT_MAX_LOOP: 3,         // Agent 工具循环上限
@@ -11432,6 +11473,29 @@ BF.store = (function () {
   }
 
   /* v2 后端：新拓扑实现。小键走 LS（与 legacy 同，保同步读）；UGC/正文/快照走新介质。 */
+  /* 整书正文副本压缩（V4 格式 2）：saveBody 落库前经 BF.lz 压缩（标记 Latin-1 串，
+     与章节同一编解码），loadBody 按标记 1/2 / 'gz1:' 解压。旧明文正文（无标记字符）
+     原样返回——懒迁移读回退兼容，无需一次性重写旧书。
+     压缩失败退明文：压缩只是省空间，不能因为它写不进书；解压失败返回空串并留痕
+     （返回压缩原文只会把乱码当正文统计字数）。 */
+  async function _bodyEncode(text) {
+    try { if (BF.lz && BF.lz.compress && text && text.length > 256) return await BF.lz.compress(text); } catch (e) { BF.err && BF.err.report('body.encode', e); }
+    return text;
+  }
+  async function _bodyDecode(v) {
+    if (typeof v !== 'string' || !v) return v;
+    const c = v.charCodeAt(0);
+    if (c === 1 || c === 2 || v.slice(0, 4) === 'gz1:') {
+      try {
+        if (!(BF.lz && BF.lz.decompressSafe)) { BF.err && BF.err.report('body.decode', new Error('BF.lz 不可用')); return ''; }
+        const r = await BF.lz.decompressSafe(v);
+        if (r && r.ok) return r.text;
+        BF.err && BF.err.report('body.decode', new Error(r && r.error || '解压失败'));
+        return '';
+      } catch (e) { BF.err && BF.err.report('body.decode', e); return ''; }
+    }
+    return v; /* 旧明文正文 */
+  }
   const _v2 = {
     name: 'next',
     lsGet: function (k, d) { try { return lsGet(k, d); } catch (e) { return d; } },
@@ -11465,53 +11529,56 @@ BF.store = (function () {
     async loadBody(bookId) {
       /* 首选层按 body 分配决定；首选读不到仍回退另一层（懒迁移的读回退，R-1 旧书可读）。
          P4（松绑 C-3）：ls → LS 层优先（小书/LS 有余量时），仍回退 OPFS→IDB；
-         opfs/auto → OPFS 优先；idb → IDB 优先。任何一路异常都不外抛。 */
+         opfs/auto → OPFS 优先；idb → IDB 优先。任何一路异常都不外抛。
+         各层值可能是压缩体（标记 1/2 / gz1:）或旧明文——出口统一 _bodyDecode 归一。 */
       const _bodyMode = allocOf('body');
       if (_bodyMode === 'ls') {
         let r = null;
-        try { r = lsGet('body_ls:' + bookId, null); } catch (e) {}
-        if (r != null) return r;
-        if (BF.fsync && BF.fsync.available) { try { return await BF.fsync.readFile('books/' + bookId + '/body.txt'); } catch (e) {} }
-        try { return await idbKeyGet('body:' + bookId, null); } catch (e) { return null; }
+        try { r = lsGet(bodyLsKey(bookId), null); } catch (e) {}
+        if (r != null) return await _bodyDecode(r);
+        if (BF.fsync && BF.fsync.available) { try { return await _bodyDecode(await BF.fsync.readFile('books/' + bookId + '/body.txt')); } catch (e) {} }
+        try { return await _bodyDecode(await idbKeyGet(bodyId(bookId), null)); } catch (e) { return null; }
       }
       const idbFirst = _bodyMode === 'idb';
       let r = null;
       if (idbFirst) {
-        try { r = await idbKeyGet('body:' + bookId, null); } catch (e) { r = null; }
-        if (r != null) return r;
-        if (BF.fsync && BF.fsync.available) { try { return await BF.fsync.readFile('books/' + bookId + '/body.txt'); } catch (e) {} }
+        try { r = await idbKeyGet(bodyId(bookId), null); } catch (e) { r = null; }
+        if (r != null) return await _bodyDecode(r);
+        if (BF.fsync && BF.fsync.available) { try { return await _bodyDecode(await BF.fsync.readFile('books/' + bookId + '/body.txt')); } catch (e) {} }
         return null;
       }
       if (BF.fsync && BF.fsync.available) { try { r = await BF.fsync.readFile('books/' + bookId + '/body.txt'); } catch (e) { r = null; } }
-      if (r != null) return r;
-      try { return await idbKeyGet('body:' + bookId, null); } catch (e) { return null; }
+      if (r != null) return await _bodyDecode(r);
+      try { return await _bodyDecode(await idbKeyGet(bodyId(bookId), null)); } catch (e) { return null; }
     },
     async saveBody(bookId, text) {
       /* 新写落到分配指定的首选层；首选失败回落另一层。旧层不主动删（懒迁移：读回退负责旧书）。
          P4：ls 首选层走 LS（allocOf 已做尺寸闸门 _EST_PER_BOOK≤LS 余量的兜底），
-         LS 写入走同步 lsSet（承重键语义不变——正文不是承重键），失败回落 OPFS→IDB。 */
+         LS 写入走同步 lsSet（承重键语义不变——正文不是承重键），失败回落 OPFS→IDB。
+         V4：落库前压缩（>256 字符才走，压缩失败自动退明文，不因它写不进书）。 */
+      const payload = await _bodyEncode(text);
       const _bodyMode = allocOf('body');
       if (_bodyMode === 'ls') {
-        try { if (lsSet('body_ls:' + bookId, text) === true) return true; } catch (e) {}
-        if (BF.fsync && BF.fsync.available) { try { await BF.fsync.writeFile('books/' + bookId + '/body.txt', text); return true; } catch (e) {} }
-        try { await idbKeyPut('body:' + bookId, text); return true; } catch (e) { return false; }
+        try { if (lsSet(bodyLsKey(bookId), payload) === true) return true; } catch (e) {}
+        if (BF.fsync && BF.fsync.available) { try { await BF.fsync.writeFile('books/' + bookId + '/body.txt', payload); return true; } catch (e) {} }
+        try { await idbKeyPut(bodyId(bookId), payload); return true; } catch (e) { return false; }
       }
       const idbFirst = _bodyMode === 'idb';
       if (idbFirst) {
-        try { await idbKeyPut('body:' + bookId, text); return true; } catch (e) {}
-        if (BF.fsync && BF.fsync.available) { try { await BF.fsync.writeFile('books/' + bookId + '/body.txt', text); return true; } catch (e) {} }
+        try { await idbKeyPut(bodyId(bookId), payload); return true; } catch (e) {}
+        if (BF.fsync && BF.fsync.available) { try { await BF.fsync.writeFile('books/' + bookId + '/body.txt', payload); return true; } catch (e) {} }
         return false;
       }
-      if (BF.fsync && BF.fsync.available) { try { await BF.fsync.writeFile('books/' + bookId + '/body.txt', text); return true; } catch (e) {} }
-      try { await idbKeyPut('body:' + bookId, text); return true; } catch (e) { return false; }
+      if (BF.fsync && BF.fsync.available) { try { await BF.fsync.writeFile('books/' + bookId + '/body.txt', payload); return true; } catch (e) {} }
+      try { await idbKeyPut(bodyId(bookId), payload); return true; } catch (e) { return false; }
     },
     async delBookFiles(bookId) {
       /* 三层各删一次，任一层真删失败 → ok=false：删书回执据此报道「部分未删」，
          不再吞异常仍 return true 谎报「已彻底删除」。 */
       let ok = true;
       if (BF.fsync && BF.fsync.available) { try { await BF.fsync.remove('books/' + bookId); } catch (e) { ok = false; BF.err.report('delBookFiles.opfs', e); } }
-      try { await idbKeyDelete('body:' + bookId); } catch (e) { ok = false; BF.err.report('delBookFiles.idb', e); }
-      try { lsRemove('body_ls:' + bookId); } catch (e) { ok = false; BF.err.report('delBookFiles.ls', e); }   /* P4：正文 LS 层副本一并删 */
+      try { await idbKeyDelete(bodyId(bookId)); } catch (e) { ok = false; BF.err.report('delBookFiles.idb', e); }
+      try { lsRemove(bodyLsKey(bookId)); } catch (e) { ok = false; BF.err.report('delBookFiles.ls', e); }   /* P4：正文 LS 层副本一并删 */
       try { if (!(await idbUGCDelBook(bookId))) ok = false; } catch (e) { ok = false; BF.err.report('delBookFiles.ugc', e); }
       return ok;
     },
@@ -11644,8 +11711,8 @@ BF.store = (function () {
         try { text = await _v2.loadBody(id); } catch (e) {}
         if (text == null) continue;   /* 三层都没有正文 → 无需迁移，不计失败 */
         /* 写「新区」：只写目标层，旧层不删（懒迁移，读回退负责旧书）。 */
-        if (toLv === 'ls') { if (lsSet('body_ls:' + id, text) !== true) throw new Error('LS 写入失败'); }
-        else if (toLv === 'idb') await idbKeyPut('body:' + id, text);
+        if (toLv === 'ls') { if (lsSet(bodyLsKey(id), text) !== true) throw new Error('LS 写入失败'); }
+        else if (toLv === 'idb') await idbKeyPut(bodyId(id), text);
         else if (BF.fsync && BF.fsync.available) await BF.fsync.writeFile('books/' + id + '/body.txt', text);
         out.moved++;
       } catch (e) { out.failed++; BF.err.report('migrateCategory.body:' + id, e); }
@@ -11847,8 +11914,20 @@ BF.store = (function () {
   }
   initBackend();
 
+  /* ===== 动态键名构造（键名唯一来源）=====
+     章节正文与整书副本的键名是「前缀 + 书 id（+ 章序）」拼出来的，原先在
+     落盘 / 读取 / 清理 / 回滚 / 预取缓存五类调用点各自手拼：改前缀要翻遍全仓，
+     漏改一处就是「读不到正文」「删了书正文还在」这类静默故障。
+     构造集中在这里，调用点只认函数名；K 表仍管定长键，这里管带 id 的动态键。 */
+  function chapId(bookId, idx) { return bookId + '_' + idx; }              /* 章节记录 id（IDB 主键 / 预取缓存键） */
+  function chapLsKey(bookId, idx) { return 'chap_' + bookId + '_' + idx; } /* LS 兜底层的章节键 */
+  function chapLsPrefix(bookId) { return 'chap_' + bookId + '_'; }         /* 按书枚举/清空 LS 章节键的前缀 */
+  function bodyId(bookId) { return 'body:' + bookId; }                    /* 整书正文副本（IDB kv） */
+  function bodyLsKey(bookId) { return 'body_ls:' + bookId; }               /* 整书正文副本（LS 降级层） */
+
   return {
     K, PREFIX, _d_lsGet, lsGetMemo, _d_lsGetArray, _d_lsSet, _d_lsRemove, _d_lsKeys, quotaCheck, quota, quotaTone, usage,
+    chapId, chapLsKey, chapLsPrefix, bodyId, bodyLsKey,
     corruptHas, corruptClear,
     QUOTA_WARN, QUOTA_ALERT, QUOTA_BLOCK, quotaLevel, writeAllowed,
     /* P4：双桶余量 / 尺寸闸门 / 失衡提示（规划器、面板、腾退共用这一份计量） */
@@ -13675,9 +13754,6 @@ BF.settings = (function () {
     mrTheme: 'wr-white', mrZoom: 100, mrCanvas: false,
     wsSync: false,   /* 工作区同步：本地 LS 增量同步到 OPFS */
     askOnExport: true,   /* 导出备份时弹窗询问是否加密 */
-    /* 自动备份保留份数：默认 5（沿用历史行为），可在设置里调到 30。
-       BF.bk 的轮转上限读此键，clamp 到 [5,30]；BF.CONFIG.BACKUP_MAX 仅作缺省兜底。 */
-    backupMax: 5,
     dslMode: 'terminal',   /* DSL 终端显示形态：terminal=命令行 / editor=脚本缓冲 */
     dslPos: null,   /* DSL 终端窗口落点 {x,y}（视口左上角坐标）；null=按 CSS 居中 */
     dslMax: false,  /* DSL 终端是否占满整屏（双击标题栏切换） */
@@ -13879,7 +13955,6 @@ BF.settings = (function () {
     swipeThreshold: { min: 30, max: 120 },
     brightness: { min: 60, max: 140 },
     chapterWordCount: { min: 1000, max: 50000 },
-    backupMax: { min: 5, max: 30 },
     readGoal: { min: 0, max: 600 },
     scrollSpeed: { min: 1, max: 10 },
     ttsRate: { min: 0.5, max: 3 },
@@ -14612,13 +14687,13 @@ BF.mineTab = (function () {
          「每天多少秒」，代码按 {minutes} 对象去读，于是「今日 0 分」恒成立；
          日期键又用 toISOString（UTC），与 BF.stats.todayKey 的本地日差一天，
          连续天数也会算错。同一个数在统计面板和本页各算一份必然打架。 */
-      let today = 0, streak = 0, totalH = 0;
+      let today = 0, streak = 0, totalTxt = '0 分钟';
       try {
         today = BF.stats.todayDisplay();
         streak = BF.stats.streak();
-        totalH = BF.stats.total();
+        totalTxt = BF.stats.totalLabel ? BF.stats.totalLabel() : (BF.stats.total() + ' 小时');
       } catch (e) { BF.err && BF.err.report('mineTab.stats', e); }
-      el.textContent = '藏书 ' + books + ' · 便签 ' + notes + ' · 今日 ' + today + ' 分 · 累计 ' + totalH + ' 小时 · 连续 ' + streak + ' 天';
+      el.textContent = '藏书 ' + books + ' · 便签 ' + notes + ' · 今日 ' + today + ' 分 · 累计 ' + totalTxt + ' · 连续 ' + streak + ' 天';
     }
     if (verEl) {
       const v = (typeof VERSION !== 'undefined') ? ('V' + VERSION) : 'V0.0.1-rc';
@@ -15071,6 +15146,7 @@ BF.qj = (function () {
     const goal = goalMin(), tm = todayMin();
     const streak = (BF.stats && BF.stats.streak) ? BF.stats.streak() : 0;
     const totalH = (BF.stats && BF.stats.total) ? BF.stats.total() : 0;
+    const totalTxt = (BF.stats && BF.stats.totalLabel) ? BF.stats.totalLabel() : (totalH + ' 时');
     const d = new Date();
     const week = ['日', '一', '二', '三', '四', '五', '六'][d.getDay()];
     /* 今日圆环 */
@@ -15138,7 +15214,7 @@ BF.qj = (function () {
           '<div class="qj-ringbox__stats">' +
             '<div class="r"><span>目标</span><b>' + goal + ' 分</b></div>' +
             '<div class="r"><span>连续</span><b>' + streak + ' 天</b></div>' +
-            '<div class="r"><span>累计</span><b>' + totalH + ' 时</b></div>' +
+            '<div class="r"><span>累计</span><b>' + totalTxt + '</b></div>' +
             '<div class="r"><span>藏书</span><b>' + bks.length + ' 册</b></div>' +
           '</div>' +
         '</div>' +
@@ -15192,6 +15268,7 @@ BF.qj = (function () {
     const tm = todayMin();
     const weekMin = Math.round(((BF.stats && BF.stats.windowSum) ? BF.stats.windowSum(daily, 7) : 0) / 60);
     const totalH = (BF.stats && BF.stats.total) ? BF.stats.total() : 0;
+    const totalTxt = (BF.stats && BF.stats.totalLabel) ? BF.stats.totalLabel() : (totalH + ' 时');
     const streak = (BF.stats && BF.stats.streak) ? BF.stats.streak() : 0;
     /* 近 14 天柱图 */
     let maxBar = 1;
@@ -15228,7 +15305,7 @@ BF.qj = (function () {
       '<div class="qj-nums">' +
         '<div class="qj-num"><b>' + tm + '<small>分</small></b><span>今日</span></div>' +
         '<div class="qj-num"><b>' + weekMin + '<small>分</small></b><span>近 7 天</span></div>' +
-        '<div class="qj-num"><b>' + totalH + '<small>时</small></b><span>累计</span></div>' +
+        '<div class="qj-num"><b>' + totalTxt + '</b><span>累计</span></div>' +
         '<div class="qj-num"><b>' + streak + '<small>天</small></b><span>连续</span></div>' +
       '</div>' +
       '<div class="qj-panel qj-chart">' + cols + '</div>' +
@@ -15551,6 +15628,13 @@ BF.util = {
     return 'background:' + bg + ';--pv-ink:' + ink;
   },
 };
+/* 进度环 dasharray：周长 2πr（r=13）= 81.68，第二段 81.7 是留白（不影响可见弧）。
+   首页最近在读卡与书架书卡两处套同一段公式，原先各写一遍 (81.68 * p / 100).toFixed(1)
+   —— 半径或周长一改就要记得改两处，漏一处两张卡就画出不同弧长。 */
+BF.util.ringDash = function (pct) {
+  const p = Math.max(0, Math.min(100, Number(pct) || 0));
+  return (81.68 * p / 100).toFixed(1) + ' 81.7';
+};
 /* 「最近在读」横排卡（首页 + 书架页共用）：两处渲染点共用本函数，封面走
    BF.util.coverArt 同一套令牌（竖排书名 + 左下印章），与书架书封同血统，
    不用纯色块 + 横排居中小字的另一种画法。 */
@@ -15563,7 +15647,7 @@ BF.app.recentCardHTML = function (b) {
     '<div class="cover cover-art" style="' + BF.util.coverArt(t) + '">' +
     '<span class="seal" aria-hidden="true">' + BF.dom.esc(t.charAt(0) || '?') + '</span>' +
     '<span class="vtitle" aria-hidden="true">' + BF.dom.esc(t.slice(0, 8)) + '</span>' +
-    (_p > 0 ? '<span class="shelf-ring" aria-hidden="true"><svg viewBox="0 0 32 32"><circle class="ring-bg" cx="16" cy="16" r="13"></circle><circle class="ring-fg" cx="16" cy="16" r="13" stroke-dasharray="' + (81.68 * _p / 100).toFixed(1) + ' 81.7"></circle></svg></span>' : '') +
+    (_p > 0 ? '<span class="shelf-ring" aria-hidden="true"><svg viewBox="0 0 32 32"><circle class="ring-bg" cx="16" cy="16" r="13"></circle><circle class="ring-fg" cx="16" cy="16" r="13" stroke-dasharray="' + BF.util.ringDash(_p) + '"></circle></svg></span>' : '') +
     '</div>' +
     '<div class="meta"><div class="title" title="' + BF.dom.esc(t) + '">' + BF.dom.esc(t) + '</div></div>' +
     '</div>';
@@ -16413,6 +16497,16 @@ BF.BOOK_ACTIONS = [
     ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>',
     /* 导出只读、无可撤对象 ⇒ 不传 undo，但确认与失败提示仍走同一条通道 */
     run: function (id) { BF.act.run('导出 TXT', function () { BF.library.downloadBook(id); }); } },
+  { id: 'epub', label: '导出 EPUB', onCard: false,
+    ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>',
+    /* 只读导出：不传 undo；单飞与失败回执仍走 BF.act.run 同一条通道 */
+    run: function (id) { BF.act.run('导出 EPUB', function () { BF.library.downloadBookEpub(id); }, { once: true }); } },
+  { id: 'ankicard', label: '导出 Anki 卡片', onCard: false,
+    ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="5" width="18" height="14" rx="2"></rect><line x1="7" y1="10" x2="17" y2="10"></line><line x1="7" y1="14" x2="13" y2="14"></line></svg>',
+    run: function (id) { BF.act.run('导出 Anki 卡片', function () { BF.library.exportAnkiCards(id); }, { once: true }); } },
+  { id: 'exportmd', label: '导出 Markdown', onCard: false,
+    ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="8" y1="13" x2="16" y2="13"></line><line x1="8" y1="17" x2="13" y2="17"></line></svg>',
+    run: function (id) { BF.act.run('导出 Markdown', function () { BF.library.downloadBookMarkdown(id); }); } },
   { id: 'trash',  label: '移入回收站', onCard: false, danger: true, op: '删除书籍',
     ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>',
     /* 软删本身即逆操作（恢复入口在回收站面板）⇒ 不传 undo */
@@ -16781,14 +16875,15 @@ BF.app.renderBookshelf = function (opts) {
       const progress = Math.round(_frac * 100);
       const _state = BF.library.shelfState(b, _rec);
       const _stateText = _state === 'done' ? '读完' : (_state === 'reading' ? '在读' : '未读');
-      /* 进度环：周长 2πr（r=13）= 81.68；只画弧，文字进度另在 meta 行里给（不只靠颜色编码）。
+      /* 进度环：弧长取自 BF.util.ringDash（周长 2πr、r=13 的唯一实现）；
+         只画弧，文字进度另在 meta 行里给（不只靠颜色编码）。
          未读（new）不挂空环：0 长度 dash 配 round linecap 会在封面右下角留下一个孤立圆点，
          而「0%」本就是无用信息。让「有环」本身成为「读过」的信号，和 quality 行
          「只报需要看的事」的克制一致。 */
       const _ring = _state === 'new' ? '' :
         '<span class="shelf-ring" aria-hidden="true"><svg viewBox="0 0 32 32">' +
         '<circle class="ring-bg" cx="16" cy="16" r="13"></circle>' +
-        '<circle class="ring-fg" cx="16" cy="16" r="13" stroke-dasharray="' + (81.68 * progress / 100).toFixed(1) + ' 81.7"></circle>' +
+        '<circle class="ring-fg" cx="16" cy="16" r="13" stroke-dasharray="' + BF.util.ringDash(progress) + '"></circle>' +
         '</svg></span>';
       const sel = BF.appState.selectedBooks.has(b.id) ? ' checked' : '';
       const flags = (b.wish ? '<span class="flag flag-wish" title="想读">想读</span>' : '') +
@@ -17080,10 +17175,33 @@ BF.app.renameBook = function (id) {
     });
   });
 };
+/* 选中态局部刷新（唯一实现）：把当前 DOM 里已渲染的卡片按 selectedBooks 对齐，
+   返回「是否真的改到了卡」。toggleSelect / selectAll / clear 三处共用，
+   不必为一次勾选重建整个书架网格。
+   为什么不做整架重绘：500+ 本时 renderBookshelf 会 innerHTML 重建首屏 40 张、
+   再按 _keepScroll 循环补批，主线程开销与「重新进一次书架」同量级，滚动位置
+   也要被抢一次——用户点一下勾选看到的是整架闪一下、位置跳一下。
+   覆盖范围：虚拟窗口之外的卡本就不在 DOM 里，追加时 _shelfCardHTML 按
+   selectedBooks 出 checked 类，状态照旧一致；因此这里只需改已渲染的卡。 */
+BF.app.paintSelectState = function () {
+  const grid = document.getElementById('books-grid');
+  if (!grid) return false;
+  let hit = 0;
+  const cards = grid.querySelectorAll('.book-card[data-open-book]');
+  for (let i = 0; i < cards.length; i++) {
+    const on = BF.appState.selectedBooks.has(cards[i].getAttribute('data-open-book'));
+    cards[i].classList.toggle('checked', on);
+    hit++;
+  }
+  return hit > 0;
+};
 BF.app.toggleSelect = function (id) {
   if (!id) return;
   if (BF.appState.selectedBooks.has(id)) BF.appState.selectedBooks.delete(id);
   else BF.appState.selectedBooks.add(id);
+  /* 局部改一张卡；卡片不在当前 DOM（未过搜索筛 / 被虚拟窗口挡住）时回落整架渲染，
+     否则「点了个不存在的卡」与「状态变了画面没变」只能二选一。 */
+  if (BF.app.paintSelectState()) { BF.app.updateBatch(); return; }
   BF.app.renderBookshelf();
 };
 BF.app.deleteBookConfirm = function (id) {
@@ -17153,7 +17271,7 @@ BF.app._doDelete = async function (id) {
        统一用 BF.store.lsKeys() 枚举（不裸用 Object.keys(localStorage)，
        lsKeys 已按 PREFIX 过滤并去掉前缀）。 */
     try {
-      const _pfx = 'chap_' + id + '_';
+      const _pfx = BF.store.chapLsPrefix(id);
       /* lsKeys() 返回的键已去掉 bf_ 前缀（BF.store 内 PREFIX='bf_'），
          即 k 已是完整键 chap_<id>_<n>，直接 lsRemove(k)，不可再拼前缀。 */
       (BF.store.lsKeys() || []).filter(function (k) { return String(k).indexOf(_pfx) === 0; })
@@ -17482,9 +17600,13 @@ BF.app.batchAction = function (act) {
     const ids = visible.map(b => b.id);
     if (BF.appState.selectedBooks.size === ids.length && ids.every(function (i) { return BF.appState.selectedBooks.has(i); })) BF.appState.selectedBooks.clear();
     else ids.forEach(id => BF.appState.selectedBooks.add(id));
+    /* 同上：逐卡对齐即可，不整架重绘。未渲染的卡追加时按 selectedBooks 出类。 */
+    try { if (BF.app.paintSelectState()) { BF.app.updateBatch(); return; } } catch (e) { BF.err.report('batch.selectAllPaint', e); }
     BF.app.renderBookshelf();
   } else if (act === 'clear') {
-    BF.appState.selectedBooks.clear(); BF.app.updateBatch(); BF.app.renderBookshelf();
+    BF.appState.selectedBooks.clear(); BF.app.updateBatch();
+    try { if (BF.app.paintSelectState()) return; } catch (e) { BF.err.report('batch.clearPaint', e); }
+    BF.app.renderBookshelf();
   } else if (act === 'star') {
     if (!BF.appState.selectedBooks.size) return;
     /* R1：收敛进 mutate。selectedBooks **不在回调内读取** —— 它在回调外
@@ -17936,6 +18058,33 @@ BF.library.isPseudoHead = function (title, bookTitle) {
   const bt = norm(bookTitle);
   return !!bt && t === bt;
 };
+/* 真实章号与真实章数（1 起）—— 跨文件展示口径的唯一来源（第三轮 B2）。
+   背景：「书籍信息」伪章 / 扉页占着 titles[0] 与 idx 0，但它不是正文章节。
+   于是阅读器章号条、页脚「第 x/y 页」、目录统计、章末「下一章」预告、书架继续按钮、
+   笔记导出的章号全部按 idx+1 显示时会整体 +1（第 1 章显示成第 2 章，共 N 章显示成 N+1 章）。
+   约定：凡展示「第几章」都用 chapNo(…) / chapTotal(…)；内部索引、存储、跳转仍用原始 idx，
+   两套编号不要互相污染。判据来源只有一个：isPseudoHead（此处不另写一份）。
+   titles 取不到时退回书籍元数据缓存 b.pseudoHead（openBook 时写回，见 063.js）。 */
+BF.library.pseudoOffset = function (titles, book) {
+  const t = titles || [];
+  /* 两种「首章不是正文」：
+     ① 扉页章（书名/正文/目录…）—— isPseudoHead 字面判据；
+     ② 书籍信息块章（站点导出 TXT 开头的元信息页）—— isBookInfoBlock 判据，
+        由 openBook 探首章文本后写回 book.infoHead（读不到文本时靠这份缓存）。 */
+  if (t.length) {
+    if (BF.library.isPseudoHead(t[0], book && book.title)) return 1;
+    if (book && book.infoHead === true) return 1;
+    return 0;
+  }
+  return (book && (book.pseudoHead === true || book.infoHead === true)) ? 1 : 0;
+};
+BF.library.chapNo = function (idx, book, titles) {
+  return Math.max(1, ((idx | 0) + 1) - BF.library.pseudoOffset(titles, book));
+};
+BF.library.chapTotal = function (total, book, titles) {
+  const n = total || (titles && titles.length) || 0;
+  return Math.max(0, n - BF.library.pseudoOffset(titles, book));
+};
 /* 站点导出的书籍信息块：书名/原名/作者/连载状态/字数/章节数/书籍 ID/阅读量/最后更新。
    认出它只为「在目录顶部多给一个看原文的入口」，不参与分章、不参与伪章判定 ——
    切片零丢失与「每一章都可达」都不因它改变。
@@ -18103,7 +18252,12 @@ BF.library._splitBounds = function _splitBounds(text, opts) {
        没有分隔符时仍只放过 ≤8 字（「第二章的晚上他回了家。」这类正文句子不能当章头）。
        判紧的代价是真章被整章并入上一章、目录少一条；判松的代价只是目录多一条
        能跳回去的行（正文一个字都不丢，边界法只产偏移）。 */
-    if (/。/.test(tail) && (tail.length > (sep ? 24 : 8) || /[，,；;]/.test(tail))) return false;
+    /* 句读信号必须在「句末」才算正文黏连：网文标题常以「，…。」收尾（第24章
+       「好，不管多久姐姐都愿意等你。」），旧判据见到句中逗号就一刀拒掉，
+       整章被并进上一章。新判据只在句末标点处设卡，且长度门槛兜底。 */
+    const _endP = /[。！？]$/.test(tail);
+    if (_endP && !sep && tail.length > 8) return false;
+    if (_endP && sep && tail.length > 24 && /[，,；;]/.test(tail)) return false;
     return true;
   }
   function headerScore(t, count) {
@@ -18326,7 +18480,11 @@ BF.library._buildChapters = function _buildChapters(text, bounds, opts) {
         const rest = firstLine.slice(hm[0].length).trim();
         /* 省略号不算「黏正文」：标题「我……要死了吗」只有 6 字，旧判据把它当正文，
            目录只剩「第18章」，副标题整段丢失。正文黏连仍由长度/句号/逗号洪水识别。 */
-        const gluedBody = rest.length > 24 || /[。！？；]|[，,]{4,}/.test(rest) ||
+        /* 副标题里的单个句末标点（？/！/；）多为网文疑问/感叹标题，不是正文黏连；
+           只有「出现≥2 个句读」或「含句号且偏长」才算被黏进来的正文，避免整段标题被丢弃。 */
+        const _punctN = (rest.match(/[。！？；]/g) || []).length;
+        const gluedBody = rest.length > 24 || _punctN >= 2 || (/。/.test(rest) && rest.length > 16) ||
+          /[，,]{4,}/.test(rest) ||
           /(https?:|www\.|域名|广告|订阅|群号|客服|唯一|首发)/i.test(rest);
         title = (!rest || gluedBody) ? hm[1] : firstLine.slice(0, 60);
         if (VOLP.test(hm[1])) level = 0;
@@ -18474,8 +18632,8 @@ BF.library._purgeChapterRecords = async function (id, total, phase, opts) {
   const n = total || 0;
   const _ls = !opts || opts.ls !== false;
   for (let i = 0; i < n; i++) {
-    try { await BF.store.idbDelete(BF.store.K.CHAPTERS, id + '_' + i); } catch (e) { BF.err.report(phase + '.chapter', e); }
-    if (_ls) { try { BF.store.lsRemove('chap_' + id + '_' + i); } catch (e) { BF.err.report(phase + '.ls', e); } }
+    try { await BF.store.idbDelete(BF.store.K.CHAPTERS, BF.store.chapId(id, i)); } catch (e) { BF.err.report(phase + '.chapter', e); }
+    if (_ls) { try { BF.store.lsRemove(BF.store.chapLsKey(id, i)); } catch (e) { BF.err.report(phase + '.ls', e); } }
   }
   try { await BF.store.idbDelete(BF.store.K.CHAPTER_TITLES, id); } catch (e) { BF.err.report(phase + '.titles', e); }
 };
@@ -18572,7 +18730,7 @@ BF.library._listOpfsBookIds = async function () {
 BF.library.readChapter = async function (book, idx) {
   /* 图片书：正文槽是空串，照实返回空——不走解压，免得把空串当「解压失败」刷警告 */
   if (book && book.img) return { ok: true, text: '' };
-  const key = book.id + '_' + idx;
+  const key = BF.store.chapId(book.id, idx);
   try {
     if (BF.reader && BF.reader.__prefetched && BF.reader.__prefetched[key] != null) return { ok: true, text: BF.reader.__prefetched[key] };
     const item = await BF.store.idbGet(BF.store.K.CHAPTERS, key);
@@ -18586,7 +18744,7 @@ BF.library.readChapter = async function (book, idx) {
       }
     }
   } catch (e) { BF.err.report('readChapter.idb', e); }
-  const ls = BF.store.lsGet('chap_' + key, null);
+  const ls = BF.store.lsGet(BF.store.chapLsKey(book.id, idx), null);
   if (ls != null) return { ok: true, text: ls };
   /* 第三读层：OPFS 分批正文（写侧见 __putChapters.putBatchLayers），实现单源 _readOpfsChapter */
   const _op = await BF.library._readOpfsChapter(book.id, idx);
@@ -18660,7 +18818,7 @@ BF.library.__snapChapters = async function (b) {
     if (!rr || !rr.ok || !rr.text) continue;
     let content = null;
     try { content = await BF.lz.compress(rr.text); } catch (e) { BF.err.report('snap.fill.compress', e); continue; }
-    recs.push({ id: b.id + '_' + i, bookId: b.id, idx: i, content: content });
+    recs.push({ id: BF.store.chapId(b.id, i), bookId: b.id, idx: i, content: content });
     bytes += (content && content.length) || 0;
     _filled++;
   }
@@ -18698,7 +18856,7 @@ BF.library.__restoreChapters = async function (snap) {
 BF.library.__dropBodyLayers = async function (bookId, oldCount, newCount) {
   try { await BF.library._dropOpfsBook(bookId); } catch (e) { BF.log.warn('清理 OPFS 分批正文失败：' + (e && e.message)); }
   const n = Math.max(oldCount || 0, newCount || 0);
-  for (let i = 0; i < n; i++) { try { BF.store.lsRemove('chap_' + bookId + '_' + i); } catch (e) { BF.err.report('dropBodyLs', e); } }
+  for (let i = 0; i < n; i++) { try { BF.store.lsRemove(BF.store.chapLsKey(bookId, i)); } catch (e) { BF.err.report('dropBodyLs', e); } }
 };
 /* 手动微调·重建并落盘：按给定 bounds（或自动 / 已存储的 chapterBounds）
    重新切片全书，应用改名（按 sid 的 chapterRenames），写回 IDB 与 meta。
@@ -18927,6 +19085,23 @@ BF.library.retryLast = function () {
   try { r.run(); } catch (e) { BF.err.report('import.retry', e); }
 };
 BF.library.__importing = false;
+/* 并发导入忙态（V4-B4）：唯一写入口。除了防止 importFiles 重入，还要让用户看见「正在导入」——
+   旧行为只弹一条瞬时 toast，导入入口（FAB / 空态按钮 / 加书卡）仍是可点的常态，
+   连点两下第二次被静默丢弃且第二次选的 picker 还会真的弹出来。
+   现在：body.bf-importing + 所有 [data-trigger-import] 打 aria-disabled/is-busy（CSS 置灰 + 进度光标），
+   点击命中忙态在入口处拦下并说明，不再弹文件选择器。 */
+BF.library._setImporting = function (on) {
+  on = !!on;
+  BF.library.__importing = on;
+  try {
+    if (document.body) document.body.classList.toggle('bf-importing', on);
+    const els = document.querySelectorAll('[data-trigger-import]');
+    for (let i = 0; i < els.length; i++) {
+      if (on) { els[i].setAttribute('aria-disabled', 'true'); els[i].classList.add('is-busy'); }
+      else { els[i].removeAttribute('aria-disabled'); els[i].classList.remove('is-busy'); }
+    }
+  } catch (e) { BF.err && BF.err.report && BF.err.report('import.busyUI', e); }
+};
 /* 导入取消：导入全程一个
    AbortController——面板按钮 / ESC / 任务
    中心三路都经 cancelImport 中止。 */
@@ -18997,7 +19172,7 @@ BF.library.pickAndImport = async function () {
 };
 BF.library.importFiles = async function (files, batchOpts) {
   if (BF.library.__importing) { BF.noti.warn('导入进行中，请稍候'); return; }
-  BF.library.__importing = true;
+  BF.library._setImporting(true);
   /* 一次拖十个文件里若有重名，逐本弹「仍要导入 / 取消」会把整批挂住
      （10 本同名 90 秒仍未结束，且 Promise 永挂）。
      多文件时改成：整批默认跳过重复，一次决定；
@@ -19014,6 +19189,23 @@ BF.library.importFiles = async function (files, batchOpts) {
      signal.aborted，命中即停并清理中间态。 */
   const ctrl = new AbortController();
   BF.library._importCtrl = ctrl;
+  /* H1 · 批量 TXT 包：单文件 .zip、中央目录里是 .txt/.md（EPUB/DOCX/CBZ 的 zip 里没有 .txt，不会误伤）
+     → 拆成同批文件继续走同一条管线。此前这种 zip 走不到任何解析器：实测 2 个 txt 的 batch.zip
+     导入后书数不变、无提示、importFiles 返回 undefined（静默丢包）。 */
+  if (files && files.length === 1 && /\.zip$/i.test(String(files[0].name || '')) && !/\.fb2\.zip$/i.test(String(files[0].name || ''))) {
+    try {
+      const _zbuf = new Uint8Array(await files[0].arrayBuffer());
+      const _zmap = await BF.epub._unzip(_zbuf);
+      const _znames = Object.keys(_zmap).filter(function (n) {
+        return /\.(txt|text|md|markdown)$/i.test(n) && !/(^|\/)(__MACOSX|\._)/.test(n);
+      }).sort();
+      if (_znames.length) {
+        files = _znames.map(function (n) { return new File([_zmap[n]], String(n).split('/').pop(), { type: 'text/plain' }); });
+        _policy = 'skip';
+        BF.noti.info('压缩包内有 ' + files.length + ' 个文本文件，按批量导入处理');
+      }
+    } catch (eZip) { BF.err.report('import.zip', eZip); BF.noti.warn('压缩包解不开，跳过'); }
+  }
   /* T1：单文件重名确认前移到 openImport 之前——否则 #import-bg 进度层会把 #modal-bg 确认框压在下面，
      且确认 Promise 不接中止信号、取消后卡在 await。这里先确认，确认后再以 dupPolicy:'import' 进 importFile，
      取消则直接返回、不建进度层（复原 __importing / _importCtrl，不挂 _esc 监听）。 */
@@ -19023,7 +19215,7 @@ BF.library.importFiles = async function (files, batchOpts) {
     const _dup = BF.library.isDuplicate(_nm, _single.size);
     if (_dup) {
       const _goOn = await BF.library._askDup(_nm, _dup);
-      if (!_goOn) { BF.noti.info('已取消导入《' + _nm + '》'); BF.library.__importing = false; BF.library._importCtrl = null; return; }
+      if (!_goOn) { BF.noti.info('已取消导入《' + _nm + '》'); BF.library._setImporting(false); BF.library._importCtrl = null; return; }
       _policy = 'import';
     }
   }
@@ -19092,7 +19284,7 @@ BF.library.importFiles = async function (files, batchOpts) {
     document.removeEventListener('keydown', _esc);
     BF.library._importCtrl = null;
     BF.app.closeImport();
-    BF.library.__importing = false;
+    BF.library._setImporting(false);
     BF.library._refreshShelves();
     if (ctrl.signal.aborted) {
       BF.noti.info('已取消导入' + (ok ? '：成功 ' + ok + ' 本' : '') + (fail ? '，失败 ' + fail + ' 本' : ''));
@@ -19258,12 +19450,24 @@ BF.library.importFile = async function (file, opts) {
      解析失败如实报错，不产出半成品书。 */
   let chapters = null;
   let enc = '';
+  /* H1 元数据：容器格式自带书名/作者（EPUB 的 dc:title / dc:creator 等），解析层已经抽出来了，
+     但此前只用了文件名当书名、作者永远为空——「导入时自动识别书名/作者」形同虚设。
+     规则：容器元数据优先、文件名兜底；清洗控制字符并按编辑弹窗同一上限截断（书名 120 / 作者 80）。 */
+  let _metaTitle = '';
+  let _metaAuthor = '';
+  const _metaClean = function (x, max) {
+    return String(x == null ? '' : x).replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
+  };
   const _binFmt = BF.fmt.sniff(buf, rawName);
   if (_binFmt) {
     const _label = BF.fmt.label(_binFmt);
     if (BF.app && BF.app.setImport) BF.app.setImport(8, '解析 ' + _label + '《' + name + '》…');
     try {
       const parsed = await BF.fmt.parse(_binFmt, buf);
+      try {
+        _metaTitle = _metaClean(parsed && parsed.title, 120);
+        _metaAuthor = _metaClean(parsed && (parsed.creator || parsed.author), 80);
+      } catch (eMeta) { BF.err.report('import.meta', eMeta); }
       if (BF.app && BF.app.setImport) BF.app.setImport(24, '分章《' + name + '》…');
       chapters = await BF.fmt.chapterize(_binFmt, parsed, '文件');
     } catch (eBin) {
@@ -19347,7 +19551,8 @@ BF.library.importFile = async function (file, opts) {
       }
     }
   } catch (e) { BF.err.report('import.pseudo', e); }
-  const book = BF.library._newBookRecord({ id: id, title: name, size: file.size, chapters: chapters, enc: enc, src: 'file' });
+  const book = BF.library._newBookRecord({ id: id, title: _metaTitle || name, size: file.size, chapters: chapters, enc: enc, src: 'file' });
+  if (_metaAuthor) book.author = _metaAuthor;
   /* 图片书（CBZ）：正文槽留空，图片存在章节记录的 img 字段里。
      书级 img 是读取侧的开关——getChapterText 短路成空串，搜索 / 朗读 /
      AI 摘要 / 导出这些只认文本的通路自动跳过；阅读器改走 getChapterImage 取图。 */
@@ -19614,15 +19819,15 @@ BF.library.getChapterText = async function (book, idx) {
      就会自动跳过图片书，也不用为每一页图片白做一次 IDB 读。取图走 getChapterImage。 */
   if (book && book.img) return '';
   try {
-    /* 命中章节预取缓存（LRU，最多 9 章）：省去一次 IDB 读 + gzip 解压 */
-    const _pk = book.id + '_' + idx;
+    /* 命中章节预取缓存（LRU，上限 BF.CONFIG.CHAPTER_CACHE_MAX）：省去一次 IDB 读 + gzip 解压 */
+    const _pk = BF.store.chapId(book.id, idx);
     if (BF.reader && BF.reader.__prefetched && BF.reader.__prefetched[_pk] != null) {
       /* 命中时刷新访问序（真 LRU：最近访问的移到队尾，淘汰最久未访问）。
          命中不刷新就退化成 FIFO，冷门章会长期占缓存。 */
       if (BF.reader.__prefetchTouch) BF.reader.__prefetchTouch(_pk);
       return BF.reader.__prefetched[_pk];
     }
-    const item = await BF.store.idbGet(BF.store.K.CHAPTERS, book.id + '_' + idx);
+    const item = await BF.store.idbGet(BF.store.K.CHAPTERS, BF.store.chapId(book.id, idx));
     if (item) {
       if (item.content == null) {
         /* content 缺失（旧数据/异常写入）不得静默返回空串——整章会显示空白，
@@ -19636,7 +19841,7 @@ BF.library.getChapterText = async function (book, idx) {
       }
     }
   } catch (e) { BF.err.report('getChapter.idb', e); }
-  const ls = BF.store.lsGet('chap_' + book.id + '_' + idx, null);
+  const ls = BF.store.lsGet(BF.store.chapLsKey(book.id, idx), null);
   if (!ls) {
     /* 第三读层：OPFS 分批正文（写侧见 __putChapters.putBatchLayers），实现单源 _readOpfsChapter */
     const _op = await BF.library._readOpfsChapter(book.id, idx);
@@ -19651,7 +19856,7 @@ BF.library.getChapterText = async function (book, idx) {
    也就不必把「LS 里只有空正文」当成图片读失败来报警。 */
 BF.library.getChapterImage = async function (book, idx) {
   try {
-    const item = await BF.store.idbGet(BF.store.K.CHAPTERS, book.id + '_' + idx);
+    const item = await BF.store.idbGet(BF.store.K.CHAPTERS, BF.store.chapId(book.id, idx));
     if (item && item.img) return item.img;
   } catch (e) { BF.err.report('getChapterImage.idb', e); }
   try {
@@ -19749,12 +19954,24 @@ BF.library.getChapterTitles = async function (bookId) {
   return [];
 };
 
-/* ================= 压缩（真 gzip 优先，base64 兜底；异步 API） =================
- * 新数据：'gz1:' + base64(gzip字节) —— 中文正文压缩率通常 50%~70%，配额直接受益
- * 旧数据：无前缀的纯 base64，decompress 自动识别并照常解出
- * 环境：无 CompressionStream 时自动降级为 base64（正确性优先） */
+/* ================= 压缩（标记 Latin-1 串直存；异步 API） =================
+ * 新数据（V4 起格式 2）：「标记字符 + Latin-1 二进制串」——去掉 base64 的 33% 膨胀
+ *   与 gzip 的 18 字节头尾（含 mtime），IDB 值里每字符恰存 1 字节（字符全 ≤0xFF，
+ *   引擎按单字节串落盘），同效果磁盘占用直降约 25%~33%：
+ *   '\u0001' + 原始 UTF-8 字节（短章明文）；'\u0002' + deflate-raw 压缩字节（长章）。
+ *   deflate-raw 与 gzip 压缩率完全相同，仅少 10 字节头 + 8 字节尾，且无时间戳——
+ *   同一正文两次写入字节一致（快照校验和更稳）。
+ * 短章：正文 ≤PLAIN_MAX_BYTES（200 UTF-8 字节）直存明文——gzip 有固定头，
+ *   且每章一次 CompressionStream/Response/Blob 管道，短章压缩既慢又常比明文更大
+ *   （万章书实测：10000 章压缩累计 22s，明文仅 0.3s）。
+ * 兼容读路 decompressSafe 四格式全认：标记 1/2（新）、'gz1:'（worker/旧长章）、
+ *   无前缀纯 base64（旧短章）。全字符串形态——快照/备份 JSON、OPFS 分批文件
+ *   序列化路径零改动、完全向后兼容。
+ * 环境：无 CompressionStream 时自动降级为标记 1 明文（仍比旧 base64 省 25%，正确性优先） */
 BF.lz = (function () {
   const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+  const TAG_PLAIN = '\u0001';   /* 标记 1：后随 Latin-1 串 = 原始 UTF-8 字节 */
+  const TAG_RAW = '\u0002';     /* 标记 2：后随 Latin-1 串 = deflate-raw 压缩字节 */
   function b64encBytes(bytes) {
     let o = '';
     for (let i = 0; i < bytes.length; i += 3) {
@@ -19792,6 +20009,19 @@ BF.lz = (function () {
       return new TextDecoder('utf-8').decode(new Uint8Array(bytes));
     } catch (e) { return ''; }
   }
+  /* Latin-1 串 ↔ 字节：每字符 0~255 与字节一一对应（IDB/OPFS/LS 值里 1 字符 = 1 字节） */
+  function bytesToLatin1(bytes) {
+    let out = '';
+    const CH = 0x8000;
+    for (let i = 0; i < bytes.length; i += CH) out += String.fromCharCode.apply(null, bytes.subarray ? bytes.subarray(i, i + CH) : bytes.slice(i, i + CH));
+    return out;
+  }
+  function latin1ToBytes(s) {
+    const n = s.length;
+    const bytes = new Uint8Array(n);
+    for (let i = 0; i < n; i++) bytes[i] = s.charCodeAt(i) & 255;
+    return bytes;
+  }
   function bytesToB64(bytes) {
     let bin = '';
     const CH = 0x8000;
@@ -19799,42 +20029,86 @@ BF.lz = (function () {
     return btoa(bin);
   }
   const WORKER_THRESHOLD = BF.CONFIG.WORKER_TEXT_THRESHOLD; /* >128KB 文本的压缩/解压移入 Worker 线程池，避免主线程卡顿 */
+  const PLAIN_MAX_BYTES = BF.CONFIG.PLAIN_MAX_BYTES || 200; /* 短章明文直存阈值 */
+  let _utf8 = null;
+  let _deflateRaw = null; /* null=未探测，true/false=是否支持 deflate-raw（Chrome 103+；Node 21.2+） */
+  function rawSupported() {
+    if (_deflateRaw == null) {
+      try { new CompressionStream('deflate-raw'); _deflateRaw = true; }
+      catch (e) { _deflateRaw = false; }
+    }
+    return _deflateRaw;
+  }
+  function utf8Bytes(text) { if (!_utf8) _utf8 = new TextEncoder(); return _utf8.encode(text); }
   async function compress(input) {
     if (input == null) return '';
     const text = String(input);
     if (text === '') return '';
-    /* 大文本优先走 Worker（后台线程 gzip），失败静默回退主线程 */
+    /* 短章快速路：正文 ≤200 UTF-8 字节直接标记 1 明文（原始字节直存，无 base64 膨胀），
+       跳过 gzip 流创建。decompressSafe 按标记 1 读回，零调用方改动。 */
+    if (text.length <= PLAIN_MAX_BYTES) {
+      const bytes = utf8Bytes(text);
+      if (bytes.length <= PLAIN_MAX_BYTES) return TAG_PLAIN + bytesToLatin1(bytes);
+    }
+    /* 大文本优先走 Worker（后台线程 gzip，'gz1:' 格式），失败静默回退主线程 deflate-raw */
     if (text.length > WORKER_THRESHOLD && typeof Worker !== 'undefined' && BF.workerPool && BF.workerPool.available()) {
       try { return await BF.workerPool.compressAsync(text); } catch (e) { BF.err.report('lz.compress.worker', e); }
+    }
+    if (typeof CompressionStream === 'function' && rawSupported()) {
+      try {
+        const cs = new CompressionStream('deflate-raw');
+        const blob = await new Response(new Blob([text]).stream().pipeThrough(cs)).blob();
+        const buf = new Uint8Array(await blob.arrayBuffer());
+        /* deflate-raw：压缩率与 gzip 相同，无 18 字节头尾、无时间戳——同正文字节稳定 */
+        return TAG_RAW + bytesToLatin1(buf);
+      } catch (e) { /* deflate-raw 通路异常时退回 gzip 管道，再失败退明文 */
+        BF.err.report('lz.compress.raw', e); }
     }
     if (typeof CompressionStream === 'function') {
       try {
         const cs = new CompressionStream('gzip');
         const blob = await new Response(new Blob([text]).stream().pipeThrough(cs)).blob();
         const buf = new Uint8Array(await blob.arrayBuffer());
-        /* gzip 固定头 20+ 字节，过短内容压缩可能不划算，仍统一格式以便识别 */
         return 'gz1:' + bytesToB64(buf);
-      } catch (e) { /* 压缩通路不可用就退回明文 base64：能存下，但体积涨数倍。
+      } catch (e) { /* 压缩通路不可用就退回标记 1 明文：能存下，但体积涨数倍。
            这是容量事件（配额、读写耗时都会跟着变），必须出声，不能让用户以为还在压缩存。 */
-        BF.log && BF.log.warn('codec.gzip 压缩不可用，本章已按明文 base64 入库（体积会明显增大）：' + (e && e.message)); }
+        BF.log && BF.log.warn('codec.gzip 压缩不可用，本章已按明文直存（体积会明显增大）：' + (e && e.message)); }
     }
-    /* 没有 CompressionStream（老浏览器 / file:// 下的部分环境）= 整本书以未压缩 base64 入库，
-       体积约为压缩后的 3–4 倍，配额与读写耗时一起跟着变。这是容量事件：说一次，不逐章重复说。 */
+    /* 没有 CompressionStream（老浏览器 / file:// 下的部分环境）= 整本书以明文直存，
+       体积约为压缩后的 3–4 倍，配额与读写耗时一起跟着变。这是容量事件：说一次，不逐章重复说。
+       （仍比旧 base64 省约 25%——Latin-1 串 1 字符 = 1 字节。） */
     if (!compress._plainNoticed && text.length > 102400) {
       compress._plainNoticed = true;
-      BF.log && BF.log.warn('此浏览器无 CompressionStream，正文按未压缩 base64 入库（体积约为压缩后的 3–4 倍）');
+      BF.log && BF.log.warn('此浏览器无 CompressionStream，正文按明文直存（体积约为压缩后的 3–4 倍）');
       try { BF.noti.info('这个浏览器不支持正文压缩，书库会多占约三四倍空间；换较新的浏览器能省下来'); } catch (e) { BF.err.report('lz.plainNotice', e); }
     }
-    return b64encBytes(new TextEncoder().encode(text));
+    return TAG_PLAIN + bytesToLatin1(new TextEncoder().encode(text));
   }
   /* decompressSafe：把「解压炸了」和「这章本来就是空的」分成两件事。
      旧 decompress 失败折成空串，调用方无从分辨——重分章拿这个空串当正文，
      就把整本书重写成「少了那几章」，而界面只看章数，看不出少了字。
      decompress 保留旧签名（失败仍给空串），不动其他调用方；
-     要把正文装配成整本书的地方（重分章 / AI 分章 / 清洗文本）必须走 safe 版并在失败时中止。 */
+     要把正文装配成整本书的地方（重分章 / AI 分章 / 清洗文本）必须走 safe 版并在失败时中止。
+     四格式：标记 1（明文）/ 标记 2（deflate-raw）/ 'gz1:'（gzip）/ 无前缀 base64（旧短章）。 */
   async function decompressSafe(input) {
     if (input == null) return { ok: true, text: '' };
     const s = String(input);
+    if (!s) return { ok: true, text: '' };
+    const c0 = s.charCodeAt(0);
+    if (c0 === 1) {
+      /* 标记 1：Latin-1 串直读原始 UTF-8 字节 */
+      try { return { ok: true, text: new TextDecoder('utf-8').decode(latin1ToBytes(s.slice(1))) }; }
+      catch (e) { BF.err.report('lz.decompress.tag1', e); return { ok: false, text: '', error: (e && e.message) || String(e) }; }
+    }
+    if (c0 === 2) {
+      /* 标记 2：deflate-raw 解压 */
+      if (typeof DecompressionStream !== 'function') { BF.err.report('lz.decompress.tag2', new Error('无 DecompressionStream')); return { ok: false, text: '', error: '无 DecompressionStream' }; }
+      try {
+        const ds = new DecompressionStream('deflate-raw');
+        const blob = await new Response(new Blob([latin1ToBytes(s.slice(1))]).stream().pipeThrough(ds)).blob();
+        return { ok: true, text: await blob.text() };
+      } catch (e) { BF.err.report('lz.decompress.tag2', e); return { ok: false, text: '', error: (e && e.message) || String(e) }; }
+    }
     if (s.startsWith('gz1:')) {
       /* 大压缩包优先走 Worker 解压，失败回退主线程（回退后仍失败才算 ok:false） */
       if (s.length > WORKER_THRESHOLD && typeof Worker !== 'undefined' && BF.workerPool && BF.workerPool.available()) {
@@ -19853,7 +20127,7 @@ BF.lz = (function () {
     catch (e2) { BF.err.report('lz.decompress.b64', e2); return { ok: false, text: '', error: (e2 && e2.message) || String(e2) }; }
   }
   async function decompress(input) { return (await decompressSafe(input)).text; }
-  return { compress, decompress, decompressSafe };
+  return { compress, decompress, decompressSafe, bytesToLatin1, latin1ToBytes };
 })();
 /* ================= SVG 图标库（BF.ui.ic）：全站图标统一用内联 SVG，替换 emoji =================
    轻量图标集，stroke=currentColor 跟随主题。 */
@@ -19974,7 +20248,7 @@ BF.library.__putChapters = async function (id, chapters, onProgress) {
         for (let k = 0; k < part.length; k++) {
           BF.store.wstats.bump('ls:chapters', 'tries');
           const _raw = rawSlice && rawSlice[k] && rawSlice[k].content != null ? rawSlice[k].content : '';
-          if (BF.store.lsSet('chap_' + id + '_' + (offset + k), _raw) !== true) { BF.store.wstats.bump('ls:chapters', 'fails'); lsAll = false; }
+          if (BF.store.lsSet(BF.store.chapLsKey(id, offset + k), _raw) !== true) { BF.store.wstats.bump('ls:chapters', 'fails'); lsAll = false; }
         }
         return lsAll ? 'ls' : null;
       } catch (e) { BF.err.report('putChapters.ls:' + id + ':' + offset, e); return null; }
@@ -20103,7 +20377,7 @@ BF.library.__putChapters = async function (id, chapters, onProgress) {
         else await BF.store.idbDelete(BF.store.K.CHAPTERS, recId);
       } catch (e2) { BF.err.report('import.rollback.idb', e2); }
     }
-    for (const idx of writtenLs) { try { BF.store.lsRemove('chap_' + id + '_' + idx); } catch (e3) { BF.err.report('import.rollback.ls', e3); } }
+    for (const idx of writtenLs) { try { BF.store.lsRemove(BF.store.chapLsKey(id, idx)); } catch (e3) { BF.err.report('import.rollback.ls', e3); } }
     /* 分批正文失败前可能已落了几批 OPFS 文件：只回滚 IDB/LS 会把它们留成孤儿 */
     try { await BF.library._dropOpfsBook(id); } catch (e4) { BF.log.warn('入库回滚时清理 OPFS 失败：' + (e4 && e4.message)); }
     throw e;
@@ -20116,7 +20390,7 @@ BF.library.__lsFallback = function (id, chapters) {
      而不是上架一本点开全空的书。 */
   if (chapters.some(function (c) { return c && c.img; })) return false;
   let ok = true;
-  chapters.forEach(function (c, i) { if (!BF.store.lsSet('chap_' + id + '_' + i, c.content)) ok = false; });
+  chapters.forEach(function (c, i) { if (!BF.store.lsSet(BF.store.chapLsKey(id, i), c.content)) ok = false; });
   return ok;
 };
 
@@ -20264,6 +20538,36 @@ BF.library.downloadBook = async function (id) {
     else if (_ok) BF.noti.success('已导出《' + b.title + '》');
     return !!_ok;   /* 让批量导出能按真实成功数汇总，用户取消保存时不算成功 */
   } catch (e) { BF.err.report('downloadBook', e); BF.noti.error('导出失败'); return false; }
+};
+
+/* 全书 Markdown 导出（H2）：与 downloadBook（TXT）同一读章口径，
+   区别只在格式：书名成一级标题、每章成二级标题、正文原样保留（不加缩进/不转义），
+   便于直接丢进 Obsidian/Typora 或静态站点。缺章计数与回执口径同 TXT 导出一致。 */
+BF.library.downloadBookMarkdown = async function (id) {
+  const books = BF.store.lsGetArray(BF.store.K.BOOKS_META, []);
+  const b = books.find(x => x && x.id === id);
+  if (!b) return false;
+  BF.noti.info('正在导出《' + b.title + '》Markdown...', { silent: true });
+  try {
+    const titles = await BF.library.getChapterTitles(id);
+    const _d = new Date();
+    const _date = _d.getFullYear() + '-' + String(_d.getMonth() + 1).padStart(2, '0') + '-' + String(_d.getDate()).padStart(2, '0');
+    let md = '# ' + (b.title || '未命名') + '\n\n';
+    if (b.author) md += '> 作者：' + b.author + '\n';
+    md += '> 导出：北风阅读器 · ' + _date + ' · ' + (b.totalChapters || 0) + ' 章\n\n---\n\n';
+    let _miss = 0;
+    for (let i = 0; i < (b.totalChapters || 0); i++) {
+      const title = (titles && titles[i]) || '第' + (i + 1) + '章';
+      const r = await BF.library.exportChapterText(b, i, title);
+      if (!r.ok) _miss++;
+      md += '## ' + title + '\n\n' + String(r.text || '') + '\n\n';
+    }
+    const _safe = (BF.sanitizeFilename ? BF.sanitizeFilename(b.title || '未命名') : (b.title || '未命名'));
+    const _ok = await BF.exportBlob(_safe + '.md', md, { mime: 'text/markdown;charset=utf-8' });
+    if (_ok && _miss) BF.noti.warn('已导出《' + b.title + '》Markdown，但有 ' + _miss + ' 章正文没读到（文件里只有章名）');
+    else if (_ok) BF.noti.success('已导出《' + b.title + '》Markdown（' + (b.totalChapters || 0) + ' 章）');
+    return !!_ok;
+  } catch (e) { BF.err.report('downloadBookMarkdown', e); BF.noti.error('导出 Markdown 失败'); return false; }
 };
 
 /* ============================================================
@@ -20814,6 +21118,9 @@ BF.library.searchAcrossBooks = async function (q) {
   } finally {
     try { if (jobId && BF.jobs.end) BF.jobs.end(jobId); } catch (e) {}
   }
+  /* 渲染层要按同一上限判别「该本是否被封顶」——挂在数组上随结果传过去，
+     避免在 renderAcross 里再硬编码一个 30（两处各写一个数就是下次不一致的种子）。 */
+  out.capPerBook = capPerBook;
   return out;
 };
 function renderAcross(res, q) {
@@ -20833,13 +21140,21 @@ function renderAcross(res, q) {
   }
   /* 按书分组 */
   const groups = {};
+  const _cap = (res && res.capPerBook) || 30;   /* 与 searchAcrossBooks 的 capPerBook 同源 */
+  let _anyTrunc = false;
   res.forEach(function (r) {
     (groups[r.bookId] = groups[r.bookId] || { title: r.title, hits: [] }).hits.push(r);
   });
+  /* 章号标签统一走 chapNo（B2 口径）：跨书结果里原先是 idx+1，遇到卷首扉页/书籍信息章的书写错一章 */
+  const _metaById = {};
+  try { (BF.store.lsGetArray(BF.store.K.BOOKS_META, []) || []).forEach(function (b) { if (b && b.id) _metaById[b.id] = b; }); } catch (e) {}
+  const _chapLabel = function (bid, idx) { return '第' + BF.library.chapNo(idx, _metaById[bid] || null) + '章'; };
   let html = '';
   Object.keys(groups).forEach(function (bid) {
     const g = groups[bid];
-    html += '<div style="margin:6px 0 4px"><b class="u-accent-ink" >《' + BF.dom.esc(g.title) + '》</b> <span class="u-meta-11" >' + g.hits.length + ' 处</span></div>';
+    const _trunc = g.hits.length >= _cap;
+    if (_trunc) _anyTrunc = true;
+    html += '<div style="margin:6px 0 4px"><b class="u-accent-ink" >《' + BF.dom.esc(g.title) + '》</b> <span class="u-meta-11" >' + g.hits.length + ' 处' + (_trunc ? '（单本上限 ' + _cap + '，可能更多）' : '') + '</span></div>';
     /* 相关性优先：最贴合的命中进前 15，避免「最相关那条排在 200 条之外」。
        稳定排序：同分时按章节序号，用户仍能按顺序读。
        分数先算一次随命中带上（Schwartzian transform），避免在比较器里对同一条
@@ -20856,7 +21171,7 @@ function renderAcross(res, q) {
          同分时已按章序排，最佳即第一条且分数>0（分数 0 说明仅按章序排，不标）。 */
       const best = (e === _ranked[0] && e.s > 0) ? '<span class="across-best">最佳</span>' : '';
       return '<div class="drawer-item across-hit" data-across-goto="' + BF.dom.escAttr(h.bookId) + '" data-across-ch="' + h.idx + '"' + (typeof h.pos === 'number' ? ' data-across-pos="' + h.pos + '"' : '') + ' data-across-q="' + BF.dom.escAttr(q) + '">' +
-        '<b class="u-weak" >第' + (h.idx + 1) + '章</b> ' + best + BF.reader.searchExcerpt(h.ctx, q) + '</div>';
+        '<b class="u-weak" >' + _chapLabel(bid, h.idx) + '</b> ' + best + BF.reader.searchExcerpt(h.ctx, q) + '</div>';
     }).join('');
     /* 原来「其余 N 处略」把第 16–30 条永久藏掉：跨书每本最多取 30 条，
        却只渲染前 15，书内搜索却能看全，同一个词两处结果数不一致。
@@ -20866,12 +21181,12 @@ function renderAcross(res, q) {
       const rest = _ranked.slice(15).map(function (e) {
         const h = e.h;
         return '<div class="drawer-item across-hit" data-across-goto="' + BF.dom.escAttr(h.bookId) + '" data-across-ch="' + h.idx + '"' + (typeof h.pos === 'number' ? ' data-across-pos="' + h.pos + '"' : '') + ' data-across-q="' + BF.dom.escAttr(q) + '">' +
-          '<b class="u-weak" >第' + (h.idx + 1) + '章</b> ' + BF.reader.searchExcerpt(h.ctx, q) + '</div>';
+          '<b class="u-weak" >' + _chapLabel(bid, h.idx) + '</b> ' + BF.reader.searchExcerpt(h.ctx, q) + '</div>';
       }).join('');
       html += '<details class="bf-fold across-more"><summary>… 其余 ' + (g.hits.length - 15) + ' 处（点击展开）</summary>' + rest + '</details>';
     }
   });
-  box.innerHTML = '<div style="font-size:11px;color:var(--text-weak);margin-bottom:4px">共 ' + res.length + ' 处命中（' + Object.keys(groups).length + ' 本书）</div>' + html;
+  box.innerHTML = '<div style="font-size:11px;color:var(--text-weak);margin-bottom:4px">' + (_anyTrunc ? ('已显示 ' + res.length + ' 处命中（部分书达单本上限 ' + _cap + '，可能更多）') : ('共 ' + res.length + ' 处命中')) + '（' + Object.keys(groups).length + ' 本书）</div>' + html;
   /* 结果键盘导航（轮6）：↑↓ 在可见命中间移动游标、Enter 打开，先看结果再点鼠标不是必需。
      绑定只挂一次（box 常驻，innerHTML 反复覆盖不影响 listener），用标志守卫。 */
   if (!box.__navBound) {
@@ -21092,6 +21407,34 @@ BF.reader.openBook = async function (id) {
     if (_myOpen === BF.reader.state.openSeq) BF.reader.state.bookTitles = _titles;   /* 代际闸门，防并发开书书名串台 */
     const _t0 = _titles[0];
     const _isPseudo = BF.library.isPseudoHead(_t0, b && b.title);
+    /* 把「首章是否伪章」写回书籍元数据：书架、继续按钮、笔记导出这些地方读不到章标题，
+       只拿得到 books_meta，靠这一次缓存才能给出真实章号（B2）。值没变就不写。 */
+    try {
+      if (b && b.pseudoHead !== _isPseudo) {
+        BF.store.mutate(BF.store.K.BOOKS_META, function (arr) {
+          (arr || []).forEach(function (x) { if (x && x.id === id) x.pseudoHead = _isPseudo; });
+          return arr;
+        });
+        b.pseudoHead = _isPseudo;
+      }
+    } catch (e) { BF.log && BF.log.warn('伪章标记写回失败：' + (e && e.message)); }
+    /* 书籍信息块首章（站点导出 TXT 开头的元信息页）同样不是正文章：探一次首章文本，
+       是信息块就写回 books_meta.infoHead，章号/章数统一扣掉它（第三轮 B2）。 */
+    try {
+      let _isInfo = !!(b && b.infoHead === true);
+      /* 只在「没探过」（字段 undefined）时读一次首章文本；探过写成 false 就不重复读 IDB */
+      if (!_isPseudo && _titles.length > 1 && b && b.infoHead === undefined && BF.library.isBookInfoBlock) {
+        const _t0txt = await BF.library.getChapterText(b, 0);
+        _isInfo = BF.library.isBookInfoBlock(_t0txt);
+      }
+      if (b && b.infoHead !== _isInfo) {
+        BF.store.mutate(BF.store.K.BOOKS_META, function (arr) {
+          (arr || []).forEach(function (x) { if (x && x.id === id) x.infoHead = _isInfo; });
+          return arr;
+        });
+        b.infoHead = _isInfo;
+      }
+    } catch (e) { BF.log && BF.log.warn('信息块标记写回失败：' + (e && e.message)); }
     if (BF.appState.currentChapterIdx === 0 && _isPseudo && (b.totalChapters || _titles.length) > 1) {
       BF.appState.currentChapterIdx = 1;
     }
@@ -21261,7 +21604,7 @@ BF.reader.__backfillSid = function (storeKey, rec) {
 BF.reader.chapterTitle = function (b, idx) {
   return (b && b.chapterTitles && b.chapterTitles[idx]) ||
     ((BF.reader.state.bookTitles || [])[idx]) ||
-    '第' + (idx + 1) + '章';
+    '第' + BF.library.chapNo(idx, BF.reader.state.book || b) + '章';
 };
 /* 章正文 → 段落数组：全库唯一派生点。阅读器渲染与搜索坐标换算都从这里走，
    派生规则各写一遍会随段落结构调整而漂移（空行、重复标题行两处最容易漏）。 */
@@ -21331,7 +21674,7 @@ BF.reader.loadChapter = async function (noFade) {
   if (gen !== BF.reader.state.gen) return;   // 世代号
   /* 本章正文回填同一份 LRU：currentSid、标注补写、抽屉都要再读这一章，
      回填后它们命中内存（实测一次 currentSid 由 16.8ms 的 IDB 读降到 0.9ms）。 */
-  BF.reader.__prefetchPut(b.id + '_' + idx, text);
+  BF.reader.__prefetchPut(BF.store.chapId(b.id, idx), text);
   BF.reader.state.title = BF.reader.chapterTitle(b, idx);
   const rm = document.getElementById('reader-main');
   if (!rm) return;
@@ -21347,7 +21690,9 @@ BF.reader.loadChapter = async function (noFade) {
     BF.reader.state.paras = [];
     BF.reader.state.parasChars = 0;
     const _pn = (BF.reader.state.bookTitles && BF.reader.state.bookTitles.length) || b.totalChapters || idx + 1;
-    const _meta = '<div class="chap-meta" aria-label="本页信息"><span>第 ' + (idx + 1) + ' / ' + _pn + ' 页</span></div>';
+    const _cn = BF.library.chapNo(idx, b);
+    const _ct = BF.library.chapTotal(_pn, b) || _pn;
+    const _meta = '<div class="chap-meta" aria-label="本页信息"><span>第 ' + _cn + ' / ' + _ct + ' 页</span></div>';
     if (text) {
       rm.innerHTML = '<h2>' + BF.dom.esc(BF.reader.state.title) + '</h2>' + _meta +
         '<div class="img-chap"><img class="img-chap__img" alt="' + BF.dom.esc(BF.reader.state.title) + '"></div>';
@@ -21415,7 +21760,7 @@ BF.reader.loadChapter = async function (noFade) {
     return;
   }
   const ec = (BF.settings.get('chapterEndContinue') && idx < (b.totalChapters || 1) - 1)
-    ? '<div class="chapter-end">—— 本章完 ——<span class="next-chap" data-next-chapter>下一章：' + BF.dom.esc(BF.reader.state.title === '第' + (idx + 1) + '章' ? '下一章' : BF.reader.state.bookTitles[idx + 1] || '下一章') + '</span></div>'
+    ? '<div class="chapter-end">—— 本章完 ——<span class="next-chap" data-next-chapter>下一章：' + BF.dom.esc(BF.reader.state.title === '第' + BF.library.chapNo(idx, b) + '章' ? '下一章' : BF.reader.state.bookTitles[idx + 1] || '下一章') + '</span></div>'
     : '';
 
   if (paras.length <= 600) {
@@ -21767,6 +22112,8 @@ BF.reader.applyStyles = function () {
 };
 
 /* ================= R5. 进度 ================= */
+/* 默认中速（字/分）：全书剩余时间等处统一引用，别再各写各的（300 vs 350 曾同屏打架） */
+BF.reader._WPM_DEFAULT = 300;
 /* WPM 视口停留积分采样器：每 2s 采样一次，累计「已读到的最远字符数」(单调)
    与「平静阅读停留时长」。快速滚动（扫描）的窗口不计入，天然排除「滚到底即虚高」。
    切章时由渲染处调用 _wpmStartSampler 重置。
@@ -22033,11 +22380,15 @@ BF.reader.updateProgress = function () {
   const chap = document.getElementById('reader-chap-indicator');
   if (chap) {
     /* T3：分页态在章号后追加「第 x/y 页」页码（页脚指标） */
+    /* 展示章号走 chapNo/chapTotal：伪章（书籍信息/扉页）占 idx 0 但不占章号（B2） */
+    const _tn = BF.reader.state.bookTitles || null;
+    const _cn = BF.library.chapNo(idx, b, _tn);
+    const _ct = BF.library.chapTotal(b.totalChapters || idx + 1, b, _tn) || (idx + 1);
     if (BF.reader.pageModeActive() && (BF.reader.state.pkPages || []).length) {
       const pi = (BF.reader.state.pkPageIdx || 0) + 1, pn = BF.reader.state.pkPages.length;
-      chap.textContent = '第 ' + (idx + 1) + ' / ' + (b.totalChapters || idx + 1) + ' 章 · 第 ' + pi + '/' + pn + ' 页';
+      chap.textContent = '第 ' + _cn + ' / ' + _ct + ' 章 · 第 ' + pi + '/' + pn + ' 页';
     } else {
-      chap.textContent = (idx + 1) + ' / ' + (b.totalChapters || idx + 1) + ' 章';
+      chap.textContent = _cn + ' / ' + _ct + ' 章';
     }
   }
   /* T3：底栏「上一章/下一章」在分页态切「上一页/下一页」 */
@@ -22115,9 +22466,9 @@ BF.reader.updateRemain = function () {
       if (_bookMin >= 2 && _histReadWords > 0) {
         wpm = Math.round(_histReadWords / _bookMin);
       } else {
-        wpm = 300;   /* 无历史样本：默认中速 300 字/分 */
+        wpm = BF.reader._WPM_DEFAULT;   /* 无历史样本：默认中速（全局口径 300 字/分） */
       }
-    } catch (e) { wpm = 300; }
+    } catch (e) { wpm = BF.reader._WPM_DEFAULT; }
   }
   const leftWords = Math.max(0, words - readWords);
   const leftMin = wpm > 0 ? Math.max(1, Math.round(leftWords / wpm)) : 0;
@@ -23293,6 +23644,9 @@ BF.reader.gotoChapter = async function (idx, opts) {
   const _i = Math.floor(Number(idx));
   if (!Number.isFinite(_i) || _i < 0 || _i >= (b.totalChapters || 0)) return;
   idx = _i;
+  /* 切章即收起选区工具条并清备份：否则上一章划选的浮层会跨章残留、遮挡新章正文，
+     快捷键划线还会把旧章的 text/loc 写进新章（选区状态跨章泄漏）。 */
+  try { BF.reader.hideSel && BF.reader.hideSel(); BF.reader.clearSelState && BF.reader.clearSelState(); } catch (e) {}
   /* 非自动续播的切章（目录 / 搜索 / AI 定位 / 进度条）作废在途令牌：
      用户已经改主意换章了，等待中的那次自动起播不该再念起来。 */
   if (BF.tts && BF.tts.state && !(opts && opts.autoNext)) BF.tts.state._autoTok = null;
@@ -23320,15 +23674,29 @@ BF.reader.gotoChapter = async function (idx, opts) {
      用 rAF 等正文布局完成再算 scrollHeight（loadChapter 后图片/分节可能还在布局）。 */
   const _frac = opts && typeof opts.frac === 'number' ? Math.min(1, Math.max(0, opts.frac)) : null;
   if (_frac != null && wrap) {
+    /* 分页态：把 frac 落成页码。原先只写 scrollTop，而分页容器不滚动（max=0），
+       拖进度条选到章中 60% 仍然停在章首第 1 页 —— 拖动反馈与落点两张皮。 */
+    if (BF.reader.pageModeActive && BF.reader.pageModeActive()) {
+      const _pgs = BF.reader.state.pkPages || [];
+      if (_pgs.length > 1) {
+        BF.reader.state.pkPageIdx = Math.min(_pgs.length - 1, Math.round(_frac * (_pgs.length - 1)));
+        try { BF.reader.renderPage(); } catch (e) { BF.err.report('goto.pageFrac', e); }
+      }
+    }
     requestAnimationFrame(function () {
       const max = Math.max(0, wrap.scrollHeight - wrap.clientHeight);
       wrap.scrollTop = max * _frac;
+      /* 落盘挪到定位之后、并带 force：原先在 rAF 前就 saveProgress，章内分数记的是
+         「回到章首」那一刻的 0；定位完成后的滚动又被稳定判据当作首次观察跳过，
+         用户随手离开再回来，位置就从拖到的 60% 回跳到章首。定位已确定，直接强制落盘。 */
+      try { BF.reader.saveProgress(true); } catch (e) { BF.err.report('goto.saveProgress', e); }
     });
+  } else {
+    BF.reader.saveProgress();
   }
   /* 章内查找框开着时切章：旧命中表的段索引指向上一章，按 ↓ 会跳错位置。
      切章后按新章段重扫（invalidate 内部判断框是否开着，关着则空操作）。 */
   try { if (BF.findInPage && BF.findInPage.invalidate) BF.findInPage.invalidate(); } catch (e) {}
-  BF.reader.saveProgress();
   if (BF.nav && BF.nav.record) BF.nav.record();
 };
 /* ================= 导航历史（前进/后退阅读位置） ================= */
@@ -23425,6 +23793,8 @@ BF.reader.closeReader = function () {
   try { BF.tts && BF.tts.stop && BF.tts.stop(); } catch (e) {}
   try { BF.mr && BF.mr.destroy && BF.mr.destroy(); } catch (e) {}
   try { BF.reader.clearPrefetch && BF.reader.clearPrefetch(); } catch (e) {}
+  /* 选区工具条浮层不随离场清理会跨页残留、回书架后仍遮挡正文；关书时一并收起并清备份。 */
+  try { BF.reader.hideSel && BF.reader.hideSel(); BF.reader.clearSelState && BF.reader.clearSelState(); } catch (e) {}
   BF.app.go('bookshelf');
 };
 
@@ -23778,7 +24148,7 @@ BF.reader._bindPageClick = function () {
 };
 
 /* ================= R8. 章节预取 =================
-   预取须存正文本身并做 LRU 缓存（上限 9 章），供 getChapterText 命中——
+   预取须存正文本身并做 LRU 缓存（上限 BF.CONFIG.CHAPTER_CACHE_MAX），供 getChapterText 命中——
    只存布尔 true 而丢弃正文的话，真正读章时仍要重走 IDB + gzip 解压，
    预取成了纯负收益；不设上限则缓存跨书无限增长（内存泄漏）。 */
 BF.reader.__prefetched = {};
@@ -23799,7 +24169,7 @@ BF.reader.__prefetchPut = function (key, text) {
   if (!text) return;
   BF.reader.__prefetchTouch(key);
   BF.reader.__prefetched[key] = text;
-  while (BF.reader.__prefetchOrder.length > 9) {
+  while (BF.reader.__prefetchOrder.length > BF.CONFIG.CHAPTER_CACHE_MAX) {
     const old = BF.reader.__prefetchOrder.shift();
     delete BF.reader.__prefetched[old];
   }
@@ -23808,7 +24178,7 @@ BF.reader.prefetch = function (idx) {
   const b = BF.reader.state.book;
   if (!b || !BF.settings.get('chapterPrefetch')) return;
   if (idx < 0 || idx >= (b.totalChapters || 0)) return;
-  const key = b.id + '_' + idx;
+  const key = BF.store.chapId(b.id, idx);
   if (BF.reader.__prefetched[key] != null || BF.reader.__prefetching[key]) return;
   const _gen = _pfGen;
   BF.reader.__prefetching[key] = true;
@@ -24017,6 +24387,17 @@ BF.reader.renderTOC = function (c) {
       if (!BF.library.isBookInfoBlock(t)) return;
       BF.reader.state.bookInfoText = t;
       BF.reader.state.bookInfoFor = b.id;
+      /* 记入书籍元数据，章号/章数扣掉这个非正文首章（与 openBook 同一判据） */
+      try {
+        if (b.infoHead !== true) {
+          BF.store.mutate(BF.store.K.BOOKS_META, function (arr) {
+            (arr || []).forEach(function (x) { if (x && x.id === b.id) x.infoHead = true; });
+            return arr;
+          });
+          b.infoHead = true;
+          if (BF.reader.state.book && BF.reader.state.book.id === b.id) BF.reader.state.book.infoHead = true;
+        }
+      } catch (e) {}
       if (BF.appState.drawerTabName === 'toc') BF.reader.renderTOC(c);
     }).catch(function (e) { BF.err.report('toc.infoProbe', e); });
   }
@@ -24029,7 +24410,7 @@ BF.reader.renderTOC = function (c) {
     /* F-04：文首信息块在第 0 章时，目录里如实标注「（信息页·非正文）」——
        正文留在原章不删不跳过（零丢字硬约束），只把label说明白，别让用户以为是漏章。 */
     const label = (i === 0 && BF.reader.state.bookInfoFor === b.id)
-      ? '书籍信息（非正文）' : (t || ('第' + (i + 1) + '章'));
+      ? '书籍信息（非正文）' : (t || ('第' + BF.library.chapNo(i, b, titles) + '章'));
     const vm = label.match(VOL_RE);
     if (vm) { curGroup = { vol: label, items: [] }; groups.push(curGroup); }
     else { if (!curGroup) { curGroup = { vol: '', items: [] }; groups.push(curGroup); } curGroup.items.push({ i: i, label: label }); }
@@ -24127,7 +24508,7 @@ BF.reader.renderTOC = function (c) {
   };
   c.innerHTML = '<input class="input" id="toc-filter" placeholder="过滤目录（输入关键词）..." style="width:100%;margin-bottom:8px" data-toc-filter/>' +
     '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">' +
-    '<span class="u-meta-11" >共 ' + (titles.length - (_isPseudo ? 1 : 0)) + ' 章 · 当前第 ' + Math.max(1, cur + 1 - (_isPseudo ? 1 : 0)) + ' 章</span>' +
+    '<span class="u-meta-11" >共 ' + BF.library.chapTotal(titles.length, b) + ' 章 · 当前第 ' + BF.library.chapNo(cur, b, titles) + ' 章</span>' +
     '<span style="display:flex;gap:6px">' +
     '<button class="btn btn-xs" id="toc-manage" title="手动合并/拆分/改名章节">✎分章</button>' +
     '<button class="btn btn-xs" id="toc-locate" title="滚动到当前阅读的章节">回到当前位置</button></span></div>';
@@ -24468,10 +24849,15 @@ BF.reader.searchAll = (function () {
               _groups[r.idx].push(r);
             });
             const _titles = BF.reader.state.bookTitles || [];
-            box2.innerHTML = '<div class="search-count">共 ' + _n + ' 处 · ' + _order.length + ' 章</div>' +
+            /* F-19：封顶时头里写「共 200 处」与底部「实际可能更多」自相矛盾 —— 封顶改「已显示 N 处（上限 200，可能更多）」，
+               未封顶才说「共」。两处口径同源于 capped（out.length >= SEARCH_CAP），不再各写各的。 */
+            const _head = capped
+              ? ('已显示 ' + _n + ' 处（上限 ' + SEARCH_CAP + '，可能更多）· ' + _order.length + ' 章')
+              : ('共 ' + _n + ' 处 · ' + _order.length + ' 章');
+            box2.innerHTML = '<div class="search-count">' + _head + '</div>' +
               _order.map(function (ci, gi) {
                 const list = _groups[ci];
-                const ct = BF.dom.esc(_titles[ci] || ('第' + (ci + 1) + '章'));
+                const ct = BF.dom.esc(_titles[ci] || ('第' + BF.library.chapNo(ci, BF.reader.state.book, _titles) + '章'));
                 return '<div class="search-group">' +
                   '<button type="button" class="search-group__head" data-sg-toggle="' + ci + '" aria-expanded="' + (gi === 0 ? 'true' : 'false') + '">' +
                     '<span class="search-group__t">' + ct + '</span><span class="search-group__n">' + list.length + ' 处</span>' +
@@ -26497,8 +26883,23 @@ BF.reader.positionSel = function () {
   if (!bar) return;
   const range = s.getRangeAt(0);
   const rect = range.getBoundingClientRect();
-  bar.style.top = Math.max(10, rect.top - 46) + 'px';
+  /* 先显示再量尺寸：display:none 时 offsetWidth/Height 恒为 0，量不出真实宽高 */
   bar.classList.add('show');
+  const bw = bar.offsetWidth || 480, bh = bar.offsetHeight || 34;
+  const vw = window.innerWidth || document.documentElement.clientWidth;
+  const vh = window.innerHeight || document.documentElement.clientHeight;
+  /* 纵向三段式：默认放选区上方（留 8px 间距）；上方放不下（选中首行时旧实现
+     Math.max(10, rect.top-46) 会把工具条压在选区上）退到选区下方；
+     下方也出视口底则贴底钳制——任意选中位置，工具条都不出视口、不遮选区。 */
+  let top = rect.top - bh - 8;
+  if (top < 10) top = rect.bottom + 8;
+  if (top + bh > vh - 10) top = Math.max(10, vh - bh - 10);
+  bar.style.top = top + 'px';
+  /* 横向钳制：JS 直接定位**左缘**（不依赖 CSS translateX(-50%)——入场动画期间
+     animation 会接管 transform，-50% 消失，动画结束工具条会跳半宽）。
+     中心锚点先按工具条实际宽收进视口（窄屏不溢出），再折算左缘。 */
+  const cx = Math.max(bw / 2 + 8, Math.min(vw / 2, vw - bw / 2 - 8));
+  bar.style.left = (cx - bw / 2) + 'px';
   /* 色点跟随设置刷新：hlLastColor 可能来自上一次选色或旧存档 */
   const _dot = bar.querySelector('[data-hl-dot]');
   if (_dot && BF.reader.HL_RGB) {
@@ -26990,6 +27391,18 @@ BF.stats = (function () {
     const s = BF.store.lsGet(BF.store.K.DAILY, {});
     return Math.round(Object.values(s).reduce((a, b) => a + (Number(b) || 0), 0) / 3600);
   }
+  function totalMinutes() {
+    const s = BF.store.lsGet(BF.store.K.DAILY, {});
+    return Math.round(Object.values(s).reduce((a, b) => a + (Number(b) || 0), 0) / 60);
+  }
+  /* 累计时长的唯一展示串（B4）：不足 1 小时按分钟报 —— 旧口径 total() 四舍五入成小时，
+     读过 40 分钟会显示「累计 0 小时」。我的页 / 统计卡片 / AI 工具 getStats 全部走这里。 */
+  function totalLabel() {
+    const m = totalMinutes();
+    if (m < 60) return m + ' 分钟';
+    const h = Math.floor(m / 60), r = m % 60;
+    return r ? h + ' 小时 ' + r + ' 分钟' : h + ' 小时';
+  }
   /* 「今日已读 X 分钟」的唯一实现：界面上所有该数字必须走这一个函数。
      today() 只读已落盘日账，落盘窗口里的当前阅读段不进它——统计面板用 today()、
      目标环自拼 today()+pending(+专注)，同一块屏就会出现两个打架的「今天」。
@@ -27082,7 +27495,7 @@ BF.stats = (function () {
     }
     return { sec: sec, days: days, activeDays: activeDays };
   }
-  return { todayKey, add, addBook, startReaderTimer, stopReaderTimer, _flush, today, todayDisplay, total, pending, takePendingSec, streak, bestStreak, streakInfo, bookMin, bookList, windowSum, periodSum };
+  return { todayKey, add, addBook, startReaderTimer, stopReaderTimer, _flush, today, todayDisplay, total, totalMinutes, totalLabel, pending, takePendingSec, streak, bestStreak, streakInfo, bookMin, bookList, windowSum, periodSum };
 })();
 
 /* ================= R15. 模块注册 ================= */
@@ -27483,7 +27896,9 @@ BF.tts.offline = (function () {
       const label = document.getElementById('tts-status-label');
       if (label) label.textContent = _voices.length ? '语音就绪' : 'TTS 不可用';
     }
-    BF.ui.setStatusDot(_voices.length ? '' : 'warn');
+    /* 状态点（.status-dot）语义专属于「存储写入失败」，由 165/103/005.js 驱动；
+       语音可用性有自己的灯（#tts-status-label / stab.lampRefresh），不得借用告警灯，
+       否则无语音环境会永久误报「存储写入失败」。 */
     return _voices;
   }
   function voice() { return _voice; }
@@ -27801,7 +28216,7 @@ function speak(segs, from) {
       if (BF.settings.get('ttsRolePlay') && BF.tts.voiceAlt) {
         try { if (/[“”「」『』]/.test(segText(segs[n]))) u.voice = BF.tts.voiceAlt; } catch (e) {}
       }
-      u.onstart = function () { BF.tts.stab.watchdogFeed(); };
+      u.onstart = function () { BF.tts.stab.watchdogFeed(); if (BF.tts.stab.firstPacketOk) BF.tts.stab.firstPacketOk(); };
       /* 逐词高亮：接入 boundary 事件（前提是 Chrome 中文 boundary 的 charIndex
          与 seg 文本偏移对齐；不触发则保留整句基线，不降级）。逐词高亮由 BF.tts.wordHighlight
          按 charIndex 推进，作为整句底色之上的第二层下划线，底色不清。 */
@@ -29683,6 +30098,7 @@ BF.tts.stab = (function () {
   }
   /* 失败总入口：分类记账（黑表/去抖）→ 自动档走四级阶梯、显式档报错不换引擎 */
   function handleFailure(eng, e, ctx) {
+    firstPacketCancel();     /* 这一轮的失败已落定，旧的首包定时器不再有效 */
     const cls = classify(e);
     try { if (BF.tts.health) BF.tts.health.notePlayFailure(); } catch (e3) {}
     const wasBlacked = isBlacked(eng);
@@ -29731,6 +30147,38 @@ BF.tts.stab = (function () {
     failNotify(eng, cls, { wasBlacked: wasBlacked, handled: handled + '；阶梯 ' + LADDER.slice(0, -1).map(function (x) { return EN[x]; }).join('→') + '→none 已耗尽' });
     lampRefresh();
     return 'none';
+  }
+
+  /* ---------- 首包超时（B3）：点朗读 N 秒（默认 6s）没拿到第一段可播放音频就主动失败 ----------
+     旧行为：playing=true 立刻置真，首包一直不来时界面停在「正在朗读」，用户要干等 15s 看门狗
+     才可能复苏，网络卡死时甚至一直没声。现在：
+       ① start() 在真正发起播放前 arm，第一次「有声音」的信号（在线：AudioBufferSource.start 后；
+          离线：onstart）调 ok() 撤掉定时器；
+       ② 定时器到点仍在播且未收到首包 → 按一次普通失败走 handleFailure：
+          自动档沿阶梯下探（换引擎续播），显式档 playing=false + 复位按钮 + 可见提示，
+          阶梯耗尽给出「…→none 已耗尽」文案（复用现有 failNotify 四段式）；
+       ③ stop()/handleFailure()/重新 start() 都会先撤掉旧定时器，避免误伤下一轮。 */
+  let _fpT = null, _fpCtx = null;
+  function firstPacketCancel() {
+    if (_fpT) { try { _fpT(); } catch (e) {} }
+    _fpT = null; _fpCtx = null;
+  }
+  function firstPacketArm(eng, segs, pos) {
+    firstPacketCancel();
+    _fpCtx = { eng: eng, segs: segs || [], pos: (pos | 0) };
+    const ms = cfg('FIRST_PACKET_MS', 6000);
+    _fpT = BF.timers.timeout(function () {
+      _fpT = null;
+      const ctx = _fpCtx; _fpCtx = null;
+      const st = BF.tts.state || {};
+      if (!ctx || !st.playing || st._stopIntent) return;
+      BF.log.warn('TTS 首包超时：' + (EN[ctx.eng] || ctx.eng) + ' ' + Math.round(ms / 1000) + 's 内没收到第一段音频，判失败');
+      handleFailure(ctx.eng, mkErr('D', '首包超时（' + Math.round(ms / 1000) + 's 内没有收到可播放的音频）'), { segs: ctx.segs, pos: ctx.pos });
+    }, ms);
+  }
+  function firstPacketOk() {
+    if (_fpT) { try { _fpT(); } catch (e) {} }
+    _fpT = null; _fpCtx = null;
   }
 
   /* ---------- 按需健康探针（零常驻定时器） ---------- */
@@ -29873,6 +30321,7 @@ BF.tts.stab = (function () {
     avail: avail, usable: usable,
     beginPlayback: beginPlayback, synthesizeWithRetry: synthesizeWithRetry,
     handleFailure: handleFailure, nextRung: nextRung, takeOfflineFlight: takeOfflineFlight,
+    firstPacketArm: firstPacketArm, firstPacketOk: firstPacketOk, firstPacketCancel: firstPacketCancel,
     watchdogStart: watchdogStart, watchdogFeed: watchdogFeed, watchdogStop: watchdogStop,
     probe: probe, probeAll: probeAll, noteProbe: noteProbe, lampRefresh: lampRefresh, overallHealth: overallHealth, lampText: lampText,
     tempUse: tempUse, clearTemp: clearTemp, tempAction: tempAction,
@@ -30134,6 +30583,8 @@ BF.tts.start = function (opts) {
     BF.tts.wakeLock();
     BF.tts.mediaSessionInit();
     const _c = BF.tts.cap(eng);
+    /* B3：发起播放前挂首包定时器（真拿到第一段音频/语音事件时由 095/087 撤掉） */
+    if (BF.tts.stab && BF.tts.stab.firstPacketArm) BF.tts.stab.firstPacketArm(eng, segs, from);
     if (_c && _c.native) _c.playNative(segs, from);
     else BF.tts.onlineSpeak(segs, from, eng);
   }).catch(function (_e) {
@@ -30303,6 +30754,8 @@ BF.tts.onlineSpeak = async function (segs, from, eng, _carryBudget) {
         play();
       };
       src.start();
+      /* B3：第一段音频真正起播 = 首包到达，撤掉首包超时定时器 */
+      if (tts.stab && tts.stab.firstPacketOk) tts.stab.firstPacketOk();
       /* 在线引擎：服务端回传了词边界就按它推进逐词层；没回就维持整句底色，不降级。
          离线引擎走的是 Web Speech 的 boundary 事件，不经过这里。 */
       try {
@@ -30756,6 +31209,7 @@ BF.tts.toggle = function () {
   else BF.tts.resume();
 };
 BF.tts.stop = function (opts) {
+  try { if (BF.tts.stab && BF.tts.stab.firstPacketCancel) BF.tts.stab.firstPacketCancel(); } catch (e) {}
   BF.tts._saveSessionFlush();   /* 停止边界立刻回写句号（防抖窗口内停的也算） */
   BF.tts._clearSleep();
   BF.tts.stab.watchdogStop();   /* 心跳监测随播放停止 */
@@ -31081,6 +31535,9 @@ BF.tts.wordHighlight = function (seg, charIndex) {
   if (Date.now() - BF.tts._userScrollAt < 600) return;
   const rm = document.getElementById('reader-main');
   if (!rm || !seg) return;
+  /* 先摘旧词层再定位：下面任一早退（段定位失败 / 目标段不在当前 DOM / 换章后
+     索引过期）都会把上一条下划线留在旧段上——读到的词换了，划的还钉在原处。 */
+  BF.tts._clearWordLayer();
   const L = BF.tts._segLoc([seg], 0);
   if (!L || !L.text) return;
   const text = L.text;
@@ -31099,8 +31556,7 @@ BF.tts.wordHighlight = function (seg, charIndex) {
   }
   if (!targetP) return;
   /* 两层高亮：整句底色（highlight 已绘，这里不清）之上叠逐词下划线层。
-     逐词层是独立 span，换词只摘旧层换新层，底色纹丝不动。 */
-  BF.tts._clearWordLayer();
+     逐词层是独立 span，旧层已在入口摘掉，这里只挂新层，底色纹丝不动。 */
   const wu = document.createElement('span');
   wu.className = 'tts-word-u';
   BF.tts._curWord = wu;
@@ -34023,18 +34479,48 @@ BF.ai.AGENT_TOOLS = [
   'speak', 'stopSpeak', 'pauseSpeak', 'resumeSpeak', 'ttsStatus', 'getStats',
   'autoScrollToggle', 'openPanel', 'chapterManager', 'openTrash'
 ];
+/* 章号参数解析（Agent 工具入口）：数字 / 「12章」/「第12章」/ 中文数字「十二」「二十三」。
+   认不出返回 0（调用方按 1 兜底）。这是纯函数，单测见 tests/agent-arg-parse.test.mjs。 */
+BF.ai._parseChapNo = function (v) {
+  if (typeof v === 'number' && isFinite(v)) return Math.floor(v);
+  let s = String(v == null ? '' : v).replace(/\s+/g, '');
+  if (!s) return 0;
+  const m = s.match(/\d+/);
+  if (m) return parseInt(m[0], 10);
+  const D = { '〇': 0, '零': 0, '一': 1, '二': 2, '两': 2, '三': 3, '四': 4, '五': 5, '六': 6, '七': 7, '八': 8, '九': 9 };
+  let total = 0, cur = 0, seen = false;
+  for (const ch of s) {
+    if (D[ch] != null) { cur = D[ch]; seen = true; }
+    else if (ch === '十') { total += (cur || 1) * 10; cur = 0; seen = true; }
+    else if (ch === '百') { total += (cur || 1) * 100; cur = 0; seen = true; }
+    else if (seen) break;
+  }
+  return seen ? total + cur : 0;
+};
 BF.ai.tools = {
   getBook: function () { const b = BF.reader.state.book; return b ? b.title : '未打开书'; },
-  gotoChapter: function (idx) {
-    /* T4：模型给的是 1 基章号，BF.reader.gotoChapter 收 0 基索引。入口 -1 并夹到 >=0；
-      越界（>总章数）夹到末章、<1 夹到第 1 章；回执用实际落点（用户/模型看到的章号）。 */
+  gotoChapter: async function (idx) {
+    /* T4 / 第三轮实测：模型给的是「真实章号」（1 基），BF.reader.gotoChapter 收 0 基原始索引。
+       实测模型写「第12章」「十二」，旧 parseInt 全 NaN → ||1 → 夹成 idx 0：回执说跳了第 12 章，
+       实际停在书籍信息章（假成功）。三处一起修：
+         ① 章号解析认「12 / 12章 / 第12章 / 十二 / 第三」；
+         ② 按 chapNo 同口径换算原始索引（伪章/信息块占 idx 0 但不占章号，B2）；
+         ③ await 跳转并读实际落点回执；与请求不一致时如实写明差值，便于模型纠正。 */
     const _book = BF.reader.state.book;
-    const _total = (_book && _book.totalChapters) || 0;
-    let _n = (parseInt(idx, 10) || 1) - 1;
+    if (!_book) return '未打开书，无法跳转';
+    const _total = _book.totalChapters || 0;
+    const _want = BF.ai._parseChapNo(idx) || 1;
+    const _titles = BF.reader.state.bookTitles || null;
+    const _off = (BF.library && BF.library.pseudoOffset) ? BF.library.pseudoOffset(_titles, _book) : 0;
+    let _n = _want - 1 + _off;
     if (_n < 0) _n = 0;
     if (_total && _n > _total - 1) _n = _total - 1;
-    BF.reader.gotoChapter(_n);
-    return '已跳转第' + (_n + 1) + '章';
+    try { await BF.reader.gotoChapter(_n); } catch (e) {}
+    const _real = Math.max(0, BF.appState.currentChapterIdx | 0);
+    const _no = (BF.library && BF.library.chapNo) ? BF.library.chapNo(_real, _book, _titles) : _real + 1;
+    const _all = (BF.library && BF.library.chapTotal) ? BF.library.chapTotal(_total, _book, _titles) : _total;
+    if (_no !== _want) return '已跳转，但实际落在第' + _no + '章（你要的是第' + _want + '章，本书共 ' + _all + ' 章）';
+    return '已跳转到第' + _no + '章：' + (BF.reader.state.title || '');
   },
   searchBook: function (q) { BF.reader.searchAll(String(q)); return '已搜索：' + q; },
   addNote: async function (text) {
@@ -34043,7 +34529,8 @@ BF.ai.tools = {
        写入前先过 BF.ask.confirm（danger 1，可逆写入；op 已在 gate-v2 的
        NON_DESTRUCTIVE 登记）；用户拒绝时不落盘，返回给模型的文本如实说明。
        确认框 body 走原始 HTML 模板，笔记正文必须先 esc，防 P1-5 同类注入。 */
-    const t0 = String(text == null ? '' : text);
+    /* 实测模型会带字段名写参数（「内容=…」/「text:…」）：剥掉这一层再写，不然便签正文带前缀 */
+    const t0 = String(text == null ? '' : text).replace(/^\s*(?:内容|正文|便签|text|content|note)\s*[=:：]\s*/i, '');
     if (!t0.trim()) return '笔记内容为空，未添加';
     const ok = await BF.ask.confirm({
       title: '确认执行：写入便签',
@@ -34060,7 +34547,8 @@ BF.ai.tools = {
        Agent 无选区，loc/charOffset 诚实置 null（同 W3C 导入便签），
        sid 走 __backfillSid 异步补写（「同步落库 + 异步补 sid」通路，
        结构性避免漏 await 把 [object Promise] 写进 sid）。 */
-    const t = String(text == null ? '' : text).slice(0, 20000);   /* 与 BF.notes MAX_TEXT 同口径 */
+    /* 用清洗后的 t0，不再从 raw text 重新取一份 —— 实测这里漏改会让便签正文仍带「内容=」前缀 */
+    const t = t0.slice(0, 20000);   /* 与 BF.notes MAX_TEXT 同口径 */
     if (!t.trim()) return '笔记内容为空，未添加';
     const now = Date.now();
     const n = {
@@ -34073,7 +34561,7 @@ BF.ai.tools = {
     };
     const res = BF.store.mergeWrite(BF.store.K.NOTES, n, function (x) { return x && x.id; }, '便签');
     BF.reader.__backfillSid(BF.store.K.NOTES, n);
-    const where = (n.chapterIdx == null) ? '（未关联书籍）' : ('（第' + (n.chapterIdx + 1) + '章）');
+    const where = (n.chapterIdx == null) ? '（未关联书籍）' : ('（第' + BF.library.chapNo(n.chapterIdx, BF.reader.state.book) + '章）');
     /* 这条返回值是给模型看的：写失败却回「已添加笔记」，模型会照着告诉用户已存好。
        如实回「未写入」，并让它把原因转达给用户。 */
     if (!res || res.ok !== true) return '笔记未保存：本地存储空间不足，这条没有写入（请告知用户清理存储空间后重试）';
@@ -34085,7 +34573,7 @@ BF.ai.tools = {
   nextChapter: function () { BF.reader.nextChapter(); return '已下一章'; },
   prevChapter: function () { BF.reader.prevChapter(); return '已上一章'; },
   cycleTheme: function () { BF.theme.cycle(); return '已切换外观'; },
-  getStats: function () { return '今日阅读 ' + BF.stats.todayDisplay() + ' 分钟，累计 ' + BF.stats.total() + ' 小时'; },
+  getStats: function () { return '今日阅读 ' + BF.stats.todayDisplay() + ' 分钟，累计 ' + (BF.stats.totalLabel ? BF.stats.totalLabel() : (BF.stats.total() + ' 小时')); },
   /* 建议通道入口：把 key=value 建议交给授权弹窗，落地与否由用户决定。
      返回 Promise，字符串是给模型看的答复（含用户实际批准了哪些）。 */
   adviseSettings: function (arg) { return BF.ai.adviseSettings(arg); },
@@ -42665,7 +43153,7 @@ BF.dslUI = (function () {
   BF.commands.register({ id: 'tts.stop', label: '停止朗读', keywords: 'tts 停止 朗读', cat: '朗读', run: function () { BF.tts.stop(); } });
   /* 备份是纯增量（只追加新快照），无可撤对象 ——
      不传 undo；失败人话化反馈走通道。 */
-  BF.commands.register({ id: 'data.autobackup', label: '立即备份', keywords: 'backup 备份 快照', cat: '数据', run: function () { BF.act.run('立即备份', function () { if (BF.base) { BF.base.action('backup'); return; } if (BF.bk) return BF.bk.autoNow(); BF.noti.warn('备份功能未就绪'); }); } });
+  BF.commands.register({ id: 'data.autobackup', label: '立即备份', keywords: 'backup 备份 快照', cat: '数据', run: function () { BF.act.run('立即备份', function () { if (BF.base) { BF.base.action('backup'); return; } if (BF.bk) return BF.bk.autoNow(); BF.noti.warn('备份功能未就绪'); }, { once: true }); } });
   BF.commands.register({ id: 'dev.console', label: 'DSL 终端', keywords: 'console 控制台 终端 DSL 终端 脚本', cat: '工具', run: function () { BF.dslUI.toggle(); } });
   BF.commands.register({ id: 'ws.focus', label: '番茄钟', keywords: 'focus 番茄 专注', cat: '工具', run: function () { BF.wsUI.toggleFocus(); } });
   BF.commands.register({ id: 'ws.noise', label: '白噪音', keywords: 'noise 白噪音 环境音', cat: '工具', run: function () { BF.wsUI.toggleNoise(); } });
@@ -42725,6 +43213,11 @@ BF.dslUI = (function () {
     if (n >= 1) BF.reader.gotoChapter(n - 1);
   } });
   BF.commands.register({ id: 'read.export', label: '导出当前书', keywords: 'export 导出 下载 当前', cat: '数据', run: function () { if (BF.appState.currentBookId) BF.library.downloadBook(BF.appState.currentBookId); else BF.noti.warn('请先打开一本书'); } });
+BF.commands.register({ id: 'read.exportMd', label: '导出当前书 Markdown', keywords: 'export 导出 markdown md 当前', cat: '数据', run: function () { if (BF.appState.currentBookId) BF.act.run('导出 Markdown', function () { BF.library.downloadBookMarkdown(BF.appState.currentBookId); }); else BF.noti.warn('请先打开一本书'); } });
+BF.commands.register({ id: 'read.epub', label: '导出当前书 EPUB', keywords: 'export 导出 epub 电子书 当前', cat: '数据', run: function () { if (BF.appState.currentBookId) BF.act.run('导出 EPUB', function () { BF.library.downloadBookEpub(BF.appState.currentBookId); }, { once: true }); else BF.noti.warn('请先打开一本书'); } });
+BF.commands.register({ id: 'read.anki', label: '导出 Anki 卡片（全书）', keywords: 'export 导出 anki 卡片 划线 便签 记忆', cat: '数据', run: function () { BF.act.run('导出 Anki 卡片', function () { BF.library.exportAnkiCards(null); }, { once: true }); } });
+BF.commands.register({ id: 'read.ankiCsv', label: '导出 Anki 卡片（CSV）', keywords: 'export 导出 anki csv 表格 卡片', cat: '数据', run: function () { BF.act.run('导出 Anki 卡片', function () { BF.library.exportAnkiCards(null, { csv: true }); }, { once: true }); } });
+BF.commands.register({ id: 'read.print', label: '打印 / 另存为 PDF', keywords: 'print 打印 pdf 输出', cat: '数据', run: function () { if (BF.appState.currentPage === 'reader') { try { window.print(); } catch (e) { BF.noti.warn('当前环境不支持打印'); } } else BF.noti.warn('请先打开一本书'); } });
   BF.commands.register({ id: 'read.remain', label: '查看本章剩余', keywords: 'remain 剩余 进度 时间', cat: '阅读', run: function () { if (!BF.appState.currentBookId) { BF.noti.warn('请先打开一本书'); return; } if (BF.reader.updateRemain) BF.reader.updateRemain(); BF.noti.info((document.getElementById('reader-remain') || {}).textContent || '本页无进度信息'); } });
   // 外观：字号/行距
   BF.commands.register({ id: 'read.fontUp', label: '增大字号', keywords: 'font 字号 大', cat: '外观', run: function () { const _b = BF.appState.currentBookId; const _cur = parseInt(BF.prefs.resolve(_b, 'fontSize', BF.settings.get('fontSize')), 10) || 16; const _nv = Math.min(40, _cur + 1); if (_b) BF.prefs.set(_b, 'fontSize', _nv); BF.settings.set('fontSize', _nv); BF.theme.apply(); } });  BF.commands.register({ id: 'read.fontDown', label: '减小字号', keywords: 'font 字号 小', cat: '外观', run: function () { const _b = BF.appState.currentBookId; const _cur = parseInt(BF.prefs.resolve(_b, 'fontSize', BF.settings.get('fontSize')), 10) || 16; const _nv = Math.max(10, _cur - 1); if (_b) BF.prefs.set(_b, 'fontSize', _nv); BF.settings.set('fontSize', _nv); BF.theme.apply(); } });
@@ -42750,7 +43243,7 @@ BF.dslUI = (function () {
      注意：实现必须放在 BF.bk 主模块内部。BF.bk 是单次整体赋值
      （BF.bk = (function{...})），任何在此之外的 `BF.bk.x = ...`
      都会被后执行的主模块赋值整个抹掉——*/
-  BF.commands.register({ id: 'data.export', label: '导出全部备份', keywords: 'export 备份 导出 json', cat: '数据', run: function () { BF.bk && BF.bk.exportWithAsk(); } });
+  BF.commands.register({ id: 'data.export', label: '导出全部备份', keywords: 'export 备份 导出 json', cat: '数据', run: function () { BF.act.run('导出全部备份', function () { if (BF.bk) return BF.bk.exportWithAsk(); BF.noti.warn('备份功能未就绪'); }, { once: true }); } });
   BF.commands.register({ id: 'data.exportSelfPkg', label: '导出自包含离线包', keywords: 'selfpkg 离线包 自包含 打包 分发 分享 offline', cat: '数据', run: function () { BF.selfPackage.export(); } });
   BF.commands.register({ id: 'data.exportEnc', label: '加密导出备份（口令）', keywords: 'encrypt 加密 导出 备份 口令', cat: '数据', run: async function () {
     if (!BF.bk || !BF.bk.hasCrypto || !BF.bk.hasCrypto()) { BF.noti.warn('当前环境不支持加密（需 https/localhost）'); return; }
@@ -42769,7 +43262,7 @@ BF.dslUI = (function () {
   // 导入
   /* 导入非破坏（不想要的书走书架删除进回收站），
      无可撤对象 —— 不传 undo；失败人话化反馈走通道。 */
-  BF.commands.register({ id: 'import.txt', label: '导入文件', keywords: 'import 导入 txt 文件', cat: '导入', run: function () { BF.act.run('导入文件', function () { BF.library.pickAndImport(); }); } });
+  BF.commands.register({ id: 'import.txt', label: '导入文件', keywords: 'import 导入 txt 文件', cat: '导入', run: function () { BF.act.run('导入文件', function () { BF.library.pickAndImport(); }, { once: true }); } });
   BF.commands.register({ id: 'import.clipboard', label: '导入剪贴板', keywords: 'import 剪贴板 clipboard', cat: '导入', run: function () { BF.library.importClipboard(); } });
   BF.commands.register({ id: 'import.url', label: '导入链接', keywords: 'import url 网址', cat: '导入', run: function () { BF.library.promptImportURL(); } });
   /* 撤销入口常驻：撤销不能只有 toast 按钮一个
@@ -43374,7 +43867,9 @@ BF.settingsUI.summary = function (id) {
       return '引擎 ' + (_f ? ((BF.tts.cap(_f) || {}).label || _f) : '自动') + ' · 语速 ' + (BF.settings.get('ttsRate') || 1);
     }
     if (id === 'ai') {
-      const _pid = BF.settings.get('aiProvider') || '';
+      /* 未显式选过服务商时摘要不应显示「未选」：运行时本就回落到内置通道，
+         摘要按同一口径回落到内置 provider 名，避免与详情里的已选项自相矛盾。 */
+      const _pid = BF.settings.get('aiProvider') || 'xinghuo';
       const _p = (BF.ai && BF.ai.providers ? BF.ai.providers() : []).find(function (x) { return x.id === _pid; });
       return '服务商 ' + (_p ? _p.name : '未选') + ' · 模型 ' + (BF.settings.get('aiModel') || '默认');
     }
@@ -43497,13 +43992,19 @@ BF.settingsUI.render = function (opt) {
   b.innerHTML = '';
   /* 重开/换布局/下钻都算「重新浏览」：搜索框与提示必须复位。
      行上的收起态在挂回缓存节点时已逐行放开，这里若不清框面，
-     就会留下「框里还写着字号、41 行却全都在」这种自相矛盾的画面。 */
-  try {
-    const _si = document.getElementById('settings-search');
-    if (_si) _si.value = '';
-    const _sh = document.getElementById('settings-search-hint');
-    if (_sh) _sh.textContent = '';
-  } catch (e) {}
+     就会留下「框里还写着字号、41 行却全都在」这种自相矛盾的画面。
+     但「搜索命中分区 → 渲染该分区详情」同属一次输入动作，若也复位，
+     用户每敲一个字框就被清空、多字查询永远打不完整——这类下钻传 keepSearch:true
+     跳过复位（搜索框在 header、不在 b 内，跳过即原样保留输入与焦点）。 */
+  const keepSearch = !!(opt && opt.keepSearch);
+  if (!keepSearch) {
+    try {
+      const _si = document.getElementById('settings-search');
+      if (_si) _si.value = '';
+      const _sh = document.getElementById('settings-search-hint');
+      if (_sh) _sh.textContent = '';
+    } catch (e) {}
+  }
   /* 子页下钻：只渲染单分区详情 + 返回；懒渲染/滚动监听/导航高亮都不适用 */
   if (detail) {
     const sec = secs.filter(function (x) { return x.id === detail; })[0];
@@ -43950,9 +44451,10 @@ BF.settingsUI._wireSearch = function () {
     }
     /* 概览模式下：命中即下钻到该分区详情，空查询还原（概览无 .setting-row，不走下方行过滤） */
     if (BF.settingsUI._renderMode === 'overview') {
-      if (secId) BF.settingsUI.render({ detail: secId });
-      /* 无匹配：内容区替为空态卡，header 小提示降为空白（不再重复报「无匹配项」）。 */
-      if (k && !secId) { BF.settingsUI._setSearchEmpty(input.value.trim()); }
+      if (secId) BF.settingsUI.render({ detail: secId, keepSearch: true });
+      /* 无匹配：内容区替为空态卡，header 小提示降为空白（不再重复报「无匹配项」）。
+         k 是已小写化的查询，用它显示「没有匹配“xxx”」，避免空态引号里空白。 */
+      if (k && !secId) { BF.settingsUI._setSearchEmpty(k); }
       else { BF.settingsUI._clearSearchEmpty(); }
       if (hint) hint.textContent = k ? (secId ? '进入：' + ((BF.settingsUI.TITLES && BF.settingsUI.TITLES[secId]) || secId) : '') : '';
       return;
@@ -43964,7 +44466,7 @@ BF.settingsUI._wireSearch = function () {
        _jumpToSec 内部是 setTimeout(…,0)，跳转发生在下一个 tick；
        原先「先数当前屏、后跳转」在命中项位于别的分区时 hits 恒 0，
        用户就看到「没有匹配」的假空态。overview 分支早有这一步，detail 分支补上。 */
-    if (secId) BF.settingsUI.render({ detail: secId });
+    if (secId) BF.settingsUI.render({ detail: secId, keepSearch: true });
     const rows = Array.prototype.slice.call(document.querySelectorAll('.settings-section .setting-row'));
     let hits = 0;
     rows.forEach(function (row) {
@@ -43974,7 +44476,7 @@ BF.settingsUI._wireSearch = function () {
     });
     if (secId) BF.settingsUI._jumpToSec(secId);
     /* R3-B：无匹配 → 内容区替为空态卡、header 小提示降空白；有匹配 → 恢复内容区并报告命中数。 */
-    if (k && hits === 0) { BF.settingsUI._setSearchEmpty(input.value.trim()); if (hint) hint.textContent = ''; }
+    if (k && hits === 0) { BF.settingsUI._setSearchEmpty(k); if (hint) hint.textContent = ''; }
     else { BF.settingsUI._clearSearchEmpty(); if (hint) hint.textContent = k ? '命中 ' + hits + ' 项' : ''; }
   };
   input.addEventListener('input', function () {
@@ -44977,7 +45479,7 @@ BF.settingsUI.register('hotkeys', 8, function () {
       return '<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--border)">' +
         '<span class="u-text" >' + BF.dom.esc(BF.hotkeys.LABELS[h.id]) +
           (dup ? ' <span style="font-size:10px;color:var(--warning-ink)">（与「' + BF.dom.esc(BF.hotkeys.LABELS[dup] || dup) + '」撞键）</span>' : '') + '</span>' +
-        '<button class="btn btn-xs" data-rebind="' + BF.dom.escAttr(h.id) + '"' + (dup ? ' style="border-color:var(--warning-ink)"' : '') + '>' + BF.dom.esc(h.combo === 'none' ? '已禁用' : ((h.combo || '').toUpperCase())) + '</button>' +
+        '<button class="btn btn-xs" data-rebind="' + BF.dom.escAttr(h.id) + '"' + (dup ? ' style="border-color:var(--warning-ink)"' : '') + '>' + BF.dom.esc(h.combo === 'none' ? '已禁用' : ((BF.hotkeys.fmt && BF.hotkeys.fmt(h.combo)) || (h.combo || '').toUpperCase())) + '</button>' +
         '</div>';
     }).join('') +
     '<p style="margin-top:8px;line-height:1.6">点击按钮后按下新组合键即可重新绑定；按 Esc 取消；按 Delete 或 Backspace 禁用该快捷键。自定义仅对当前项生效，不影响同功能在 macOS 上的 ⌘ 组合。</p>' +
@@ -46451,15 +46953,7 @@ BF.bk = (function () {
      连带 clearCache 清不掉、顶栏数据状态认为无备份、
      OPFS/工作区四处排除列表全部失效。 */
   const AUTO_KEY = BF.store.K.AUTOBACKUPS;
-  /* 轮转上限动态读设置：默认 BF.CONFIG.BACKUP_MAX（5），用户可在设置里调到 30。
-     每次轮转都现读，改完立即生效，不必重启；RANGES.backupMax 已钳到 [5,30]。 */
-  function maxBackups() {
-    try {
-      const v = Number(BF.settings && BF.settings.get && BF.settings.get('backupMax'));
-      if (Number.isFinite(v) && v >= 5 && v <= 30) return Math.floor(v);
-    } catch (e) {}
-    return BF.CONFIG.BACKUP_MAX || 5;
-  }
+  const MAX_BACKUPS = BF.CONFIG.BACKUP_MAX;
   /* 备份/导出需剥离的密钥（隐私过滤）—— 统一走 BF.store.PRIV_KEYS，
      判定逻辑只能有一处：各留一份副本就会和工作区同步的 _collect 漂移成两种，
      PIN 哈希只在一处被剔除。
@@ -46635,9 +47129,8 @@ BF.bk = (function () {
        次序必须先清单后文件：先删文件的话，一旦清单没能落盘，留下的清单就指向
        已经不存在的 .bfbak —— 条目看着在、点开是坏的。溢出项这里先只从内存
        清单摘掉，等写成功再删文件。 */
-    const _max = maxBackups();
-    const _overflow = list.length > _max ? list.slice(_max) : [];
-    if (list.length > _max) list.length = _max;
+    const _overflow = list.length > MAX_BACKUPS ? list.slice(MAX_BACKUPS) : [];
+    if (list.length > MAX_BACKUPS) list.length = MAX_BACKUPS;
     const _dropFiles = function (arr) {
       if (!BF.snap) return;
       arr.forEach(function (x) {
@@ -47865,7 +48358,7 @@ BF.diag = (function () {
     const backups = BF.bk.list() || [];
     h += '<div class="pane-rows"><div class="pane-row">' +
       dot(backups.length ? 'ok' : 'warn') +
-      '<span class="pane-row__k u-grow-auto" >现有 ' + backups.length + ' 份（上限 ' + (function () { try { const v = Number(BF.settings.get('backupMax')); if (Number.isFinite(v) && v >= 5 && v <= 30) return v; } catch (e) {} return BF.CONFIG.BACKUP_MAX || 5; })() + ' 份）</span>' +
+      '<span class="pane-row__k u-grow-auto" >现有 ' + backups.length + ' 份（上限 ' + (BF.CONFIG.BACKUP_MAX || 5) + ' 份）</span>' +
       '<span class="pane-row__v u-fixed-weak" >' +
       (backups.length ? new Date(backups[0].at).toLocaleString('zh-CN') : '尚未备份，数据无法恢复') +
       '</span></div></div>';
@@ -48032,7 +48525,7 @@ BF.diag = (function () {
           const changed = k._default && k.combo !== k._default;
           return '<div class="pane-row">' +
             '<span class="pane-row__k u-grow-auto" >' + esc(label) + '</span>' +
-            '<kbd style="font-family:var(--mono);font-size:11px;background:var(--bg-input);border:1px solid var(--border);border-radius:var(--r-xs);padding:1px 6px;color:var(--text)">' + esc(k.combo) + '</kbd>' +
+            '<kbd style="font-family:var(--mono);font-size:11px;background:var(--bg-input);border:1px solid var(--border);border-radius:var(--r-xs);padding:1px 6px;color:var(--text)">' + esc((BF.hotkeys && BF.hotkeys.fmt) ? BF.hotkeys.fmt(k.combo) : k.combo) + '</kbd>' +
             (changed ? '<span style="font-size:10px;color:var(--text-weak)">已改</span>' : '') +
             '</div>';
         }).join('') + '</div>';
@@ -48932,9 +49425,25 @@ BF.enh.exportBookText = async function (b) {
   return text;
 };
 BF.enh.exportAllBooks = async function (asZip) {
+  /* 单飞：同一时刻只跑一份导出。菜单项 / 命令 / DSL 都不经过按钮，
+     按钮 disable 拦不住；两份同时跑会各弹一次保存框、把同一批书导两遍，
+     进度摘要也会互相覆盖成「N/N」。 */
+  if (BF.enh._exportAllBusy) { BF.noti.info('导出已在进行中，等这一轮结束'); return; }
   const books = BF.store.lsGetArray(BF.store.K.BOOKS_META, []);
   if (!books.length) { BF.noti.warn('书架为空'); return; }
-  BF.noti.info('正在导出 ' + books.length + ' 本书...', { silent: true });   /* 过程话不入历史，见 downloadBook 同条注释 */
+  BF.enh._exportAllBusy = true;
+  /* 长操作登记进 BF.jobs：顶栏任务芯片出现、任务中心能看「已导到第几本」，
+     并能点「取消」中止（取消凭据就是 jobs.abort 调的 ctrl.abort）。
+     ctrl.aborted 由本函数在每本书的边界处检查 —— 正在写的那本是原子的，不撕半本。 */
+  const _ctrl = { aborted: false, abort: function () { this.aborted = true; } };
+  const _n = books.length;
+  let _jobId = null;
+  try { if (BF.jobs && BF.jobs.begin) _jobId = BF.jobs.begin(asZip ? '导出全部书籍（ZIP）' : '导出全部书籍（TXT）', { kind: 'io', ctrl: _ctrl, detail: '0 / ' + _n }); } catch (e0) { _jobId = null; }
+  /* BF.jobs 只是进度/取消的可见性设施，它抛异常不该拖垮导出本身；
+     但静默吞掉就分不清「取消点了没生效」是运维台侧还是导出侧的问题，统一留一条 warn。 */
+  const _jobWarn = function (what, e) { if (BF.log && BF.log.warn) BF.log.warn('导出任务的' + what + '调用失败：' + ((e && e.message) || e)); };
+  const _step = function (done) { try { if (_jobId && BF.jobs && BF.jobs.setDetail) BF.jobs.setDetail(_jobId, done + ' / ' + _n); } catch (e) { _jobWarn('setDetail', e); } };
+  BF.noti.info('正在导出 ' + _n + ' 本书...', { silent: true });   /* 过程话不入历史，见 downloadBook 同条注释 */
   try {
     if (asZip) {
       /* 真 ZIP：全部书籍打成一个包，避免逐个下载弹出的 N 个保存对话框 */
@@ -48943,8 +49452,9 @@ BF.enh.exportAllBooks = async function (asZip) {
       /* 同名书名不去重会写成两个同名条目，解压时后者盖掉前者：三本进包、两本出包，
          且不报错。基名撞上就加序号，并在完成提示里说明改过几个。 */
       const _usedNames = new Set();
-      let _renamed = 0;
+      let _renamed = 0, _built = 0;
       for (const b of books) {
+        if (_ctrl.aborted) break;   /* 取消：已打包的这本留着不算，整包不再生成 */
         const text = await BF.enh.exportBookText(b);
         /* 文件名口径与单本下载统一走 BF.sanitizeFilename（054.js）：它除了非法字符、
            还处理控制字符、前导点与超长后缀保留。原来 ZIP 内自写一套清洗，
@@ -48955,22 +49465,43 @@ BF.enh.exportAllBooks = async function (asZip) {
         if (_name !== _safe) _renamed++;
         _usedNames.add(_name);
         files.push({ name: _name + '.txt', data: enc.encode(text) });
+        _step(++_built);
+      }
+      if (_ctrl.aborted) {
+        if (BF.jobs && BF.jobs.abort && _jobId) { try { BF.jobs.abort(_jobId); } catch (e) { _jobWarn('abort', e); } _jobId = null; }
+        BF.noti.info('已取消导出（ZIP）：未生成压缩包，已处理 ' + _built + ' / ' + _n + ' 本');
+        return;
       }
       const blob = BF.zip.pack(files);
       const _saved = await BF.zip.save(blob, '北风书架-' + new Date().toISOString().slice(0, 10) + '.zip');
-      if (_saved) BF.noti.success('已打包导出 ' + books.length + ' 本书（ZIP）' + (_renamed ? '，同名 ' + _renamed + ' 本已加序号' : ''));
+      if (_saved) BF.noti.success('已打包导出 ' + _n + ' 本书（ZIP）' + (_renamed ? '，同名 ' + _renamed + ' 本已加序号' : ''));
     } else {
       /* 按每本的真实落盘结果计数：downloadBook 在用户取消保存选择器或失败时
          返回 false，原来无条件报「已批量导出 N 本」与实际导出的数量矛盾。 */
-      let _done = 0;
+      let _done = 0, _seen = 0;
       for (const b of books) {
+        if (_ctrl.aborted) break;
         try { if (await BF.library.downloadBook(b.id)) _done++; } catch (e) { BF.err.report('exportAll.one', e); }
+        _step(++_seen);
       }
-      if (_done === books.length) BF.noti.success('已批量导出 ' + _done + ' 本书');
-      else if (_done > 0) BF.noti.warn('已导出 ' + _done + ' 本，另有 ' + (books.length - _done) + ' 本取消或失败');
+      /* 取消与「全部导完」两种结局分开报：取消时不能报「已批量导出 N 本」，
+         也不能报「都取消了」，要给出「做到第几本停的」这个事实。 */
+      if (_ctrl.aborted) {
+        BF.noti.info('已取消导出：已导出 ' + _done + ' 本，剩余 ' + (_n - _seen) + ' 本未处理');
+      } else if (_done === _n) BF.noti.success('已批量导出 ' + _done + ' 本书');
+      else if (_done > 0) BF.noti.warn('已导出 ' + _done + ' 本，另有 ' + (_n - _done) + ' 本取消或失败');
       else BF.noti.error('没有书导出成功（可能都取消了保存）');
     }
-  } catch (e) { BF.err.report('exportAllBooks', e); BF.noti.error('导出失败'); }
+    /* 取消要记成 aborted 而不是 done：任务中心的终态是给「这次跑成没跑成」的答案，
+       取消了却写「已完成」会让运维台/芯片读数与用户看到的结果相反。 */
+    if (_jobId && BF.jobs && BF.jobs.abort && _ctrl.aborted) { try { BF.jobs.abort(_jobId); } catch (e) { _jobWarn('abort', e); } _jobId = null; }
+    if (_jobId && BF.jobs && BF.jobs.end) { try { BF.jobs.end(_jobId); } catch (e) { _jobWarn('end', e); } _jobId = null; }
+  } catch (e) {
+    if (_jobId && BF.jobs && BF.jobs.fail) { try { BF.jobs.fail(_jobId, e); } catch (e2) { _jobWarn('fail', e2); } _jobId = null; }
+    BF.err.report('exportAllBooks', e); BF.noti.error('导出失败');
+  } finally {
+    BF.enh._exportAllBusy = false;
+  }
 };
 
 /* ================= 自动滚动 ================= */
@@ -49666,16 +50197,11 @@ BF.base = (function () {
     const totalWords = books.reduce(function (s, b) { return s + (b.wordCount || 0); }, 0);
     const totalChapters = books.reduce(function (s, b) { return s + (b.totalChapters || 0); }, 0);
     const readDays = Object.keys(daily).length;
-    /* 数据目录镜像状态（冲突可视化）：BF.disk.status 是只读快照，取不到就给空对象，
-       面板据此显示「浏览器 / 数据目录」模式、上次同步时间与冲突次数。 */
-    let disk = null;
-    try { disk = BF.disk && BF.disk.status && BF.disk.status(); } catch (e) { disk = null; }
     return {
       books: books, hls: hls, bms: bms, vocab: vocab, notes: notes, daily: daily,
       backups: backups, totalWords: totalWords, totalChapters: totalChapters, readDays: readDays,
       starred: books.filter(function (b) { return b.starred; }).length,
       usage: BF.store.usage(),
-      disk: disk,
     };
   }
 
@@ -49705,35 +50231,6 @@ BF.base = (function () {
        索引没了而正文还在时，这里给出「恢复书架」；
        残留量大到自愈不敢自动删时，这里给出「清理残留」。两者都要用户点头。 */
     h += '<div id="base-recover"></div>';
-
-    /* 数据镜像状态（冲突可视化）：让用户一眼看到数据在哪、上次何时同步、有无冲突。
-       file:// / 在线版无目录服务时如实显示「浏览器存储」，不谎报能力。 */
-    if (d.disk) {
-      const _dm = d.disk;
-      const _last = _dm.lastAt ? new Date(_dm.lastAt).toLocaleString('zh-CN') : '尚无同步';
-      const _conf = Number(_dm.conflicts) || 0;
-      h += '<div class="pane-sec pane-sec-gap">数据镜像' +
-        '<span class="pane-sec__act">' +
-        (_dm.mode === 'dir' ? '<button class="btn btn-xs" data-base-a="diskSync">立即同步</button>' : '') +
-        '</span></div>';
-      h += '<div class="pane-rows">' +
-        '<div class="pane-row">' + dot(_dm.mode === 'dir' ? 'ok' : 'warn') +
-        '<span class="pane-row__k u-grow-auto" >存储位置</span>' +
-        '<span class="pane-row__v u-fixed-weak" >' + esc(_dm.label || '检测中') +
-        (_dm.dataDir ? ' · ' + esc(_dm.dataDir) : '') + '</span></div>' +
-        '<div class="pane-row"><span class="pane-row__k u-grow-auto" >上次同步</span>' +
-        '<span class="pane-row__v u-fixed-weak" >' + esc(_last) + '</span></div>' +
-        (_dm.mode === 'dir'
-          ? '<div class="pane-row"><span class="pane-row__k u-grow-auto" >推送 / 恢复</span>' +
-            '<span class="pane-row__v u-fixed-weak" >' + (_dm.pushes || 0) + ' / ' + (_dm.pulls || 0) + '</span></div>'
-          : '') +
-        (_conf > 0
-          ? '<div class="pane-row">' + dot('warn') +
-            '<span class="pane-row__k u-grow-auto" >版本冲突（已保护对方数据，未覆盖）</span>' +
-            '<span class="pane-row__v u-fixed-weak" >' + _conf + ' 次</span></div>'
-          : '') +
-        '</div>';
-    }
 
     h += '<div class="pane-sec pane-sec-gap">数据分布</div>';
     h += '<div class="pane-rows">';
@@ -49772,15 +50269,8 @@ BF.base = (function () {
 
   /* ============ 视图 2：备份 ============ */
   function viewBackup(d) {
-    const _bkMax = (function () {
-      try { const v = Number(BF.settings.get('backupMax')); if (Number.isFinite(v) && v >= 5 && v <= 30) return v; } catch (e) {}
-      return BF.CONFIG.BACKUP_MAX || 5;
-    })();
     let h = '<div class="pane-sec">生成与导出' +
-      '<span class="pane-sec__act"><span class="u-meta-11" >最多保留 ' + _bkMax + ' 份</span></span></div>' +
-      '<div class="pane-row"><span class="pane-row__k u-grow-auto" >自动备份保留份数</span>' +
-      '<input class="u-grow" type="range" min="5" max="30" step="1" value="' + _bkMax + '" data-set-num="backupMax" aria-label="自动备份保留份数" />' +
-      '<span class="pane-row__v u-fixed-weak" >' + _bkMax + ' 份</span></div>';
+      '<span class="pane-sec__act"><span class="u-meta-11" >最多保留 ' + (BF.CONFIG.BACKUP_MAX || 5) + ' 份</span></span></div>';
     const cd = BF.bk.cryptoDiagnosis();
     /* 备份命名标签（轮12）：给这次备份起个易认的名字，生成/导出都会带上。
        标签只影响可辨识度，不改备份内容结构；留空则用默认文件名。 */
@@ -49820,7 +50310,7 @@ BF.base = (function () {
           '<button class="btn btn-xs danger" data-base-delbk="' + i + '">删除</button></div>';
       }).join('') + '</div>';
       h += '<div class="pane-hint">最新一份在最上。恢复会<b>覆盖当前全部数据</b>，点「恢复」后仍需二次确认。' +
-        (d.backups.length >= _bkMax ? '已达保留上限，再生成会自动挤掉最旧一份。' : '') + '</div>';
+        (d.backups.length >= (BF.CONFIG.BACKUP_MAX || 5) ? '已达保留上限，再生成会自动挤掉最旧一份。' : '') + '</div>';
     }
     return h;
   }
@@ -50140,14 +50630,6 @@ BF.base = (function () {
      成功提示由 BF.bk.autoNow 自己发（带份数），这里不再重复弹。 */
   async function doAction(kind, el) {
     try {
-      if (kind === 'diskSync') {
-        /* 立即把浏览器数据镜像到目录（数据目录模式下才可用）。结果可见，失败出声。 */
-        let r = { ok: false };
-        try { r = await BF.disk.syncNow(); } catch (e) { r = { ok: false, error: String(e && e.message || e) }; }
-        if (r && r.ok) BF.noti.success('已同步到数据目录');
-        else BF.noti.warn('同步未完成：' + ((r && (r.error || r.reason)) || '未知原因') + '（浏览器数据仍在）');
-        return;
-      }
       if (kind === 'backup') {
         /* 备份标签（轮12）：读取输入框，记住这次标签（下次打开回填），传给 autoNow。 */
         const _li = document.getElementById('bk-label');
@@ -51331,8 +51813,19 @@ BF.feedback = (function () {
    登记，芯片接口不可用时降级为无芯片，不阻断动作）；
    可传 opts.undo（函数）登记撤销（typeof 校验，与 BF.undo.push 一致）。 */
 BF.act = (function () {
+  /* 在途动作表：opts.once 时同一 label 的动作跑完之前，第二次触发直接跳过。
+     菜单项、快捷键、DSL 都不经过按钮，按钮 disable 拦不住它们；连点一个
+     「导出 / 备份 / 重分章」会各起一份完整流程（两个保存框、两遍分章）。
+     拦截放在唯一的动作通道上才覆盖全部入口。 */
+  var _inflight = {};
   function run(label, fn, opts) {
     opts = opts || {};
+    var _key = String(label == null ? '' : label);
+    if (opts.once && _key) {
+      if (_inflight[_key]) return false;   /* 连点：在途那份还没结束，不再起第二份 */
+      _inflight[_key] = true;
+    }
+    function _release() { if (opts.once && _key) delete _inflight[_key]; }
     /* 按 BF.jobs 既有模式（begin → end/fail）登记任务芯片。
        begin 不可用或抛异常时降级为无芯片，不阻断动作本身。 */
     var jobId = null;
@@ -51340,6 +51833,7 @@ BF.act = (function () {
       try { jobId = BF.jobs.begin(label, { kind: 'async' }); } catch (e) { jobId = null; }
     }
     function done(ok, err, quiet) {
+      _release();   /* 先放行再播音：通知/回调里再触发同一动作不该被自己的在途锁挡回 */
       /* 任务芯片终态：成功 end、失败 fail（互斥，与 _jobEndOk/_jobFail 同口径） */
       if (jobId) {
         try {
@@ -52447,7 +52941,11 @@ BF.hotkeys = (function () {
   d.onClick('[data-rebind]', function (e) { BF.hotkeys.beginCapture(e.target.closest('[data-rebind]').dataset.rebind); });
   /* 导入非破坏（不想要的书走书架删除进回收站），
      无可撤对象 —— 不传 undo；失败人话化反馈走通道。 */
-  d.onClick('[data-trigger-import]', function () { BF.act.run('导入文件', function () { BF.library.pickAndImport(); }); });
+  d.onClick('[data-trigger-import]', function () {
+    /* 忙态在入口拦下：不弹选择器、不再走一轮必然被丢弃的导入（V4-B4） */
+    if (BF.library.__importing) { BF.noti.warn('导入进行中，请稍候'); return; }
+    BF.act.run('导入文件', function () { BF.library.pickAndImport(); });
+  });
   /* 阅读状态筛选（轮14）：档位按钮走统一 applyStateFilter；再点当前档回到全部。 */
   d.onClick('[data-shelf-state]', function (e) {
     const t = e.target.closest('[data-shelf-state]'); if (!t) return;
@@ -52541,12 +53039,17 @@ BF.hotkeys = (function () {
     BF.sheet.close('bf-across-search');
     /* 跨书搜索跳转带章内偏移 pos（与书内搜索同款 gotoCharOffset 定位）。
        BF.app.openBook 返回 Promise，此处 .then 可用。 */
+    /* 等切章真的落地再定位：gotoChapter 是 async（要读 IDB + 解压 + 渲染），
+       原先固定等 60ms 就调 gotoCharOffset——大章/慢存储时 DOM 还是上一章，
+       定位落在旧正文上等于没动，用户回到第一条命中才发现「点了没反应」。
+       与书签/生词「回到原文」同一口径（Promise.resolve 包一层，两处返回类型不一）。 */
     BF.app.openBook(id).then(function () {
-      BF.reader.gotoChapter(ch);
+      return Promise.resolve(BF.reader.gotoChapter(ch));
+    }).then(function () {
+      /* 章号已被并发的另一次跳转改掉时不再定位：否则会把偏移套在别人的章上 */
+      if (BF.appState.currentChapterIdx !== ch) return;
       if (typeof pos === 'number' && BF.reader.gotoCharOffset) {
-        /* 等章节渲染完成后再定位（openBook/gotoChapter 是 async，但 DOM 渲染在其内部同步完成；
-           仍加一层微任务确保 loadChapter 的 DOM 已挂载） */
-        BF.timers.timeout(function () { try { BF.reader.gotoCharOffset(pos, { highlight: true, q: hitQ }); } catch (err2) { BF.err.report('across-pos', err2); } }, 60);
+        try { BF.reader.gotoCharOffset(pos, { highlight: true, q: hitQ }); } catch (err2) { BF.err.report('across-pos', err2); }
       }
     }).catch(function (err) { BF.err.report('across-goto', err); });
   });
@@ -53298,17 +53801,21 @@ BF.enh.v4 = (function () {
     const _st = _rs[bid] || {};
     if (typeof _st.currentChapter === 'number') b.currentChapter = _st.currentChapter;
     const total = b.totalChapters || 1;
-    const done = Math.min((b.currentChapter || 0) + 1, total);
-    const pct = Math.round(done / total * 100);
-    /* 估算剩余：按 350 字/分钟的中速朗读-默读之间值 */
-    const remainWords = Math.max(0, (b.wordCount || 0) * (1 - done / total));
-    chip.innerHTML = '全书 <b>' + pct + '%</b> · 约剩 ' + fmtDur(remainWords / 350);
+    /* 伪章（书籍信息/扉页）不占章数：进度分子分母都扣掉它（B2，pseudoHead 由 openBook 缓存） */
+    const _off = BF.library.pseudoOffset ? BF.library.pseudoOffset(null, b) : 0;
+    const _ct = BF.library.chapTotal ? (BF.library.chapTotal(total, b) || total) : total;
+    const done = Math.min(Math.max(0, (b.currentChapter || 0) + 1 - _off), _ct);
+    const pct = Math.round(done / _ct * 100);
+    /* 估算剩余：与 066.js 同口径的默认中速 300 字/分钟（此前这里写死 350，同屏两套速度） */
+    const wpm = (BF.reader && BF.reader._WPM_DEFAULT) || 300;
+    const remainWords = Math.max(0, (b.wordCount || 0) * (1 - done / _ct));
+    chip.innerHTML = '全书 <b>' + pct + '%</b> · 预计约剩 ' + fmtDur(remainWords / wpm);
   }
   function mountBookProg() {
     if (document.getElementById('v4-bookprog')) return true;
     const nav = document.querySelector('#page-reader .reader-bottom .nav');
     if (!nav) return false;
-    nav.insertAdjacentHTML('afterend', '<span class="v4-chip" id="v4-bookprog" title="按 350 字/分钟估算"></span>');
+    nav.insertAdjacentHTML('afterend', '<span class="v4-chip" id="v4-bookprog" title="按 300 字/分钟估算"></span>');
     updateBookProg();
     return true;
   }
@@ -53428,7 +53935,7 @@ BF.enh.v4 = (function () {
     const hls = (store().lsGet(K.HIGHLIGHTS, []) || []).filter(function (x) { return x && x.bookId === bid; });
     const notes = (store().lsGet(K.NOTES, []) || []).filter(function (x) { return x && x.bookId === bid; });
     if (!bms.length && !hls.length && !notes.length) { BF.noti.warn('本书还没有书签、划线或笔记'); return; }
-    const ch = function (i) { return '第' + ((i || 0) + 1) + '章'; };
+    const ch = function (i) { return '第' + BF.library.chapNo(i, b) + '章'; };   /* 真实章号（B2） */
     let md = '# 《' + title + '》阅读笔记\n\n导出时间：' + new Date().toLocaleString('zh-CN') + '\n';
     if (bms.length) {
       md += '\n## 书签（' + bms.length + '）\n\n';
@@ -53574,7 +54081,7 @@ BF.enh.v4 = (function () {
     const b = id && (store().lsGet(store().K.BOOKS_META, []) || []).find(function (x) { return x && x.id === id; });
     if (b) {
       btn.textContent = '继续《' + (b.title.length > 8 ? b.title.slice(0, 8) + '…' : b.title) + '》';
-      btn.title = '第 ' + ((b.currentChapter || 0) + 1) + '/' + (b.totalChapters || '?') + ' 章';
+      btn.title = '第 ' + BF.library.chapNo(b.currentChapter || 0, b) + '/' + (BF.library.chapTotal(b.totalChapters, b) || '?') + ' 章';
     } else {
       /* 灰着的按钮仍写着「继续上次」= 骗用户有个位置可以继续。
          分两种实话：架上有书但没读过 / 连书都没有。 */
@@ -55231,17 +55738,21 @@ BF.ctl = (function () {
       if (tid) clearTimeout(tid);
     }
   }
+  let _noCtl = false;   /* 引擎在 /api/boot 明确不带 guard：不承载控制面（PowerShell 兜底引擎） */
   async function _tokenOf() {
     if (_token) return _token;
     const r = await _fetchJson('/api/boot', null, 5000);
     const j = r.data;
     const t = j && j.guard && j.guard.ctlToken;
-    if (t) _token = t;
+    if (t) { _token = t; _noCtl = false; }
+    else if (r.ok && j && j.ok && !j.guard) _noCtl = true;
     return t || null;
   }
   async function _call(p, opts) {
     const t = await _tokenOf();
-    if (!t) return { ok: false, error: '拿不到本地控制令牌（本机服务可能未运行或已退出）' };
+    if (!t) return { ok: false, error: _noCtl
+      ? '当前本机引擎不支持控制台（PowerShell 兜底引擎不承载 /api/ctl）。请改用「一键启动北风.bat」的默认 Node/Python 引擎启动。'
+      : '拿不到本地控制令牌（本机服务可能未运行或已退出）' };
     const o = Object.assign({ headers: { 'X-BF-Token': t } }, opts || {});
     if (o.headers && opts && opts.body) o.headers['content-type'] = 'application/json';
     const r = await _fetchJson(p, o, 6000);
@@ -55843,7 +56354,9 @@ BF.epub = {
       const data = files[path];
       if (!data) continue;
       const html = td.decode(data);
-      let text = this._html2Text(html);
+      /* <head>（含 <title>）不进正文：否则 .xhtml 的 <title>第二章</title> 会被抽成首行「第二章」，
+         与 h1「第二章 落雨」拼成「第二章 第二章 落雨」，下面那行「首行恰是标题」的去重也就对不上号了。 */
+      let text = this._html2Text(html.replace(/<head[\s\S]*?<\/head>/i, ''));
       if (!text) continue;
       const head = (html.match(/<h[1-3][^>]*>([\s\S]*?)<\/h[1-3]>/) || [])[1];
       const cTitle = tocMap[path] || (head ? this._clean(head) : '') || ('第 ' + (chapters.length + 1) + ' 章');
@@ -57037,6 +57550,19 @@ BF.fb2 = {
     if (xml.indexOf('<FictionBook') < 0) throw new Error('不是 FB2（缺 <FictionBook> 根元素）');
     const bt = xml.match(/<book-title[^>]*>([\s\S]*?)<\/book-title>/);
     const title = bt ? this._inline(bt[1]) : '';
+    /* 作者：FB2 的 <title-info><author> 由 last/first/middle-name 三段拼成。
+       中文书惯例姓在前、名在后（「刘慈欣」= last 刘 + first 慈欣），西文反过来，按是否含 CJK 决定顺序。 */
+    let creator = '';
+    try {
+      const am = xml.match(/<title-info[\s\S]*?<author[\s>][\s\S]*?<\/author>/);
+      if (am) {
+        const pick = function (tag) { const mm = am[0].match(new RegExp('<' + tag + '[^>]*>([\\s\\S]*?)<\\/' + tag + '>')); return mm ? mm[1].replace(/<[^>]+>/g, '').trim() : ''; };
+        const last = pick('last-name'), first = pick('first-name'), mid = pick('middle-name');
+        const _cjk = /[\u4e00-\u9fff]/.test(last + first);
+        creator = _cjk ? (last + mid + first) : [first, mid, last].filter(Boolean).join(' ');
+        creator = creator.replace(/\s+/g, ' ').trim();
+      }
+    } catch (eMeta) { creator = ''; }
 
     const bAt = xml.search(/<body[\s>]/);
     let bodyXml = '';
@@ -57052,14 +57578,14 @@ BF.fb2 = {
       if (!content) return;
       chapters.push({ title: self._sectionTitle(sec) || ('第 ' + (chapters.length + 1) + ' 章'), content: content });
     });
-    if (chapters.length) return { title: title, chapters: chapters };
+    if (chapters.length) return { title: title, creator: creator, chapters: chapters };
     /* 没有 section 的 FB2（罕见）：整篇取段落，交统一分章器 */
     const all = [];
     const re = /<(p|line)\b[^>]*>([\s\S]*?)<\/\1>/g;
     let m;
     while ((m = re.exec(xml))) { const one = this._inline(m[2]); if (one) all.push(one); }
     if (!all.length) throw new Error('没有可读正文');
-    return { title: title, text: all.join('\n') };
+    return { title: title, creator: creator, text: all.join('\n') };
   },
 };
 /* FB2 段结束 */
@@ -57416,6 +57942,10 @@ BF.rtf = {
         if (d === 'u') {
           i++;
           let num = '';
+          /* RTF 规范里 \uN 是有符号 16 位：Word 对 U+8000 以上（大部分汉字）一律写负数
+             （如「起」U+8D77 → \u-29321?）。原实现只吃数字、不吃负号，会把 "-29321?" 原样当正文吐出来，
+             中文 RTF 整页变乱码 —— 样本 sample.rtf 实测复现，故此处补负号。 */
+          if (i < n && s[i] === '-') { num += '-'; i++; }
           while (i < n && /[0-9]/.test(s[i])) { num += s[i]; i++; }
           if (num) {
             let code = parseInt(num, 10);
@@ -57611,6 +58141,209 @@ BF.readRemote = (function () {
 
   return { open: open, close: close, toggle: toggle };
 })();
+/* ================= L22. 导出扩展：EPUB 生成（回读校验）+ Anki 卡片 =================
+   第五轮第 2 批 S1 / S2。
+
+   S1 EPUB：BF.zip 是 store 模式，恰好满足 EPUB 的「mimetype 必须是 ZIP 首条目且不压缩」；
+   仍要自己保证「首条目」「不压缩」「OPF / NCX / nav 规范」三件事——顺序错、把 mimetype 压了，
+   严格阅读器会直接判「不是 EPUB」。
+
+   回读校验：导出前用**本程序自己的** BF.epub.parse（与导入同一读路、同一个 _unzip）把刚生成的
+   字节解回来，比对章数 / 单元标题 / 单元正文（空白归一）。校验不通过就不落盘——宁可报错，
+   也不把半成品 epub 交出去（用户拿去分享，坏的是别人的阅读器）。
+
+   S2 Anki：字段用 BF.exportBlob.tsvField / csvField（tab 换空格、换行转 <br/>、HTML 转义、
+   公式前缀中和都在那一处），本段只负责拼「正面 / 背面 / 出处」三列的口径。
+   ================================================================================ */
+
+BF.epub.buildBook = function (book, chapters) {
+  const enc = new TextEncoder();
+  const esc = BF.dom.esc;
+  const now = new Date();
+  const iso = now.toISOString().replace(/\.\d+Z$/, 'Z');
+  const title = String((book && book.title) || '未命名');
+  const author = String((book && book.author) || '');
+  const uid = 'urn:uuid:bf-' + String((book && book.id) || 'book').replace(/[^A-Za-z0-9_-]/g, '') + '-' + now.getTime();
+  const files = [];
+  /* ① mimetype 必须第一个、且 store（BF.zip.pack 全 store，这里靠顺序） */
+  files.push({ name: 'mimetype', data: enc.encode('application/epub+zip') });
+  files.push({
+    name: 'META-INF/container.xml',
+    data: enc.encode('<?xml version="1.0" encoding="utf-8"?>\n' +
+      '<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">\n' +
+      '  <rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles>\n' +
+      '</container>\n'),
+  });
+
+  const man = [], spine = [], navLi = [], ncxPts = [];
+  chapters.forEach(function (c, i) {
+    const n = String(i + 1).padStart(4, '0');
+    const href = 'chap-' + n + '.xhtml';
+    const ct = String((c && c.title) || ('第 ' + (i + 1) + ' 章'));
+    const lines = String((c && c.text) || '').replace(/\r/g, '').split('\n')
+      .map(function (l) { return l.replace(/[ \t\u00a0]+/g, ' ').trim(); }).filter(Boolean);
+    const body = lines.map(function (l) { return '<p>' + esc(l) + '</p>'; }).join('\n');
+    const xhtml = '<?xml version="1.0" encoding="utf-8"?>\n<!DOCTYPE html>\n' +
+      '<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="zh-CN" lang="zh-CN">\n' +
+      '<head><meta charset="utf-8"/><title>' + esc(ct) + '</title></head>\n<body>\n' +
+      '<h2>' + esc(ct) + '</h2>\n' + body + '\n</body>\n</html>\n';
+    files.push({ name: 'OEBPS/' + href, data: enc.encode(xhtml) });
+    man.push('    <item id="c' + (i + 1) + '" href="' + href + '" media-type="application/xhtml+xml"/>');
+    spine.push('    <itemref idref="c' + (i + 1) + '"/>');
+    navLi.push('        <li><a href="' + href + '">' + esc(ct) + '</a></li>');
+    ncxPts.push('    <navPoint id="np' + (i + 1) + '" playOrder="' + (i + 1) + '">' +
+      '<navLabel><text>' + esc(ct) + '</text></navLabel><content src="' + href + '"/></navPoint>');
+  });
+
+  /* nav（EPUB3）与 NCX（EPUB2 回退）都写：本程序解析器优先 nav、老阅读器只认 NCX */
+  files.push({
+    name: 'OEBPS/nav.xhtml',
+    data: enc.encode('<?xml version="1.0" encoding="utf-8"?>\n<!DOCTYPE html>\n' +
+      '<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="zh-CN">\n' +
+      '<head><meta charset="utf-8"/><title>目录</title></head>\n<body>\n' +
+      '<nav epub:type="toc" id="toc"><h2>目录</h2>\n      <ol>\n' + navLi.join('\n') + '\n      </ol>\n</nav>\n</body>\n</html>\n'),
+  });
+  files.push({
+    name: 'OEBPS/toc.ncx',
+    data: enc.encode('<?xml version="1.0" encoding="utf-8"?>\n' +
+      '<ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1" xml:lang="zh-CN">\n' +
+      '  <head><meta name="dtb:uid" content="' + esc(uid) + '"/><meta name="dtb:depth" content="1"/></head>\n' +
+      '  <docTitle><text>' + esc(title) + '</text></docTitle>\n  <navMap>\n' + ncxPts.join('\n') + '\n  </navMap>\n</ncx>\n'),
+  });
+  files.push({
+    name: 'OEBPS/content.opf',
+    data: enc.encode('<?xml version="1.0" encoding="utf-8"?>\n' +
+      '<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="bookid" xml:lang="zh-CN">\n' +
+      '  <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">\n' +
+      '    <dc:identifier id="bookid">' + esc(uid) + '</dc:identifier>\n' +
+      '    <dc:title>' + esc(title) + '</dc:title>\n' +
+      '    <dc:creator>' + esc(author) + '</dc:creator>\n' +
+      '    <dc:language>zh-CN</dc:language>\n' +
+      '    <meta property="dcterms:modified">' + iso + '</meta>\n' +
+      '  </metadata>\n  <manifest>\n' +
+      '    <item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>\n' +
+      '    <item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/>\n' +
+      man.join('\n') + '\n  </manifest>\n' +
+      '  <spine toc="ncx">\n' + spine.join('\n') + '\n  </spine>\n</package>\n'),
+  });
+
+  const blob = BF.zip.pack(files);
+  return { blob: blob, files: files.map(function (f) { return f.name; }), count: chapters.length };
+};
+
+/* 回读比对：章数 / 标题 / 正文（空白归一后逐行全等）。
+   只比「空白归一后的行序列」——EPUB 的 XHTML 换行与缩进本来就不可见，
+   若拿原始字符串比就会把「排版换行」误判成内容丢失。 */
+BF.epub.verifyRoundTrip = function (srcChapters, back) {
+  const norm = function (s) {
+    return String(s == null ? '' : s).replace(/\r/g, '').split('\n')
+      .map(function (l) { return l.replace(/[ \t\u00a0]+/g, ' ').trim(); })
+      .filter(Boolean).join('\n');
+  };
+  if (!back || !Array.isArray(back.chapters)) return { ok: false, why: '回读没有章节（解析器返回空）' };
+  if (back.chapters.length !== srcChapters.length) {
+    return { ok: false, why: '章数不一致：源 ' + srcChapters.length + ' / 回读 ' + back.chapters.length };
+  }
+  for (let i = 0; i < srcChapters.length; i++) {
+    const a = srcChapters[i], b = back.chapters[i];
+    if (norm(a.title) !== norm(b.title)) {
+      return { ok: false, why: '第 ' + (i + 1) + ' 章标题不一致：「' + norm(a.title).slice(0, 30) + '」vs「' + norm(b.title).slice(0, 30) + '」' };
+    }
+    if (norm(a.text) !== norm(b.content)) {
+      const x = norm(a.text).split('\n'), y = norm(b.content).split('\n');
+      let k = 0; while (k < x.length && k < y.length && x[k] === y[k]) k++;
+      return { ok: false, why: '第 ' + (i + 1) + ' 章正文不一致（第 ' + (k + 1) + ' 行起）：源' + x.length + '行/回读' + y.length + '行' };
+    }
+  }
+  return { ok: true, n: srcChapters.length };
+};
+
+/* 单本 EPUB 导出：读章 → 生成 → 回读校验 → 才落盘。缺章 warning、校验失败不写文件。 */
+BF.library.downloadBookEpub = async function (id) {
+  const books = BF.store.lsGetArray(BF.store.K.BOOKS_META, []);
+  const b = (books || []).find(function (x) { return x && x.id === id; });
+  if (!b) { BF.noti.warn('书籍不存在'); return false; }
+  const total = b.totalChapters || 0;
+  if (!total) { BF.noti.warn('《' + (b.title || '未命名') + '》没有章节可导出'); return false; }
+  BF.noti.info('正在生成《' + (b.title || '未命名') + '》EPUB...', { silent: true });
+  try {
+    const titles = await BF.library.getChapterTitles(id);
+    const chapters = [];
+    let miss = 0;
+    for (let i = 0; i < total; i++) {
+      const title = (titles && titles[i]) || ('第 ' + (i + 1) + ' 章');
+      const r = await BF.library.exportChapterText(b, i, title);
+      if (!r || !r.ok) { miss++; continue; }   /* 缺章跳过但计数，不把空壳充当正文 */
+      chapters.push({ title: title, text: String(r.text || '') });
+    }
+    if (!chapters.length) { BF.noti.warn('整本都没有读到正文，已放弃导出（不产生空 epub）'); return false; }
+    const built = BF.epub.buildBook(b, chapters);
+    const bytes = new Uint8Array(await built.blob.arrayBuffer());
+    const back = await BF.epub.parse(bytes);
+    const chk = BF.epub.verifyRoundTrip(chapters, back);
+    if (!chk.ok) { BF.noti.error('EPUB 回读校验未通过，未写出文件：' + chk.why); return false; }
+    const safe = BF.sanitizeFilename ? BF.sanitizeFilename(b.title || '未命名') : (b.title || '未命名');
+    const ok = await BF.zip.save(built.blob, safe + '.epub');
+    if (ok && miss) BF.noti.warn('已导出《' + b.title + '》EPUB（' + chapters.length + ' 章，回读校验通过）；有 ' + miss + ' 章缺失未包含');
+    else if (ok) BF.noti.success('已导出《' + b.title + '》EPUB：' + chapters.length + ' 章（回读校验通过）');
+    return !!ok;
+  } catch (e) { BF.err.report('downloadBookEpub', e); BF.noti.error('导出 EPUB 失败'); return false; }
+};
+
+/* ── S2 Anki 卡片 ──
+   数据源与 078.js 的 JSON 全量备份同一组表（HIGHLIGHTS / NOTES），只读不改；
+   三者对应：正面=划线文本 / 背面=批注（无批注留空）/ 出处=书名·章号·前后文指纹。
+   便签（K.NOTES）没有划线文本，正面取便签正文，背面留空，出处书名 + 章号。 */
+BF.library.ankiRows = function (bookId) {
+  const K = BF.store.K;
+  const books = BF.store.lsGetArray(K.BOOKS_META, []) || [];
+  const bmap = {};
+  books.forEach(function (b) { if (b && b.id) bmap[b.id] = b; });
+  const hls = (BF.store.lsGetArray(K.HIGHLIGHTS, []) || []).filter(function (x) { return x && x.bookId && (!bookId || x.bookId === bookId); });
+  const notes = (BF.store.lsGetArray(K.NOTES, []) || []).filter(function (x) { return x && x.bookId && (!bookId || x.bookId === bookId); });
+  const src = function (r, withCtx) {
+    const b = bmap[r.bookId] || {};
+    let s = (b.title || '未知书籍');
+    if (typeof r.chapterIdx === 'number') s += ' · 第 ' + (r.chapterIdx + 1) + ' 章';
+    if (withCtx && r.loc) {
+      const before = String(r.loc.before || '').trim(), after = String(r.loc.after || '').trim();
+      if (before) s += '\n…' + before;
+      if (after) s += (before ? ' ｜ ' : '\n') + after + '…';
+    }
+    return s;
+  };
+  const rows = [];
+  hls.slice().sort(function (x, y) { return (y.created || 0) - (x.created || 0); }).forEach(function (r) {
+    rows.push({ kind: 'hl', front: String(r.text || ''), back: String(r.note || ''), source: src(r, true), bookId: r.bookId });
+  });
+  notes.slice().sort(function (x, y) { return (y.created || 0) - (x.created || 0); }).forEach(function (r) {
+    rows.push({ kind: 'note', front: String(r.text || ''), back: '', source: src(r, false), bookId: r.bookId });
+  });
+  return { rows: rows, hl: hls.length, note: notes.length, total: rows.length };
+};
+
+/* 导出驱动：先给条数摘要（空数据给明确提示、不产生空文件），再写 TSV 或 CSV。
+   csv=true 时走 CSV（带 BOM，表格软件直接打开），否则 TSV（Anki「制表符分隔文本」导入）。
+   字段转义统一用 BF.exportBlob.tsvField / csvField —— 本段不自己造第二套。 */
+BF.library.exportAnkiCards = async function (bookId, opts) {
+  opts = opts || {};
+  let data;
+  try { data = BF.library.ankiRows(bookId); } catch (e) { BF.err.report('ankiRows', e); BF.noti.error('读取标注失败'); return false; }
+  if (!data.total) { BF.noti.warn('还没有划线或便签可导出（先选中正文划线，或在笔记里写便签）'); return false; }
+  const csv = !!opts.csv;
+  const esc = csv ? BF.exportBlob.csvField : BF.exportBlob.tsvField;
+  const sep = csv ? ',' : '\t';
+  let out = '';
+  data.rows.forEach(function (r) {
+    out += esc(r.front) + sep + esc(r.back) + sep + esc(r.source) + '\r\n';
+  });
+  const b = bookId ? ((BF.store.lsGetArray(BF.store.K.BOOKS_META, []) || []).find(function (x) { return x && x.id === bookId; }) || {}) : null;
+  const base = b ? (BF.sanitizeFilename ? BF.sanitizeFilename(b.title || '未命名') : (b.title || '未命名')) + '_Anki' : '全部书籍_Anki';
+  BF.noti.info('准备导出 ' + data.total + ' 张卡片（划线 ' + data.hl + ' / 便签 ' + data.note + '）', { silent: true });
+  const ok = await BF.exportBlob(base + (csv ? '.csv' : '.tsv'), out, { mime: csv ? 'text/csv;charset=utf-8' : 'text/tab-separated-values;charset=utf-8', csv: csv });
+  if (ok) BF.noti.success('已导出 Anki ' + (csv ? 'CSV' : 'TSV') + '：' + data.total + ' 张卡片（划线 ' + data.hl + ' / 便签 ' + data.note + '）');
+  return !!ok;
+};
 </script>
 
 <!-- ===== 全局底部 TabBar（5-Tab 骨架，笔记/我的 作为待填充页）===== -->

@@ -148,6 +148,10 @@ BF.rtf = {
         if (d === 'u') {
           i++;
           let num = '';
+          /* RTF 规范里 \uN 是有符号 16 位：Word 对 U+8000 以上（大部分汉字）一律写负数
+             （如「起」U+8D77 → \u-29321?）。原实现只吃数字、不吃负号，会把 "-29321?" 原样当正文吐出来，
+             中文 RTF 整页变乱码 —— 样本 sample.rtf 实测复现，故此处补负号。 */
+          if (i < n && s[i] === '-') { num += '-'; i++; }
           while (i < n && /[0-9]/.test(s[i])) { num += s[i]; i++; }
           if (num) {
             let code = parseInt(num, 10);

@@ -1,4 +1,6 @@
 /* ================= R5. 进度 ================= */
+/* 默认中速（字/分）：全书剩余时间等处统一引用，别再各写各的（300 vs 350 曾同屏打架） */
+BF.reader._WPM_DEFAULT = 300;
 /* WPM 视口停留积分采样器：每 2s 采样一次，累计「已读到的最远字符数」(单调)
    与「平静阅读停留时长」。快速滚动（扫描）的窗口不计入，天然排除「滚到底即虚高」。
    切章时由渲染处调用 _wpmStartSampler 重置。
@@ -265,11 +267,15 @@ BF.reader.updateProgress = function () {
   const chap = document.getElementById('reader-chap-indicator');
   if (chap) {
     /* T3：分页态在章号后追加「第 x/y 页」页码（页脚指标） */
+    /* 展示章号走 chapNo/chapTotal：伪章（书籍信息/扉页）占 idx 0 但不占章号（B2） */
+    const _tn = BF.reader.state.bookTitles || null;
+    const _cn = BF.library.chapNo(idx, b, _tn);
+    const _ct = BF.library.chapTotal(b.totalChapters || idx + 1, b, _tn) || (idx + 1);
     if (BF.reader.pageModeActive() && (BF.reader.state.pkPages || []).length) {
       const pi = (BF.reader.state.pkPageIdx || 0) + 1, pn = BF.reader.state.pkPages.length;
-      chap.textContent = '第 ' + (idx + 1) + ' / ' + (b.totalChapters || idx + 1) + ' 章 · 第 ' + pi + '/' + pn + ' 页';
+      chap.textContent = '第 ' + _cn + ' / ' + _ct + ' 章 · 第 ' + pi + '/' + pn + ' 页';
     } else {
-      chap.textContent = (idx + 1) + ' / ' + (b.totalChapters || idx + 1) + ' 章';
+      chap.textContent = _cn + ' / ' + _ct + ' 章';
     }
   }
   /* T3：底栏「上一章/下一章」在分页态切「上一页/下一页」 */
@@ -347,9 +353,9 @@ BF.reader.updateRemain = function () {
       if (_bookMin >= 2 && _histReadWords > 0) {
         wpm = Math.round(_histReadWords / _bookMin);
       } else {
-        wpm = 300;   /* 无历史样本：默认中速 300 字/分 */
+        wpm = BF.reader._WPM_DEFAULT;   /* 无历史样本：默认中速（全局口径 300 字/分） */
       }
-    } catch (e) { wpm = 300; }
+    } catch (e) { wpm = BF.reader._WPM_DEFAULT; }
   }
   const leftWords = Math.max(0, words - readWords);
   const leftMin = wpm > 0 ? Math.max(1, Math.round(leftWords / wpm)) : 0;

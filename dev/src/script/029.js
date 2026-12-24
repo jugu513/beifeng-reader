@@ -30,13 +30,13 @@ BF.mineTab = (function () {
          「每天多少秒」，代码按 {minutes} 对象去读，于是「今日 0 分」恒成立；
          日期键又用 toISOString（UTC），与 BF.stats.todayKey 的本地日差一天，
          连续天数也会算错。同一个数在统计面板和本页各算一份必然打架。 */
-      let today = 0, streak = 0, totalH = 0;
+      let today = 0, streak = 0, totalTxt = '0 分钟';
       try {
         today = BF.stats.todayDisplay();
         streak = BF.stats.streak();
-        totalH = BF.stats.total();
+        totalTxt = BF.stats.totalLabel ? BF.stats.totalLabel() : (BF.stats.total() + ' 小时');
       } catch (e) { BF.err && BF.err.report('mineTab.stats', e); }
-      el.textContent = '藏书 ' + books + ' · 便签 ' + notes + ' · 今日 ' + today + ' 分 · 累计 ' + totalH + ' 小时 · 连续 ' + streak + ' 天';
+      el.textContent = '藏书 ' + books + ' · 便签 ' + notes + ' · 今日 ' + today + ' 分 · 累计 ' + totalTxt + ' · 连续 ' + streak + ' 天';
     }
     if (verEl) {
       const v = (typeof VERSION !== 'undefined') ? ('V' + VERSION) : 'V0.0.1-rc';

@@ -1294,8 +1294,11 @@ body.light .pk-hl-slate  { mix-blend-mode: multiply; }
 .back-top.show { opacity: 1; visibility: visible; }
 .back-top svg { width: 16px; height: 16px; }
 /* 选中工具条 */
+/* 横向定位由 JS 设左缘（080.js positionSel 按工具条实测宽钳制）——
+   不用 left:50% + translateX(-50%)：CSS 动画期间 animation 会整体接管 transform，
+   fadeInUp 的 150ms 里 -50% 消失，动画结束工具条会「跳」半宽。 */
 .selbar {
-  position: fixed; top: 70px; left: 50%; transform: translateX(-50%);
+  position: fixed; top: 70px; left: 50%;
   display: none; align-items: center; gap: 2px; z-index: var(--z-popover);
   background: var(--bg-panel); border: 1px solid var(--border); border-radius: var(--r-full);
   padding: 3px; box-shadow: var(--shadow-md);
@@ -1310,6 +1313,11 @@ body.light .pk-hl-slate  { mix-blend-mode: multiply; }
 .selbar button:active { transform: scale(0.95); }
 .selbar button.selbar-ai { margin-left: 6px; color: var(--accent-ink); border-left: 1px solid var(--border); padding-left: 10px; font-weight: 600; }
 .selbar button.selbar-ai:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); color: var(--accent-ink); }
+/* 窄屏：工具条（十条按钮约 480px+）比视口还宽时，定位层的横向钳制无从谈起——
+   限宽 + 换行，让「不出视口」在任意宽度下都有解（高度增长由 JS 量测实时跟随）。 */
+@media (max-width: 600px) {
+  .selbar { max-width: calc(100vw - 16px); flex-wrap: wrap; justify-content: center; border-radius: 18px; row-gap: 2px; }
+}
 /* 三种笔记（划线/波浪线/底色）若只是纯文字按钮，用户点之前看不出区别。
    加一个 12px 的样式预览字，让「按下去长什么样」在按下之前就可见。
    预览样式与正文实际渲染共用同一套视觉（pk-hl-yellow / note-wavy / note-bg）。 */

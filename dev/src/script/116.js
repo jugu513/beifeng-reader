@@ -45,18 +45,48 @@ BF.ai.AGENT_TOOLS = [
   'speak', 'stopSpeak', 'pauseSpeak', 'resumeSpeak', 'ttsStatus', 'getStats',
   'autoScrollToggle', 'openPanel', 'chapterManager', 'openTrash'
 ];
+/* 章号参数解析（Agent 工具入口）：数字 / 「12章」/「第12章」/ 中文数字「十二」「二十三」。
+   认不出返回 0（调用方按 1 兜底）。这是纯函数，单测见 tests/agent-arg-parse.test.mjs。 */
+BF.ai._parseChapNo = function (v) {
+  if (typeof v === 'number' && isFinite(v)) return Math.floor(v);
+  let s = String(v == null ? '' : v).replace(/\s+/g, '');
+  if (!s) return 0;
+  const m = s.match(/\d+/);
+  if (m) return parseInt(m[0], 10);
+  const D = { '〇': 0, '零': 0, '一': 1, '二': 2, '两': 2, '三': 3, '四': 4, '五': 5, '六': 6, '七': 7, '八': 8, '九': 9 };
+  let total = 0, cur = 0, seen = false;
+  for (const ch of s) {
+    if (D[ch] != null) { cur = D[ch]; seen = true; }
+    else if (ch === '十') { total += (cur || 1) * 10; cur = 0; seen = true; }
+    else if (ch === '百') { total += (cur || 1) * 100; cur = 0; seen = true; }
+    else if (seen) break;
+  }
+  return seen ? total + cur : 0;
+};
 BF.ai.tools = {
   getBook: function () { const b = BF.reader.state.book; return b ? b.title : '未打开书'; },
-  gotoChapter: function (idx) {
-    /* T4：模型给的是 1 基章号，BF.reader.gotoChapter 收 0 基索引。入口 -1 并夹到 >=0；
-      越界（>总章数）夹到末章、<1 夹到第 1 章；回执用实际落点（用户/模型看到的章号）。 */
+  gotoChapter: async function (idx) {
+    /* T4 / 第三轮实测：模型给的是「真实章号」（1 基），BF.reader.gotoChapter 收 0 基原始索引。
+       实测模型写「第12章」「十二」，旧 parseInt 全 NaN → ||1 → 夹成 idx 0：回执说跳了第 12 章，
+       实际停在书籍信息章（假成功）。三处一起修：
+         ① 章号解析认「12 / 12章 / 第12章 / 十二 / 第三」；
+         ② 按 chapNo 同口径换算原始索引（伪章/信息块占 idx 0 但不占章号，B2）；
+         ③ await 跳转并读实际落点回执；与请求不一致时如实写明差值，便于模型纠正。 */
     const _book = BF.reader.state.book;
-    const _total = (_book && _book.totalChapters) || 0;
-    let _n = (parseInt(idx, 10) || 1) - 1;
+    if (!_book) return '未打开书，无法跳转';
+    const _total = _book.totalChapters || 0;
+    const _want = BF.ai._parseChapNo(idx) || 1;
+    const _titles = BF.reader.state.bookTitles || null;
+    const _off = (BF.library && BF.library.pseudoOffset) ? BF.library.pseudoOffset(_titles, _book) : 0;
+    let _n = _want - 1 + _off;
     if (_n < 0) _n = 0;
     if (_total && _n > _total - 1) _n = _total - 1;
-    BF.reader.gotoChapter(_n);
-    return '已跳转第' + (_n + 1) + '章';
+    try { await BF.reader.gotoChapter(_n); } catch (e) {}
+    const _real = Math.max(0, BF.appState.currentChapterIdx | 0);
+    const _no = (BF.library && BF.library.chapNo) ? BF.library.chapNo(_real, _book, _titles) : _real + 1;
+    const _all = (BF.library && BF.library.chapTotal) ? BF.library.chapTotal(_total, _book, _titles) : _total;
+    if (_no !== _want) return '已跳转，但实际落在第' + _no + '章（你要的是第' + _want + '章，本书共 ' + _all + ' 章）';
+    return '已跳转到第' + _no + '章：' + (BF.reader.state.title || '');
   },
   searchBook: function (q) { BF.reader.searchAll(String(q)); return '已搜索：' + q; },
   addNote: async function (text) {
@@ -65,7 +95,8 @@ BF.ai.tools = {
        写入前先过 BF.ask.confirm（danger 1，可逆写入；op 已在 gate-v2 的
        NON_DESTRUCTIVE 登记）；用户拒绝时不落盘，返回给模型的文本如实说明。
        确认框 body 走原始 HTML 模板，笔记正文必须先 esc，防 P1-5 同类注入。 */
-    const t0 = String(text == null ? '' : text);
+    /* 实测模型会带字段名写参数（「内容=…」/「text:…」）：剥掉这一层再写，不然便签正文带前缀 */
+    const t0 = String(text == null ? '' : text).replace(/^\s*(?:内容|正文|便签|text|content|note)\s*[=:：]\s*/i, '');
     if (!t0.trim()) return '笔记内容为空，未添加';
     const ok = await BF.ask.confirm({
       title: '确认执行：写入便签',
@@ -82,7 +113,8 @@ BF.ai.tools = {
        Agent 无选区，loc/charOffset 诚实置 null（同 W3C 导入便签），
        sid 走 __backfillSid 异步补写（「同步落库 + 异步补 sid」通路，
        结构性避免漏 await 把 [object Promise] 写进 sid）。 */
-    const t = String(text == null ? '' : text).slice(0, 20000);   /* 与 BF.notes MAX_TEXT 同口径 */
+    /* 用清洗后的 t0，不再从 raw text 重新取一份 —— 实测这里漏改会让便签正文仍带「内容=」前缀 */
+    const t = t0.slice(0, 20000);   /* 与 BF.notes MAX_TEXT 同口径 */
     if (!t.trim()) return '笔记内容为空，未添加';
     const now = Date.now();
     const n = {
@@ -95,7 +127,7 @@ BF.ai.tools = {
     };
     const res = BF.store.mergeWrite(BF.store.K.NOTES, n, function (x) { return x && x.id; }, '便签');
     BF.reader.__backfillSid(BF.store.K.NOTES, n);
-    const where = (n.chapterIdx == null) ? '（未关联书籍）' : ('（第' + (n.chapterIdx + 1) + '章）');
+    const where = (n.chapterIdx == null) ? '（未关联书籍）' : ('（第' + BF.library.chapNo(n.chapterIdx, BF.reader.state.book) + '章）');
     /* 这条返回值是给模型看的：写失败却回「已添加笔记」，模型会照着告诉用户已存好。
        如实回「未写入」，并让它把原因转达给用户。 */
     if (!res || res.ok !== true) return '笔记未保存：本地存储空间不足，这条没有写入（请告知用户清理存储空间后重试）';
@@ -107,7 +139,7 @@ BF.ai.tools = {
   nextChapter: function () { BF.reader.nextChapter(); return '已下一章'; },
   prevChapter: function () { BF.reader.prevChapter(); return '已上一章'; },
   cycleTheme: function () { BF.theme.cycle(); return '已切换外观'; },
-  getStats: function () { return '今日阅读 ' + BF.stats.todayDisplay() + ' 分钟，累计 ' + BF.stats.total() + ' 小时'; },
+  getStats: function () { return '今日阅读 ' + BF.stats.todayDisplay() + ' 分钟，累计 ' + (BF.stats.totalLabel ? BF.stats.totalLabel() : (BF.stats.total() + ' 小时')); },
   /* 建议通道入口：把 key=value 建议交给授权弹窗，落地与否由用户决定。
      返回 Promise，字符串是给模型看的答复（含用户实际批准了哪些）。 */
   adviseSettings: function (arg) { return BF.ai.adviseSettings(arg); },

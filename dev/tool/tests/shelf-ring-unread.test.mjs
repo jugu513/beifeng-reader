@@ -14,10 +14,18 @@ const ringExpr = "const _ring = _state === 'new' ? '' :" +
     SRC.indexOf('const sel = BF.appState.selectedBooks.has')
   );
 
+/* 弧长公式与母本同源：从母本抽出 BF.util.ringDash 的定义在桩里求值。
+   卡面现在写的是 BF.util.ringDash(progress)（首页最近在读卡与书卡共用这一份），
+   所以桩里必须真的是母本那段代码，不能由测试另抄一份 81.68 的算式。 */
+const _ds = SRC.indexOf('BF.util.ringDash = function');
+const _de = SRC.indexOf('};', _ds) + 2;
+if (_ds < 0 || _de < 4) { console.error('找不到 BF.util.ringDash（弧长公式的唯一实现）'); process.exit(2); }
+const dashSrc = SRC.slice(_ds, _de);
+
 function evalRing(state, pct) {
-  const sandbox = { _state: state, progress: pct, Math };
+  const sandbox = { _state: state, progress: pct, Math, BF: { util: {} } };
   vm.createContext(sandbox);
-  vm.runInContext(ringExpr + '\nglobalThis.__ring = _ring;', sandbox, { filename: 'shelf-ring' });
+  vm.runInContext(dashSrc + '\n' + ringExpr + '\nglobalThis.__ring = _ring;', sandbox, { filename: 'shelf-ring' });
   return sandbox.__ring;
 }
 

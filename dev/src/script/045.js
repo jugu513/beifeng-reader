@@ -29,7 +29,7 @@ BF.library.__snapChapters = async function (b) {
     if (!rr || !rr.ok || !rr.text) continue;
     let content = null;
     try { content = await BF.lz.compress(rr.text); } catch (e) { BF.err.report('snap.fill.compress', e); continue; }
-    recs.push({ id: b.id + '_' + i, bookId: b.id, idx: i, content: content });
+    recs.push({ id: BF.store.chapId(b.id, i), bookId: b.id, idx: i, content: content });
     bytes += (content && content.length) || 0;
     _filled++;
   }
@@ -67,7 +67,7 @@ BF.library.__restoreChapters = async function (snap) {
 BF.library.__dropBodyLayers = async function (bookId, oldCount, newCount) {
   try { await BF.library._dropOpfsBook(bookId); } catch (e) { BF.log.warn('清理 OPFS 分批正文失败：' + (e && e.message)); }
   const n = Math.max(oldCount || 0, newCount || 0);
-  for (let i = 0; i < n; i++) { try { BF.store.lsRemove('chap_' + bookId + '_' + i); } catch (e) { BF.err.report('dropBodyLs', e); } }
+  for (let i = 0; i < n; i++) { try { BF.store.lsRemove(BF.store.chapLsKey(bookId, i)); } catch (e) { BF.err.report('dropBodyLs', e); } }
 };
 /* 手动微调·重建并落盘：按给定 bounds（或自动 / 已存储的 chapterBounds）
    重新切片全书，应用改名（按 sid 的 chapterRenames），写回 IDB 与 meta。

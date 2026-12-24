@@ -943,7 +943,8 @@ body[data-ui="gazette"] .back-top {
 body[data-ui="gazette"] .back-top.show { opacity: 1; visibility: visible; }
 body[data-ui="gazette"] .back-top svg { width: 16px; height: 16px; }
 body[data-ui="gazette"] .selbar {
-  position: fixed; top: 70px; left: 50%; transform: translateX(-50%);
+  /* 横向定位由 JS 设左缘（同 01.css：translateX 会被入场动画覆盖导致跳位） */
+  position: fixed; top: 70px; left: 50%;
   display: none; align-items: center; gap: 2px; z-index: var(--z-popover);
   background: var(--bg-panel); border: 1px solid var(--border-strong); border-radius: var(--r-sm);
   padding: 3px; box-shadow: var(--shadow-md);

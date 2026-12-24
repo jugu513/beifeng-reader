@@ -13,7 +13,7 @@
            ⑤ build-check  ⑤b repo-boundary(存储库与发布资产边界)  ⑥ src-gate
            ⑥b layer-gate(方案B分层清单)  ⑦ parity(G21,--strict)
            ⑦b regress(行为回归汇总闸，纯逻辑套组)
-           —— 以上闸门（12 道）；⑧ L4 报告工具（不卡）。
+           —— 以上闸门（13 道）；⑧ L4 报告工具（不卡）。
            注：能力声明↔代码事实对账不单设闸，已强化进 acceptance 硬闸（新增一条红线判据）。
    退出码：任一【闸门】硬失败 → 1；仅报告红 → 0（签字通过 + 高亮提示）。
 
@@ -45,7 +45,7 @@ const run = (script, args = []) => {
    只有下列 id 的失败会写进 failures[]、导致签字失败。
    摘掉任一 id = 把该检查降级为报告（须显式评审 + 留痕 + 先证红）。 */
 const GATE_WHITELIST = Object.freeze([
-  'build', 'deploy', 'fingerprint', 'gate-v2', 'acceptance', 'dup-scan', 'build-check', 'src-gate', 'layer', 'parity', 'regress', 'boundary',
+  'build', 'deploy', 'fingerprint', 'gate-v2', 'acceptance', 'dup-scan', 'build-check', 'src-gate', 'layer', 'service-sync', 'parity', 'regress', 'boundary',
 ]);
 const isGate = (id) => GATE_WHITELIST.includes(id);
 
@@ -175,7 +175,10 @@ say('');
 say('[GATE] 【⑤b 仓库边界 repo-boundary】');
 const rb = run('repo-boundary.mjs');
 rb.out.split('\n').filter(Boolean).forEach((l) => say('  ' + l.trim()));
-if (rb.code !== 0) gateFail('boundary', '存储库与发布资产的边界被破坏');
+/* 缺 git（exit 2）≠ 边界被破坏：闸门照样卡（不放宽判据，仍计入 fails），
+   但文案必须区分「无法核验」与「违规」，否则使用者会去查仓库而不是查环境。 */
+if (rb.code === 2) gateFail('boundary', '无法核验：本机缺 git，无法执行 git ls-files（未判违规，也未判通过）');
+else if (rb.code !== 0) gateFail('boundary', '存储库与发布资产的边界被破坏');
 say('');
 
 /* ⑥ src-gate */
@@ -190,6 +193,14 @@ say('[GATE] 【⑥b 分层清单 layer-gate（方案B 2b）】');
 const lg = run('layer-gate.mjs');
 lg.out.split('\n').filter(Boolean).forEach((l) => say('  ' + l.trim()));
 if (lg.code !== 0) gateFail('layer', '分层清单与段定义漂移');
+say('');
+
+/* ⑥c 内嵌服务同步（A1）：sh / bat 的 Python 内嵌块与 dev/tool/_dataserver_engine.py
+   必须与唯一真源 北风服务.py 同哈希（生成方式：node tool/sync-service-embed.mjs）。 */
+say('[GATE] 【⑥c 内嵌服务同步 service-sync】');
+const ss = run('sync-service-embed.mjs', ['--check']);
+ss.out.split('\n').filter(Boolean).forEach((l) => say('  ' + l.trim()));
+if (ss.code !== 0) gateFail('service-sync', '启动器内嵌服务与真源 北风服务.py 不同步（运行 node tool/sync-service-embed.mjs）');
 say('');
 
 /* ⑦ 契约一致 G21 —— 修完 readerFilter 漂移后升格入硬链（2026-11-23） */

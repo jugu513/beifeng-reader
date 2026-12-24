@@ -55,6 +55,7 @@ class State:
         self.proxy_calls = 0
         self.proxy_denied = 0
 ST = State()
+ST_LOCK = threading.Lock()  # 转发器计数跨线程累加：+1 在 GIL 下也非原子，统一加锁
 SRV = None  # serve_forever 的实例，供 /api/ctl/quit 优雅关停
 
 # ---- 日志落盘（预案）：只记事件与报错，绝不记正文/凭据/令牌 ----
@@ -161,8 +162,9 @@ def _chk_counters():
     return ST.proxy_calls > 10_000_000 or ST.proxy_denied > 10_000_000
 
 def _fix_counters():
-    ST.proxy_calls = 0
-    ST.proxy_denied = 0
+    with ST_LOCK:
+        ST.proxy_calls = 0
+        ST.proxy_denied = 0
     return True
 
 # 登记表：巡检按序检查，命中即修；每次巡检至多跑完全部（成本低、幂等）
@@ -330,9 +332,15 @@ def open_folder(path):
     """只打开自己解析出的数据目录，不接受外部传入路径。"""
     try:
         p = os.path.abspath(path)
-        if not p.startswith(os.path.abspath(APP_DIR)) and p != os.path.abspath(DATA_DIR):
-            # 允许 BEIFENG_DATA_DIR 指向的自定义目录：与解析结果一致即可
-            if p != os.path.abspath(DATA_DIR):
+        ap = os.path.abspath(APP_DIR)
+        dp = os.path.abspath(DATA_DIR)
+        # 允许 BEIFENG_DATA_DIR 指向的自定义目录（与解析结果一致即可）；
+        # 归属判断用 commonpath，不用 startswith（后者会把 /app-evil 误判为 /app 的子路径）
+        if p != dp:
+            try:
+                if os.path.commonpath([p, ap]) != ap:
+                    return False, '目录不在允许范围'
+            except Exception:
                 return False, '目录不在允许范围'
         if not os.path.isdir(p):
             os.makedirs(p, exist_ok=True)
@@ -417,7 +425,7 @@ class H(BaseHTTPRequestHandler):
             return
         if url == '/api/ctl/status':
             return self._json(200, {
-                'ok': True, 'version': 1, 'pid': os.getpid(),
+                'ok': True, 'version': 1, 'engine': 'python', 'pid': os.getpid(),
                 'protocol': 'http', 'origin': 'http://127.0.0.1:%d' % PORT,
                 'dataDir': DATA_DIR, 'dataSource': DATA_SOURCE,
                 'proxy': {'enabled': ST.proxy_enabled, 'calls': ST.proxy_calls, 'denied': ST.proxy_denied},
@@ -477,7 +485,8 @@ class H(BaseHTTPRequestHandler):
     def _proxy(self, method, target):
         """同源代理：把请求发给公网 https 目标，回传状态/正文；不记正文与凭据。"""
         if not ST.proxy_enabled:
-            ST.proxy_denied += 1
+            with ST_LOCK:
+                ST.proxy_denied += 1
             return self._json(503, {'ok': False, 'error': '转发器已关闭（可在程序内重新开启）'})
         try:
             u = urlparse(target)
@@ -513,7 +522,8 @@ class H(BaseHTTPRequestHandler):
                         if total > PROXY_MAX:
                             raise ValueError('响应体超过上限')
                     raw = b''.join(chunks)
-            ST.proxy_calls += 1
+            with ST_LOCK:
+                ST.proxy_calls += 1
             head, _, resp_body = raw.partition(b'\r\n\r\n')
             hlines = head.split(b'\r\n')
             try:
@@ -609,7 +619,8 @@ class H(BaseHTTPRequestHandler):
                 return
             return self._static()
         except Exception as e:
-            self._json(500, {'ok': False, 'error': str(e)})
+            log_event('GET 异常 %s · %s' % (urlsplit(self.path).path[:120], str(e)[:160]))
+            self._json(500, {'ok': False, 'error': 'internal error'})
     def _put(self, url):
         m = re.match(r'^/api/data/([A-Za-z0-9][A-Za-z0-9_-]{0,63})$', url)
         if not m:
@@ -625,8 +636,12 @@ class H(BaseHTTPRequestHandler):
             n = int(self.headers.get('content-length', '0'))
         except Exception:
             return self._json(400, {'ok': False, 'error': 'bad length'})
-        if n <= 0 or n > MAX_BODY:
+        if n > MAX_BODY:
             return self._json(413, {'ok': False, 'error': 'too large'})
+        if n <= 0:
+            # 0 字节请求体按「JSON 无效」处理；分块传输（chunked）不支持，回 411 而不是误报 413
+            chunked = 'chunked' in (self.headers.get('transfer-encoding') or '').lower()
+            return self._json(411 if chunked else 400, {'ok': False, 'error': 'length required' if chunked else 'invalid json'})
         body = self.rfile.read(n).decode('utf-8', 'replace')
         try:
             json.loads(body)

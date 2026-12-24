@@ -170,6 +170,17 @@ BF.reader.renderTOC = function (c) {
       if (!BF.library.isBookInfoBlock(t)) return;
       BF.reader.state.bookInfoText = t;
       BF.reader.state.bookInfoFor = b.id;
+      /* 记入书籍元数据，章号/章数扣掉这个非正文首章（与 openBook 同一判据） */
+      try {
+        if (b.infoHead !== true) {
+          BF.store.mutate(BF.store.K.BOOKS_META, function (arr) {
+            (arr || []).forEach(function (x) { if (x && x.id === b.id) x.infoHead = true; });
+            return arr;
+          });
+          b.infoHead = true;
+          if (BF.reader.state.book && BF.reader.state.book.id === b.id) BF.reader.state.book.infoHead = true;
+        }
+      } catch (e) {}
       if (BF.appState.drawerTabName === 'toc') BF.reader.renderTOC(c);
     }).catch(function (e) { BF.err.report('toc.infoProbe', e); });
   }
@@ -182,7 +193,7 @@ BF.reader.renderTOC = function (c) {
     /* F-04：文首信息块在第 0 章时，目录里如实标注「（信息页·非正文）」——
        正文留在原章不删不跳过（零丢字硬约束），只把label说明白，别让用户以为是漏章。 */
     const label = (i === 0 && BF.reader.state.bookInfoFor === b.id)
-      ? '书籍信息（非正文）' : (t || ('第' + (i + 1) + '章'));
+      ? '书籍信息（非正文）' : (t || ('第' + BF.library.chapNo(i, b, titles) + '章'));
     const vm = label.match(VOL_RE);
     if (vm) { curGroup = { vol: label, items: [] }; groups.push(curGroup); }
     else { if (!curGroup) { curGroup = { vol: '', items: [] }; groups.push(curGroup); } curGroup.items.push({ i: i, label: label }); }
@@ -280,7 +291,7 @@ BF.reader.renderTOC = function (c) {
   };
   c.innerHTML = '<input class="input" id="toc-filter" placeholder="过滤目录（输入关键词）..." style="width:100%;margin-bottom:8px" data-toc-filter/>' +
     '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">' +
-    '<span class="u-meta-11" >共 ' + (titles.length - (_isPseudo ? 1 : 0)) + ' 章 · 当前第 ' + Math.max(1, cur + 1 - (_isPseudo ? 1 : 0)) + ' 章</span>' +
+    '<span class="u-meta-11" >共 ' + BF.library.chapTotal(titles.length, b) + ' 章 · 当前第 ' + BF.library.chapNo(cur, b, titles) + ' 章</span>' +
     '<span style="display:flex;gap:6px">' +
     '<button class="btn btn-xs" id="toc-manage" title="手动合并/拆分/改名章节">✎分章</button>' +
     '<button class="btn btn-xs" id="toc-locate" title="滚动到当前阅读的章节">回到当前位置</button></span></div>';
@@ -621,10 +632,15 @@ BF.reader.searchAll = (function () {
               _groups[r.idx].push(r);
             });
             const _titles = BF.reader.state.bookTitles || [];
-            box2.innerHTML = '<div class="search-count">共 ' + _n + ' 处 · ' + _order.length + ' 章</div>' +
+            /* F-19：封顶时头里写「共 200 处」与底部「实际可能更多」自相矛盾 —— 封顶改「已显示 N 处（上限 200，可能更多）」，
+               未封顶才说「共」。两处口径同源于 capped（out.length >= SEARCH_CAP），不再各写各的。 */
+            const _head = capped
+              ? ('已显示 ' + _n + ' 处（上限 ' + SEARCH_CAP + '，可能更多）· ' + _order.length + ' 章')
+              : ('共 ' + _n + ' 处 · ' + _order.length + ' 章');
+            box2.innerHTML = '<div class="search-count">' + _head + '</div>' +
               _order.map(function (ci, gi) {
                 const list = _groups[ci];
-                const ct = BF.dom.esc(_titles[ci] || ('第' + (ci + 1) + '章'));
+                const ct = BF.dom.esc(_titles[ci] || ('第' + BF.library.chapNo(ci, BF.reader.state.book, _titles) + '章'));
                 return '<div class="search-group">' +
                   '<button type="button" class="search-group__head" data-sg-toggle="' + ci + '" aria-expanded="' + (gi === 0 ? 'true' : 'false') + '">' +
                     '<span class="search-group__t">' + ct + '</span><span class="search-group__n">' + list.length + ' 处</span>' +

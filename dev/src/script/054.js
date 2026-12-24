@@ -143,6 +143,36 @@ BF.library.downloadBook = async function (id) {
   } catch (e) { BF.err.report('downloadBook', e); BF.noti.error('导出失败'); return false; }
 };
 
+/* 全书 Markdown 导出（H2）：与 downloadBook（TXT）同一读章口径，
+   区别只在格式：书名成一级标题、每章成二级标题、正文原样保留（不加缩进/不转义），
+   便于直接丢进 Obsidian/Typora 或静态站点。缺章计数与回执口径同 TXT 导出一致。 */
+BF.library.downloadBookMarkdown = async function (id) {
+  const books = BF.store.lsGetArray(BF.store.K.BOOKS_META, []);
+  const b = books.find(x => x && x.id === id);
+  if (!b) return false;
+  BF.noti.info('正在导出《' + b.title + '》Markdown...', { silent: true });
+  try {
+    const titles = await BF.library.getChapterTitles(id);
+    const _d = new Date();
+    const _date = _d.getFullYear() + '-' + String(_d.getMonth() + 1).padStart(2, '0') + '-' + String(_d.getDate()).padStart(2, '0');
+    let md = '# ' + (b.title || '未命名') + '\n\n';
+    if (b.author) md += '> 作者：' + b.author + '\n';
+    md += '> 导出：北风阅读器 · ' + _date + ' · ' + (b.totalChapters || 0) + ' 章\n\n---\n\n';
+    let _miss = 0;
+    for (let i = 0; i < (b.totalChapters || 0); i++) {
+      const title = (titles && titles[i]) || '第' + (i + 1) + '章';
+      const r = await BF.library.exportChapterText(b, i, title);
+      if (!r.ok) _miss++;
+      md += '## ' + title + '\n\n' + String(r.text || '') + '\n\n';
+    }
+    const _safe = (BF.sanitizeFilename ? BF.sanitizeFilename(b.title || '未命名') : (b.title || '未命名'));
+    const _ok = await BF.exportBlob(_safe + '.md', md, { mime: 'text/markdown;charset=utf-8' });
+    if (_ok && _miss) BF.noti.warn('已导出《' + b.title + '》Markdown，但有 ' + _miss + ' 章正文没读到（文件里只有章名）');
+    else if (_ok) BF.noti.success('已导出《' + b.title + '》Markdown（' + (b.totalChapters || 0) + ' 章）');
+    return !!_ok;
+  } catch (e) { BF.err.report('downloadBookMarkdown', e); BF.noti.error('导出 Markdown 失败'); return false; }
+};
+
 /* ============================================================
    北风 · library 域增强：导入进度 / 拖拽 / 剪贴板 / URL / 标签
    （缺失的 3 项新增导入通道）

@@ -1,6 +1,6 @@
 # 北风
 
-北风是离线优先的长文、小说阅读器。书架、阅读、笔记、听书和 AI 研读都在一个 HTML 文件里，不用安装，也不用注册。代码、样式和逻辑都在这一个文件里，约 5.7 万行、3.3 MB，运行时没有依赖。
+北风是离线优先的长文、小说阅读器。书架、阅读、笔记、听书和 AI 研读都在一个 HTML 文件里，不用安装，也不用注册。代码、样式和逻辑都在这一个文件里，约 5.8 万行、3.4 MB，运行时没有依赖。
 
 书、进度、划线、笔记、生词本和设置默认只存在本机浏览器；用启动器打开时，会整份镜像到本机 `data/` 目录。程序里没有内置服务器地址；除 AI 研读会把所选片段发给你配置的服务商外，正文没有外发路径。
 
@@ -60,7 +60,7 @@ Windows 绿色免安装版和安装版都有，按你的习惯挑：
 
 ## 快速开始
 
-完整程序只有一个文件：[`北风V0.0.1-rc.html`](北风V0.0.1-rc.html)（约 3.3 MB）。
+完整程序只有一个文件：[`北风V0.0.1-rc.html`](北风V0.0.1-rc.html)（约 3.4 MB）。
 
 建议直接下载绿色免安装版：到 [Releases](https://github.com/jugu513/beifeng-reader/releases) 下载 [`V0.0.1-rc-Windows-Green-Portable.zip`](https://github.com/jugu513/beifeng-reader/releases/download/v0.0.1-rc/V0.0.1-rc-Windows-Green-Portable.zip)（绿色免安装版），解压后双击 `一键启动北风.bat`。它自带运行时，不依赖本机 Python 或 Node，也不写注册表。安装版适合需要开始菜单和桌面图标的场景。
 
@@ -201,9 +201,9 @@ dev/                    开发者区（源码与工具，使用者不用管）
 
 ```bash
 md5sum 北风V0.0.1-rc.html
-# 期望：4ba8ee02b09a4550675c0847b0f63c54
+# 期望：e45da9ac2204696d5025afc86578efdb
 wc -lc 北风V0.0.1-rc.html
-# 期望：57650 行 / 3497554 字节
+# 期望：58383 行 / 3551154 字节
 ```
 
 程序完整时，仓库根的 `北风V0.0.1-rc.html` 与 `index.html` 字节完全相同；`dev/` 里的契约副本由 `selfcheck` 自动验证。
@@ -211,9 +211,8 @@ wc -lc 北风V0.0.1-rc.html
 ## 改代码
 
 想直接接着开发、不必先 clone：到 [Releases](https://github.com/jugu513/beifeng-reader/releases) 下载
-[`beifeng-full-project-1218.zip`](https://github.com/jugu513/beifeng-reader/releases/download/v0.0.1-rc/beifeng-full-project-1218.zip)
-——完整工作副本，含源码、工具链、测试和 git 历史（解压即 `git status` 干净），
-包内《接手开发说明.md》写了验证与构建流程。
+[`beifeng-full-project-1224.zip`](https://github.com/jugu513/beifeng-reader/releases/download/v0.0.1-rc/beifeng-full-project-1224.zip)
+——完整工作副本，含源码、工具链、测试和 git 历史，包内《接手开发说明.md》写了验证与构建流程。
 
 唯一编辑源是 `dev/src/`：
 
@@ -231,7 +230,7 @@ node dev/tool/build.mjs      # src/ → 母本
 node dev/tool/deploy.mjs     # 母本 → 其余三份（dev 根双生 + 仓库根发布两份）
 ```
 
-`dev/tool/` 里是一套只读检查和验收脚本。常用的是 `node dev/tool/selfcheck.mjs`：它会从 `dev/src/` 重新构建母本，检查四份成品字节一致，跑 12 道闸门（gate-v2 内含 18 道结构判据）和 2000 余条行为回归（126 套），最后给出能不能交付的结论。日常快速自查用 `node dev/tool/selfcheck.mjs --quick`。细节见 [dev/tool/README.md](dev/tool/README.md)，架构见 [dev/docs/ARCHITECTURE.md](dev/docs/ARCHITECTURE.md)。
+`dev/tool/` 里是一套只读检查和验收脚本。常用的是 `node dev/tool/selfcheck.mjs`：它会从 `dev/src/` 重新构建母本，检查四份成品字节一致，跑 12 道闸门（gate-v2 内含 18 道结构判据）和 2400 余条行为回归（146 套），最后给出能不能交付的结论。日常快速自查用 `node dev/tool/selfcheck.mjs --quick`。细节见 [dev/tool/README.md](dev/tool/README.md)，架构见 [dev/docs/ARCHITECTURE.md](dev/docs/ARCHITECTURE.md)。
 
 本地预览服务（开发者用）：`node dev/tool/serve.mjs 8791`。
 
@@ -251,7 +250,7 @@ node dev/tool/deploy.mjs     # 母本 → 其余三份（dev 根双生 + 仓库�
 
 - 数据默认只在这台设备，没有云同步。换设备要自己拷 `data/` 目录或导出再导入。
 - 用启动器打开时数据镜像到目录，清浏览器缓存后能自动恢复；直接双击 HTML 或在线版没有这层保护，清缓存会丢。
-- 文件约 3.3 MB，首屏会有很短的解析时间。
+- 文件约 3.4 MB，首屏会有很短的解析时间。
 - 在线语音需要本机转发器和你自己配置的凭据；不配置就只有本地语音。
 - AI 默认走已配备的免费模型，无需注册或填写；免费档之外的模型需要自己配。免费档仅提供基础能力，额度由服务商流控限制。正文会发给所选的服务商，介意者可以在设置里停用 AI。
 - 目录镜像以浏览器为运行时真源，防抖写盘；异常退出可能漏掉最后一两秒的改动，重要节点可以用程序自带的备份。
@@ -266,4 +265,4 @@ MIT。做点什么都行，留个出处就好。
 
 ## English
 
-**Beifeng** is an offline-first novel reader shipped as one self-contained HTML file (about 57k lines, 3.3 MB, no runtime dependencies). Download `北风V0.0.1-rc.html` and open it; that is the whole program. On Windows, `启动北风.bat` starts a loopback-only local server, mirrors books, notes and settings into a `data/` folder next to the package, and provides a same-origin proxy for the built-in free model, presented as **Beifeng Built-in**. It is provisioned out of the box — nothing to enter or configure. An **AI assistant** menu entry opens a full-width Agent panel that can search the book, jump chapters, take notes and adjust settings; writes ask for confirmation. AI study sends the selected excerpt to the provider you choose; without AI, text stays local. You can also point it at any OpenAI-compatible endpoint of your own. The data folder can be moved with `BEIFENG_DATA_DIR` or a `data-dir.txt`. `校验文件.bat` checks the download against the official MD5. Source lives in `dev/src/`; `node dev/tool/selfcheck.mjs` verifies a checkout. MIT licensed.
+**Beifeng** is an offline-first novel reader shipped as one self-contained HTML file (about 58k lines, 3.4 MB, no runtime dependencies). Download `北风V0.0.1-rc.html` and open it; that is the whole program. On Windows, `启动北风.bat` starts a loopback-only local server, mirrors books, notes and settings into a `data/` folder next to the package, and provides a same-origin proxy for the built-in free model, presented as **Beifeng Built-in**. It is provisioned out of the box — nothing to enter or configure. An **AI assistant** menu entry opens a full-width Agent panel that can search the book, jump chapters, take notes and adjust settings; writes ask for confirmation. AI study sends the selected excerpt to the provider you choose; without AI, text stays local. You can also point it at any OpenAI-compatible endpoint of your own. The data folder can be moved with `BEIFENG_DATA_DIR` or a `data-dir.txt`. `校验文件.bat` checks the download against the official MD5. Source lives in `dev/src/`; `node dev/tool/selfcheck.mjs` verifies a checkout. MIT licensed.

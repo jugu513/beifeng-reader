@@ -5,15 +5,15 @@ BF.library.getChapterText = async function (book, idx) {
      就会自动跳过图片书，也不用为每一页图片白做一次 IDB 读。取图走 getChapterImage。 */
   if (book && book.img) return '';
   try {
-    /* 命中章节预取缓存（LRU，最多 9 章）：省去一次 IDB 读 + gzip 解压 */
-    const _pk = book.id + '_' + idx;
+    /* 命中章节预取缓存（LRU，上限 BF.CONFIG.CHAPTER_CACHE_MAX）：省去一次 IDB 读 + gzip 解压 */
+    const _pk = BF.store.chapId(book.id, idx);
     if (BF.reader && BF.reader.__prefetched && BF.reader.__prefetched[_pk] != null) {
       /* 命中时刷新访问序（真 LRU：最近访问的移到队尾，淘汰最久未访问）。
          命中不刷新就退化成 FIFO，冷门章会长期占缓存。 */
       if (BF.reader.__prefetchTouch) BF.reader.__prefetchTouch(_pk);
       return BF.reader.__prefetched[_pk];
     }
-    const item = await BF.store.idbGet(BF.store.K.CHAPTERS, book.id + '_' + idx);
+    const item = await BF.store.idbGet(BF.store.K.CHAPTERS, BF.store.chapId(book.id, idx));
     if (item) {
       if (item.content == null) {
         /* content 缺失（旧数据/异常写入）不得静默返回空串——整章会显示空白，
@@ -27,7 +27,7 @@ BF.library.getChapterText = async function (book, idx) {
       }
     }
   } catch (e) { BF.err.report('getChapter.idb', e); }
-  const ls = BF.store.lsGet('chap_' + book.id + '_' + idx, null);
+  const ls = BF.store.lsGet(BF.store.chapLsKey(book.id, idx), null);
   if (!ls) {
     /* 第三读层：OPFS 分批正文（写侧见 __putChapters.putBatchLayers），实现单源 _readOpfsChapter */
     const _op = await BF.library._readOpfsChapter(book.id, idx);
@@ -42,7 +42,7 @@ BF.library.getChapterText = async function (book, idx) {
    也就不必把「LS 里只有空正文」当成图片读失败来报警。 */
 BF.library.getChapterImage = async function (book, idx) {
   try {
-    const item = await BF.store.idbGet(BF.store.K.CHAPTERS, book.id + '_' + idx);
+    const item = await BF.store.idbGet(BF.store.K.CHAPTERS, BF.store.chapId(book.id, idx));
     if (item && item.img) return item.img;
   } catch (e) { BF.err.report('getChapterImage.idb', e); }
   try {

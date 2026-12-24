@@ -62,7 +62,7 @@ BF.library.__putChapters = async function (id, chapters, onProgress) {
         for (let k = 0; k < part.length; k++) {
           BF.store.wstats.bump('ls:chapters', 'tries');
           const _raw = rawSlice && rawSlice[k] && rawSlice[k].content != null ? rawSlice[k].content : '';
-          if (BF.store.lsSet('chap_' + id + '_' + (offset + k), _raw) !== true) { BF.store.wstats.bump('ls:chapters', 'fails'); lsAll = false; }
+          if (BF.store.lsSet(BF.store.chapLsKey(id, offset + k), _raw) !== true) { BF.store.wstats.bump('ls:chapters', 'fails'); lsAll = false; }
         }
         return lsAll ? 'ls' : null;
       } catch (e) { BF.err.report('putChapters.ls:' + id + ':' + offset, e); return null; }
@@ -191,7 +191,7 @@ BF.library.__putChapters = async function (id, chapters, onProgress) {
         else await BF.store.idbDelete(BF.store.K.CHAPTERS, recId);
       } catch (e2) { BF.err.report('import.rollback.idb', e2); }
     }
-    for (const idx of writtenLs) { try { BF.store.lsRemove('chap_' + id + '_' + idx); } catch (e3) { BF.err.report('import.rollback.ls', e3); } }
+    for (const idx of writtenLs) { try { BF.store.lsRemove(BF.store.chapLsKey(id, idx)); } catch (e3) { BF.err.report('import.rollback.ls', e3); } }
     /* 分批正文失败前可能已落了几批 OPFS 文件：只回滚 IDB/LS 会把它们留成孤儿 */
     try { await BF.library._dropOpfsBook(id); } catch (e4) { BF.log.warn('入库回滚时清理 OPFS 失败：' + (e4 && e4.message)); }
     throw e;
@@ -204,7 +204,7 @@ BF.library.__lsFallback = function (id, chapters) {
      而不是上架一本点开全空的书。 */
   if (chapters.some(function (c) { return c && c.img; })) return false;
   let ok = true;
-  chapters.forEach(function (c, i) { if (!BF.store.lsSet('chap_' + id + '_' + i, c.content)) ok = false; });
+  chapters.forEach(function (c, i) { if (!BF.store.lsSet(BF.store.chapLsKey(id, i), c.content)) ok = false; });
   return ok;
 };
 

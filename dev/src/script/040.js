@@ -44,6 +44,16 @@ BF.BOOK_ACTIONS = [
     ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>',
     /* 导出只读、无可撤对象 ⇒ 不传 undo，但确认与失败提示仍走同一条通道 */
     run: function (id) { BF.act.run('导出 TXT', function () { BF.library.downloadBook(id); }); } },
+  { id: 'epub', label: '导出 EPUB', onCard: false,
+    ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>',
+    /* 只读导出：不传 undo；单飞与失败回执仍走 BF.act.run 同一条通道 */
+    run: function (id) { BF.act.run('导出 EPUB', function () { BF.library.downloadBookEpub(id); }, { once: true }); } },
+  { id: 'ankicard', label: '导出 Anki 卡片', onCard: false,
+    ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="5" width="18" height="14" rx="2"></rect><line x1="7" y1="10" x2="17" y2="10"></line><line x1="7" y1="14" x2="13" y2="14"></line></svg>',
+    run: function (id) { BF.act.run('导出 Anki 卡片', function () { BF.library.exportAnkiCards(id); }, { once: true }); } },
+  { id: 'exportmd', label: '导出 Markdown', onCard: false,
+    ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="8" y1="13" x2="16" y2="13"></line><line x1="8" y1="17" x2="13" y2="17"></line></svg>',
+    run: function (id) { BF.act.run('导出 Markdown', function () { BF.library.downloadBookMarkdown(id); }); } },
   { id: 'trash',  label: '移入回收站', onCard: false, danger: true, op: '删除书籍',
     ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>',
     /* 软删本身即逆操作（恢复入口在回收站面板）⇒ 不传 undo */
@@ -412,14 +422,15 @@ BF.app.renderBookshelf = function (opts) {
       const progress = Math.round(_frac * 100);
       const _state = BF.library.shelfState(b, _rec);
       const _stateText = _state === 'done' ? '读完' : (_state === 'reading' ? '在读' : '未读');
-      /* 进度环：周长 2πr（r=13）= 81.68；只画弧，文字进度另在 meta 行里给（不只靠颜色编码）。
+      /* 进度环：弧长取自 BF.util.ringDash（周长 2πr、r=13 的唯一实现）；
+         只画弧，文字进度另在 meta 行里给（不只靠颜色编码）。
          未读（new）不挂空环：0 长度 dash 配 round linecap 会在封面右下角留下一个孤立圆点，
          而「0%」本就是无用信息。让「有环」本身成为「读过」的信号，和 quality 行
          「只报需要看的事」的克制一致。 */
       const _ring = _state === 'new' ? '' :
         '<span class="shelf-ring" aria-hidden="true"><svg viewBox="0 0 32 32">' +
         '<circle class="ring-bg" cx="16" cy="16" r="13"></circle>' +
-        '<circle class="ring-fg" cx="16" cy="16" r="13" stroke-dasharray="' + (81.68 * progress / 100).toFixed(1) + ' 81.7"></circle>' +
+        '<circle class="ring-fg" cx="16" cy="16" r="13" stroke-dasharray="' + BF.util.ringDash(progress) + '"></circle>' +
         '</svg></span>';
       const sel = BF.appState.selectedBooks.has(b.id) ? ' checked' : '';
       const flags = (b.wish ? '<span class="flag flag-wish" title="想读">想读</span>' : '') +

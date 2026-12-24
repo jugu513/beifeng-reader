@@ -36,6 +36,34 @@ BF.reader.openBook = async function (id) {
     if (_myOpen === BF.reader.state.openSeq) BF.reader.state.bookTitles = _titles;   /* 代际闸门，防并发开书书名串台 */
     const _t0 = _titles[0];
     const _isPseudo = BF.library.isPseudoHead(_t0, b && b.title);
+    /* 把「首章是否伪章」写回书籍元数据：书架、继续按钮、笔记导出这些地方读不到章标题，
+       只拿得到 books_meta，靠这一次缓存才能给出真实章号（B2）。值没变就不写。 */
+    try {
+      if (b && b.pseudoHead !== _isPseudo) {
+        BF.store.mutate(BF.store.K.BOOKS_META, function (arr) {
+          (arr || []).forEach(function (x) { if (x && x.id === id) x.pseudoHead = _isPseudo; });
+          return arr;
+        });
+        b.pseudoHead = _isPseudo;
+      }
+    } catch (e) { BF.log && BF.log.warn('伪章标记写回失败：' + (e && e.message)); }
+    /* 书籍信息块首章（站点导出 TXT 开头的元信息页）同样不是正文章：探一次首章文本，
+       是信息块就写回 books_meta.infoHead，章号/章数统一扣掉它（第三轮 B2）。 */
+    try {
+      let _isInfo = !!(b && b.infoHead === true);
+      /* 只在「没探过」（字段 undefined）时读一次首章文本；探过写成 false 就不重复读 IDB */
+      if (!_isPseudo && _titles.length > 1 && b && b.infoHead === undefined && BF.library.isBookInfoBlock) {
+        const _t0txt = await BF.library.getChapterText(b, 0);
+        _isInfo = BF.library.isBookInfoBlock(_t0txt);
+      }
+      if (b && b.infoHead !== _isInfo) {
+        BF.store.mutate(BF.store.K.BOOKS_META, function (arr) {
+          (arr || []).forEach(function (x) { if (x && x.id === id) x.infoHead = _isInfo; });
+          return arr;
+        });
+        b.infoHead = _isInfo;
+      }
+    } catch (e) { BF.log && BF.log.warn('信息块标记写回失败：' + (e && e.message)); }
     if (BF.appState.currentChapterIdx === 0 && _isPseudo && (b.totalChapters || _titles.length) > 1) {
       BF.appState.currentChapterIdx = 1;
     }

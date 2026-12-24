@@ -97,6 +97,7 @@ BF.tts.toggle = function () {
   else BF.tts.resume();
 };
 BF.tts.stop = function (opts) {
+  try { if (BF.tts.stab && BF.tts.stab.firstPacketCancel) BF.tts.stab.firstPacketCancel(); } catch (e) {}
   BF.tts._saveSessionFlush();   /* 停止边界立刻回写句号（防抖窗口内停的也算） */
   BF.tts._clearSleep();
   BF.tts.stab.watchdogStop();   /* 心跳监测随播放停止 */

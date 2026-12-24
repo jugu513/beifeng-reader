@@ -212,7 +212,9 @@ BF.epub = {
       const data = files[path];
       if (!data) continue;
       const html = td.decode(data);
-      let text = this._html2Text(html);
+      /* <head>（含 <title>）不进正文：否则 .xhtml 的 <title>第二章</title> 会被抽成首行「第二章」，
+         与 h1「第二章 落雨」拼成「第二章 第二章 落雨」，下面那行「首行恰是标题」的去重也就对不上号了。 */
+      let text = this._html2Text(html.replace(/<head[\s\S]*?<\/head>/i, ''));
       if (!text) continue;
       const head = (html.match(/<h[1-3][^>]*>([\s\S]*?)<\/h[1-3]>/) || [])[1];
       const cTitle = tocMap[path] || (head ? this._clean(head) : '') || ('第 ' + (chapters.length + 1) + ' 章');

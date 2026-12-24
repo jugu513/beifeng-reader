@@ -413,9 +413,25 @@ BF.enh.exportBookText = async function (b) {
   return text;
 };
 BF.enh.exportAllBooks = async function (asZip) {
+  /* 单飞：同一时刻只跑一份导出。菜单项 / 命令 / DSL 都不经过按钮，
+     按钮 disable 拦不住；两份同时跑会各弹一次保存框、把同一批书导两遍，
+     进度摘要也会互相覆盖成「N/N」。 */
+  if (BF.enh._exportAllBusy) { BF.noti.info('导出已在进行中，等这一轮结束'); return; }
   const books = BF.store.lsGetArray(BF.store.K.BOOKS_META, []);
   if (!books.length) { BF.noti.warn('书架为空'); return; }
-  BF.noti.info('正在导出 ' + books.length + ' 本书...', { silent: true });   /* 过程话不入历史，见 downloadBook 同条注释 */
+  BF.enh._exportAllBusy = true;
+  /* 长操作登记进 BF.jobs：顶栏任务芯片出现、任务中心能看「已导到第几本」，
+     并能点「取消」中止（取消凭据就是 jobs.abort 调的 ctrl.abort）。
+     ctrl.aborted 由本函数在每本书的边界处检查 —— 正在写的那本是原子的，不撕半本。 */
+  const _ctrl = { aborted: false, abort: function () { this.aborted = true; } };
+  const _n = books.length;
+  let _jobId = null;
+  try { if (BF.jobs && BF.jobs.begin) _jobId = BF.jobs.begin(asZip ? '导出全部书籍（ZIP）' : '导出全部书籍（TXT）', { kind: 'io', ctrl: _ctrl, detail: '0 / ' + _n }); } catch (e0) { _jobId = null; }
+  /* BF.jobs 只是进度/取消的可见性设施，它抛异常不该拖垮导出本身；
+     但静默吞掉就分不清「取消点了没生效」是运维台侧还是导出侧的问题，统一留一条 warn。 */
+  const _jobWarn = function (what, e) { if (BF.log && BF.log.warn) BF.log.warn('导出任务的' + what + '调用失败：' + ((e && e.message) || e)); };
+  const _step = function (done) { try { if (_jobId && BF.jobs && BF.jobs.setDetail) BF.jobs.setDetail(_jobId, done + ' / ' + _n); } catch (e) { _jobWarn('setDetail', e); } };
+  BF.noti.info('正在导出 ' + _n + ' 本书...', { silent: true });   /* 过程话不入历史，见 downloadBook 同条注释 */
   try {
     if (asZip) {
       /* 真 ZIP：全部书籍打成一个包，避免逐个下载弹出的 N 个保存对话框 */
@@ -424,8 +440,9 @@ BF.enh.exportAllBooks = async function (asZip) {
       /* 同名书名不去重会写成两个同名条目，解压时后者盖掉前者：三本进包、两本出包，
          且不报错。基名撞上就加序号，并在完成提示里说明改过几个。 */
       const _usedNames = new Set();
-      let _renamed = 0;
+      let _renamed = 0, _built = 0;
       for (const b of books) {
+        if (_ctrl.aborted) break;   /* 取消：已打包的这本留着不算，整包不再生成 */
         const text = await BF.enh.exportBookText(b);
         /* 文件名口径与单本下载统一走 BF.sanitizeFilename（054.js）：它除了非法字符、
            还处理控制字符、前导点与超长后缀保留。原来 ZIP 内自写一套清洗，
@@ -436,21 +453,42 @@ BF.enh.exportAllBooks = async function (asZip) {
         if (_name !== _safe) _renamed++;
         _usedNames.add(_name);
         files.push({ name: _name + '.txt', data: enc.encode(text) });
+        _step(++_built);
+      }
+      if (_ctrl.aborted) {
+        if (BF.jobs && BF.jobs.abort && _jobId) { try { BF.jobs.abort(_jobId); } catch (e) { _jobWarn('abort', e); } _jobId = null; }
+        BF.noti.info('已取消导出（ZIP）：未生成压缩包，已处理 ' + _built + ' / ' + _n + ' 本');
+        return;
       }
       const blob = BF.zip.pack(files);
       const _saved = await BF.zip.save(blob, '北风书架-' + new Date().toISOString().slice(0, 10) + '.zip');
-      if (_saved) BF.noti.success('已打包导出 ' + books.length + ' 本书（ZIP）' + (_renamed ? '，同名 ' + _renamed + ' 本已加序号' : ''));
+      if (_saved) BF.noti.success('已打包导出 ' + _n + ' 本书（ZIP）' + (_renamed ? '，同名 ' + _renamed + ' 本已加序号' : ''));
     } else {
       /* 按每本的真实落盘结果计数：downloadBook 在用户取消保存选择器或失败时
          返回 false，原来无条件报「已批量导出 N 本」与实际导出的数量矛盾。 */
-      let _done = 0;
+      let _done = 0, _seen = 0;
       for (const b of books) {
+        if (_ctrl.aborted) break;
         try { if (await BF.library.downloadBook(b.id)) _done++; } catch (e) { BF.err.report('exportAll.one', e); }
+        _step(++_seen);
       }
-      if (_done === books.length) BF.noti.success('已批量导出 ' + _done + ' 本书');
-      else if (_done > 0) BF.noti.warn('已导出 ' + _done + ' 本，另有 ' + (books.length - _done) + ' 本取消或失败');
+      /* 取消与「全部导完」两种结局分开报：取消时不能报「已批量导出 N 本」，
+         也不能报「都取消了」，要给出「做到第几本停的」这个事实。 */
+      if (_ctrl.aborted) {
+        BF.noti.info('已取消导出：已导出 ' + _done + ' 本，剩余 ' + (_n - _seen) + ' 本未处理');
+      } else if (_done === _n) BF.noti.success('已批量导出 ' + _done + ' 本书');
+      else if (_done > 0) BF.noti.warn('已导出 ' + _done + ' 本，另有 ' + (_n - _done) + ' 本取消或失败');
       else BF.noti.error('没有书导出成功（可能都取消了保存）');
     }
-  } catch (e) { BF.err.report('exportAllBooks', e); BF.noti.error('导出失败'); }
+    /* 取消要记成 aborted 而不是 done：任务中心的终态是给「这次跑成没跑成」的答案，
+       取消了却写「已完成」会让运维台/芯片读数与用户看到的结果相反。 */
+    if (_jobId && BF.jobs && BF.jobs.abort && _ctrl.aborted) { try { BF.jobs.abort(_jobId); } catch (e) { _jobWarn('abort', e); } _jobId = null; }
+    if (_jobId && BF.jobs && BF.jobs.end) { try { BF.jobs.end(_jobId); } catch (e) { _jobWarn('end', e); } _jobId = null; }
+  } catch (e) {
+    if (_jobId && BF.jobs && BF.jobs.fail) { try { BF.jobs.fail(_jobId, e); } catch (e2) { _jobWarn('fail', e2); } _jobId = null; }
+    BF.err.report('exportAllBooks', e); BF.noti.error('导出失败');
+  } finally {
+    BF.enh._exportAllBusy = false;
+  }
 };
 

@@ -92,6 +92,8 @@ BF.reader.closeReader = function () {
   try { BF.tts && BF.tts.stop && BF.tts.stop(); } catch (e) {}
   try { BF.mr && BF.mr.destroy && BF.mr.destroy(); } catch (e) {}
   try { BF.reader.clearPrefetch && BF.reader.clearPrefetch(); } catch (e) {}
+  /* 选区工具条浮层不随离场清理会跨页残留、回书架后仍遮挡正文；关书时一并收起并清备份。 */
+  try { BF.reader.hideSel && BF.reader.hideSel(); BF.reader.clearSelState && BF.reader.clearSelState(); } catch (e) {}
   BF.app.go('bookshelf');
 };
 

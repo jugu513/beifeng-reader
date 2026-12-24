@@ -132,17 +132,21 @@ BF.enh.v4 = (function () {
     const _st = _rs[bid] || {};
     if (typeof _st.currentChapter === 'number') b.currentChapter = _st.currentChapter;
     const total = b.totalChapters || 1;
-    const done = Math.min((b.currentChapter || 0) + 1, total);
-    const pct = Math.round(done / total * 100);
-    /* 估算剩余：按 350 字/分钟的中速朗读-默读之间值 */
-    const remainWords = Math.max(0, (b.wordCount || 0) * (1 - done / total));
-    chip.innerHTML = '全书 <b>' + pct + '%</b> · 约剩 ' + fmtDur(remainWords / 350);
+    /* 伪章（书籍信息/扉页）不占章数：进度分子分母都扣掉它（B2，pseudoHead 由 openBook 缓存） */
+    const _off = BF.library.pseudoOffset ? BF.library.pseudoOffset(null, b) : 0;
+    const _ct = BF.library.chapTotal ? (BF.library.chapTotal(total, b) || total) : total;
+    const done = Math.min(Math.max(0, (b.currentChapter || 0) + 1 - _off), _ct);
+    const pct = Math.round(done / _ct * 100);
+    /* 估算剩余：与 066.js 同口径的默认中速 300 字/分钟（此前这里写死 350，同屏两套速度） */
+    const wpm = (BF.reader && BF.reader._WPM_DEFAULT) || 300;
+    const remainWords = Math.max(0, (b.wordCount || 0) * (1 - done / _ct));
+    chip.innerHTML = '全书 <b>' + pct + '%</b> · 预计约剩 ' + fmtDur(remainWords / wpm);
   }
   function mountBookProg() {
     if (document.getElementById('v4-bookprog')) return true;
     const nav = document.querySelector('#page-reader .reader-bottom .nav');
     if (!nav) return false;
-    nav.insertAdjacentHTML('afterend', '<span class="v4-chip" id="v4-bookprog" title="按 350 字/分钟估算"></span>');
+    nav.insertAdjacentHTML('afterend', '<span class="v4-chip" id="v4-bookprog" title="按 300 字/分钟估算"></span>');
     updateBookProg();
     return true;
   }
@@ -262,7 +266,7 @@ BF.enh.v4 = (function () {
     const hls = (store().lsGet(K.HIGHLIGHTS, []) || []).filter(function (x) { return x && x.bookId === bid; });
     const notes = (store().lsGet(K.NOTES, []) || []).filter(function (x) { return x && x.bookId === bid; });
     if (!bms.length && !hls.length && !notes.length) { BF.noti.warn('本书还没有书签、划线或笔记'); return; }
-    const ch = function (i) { return '第' + ((i || 0) + 1) + '章'; };
+    const ch = function (i) { return '第' + BF.library.chapNo(i, b) + '章'; };   /* 真实章号（B2） */
     let md = '# 《' + title + '》阅读笔记\n\n导出时间：' + new Date().toLocaleString('zh-CN') + '\n';
     if (bms.length) {
       md += '\n## 书签（' + bms.length + '）\n\n';
@@ -408,7 +412,7 @@ BF.enh.v4 = (function () {
     const b = id && (store().lsGet(store().K.BOOKS_META, []) || []).find(function (x) { return x && x.id === id; });
     if (b) {
       btn.textContent = '继续《' + (b.title.length > 8 ? b.title.slice(0, 8) + '…' : b.title) + '》';
-      btn.title = '第 ' + ((b.currentChapter || 0) + 1) + '/' + (b.totalChapters || '?') + ' 章';
+      btn.title = '第 ' + BF.library.chapNo(b.currentChapter || 0, b) + '/' + (BF.library.chapTotal(b.totalChapters, b) || '?') + ' 章';
     } else {
       /* 灰着的按钮仍写着「继续上次」= 骗用户有个位置可以继续。
          分两种实话：架上有书但没读过 / 连书都没有。 */

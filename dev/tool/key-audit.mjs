@@ -5,19 +5,15 @@
      ② 形状归类 —— 形态相同不代表性质相同（32 位十六进制既可能是密钥也可能是 md5），
         能机器归类的只有：EDGE 公开协议常量、与母本同源的常量、名称形状、人工名单放行的键名、
         标准 base64 字母表、纯十六进制且上下文当摘要叙述的串；其余一律「待判读」并让退出码变红。
-   这一轮实测：母本与双生 0 命中（内置密钥确已清零）。
-
-   墓碑（2026-12-17）：--staged 原先还扫 pre/baseline-v0.4.3.txt —— 那是「内置服务商密钥
-   还在 PROVIDERS 行里」年代的存档。该文件从未入库，每次都被「文件不存在则跳过」静默略过，
-   从未真正参与判定；真正硬的判据一直是 keys.local.txt 的逐字节比对（见下 ARCHIVE）。
-   既然它既不生效又误导（让人以为有一层基线判定在守），本轮删除该条目。
-   密钥核对以「形状归类 + keys.local.txt 逐字节比对」两层为准，不再有第三层基线。
+   这一轮实测：母本与双生 0 命中（内置密钥确已清零），pre/baseline-v0.4.3.txt 命中 7 家
+   —— 它是「内置服务商密钥还在 PROVIDERS 行里」那个年代的存档，外发必须用 strip-keys 的剥离副本。
 
    用法：node tool/key-audit.mjs [文件…]     缺省 = 母本
-         node tool/key-audit.mjs --staged    扫 tool/ + 根目录母本双生 + 配套文档 */
+         node tool/key-audit.mjs --staged    扫 tool/ + pre/baseline + 根目录母本双生 + 配套文档 */
 import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT, TXT } from './patch.mjs';
+const BASELINE = path.join(ROOT, 'pre', 'baseline-v0.4.3.txt');
 const DOCS = ['北风-背景与决策档-2026-10-29.md', 'REMAINING.md', 'comment-cleanup-rules.md', '北风_交接文档.md'];
 
 const argv = process.argv.slice(2).filter((a) => !a.startsWith('--'));
@@ -40,7 +36,7 @@ function listUnder(d) {
 }
 
 function stagedList() {
-  const out = [TXT, TXT.replace(/\.txt$/, '.html')];
+  const out = [TXT, TXT.replace(/\.txt$/, '.html'), BASELINE];
   const walk = (d) => {
     for (const f of fs.readdirSync(d, { withFileTypes: true })) {
       if (['node_modules', '.playwright-mcp'].includes(f.name)) continue;
@@ -87,7 +83,21 @@ const isName = (v) => /^[a-z]+(?:[-_.][a-z]+)*(?:[-_.]v?\d{1,3})?$/.test(v);
    keys.local.txt 每行按「服务商id · 名称 · base · 默认模型 · key」制表符分隔 —— 只有第 5 列是凭据。
    早期版本把 rec（模型名）也当候选，母本里当然到处都是模型名，一片假警报。
    只报「哪家、几处」，绝不报值。 */
-const ARCHIVE = path.join(ROOT, 'keys.local.txt');
+/* F 包（第三轮）：词典路径可配置。默认仍是 tool/../keys.local.txt；
+   用 --dict <path> 指向任意归档词典（每行制表符分隔，第 5 列是凭据），
+   供没有 keys.local.txt 的执行方用合成词典自证「能红 → 归零」，
+   也供我方把词典放在仓库外时复跑。词典永远只读、只比对，绝不进输出、绝不进包。 */
+function argOf(name) {
+  const i = process.argv.indexOf(name);
+  return i >= 0 && process.argv[i + 1] ? process.argv[i + 1] : '';
+}
+const DICT_ARG = argOf('--dict');
+const ARCHIVE = DICT_ARG ? path.resolve(DICT_ARG) : path.join(ROOT, 'keys.local.txt');
+if (DICT_ARG && !fs.existsSync(ARCHIVE)) {
+  console.log('扫描 0 个文件 · 归档词典不存在：' + ARCHIVE);
+  console.log('结论：不出包 —— 预检未覆盖（--dict 指向的词典文件不存在），不算通过。');
+  process.exit(1);
+}
 const archiveTokens = [];
 if (fs.existsSync(ARCHIVE)) {
   for (const line of fs.readFileSync(ARCHIVE, 'utf8').split(/\r?\n/)) {
@@ -203,13 +213,13 @@ for (const f of files) {
     badFields += risky.length;
   }
 }
-console.log('\n扫描 ' + files.length + ' 个文件 · 归档比对候选凭据 ' + archiveTokens.length + ' 条（来自 keys.local.txt，只比不打印）' +
-  (archiveTokens.length ? '' : '\n  ⚠ 读不到 keys.local.txt：最硬的一层（逐字节比对）本次不生效，只剩形状判据与人工名单 —— 单独跑预检时这不算通过') +
+console.log('\n扫描 ' + files.length + ' 个文件 · 归档比对候选凭据 ' + archiveTokens.length + ' 条（来自 ' + (DICT_ARG ? '--dict 词典 ' + path.basename(ARCHIVE) : 'keys.local.txt') + '，只比不打印）' +
+  (archiveTokens.length ? '' : '\n  ⚠ 读不到归档词典（' + (DICT_ARG ? '--dict 指向的词典无有效条目' : 'keys.local.txt') + '）：最硬的一层（逐字节比对）本次不生效，只剩形状判据与人工名单 —— 单独跑预检时这不算通过') +
   '\n待判读形态命中 ' + todo + ' · 可疑凭据字段 ' + badFields + ' · 归档命中 ' + badArchive);
 if (todo || badFields || badArchive || !archiveTokens.length) {
   console.log('结论：不出包 —— ' + (badArchive ? '归档命中=确有明文凭据在文件里，必须先脱敏；' : '') +
     (todo || badFields ? '其余每一项都要人工判读后放行。' : '') +
-    (!archiveTokens.length ? '归档词典 keys.local.txt 不在手边，逐字节那一层没跑 —— 预检未覆盖，不算通过。' : ''));
+    (!archiveTokens.length ? '归档词典不在手边（可用 --dict <path> 指定），逐字节那一层没跑 —— 预检未覆盖，不算通过。' : ''));
   process.exit(1);
 }
 console.log('结论：无凭据外泄风险（EDGE 公开协议常量按红线逐字节保留，摘要与结构名不算凭据，归档比对零命中）。');

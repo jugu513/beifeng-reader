@@ -1,5 +1,101 @@
 # 变更记录
 
+## 第五轮第 2 批：导出扩展（EPUB / Anki）+ 压力剖析与数据表（2026-12-24）
+
+按《北风项目第五轮协作工作说明书-第 2 批》交付，逐条验收通过并直接落地主程序源码（非补丁）；交付方严格遵守 §0.4 未改我方维护文档，指纹由我方同步。
+- **S1 EPUB 导出**（新增 `191.js` L22）：`BF.epub.buildBook` / `verifyRoundTrip` / `BF.library.downloadBookEpub`；mimetype 首条目 store（`BF.zip.pack` 全 store）、container.xml + content.opf（EPUB3 spine/nav）+ toc.ncx（EPUB2 回退）+ nav.xhtml + 每章 chap-NNNN.xhtml；书名/作者/章标题/正文全走 `BF.dom.esc`；**用本程序 `BF.epub.parse` 回读校验通过才落盘**，缺章计数 warn、整本无正文放弃，不产半成品。书架菜单（`040.js`）与命令 `read.epub`（`132.js`）接入，均走 `BF.act.run(once)`。真机 10 章书端到端 30 ms / 22,221 B / 回读 10 章一致。
+- **S2 Anki 卡片导出**（`191.js`）：`BF.library.ankiRows` / `exportAnkiCards`，只读 `K.HIGHLIGHTS`/`K.NOTES`（不动 `078.js` 备份口径）；正面=划线文本/便签正文、背面=批注、出处=书名·章号·上下文；字段转义复用 `BF.exportBlob.tsvField`/`csvField`，TSV/CSV 双通道（CSV 带 BOM），导出前条数摘要、空数据 warn 不产文件。书架菜单与命令 `read.anki`/`read.ankiCsv` 接入。真机 12 行×3 列 2 ms。
+- **分层与接入**：`LAYERS.json` 新增段 191（domain），`dist.domain` 70→71，generated 2026-12-24；`index.template.html` 加 `{{SCRIPT_191}}`；`layer-gate` 新增段后仍 exit 0（192 段）。
+- **T4 / U1 / U2 / U3 实测与剖析**：新增 `dev/docs/STRESS-DATA.md`（500 本书架 11 ms / 48 卡 / 连勾 3 本 Mutation 3 / 堆 9 MB；100MB 大书环境受限 + 生成脚本；T1 跨书搜索剖析 24 本×10 章 255 ms / 480 命中、瓶颈在取章 IO+解压；U1 LS 侧配额 mock 不崩数据完好；U3 静态核对无跨标签覆盖写）+ `PERF-BASELINE.md` 第九节；`测试记录/` 附最小 CDP 客户端 `cdp-eval.py`、压力探针与原始 JSON。
+- **新增测试**：`epub-export-roundtrip.test.mjs`（32 断言）、`anki-export.test.mjs`（32 断言），均进 `regress-gate.mjs` 自动遍历。
+- **未做 / 环境受限（如实标注）**：T1 跨书搜索分片并行、T2 Worker 池与任务队列仅剖析未改代码（仓库无 Worker 池与取消令牌，单点改并发有半迁移与竞态风险，建议单独立包）；T3 100MB 大书、U1 IDB 侧配额、U3 真实双 tab 写环境受限，均给复现脚本与结论。
+- 验证：`selfcheck` 完整档 **2422 pass / 8 fail · 145/146 套**（基线 2358/8·143/144，+64 零新增回归），唯一失败仍为环境性 `guard-launcher`（缺 `运行时/python/`）；13 道闸门未放宽，`layer-gate`/`service-sync`/`parity` 全过；成品 md5 `e45da9ac2204696d5025afc86578efdb`（58383 行 / 3551154 字节，四份一致）。
+
+## 第五轮第 1 批：体验丝滑 + 可维护性打底 + 配套测试审查（2026-12-24）
+
+按《北风项目第五轮协作工作说明书-第 1 批》交付，逐条验收通过并直接落地主程序源码（非补丁）；交付方严格遵守 §0.4 未改我方维护文档，指纹由我方同步。
+- **P 体验丝滑**：`070.js` `gotoChapter` 章内进度落盘挪进 rAF 定位后并 force（消除离开再回来回跳章首），分页态把 frac 折成页码并 `renderPage`（拖进度条不再无反应）；`041.js` `paintSelectState` 选中态局部刷新（勾选一次 Mutation 81→1、节点身份 false→true）；`172.js` 跨书搜索跳转 await 切章落地并校验章号防串章；`099.js` 逐词高亮旧词层提前到定位前摘除（三条早退不再留孤立下划线）。P1/P3/P4 其余项核对后已达标未动。
+- **Q 可维护性**：`013.js` 新增 `BF.store` 动态键名构造函数（chapId/chapLsKey/chapLsPrefix/bodyId/bodyLsKey）并替换 21 处手拼键，字节级兼容旧数据；`002.js` 新增 `CHAPTER_CACHE_MAX`；`035/040.js` 进度环 dasharray 收拢为 `BF.util.ringDash`；`layer-gate.mjs` 新增 d) dist 汇总=逐段实数判据（修前 dist.ui 写 64 实为 65），`LAYERS.json` 修正为 65；`152.js` `_jobWarn` 使本批新增 catch 全带落点（空 catch 存量 790 零净增）。
+- **P4 长操作与重入**：`167.js` `BF.act.run` 新增 `opts.once` 在途锁（覆盖菜单/命令/DSL 绕过按钮 disable 的入口）；`132.js` 三处命令接入；`152.js` `exportAllBooks` 单飞 + `BF.jobs` 登记进度/取消 + 每本边界查 aborted + 三种摘要分开报。
+- **R 配套**：新增 8 套单测 85 断言（shelf-select-local / store-key-source / across-jump-await / tts-wordlayer-clear / act-once-guard / goto-frac-persist / layers-dist-consistency / catch-ratchet），均先在基线包跑红、新构建归零，进 `regress-gate.mjs` 自动遍历；3 套既有测试桩与断言同源修正。
+- 验证：`selfcheck` 完整档 **2358 pass / 8 fail · 143/144 套**（基线 2227/8·134/135，+131 零新增回归），唯一失败仍为环境性 `guard-launcher`（缺 `运行时/python/`）；gate-v2 18/18、layer-gate 新增判据 exit 0、service-sync/parity 全过；13 道闸门未放宽。成品 md5 `d7894ade203bc105ed5c1712f20fc4d7`（58170 行 / 3536494 字节，四份一致）。
+
+## 我方接手开发·第二轮：压缩存储格式 2（标记 Latin-1 串）+ body 副本压缩 + 选区工具条视口定位（2026-12-23）
+
+- **压缩存储格式 2**（`050.js`）：新数据改「标记字符 + Latin-1 二进制串」直存——`\u0001`+原始 UTF-8 字节（≤200B 短章）、`\u0002`+deflate-raw 字节（长章，无 gzip 18 字节头尾/时间戳）。去掉 base64 的 33% 膨胀与 gzip 头尾；读路四格式全兼容（标记 1/2、`gz1:`、无前缀 base64 旧数据），快照/备份/OPFS 分批 JSON 路径零改动。真机实测：短章存储 -25.1%、长章 -32.5%、耗时持平。`short-chapter-plain.test.mjs` 扩至 20 断言。
+- **body 整书正文副本压缩**（`013.js`）：saveBody 落库前压缩、loadBody 出口归一解压，旧明文正文懒迁移兼容；重复语料极限样本 -98.4%，真实正文估 -60~70%，往返无损。
+- **选中工具条视口定位**（`080.js`/`01.css`/`10.css`）：纵向三段式（上→下→贴底）、横向按实测宽钳制左缘、窄屏限宽换行；移除 `translateX(-50%)`（入场动画期间 animation 接管 transform 导致动画结束跳半宽的根因）。真机 CDP 6 场景（1280/360 × 上/中/下选中）全过，`selbar-position.test.mjs` 10 断言。
+- 基线：`selfcheck --quick` 2227 pass / 8 fail · 134/135 套（唯一失败仍为环境性 guard-launcher）；指纹 `7f439124…`（58048 行 / 3526984 字节）。
+
+## 我方接手开发：短章明文直存，万章书导入提速 7.2×（2026-12-23）
+
+针对 `PERF-BASELINE.md` 已量化的「万章书导入 22 s」热点，做真机分解定位（10000 章 × ~74 字节：`__putChapters` 墙钟 4,326 ms，其中压缩累计 22,260 ms、IDB 落库 467 ms），确认瓶颈是**每章一次 gzip 流管道**而非落库。
+- `002.js` 新增可配 `PLAIN_MAX_BYTES: 200`；`050.js` `BF.lz.compress` 对正文 ≤200 UTF-8 字节直存无前缀明文 base64，跳过 `CompressionStream`。阈值 200 字节取自真实感中文文本的 gzip/明文体积交叉点（≤200 明文更省，>200 gzip 更省）。解码侧 `decompressSafe` 本就识别无前缀 base64，**读路零改动、旧数据完全兼容**。
+- 效果（同机同法 `__putChapters` 对照）：墙钟 **4,326 → 597 ms（7.2×）**，压缩累计 **22,260 → 103 ms（216×）**，IDB 落库基本不变（现为剩余主瓶颈）。
+- 新增 `tests/short-chapter-plain.test.mjs`（14 断言，从母本抽 `BF.lz` 真跑压缩/解压往返，覆盖短章/长章/198 vs 201 字节边界/中文/特殊字符/表情）；`PERF-BASELINE.md` 新增「六」记录前后对比与口径说明。
+- `selfcheck --quick` 2197 pass / 8 fail · 133/134 套，唯一失败仍是环境性 `guard-launcher`（缺 `运行时/python/`）；闸门 13 道未增减、判据未放宽。
+- 交付指纹轮换：成品 md5 `8f882b19b90073a3d9957c62303bdf4b`（57943 行 / 3520120 B），README / 包说明 / 校验文件.bat / 资产边界 / 三个打包器的期望值由我方同步。
+
+## 第四轮第 2 批（第 1、2 部分）：H1 导入格式与元数据、H2 导出/打印（2026-12-23）
+
+按《北风项目第四轮协作工作说明书 V4.0》第 2 批，交付方严格遵守 §0.3 未改我方维护文档；两批次均以完整项目包交付、逐条验收通过并落地（第 1 部分随第 2 部分包一并并入）：
+- **H1 导入格式与元数据（第 1 部分）**：`181.js` EPUB 章节抽正文前剥 `<head>`（`<title>` 不再混进首行）；`047.js` 容器格式元数据优先、文件名兜底的书名/作者识别（`_metaClean` 书名 120 / 作者 80），`187.js` FB2 作者拼装、`186.js` HTML `<title>`；`tests/import-meta.test.mjs`（6 断言）。`PERF-BASELINE.md` 补齐第 2 批采样（4.1MB/20001 章纯解析 112ms、500 本书架渲染 214ms、跨书搜索 2.75s、万章书导入 22.1s）与已知弱点。
+- **H1 其余格式实测 + 3 缺陷修复（第 2 部分）**：`189.js` RTF 负数 `\uN`（Word 对 U+8000+ 汉字写负数）→ 中文 RTF 不再乱码；`187.js` FB2 `<title-info><author>` 作者（CJK 姓在前）；`047.js` 批量 TXT `.zip` 拆包走同批管线（排除 `.fb2.zip`、只认中央目录 `.txt/.md`，修复静默丢包）。DOCX/MD/CBZ 实测正常。
+- **H2 导出/打印**：`054.js` `downloadBookMarkdown`（`# 书名`/`> 作者`/`## 章`，`text/markdown`）、`040.js` 书架菜单「导出 Markdown」、`132.js` 命令 `read.exportMd` / `read.print`；`02.css` `@media print`（`body.reading` 下隐藏顶栏/悬浮钮/弹层/朗读条/抽屉、正文容器放开滚动，实测 print 生效、screen 不动）。`tests/h2-export-print.test.mjs`（12 断言）。
+- 回归：`selfcheck --quick` 2197 pass / 8 fail · 132/133 套，8 个 fail 仍全为环境性 `guard-launcher`（缺 `运行时/python/`）；闸门 13 道未增减、判据未放宽。
+- 交付指纹轮换：成品 md5 `a59047fa5cdd7aba1d8d965b645415d4`（57928 行 / 3518875 B），README / 包说明 / 校验文件.bat / 资产边界 / 三个打包器的期望值由我方同步。
+
+## 第四轮第 1 批：G 收口（B3/B4）、D2/D3/D5 基建与 M4 汇点扫描（2026-12-22）
+
+按《北风项目第四轮协作工作说明书 V4.0》第 1 批，交付方严格遵守 §0.3 未改我方维护文档，逐条验收通过并落地：
+- **B3 TTS 失败感知**：`FIRST_PACKET_MS: 6000`（`002.js`）；`092.js` 新增 `firstPacketArm/Ok/Cancel`，首包 6s 不到主动走 `handleFailure`，`094/095/087/098` 全链路接线（发起前 arm、起播撤定时器、stop/失败撤定时器）；新增 `tests/tts-first-packet.test.mjs`（11 断言）+ CDP 假语音实测。
+- **B4 低风险收尾（5 项）**：① 390px 顶栏书名可收缩（`02.css`，390/375/320 实测 0 越界）；② 并发导入忙态 `_setImporting` + 入口拦截 + 置灰（`047/172/02.css`）；③ 搜索头封顶文案与底部一致、跨书单本上限标注、跨书章号走 `chapNo`（`075/060.js`）；④ 快捷键展示统一走 `BF.hotkeys.fmt`（`139/146.js`）；⑤ `repo-boundary` 缺 git 文案改「无法核验」但判据未放宽（`selfcheck.mjs`）。累计时长 <1h 按分钟报 `totalMinutes/totalLabel`（`082/029/034/116.js`）+ `tests/stats-total-label.test.mjs`（10 断言）。
+- **测试基建**：`smoke-cdp.mjs`（零依赖无语音 CDP 冒烟 6 断言）、`PERF-BASELINE.md`（性能基线）、`xss-scan.mjs`（184 汇点清单，逐条人工判定待后续）；`tests/b4-polish.test.mjs`（14 断言）。
+- 回归：`selfcheck --quick` 2179 pass / 8 fail · 130/131 套，8 个 fail 仍全为环境性 `guard-launcher`（缺 `运行时/python/`）；闸门 13 道未增减、判据未放宽。
+- 交付指纹轮换：成品 md5 `6cc0394230f266c5641c1f1a6e51157b`（57826 行 / 3511220 B），README / 包说明 / 校验文件.bat / 资产边界 / 三个打包器的期望值由我方同步。
+
+## 第三轮追加：AI 能力与 Agent 能力实测审查（2026-12-22）
+
+用内置免费模型（北风内置 / 讯飞星火 lite）在真实浏览器（127.0.0.1 本地服务 + Chromium CDP）走通 AI 问书与 Agent 工具链，修掉 3 个实测缺陷：
+- **Agent `gotoChapter` 假成功**：模型写 `[[tool:gotoChapter:第12章]]`，「第12章」被 `parseInt` 得 NaN → 夹成 idx 0，跳到书籍信息章；回执仍说「已跳转第12章」。修：新增 `BF.ai._parseChapNo`（认数字 / 12章 / 第12章 / 十二 / 二十三），按 `pseudoOffset` 把真实章号换成原始索引，`await` 跳转后读**实际落点**回执，与请求不一致时如实写明（`116.js`）。
+- **`addNote` 便签正文带参数前缀**：模型写 `内容=AI测试便签丙` 前缀，确认框已清洗但真正落盘仍用原始串。修：落盘改用清洗后的 `t0`；回执位置改走 `chapNo` 口径。
+- 新增 `tests/agent-arg-parse.test.mjs`（23 断言）：章号解析 18 例 + `gotoChapter` 契约（async / pseudoOffset / 实际落点回执）+ `addNote` 清洗静态断言。
+- 实测记录（`测试记录/`）：AI 问书 4.5s 得 299 字带出处回答、0 异常；Agent 跳章落地 `idx=15 / 第15章 菜鸡的崛起 / 15 / 80 章`（以 `测试记录/ai-agent-e2e.log` 为准）；Agent 写便签 → 确认弹窗（取消不落盘 / 确认落盘「AI审查便签戊」）→ 结果文案一致；全程 0 个 console error / exception。
+- 交付指纹轮换：成品 md5 `393bfb643469368863cd42953bbd4851`（57726 行 / 3503706 B）。
+
+## 第三轮协作：B2 真实章号、F 词典可配置、C9 闸门自证（2026-12-22）
+
+按《北风项目第三轮协作工作说明书 V3.0》：
+- **B2 伪章不占章号**：`BF.library.chapNo / chapTotal / pseudoOffset`（`044.js`）成为唯一口径；`063.js` 开卷时探首章文本，把 `pseudoHead` / `infoHead` 写回 `books_meta`；`064.js`（标题兜底、图片章页脚、章末「下一章」）、`066.js`（章号条）、`075.js`（目录统计、条目兜底、搜索分组）、`175.js`（继续按钮 tooltip、书架全书进度、笔记导出章号）全部改走该口径。新增 `tests/chapno-consistency.test.mjs`（18 断言，逻辑沙箱 + 四文件静态）。
+- **F 凭据预检词典可配置**：`key-audit.mjs` 新增 `--dict <path>`；词典不存在或无有效条目时明确输出「预检未覆盖」并 exit 1；新增 `tests/key-audit-dict.test.mjs`（5 断言：合成词典命中假密钥 → 红且不回显值 → 移除归零 → 词典缺失 → 预检未覆盖）。
+- **C9 字段级一致性**：`service-parity.test.mjs` 扩展为 43 断言（19 个 `/api/boot` / `/api/ctl/status` 契约字段逐引擎一致）；`北风服务.py` 的 ctl/status 补 `engine:'python'`，Node 引擎补 `protocol/platform`；新增 `--drift-proof` 模式（把 Node 副本的 403 改 400，矩阵能抓出 badHost 漂移）。
+- 交付指纹轮换：成品 md5 `393bfb643469368863cd42953bbd4851`（57726 行 / 3503706 B）。
+
+## 第二轮协作：服务层单一真源与跨实现一致性（2026-12-21）
+
+按《北风项目第二轮协作工作说明书 V2.0》落地工作包 A（必达）与 B 的第一项：
+- **A1 单一真源**：新增 `dev/tool/sync-service-embed.mjs`，以 `北风服务.py` 为唯一真源，自动重写 `启动北风.sh` 的 Python 内嵌块、`启动北风.bat` 的 `::PY_ENGINE_BELOW` 段与 `dev/tool/_dataserver_engine.py`；`selfcheck` 新增第 13 道闸 `service-sync`（`--check` 漂移即红）。sh / bat 的 Python 引擎由此自动获得参考实现的 Host/Origin 闸门、令牌与 `/api/ctl/*`、安全响应头。
+- **A2/A3/A4/A6**：`北风服务.py` 修补 `open_folder`（`commonpath` 取代 `startswith`）、转发器计数加锁、未预期异常统一 500 `internal error`（不再回显异常原文）、0 字节/分块请求体不再误报 413；`启动北风.bat` 的 Node 引擎补 Host/Origin 闸门、本地令牌与 `/api/ctl/*`、安全响应头、通用 500；PowerShell 引擎补安全响应头；`dev/src/script/180.js` 在 `/api/boot` 无 `guard` 时给出「当前本机引擎不支持控制台」的降级提示。
+- **A5/A7**：新增 `tests/service-parity.test.mjs`（35 条断言）：五份实现的安全基线静态核对 + 真源/sh/bat-PY/bat-Node 四个实例的请求矩阵状态码逐项一致（伪造 Host/Origin、坏键、ETag 冲突、无令牌/带令牌 ctl、12 个 SSRF 攻击目标全部 502）。
+- **B1**：全书剩余时间与默认阅读速度统一为 `BF.reader._WPM_DEFAULT = 300`（`066.js` / `175.js`），消除同屏 300 与 350 字/分两套口径。
+- 交付指纹轮换：成品 md5 `a6fa26647cba032c283937e283aa920b`（57620 行 / 3496613 B），README / 包说明 / 校验文件.bat / 资产边界 / 三个打包器的期望值同步。
+
+`selfcheck --quick` 在本沙箱跑得 `boundary`（无 git）与 `guard-launcher`（无 `运行时/python/`）两项环境性红灯，其余全绿；交回文档如实标注未完成项（B2–B4、C、D、E）。
+
+## 外部审查采纳与交付指纹轮换（2026-12-21）
+
+对外部审查交回包（`北风项目审查交回包-2026-12-21`）逐条验收后，采纳并落地四项 P0 修复及两项低风险改进，均在主程序源码上直接修改（未采用补丁架构）：
+- **C-01 第24章整章丢失**（`044.js` `_strongHead`）：句读信号改判「句末」才算正文黏连，短标题含句中逗号不再被整章并入上一章。
+- **C-02 疑问/感叹标题丢失**（`044.js` `_buildChapters`）：单个句末 `？！；` 不再当正文黏连，14 章副标题原样保留。
+- **C-03 设置搜索首字清空**（`135.js`）：搜索下钻渲染传 `keepSearch:true` 跳过输入框复位；空态用小写查询键回显。
+- **C-04 存储误报**（`085.js`）：移除 TTS 模块对全局告警灯的误用（该灯语义专属「存储写入失败」，由 165/103/005.js 驱动）。
+- **C-08 选区工具条跨页残留**（`071.js`/`070.js`）：关书与切章时一并收起选区浮层并清备份，避免遮挡正文与选区状态跨章泄漏。
+- **C-09a 设置摘要**（`135.js`）：未显式选服务商时回落到内置 provider 名，消除与详情的口径矛盾。
+- 新增 `smart-split.test.mjs` 标题保留回归 7 条断言（16 pass），锁定 C-01/C-02 不被回退。
+- 交付指纹轮换：成品 md5 `975aab7fdb7ccfc6dd8403007587b58a`（57613 行 / 3495901 B），README / 包说明 / 校验文件.bat / 资产边界 / 三个打包器的期望值同步（CHANGELOG 历史条目保留原值不动）。
+
+`selfcheck --quick`：2052 pass / 8 fail · 123/124 套；唯一失败套件 `guard-launcher.test.mjs` 仍为环境性（交付副本不含 `运行时/python/`），与代码逻辑无关。C-05/C-06/C-09(TTS) 及 C-08「文」字前缀经评审未采纳（方案缺陷 / 需真机回归 / 设计特性），详见验收报告。
+
 ## 仓库瘦身与闸门收敛（2026-12-15）
 
 一次不动产品功能、只动仓库结构的治理。目标是让 clone 变快、让"该改哪里"变清楚。
