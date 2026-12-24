@@ -27,7 +27,9 @@ BF.tts.offline = (function () {
       const label = document.getElementById('tts-status-label');
       if (label) label.textContent = _voices.length ? '语音就绪' : 'TTS 不可用';
     }
-    BF.ui.setStatusDot(_voices.length ? '' : 'warn');
+    /* 状态点（.status-dot）语义专属于「存储写入失败」，由 165/103/005.js 驱动；
+       语音可用性有自己的灯（#tts-status-label / stab.lampRefresh），不得借用告警灯，
+       否则无语音环境会永久误报「存储写入失败」。 */
     return _voices;
   }
   function voice() { return _voice; }

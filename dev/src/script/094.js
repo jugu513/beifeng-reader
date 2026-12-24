@@ -187,6 +187,8 @@ BF.tts.start = function (opts) {
     BF.tts.wakeLock();
     BF.tts.mediaSessionInit();
     const _c = BF.tts.cap(eng);
+    /* B3：发起播放前挂首包定时器（真拿到第一段音频/语音事件时由 095/087 撤掉） */
+    if (BF.tts.stab && BF.tts.stab.firstPacketArm) BF.tts.stab.firstPacketArm(eng, segs, from);
     if (_c && _c.native) _c.playNative(segs, from);
     else BF.tts.onlineSpeak(segs, from, eng);
   }).catch(function (_e) {

@@ -73,4 +73,34 @@ const unexpected = bfRefs.filter((r) => r !== 'BF.library.RE_CHAPTER');
 t.check('Worker 注入兼容（改动未新增 BF 引用）', unexpected.length === 0,
   JSON.stringify(bfRefs));
 
+/* ── 标题保留回归（2026-12-21 外部审查 C-01/C-02）：短标题含句读不得被误判成正文黏连 ──
+   第24章「好，不管多久姐姐都愿意等你。」曾因句中逗号被判黏连、整章并入上一章；
+   疑问/感叹短标题（？！结尾）曾因单字符句读被整体丢弃。两处均只动判定阈值、不碰切片。 */
+{
+  const { extract } = await import('../harness.mjs');
+  const tx = vm.createContext({
+    BF: { library: {}, log: { warn() {} }, noti: { warn() {} }, err: { report() {} } },
+    console, RegExp, String, Math, Number, Object, Array, Set, Promise,
+  });
+  vm.runInContext('BF.library.RE_CHAPTER = ' + extract(SRC, 'BF.library.RE_CHAPTER = ', '/* 零丢失分章内核'), tx, { filename: 'title-retain:re' });
+  vm.runInContext('BF.library._splitBounds = function _splitBounds(text, opts) ' + extract(SRC, 'BF.library._splitBounds = function _splitBounds(text, opts) ', '/* 由偏移表就地切片成章节'), tx, { filename: 'title-retain:bounds' });
+  vm.runInContext('BF.library._buildChapters = function _buildChapters(text, bounds, opts) ' + extract(SRC, 'BF.library._buildChapters = function _buildChapters(text, bounds, opts) ', '/* 零丢失兜底校验'), tx, { filename: 'title-retain:chapters' });
+  const heads = [
+    '第23章 深夜表白', '第24章 好，不管多久姐姐都愿意等你。', '第25章 黄豆炖猪蹄汤',
+    '第5章 你说呢？弟弟~', '第7章 说不定她对你一见钟情呢！', '第14章 但是，他真的准备好开始一段恋情吗？',
+  ];
+  const body = '正文内容一二三四五六七八九十。'.repeat(3);
+  const ttext = heads.map((h, i) => h + '\n' + body + (i < heads.length - 1 ? '\n' : '')).join('\n');
+  const tbd = tx.BF.library._splitBounds(ttext, { strategy: 'regex' });
+  const tchs = tx.BF.library._buildChapters(ttext, tbd, { autoDetectTitle: true });
+  const titles = tchs.map((c) => c.title);
+  for (const h of heads) {
+    t.check('标题原样保留：' + h.slice(0, 12), titles.some((x) => x.indexOf(h) >= 0), JSON.stringify(titles));
+  }
+  /* 零丢失：章节正文拼回仍等于切片拼回（标题判定不影响内容守恒） */
+  let tb = '';
+  for (let i = 0; i < tbd.length - 1; i++) tb += ttext.slice(tbd[i], tbd[i + 1]);
+  t.check('标题保留改动后正文零丢失', tb === ttext);
+}
+
 process.exit(t.report('段落智能分节（轮7）') ? 0 : 1);

@@ -73,6 +73,7 @@ BF.qj = (function () {
     const goal = goalMin(), tm = todayMin();
     const streak = (BF.stats && BF.stats.streak) ? BF.stats.streak() : 0;
     const totalH = (BF.stats && BF.stats.total) ? BF.stats.total() : 0;
+    const totalTxt = (BF.stats && BF.stats.totalLabel) ? BF.stats.totalLabel() : (totalH + ' 时');
     const d = new Date();
     const week = ['日', '一', '二', '三', '四', '五', '六'][d.getDay()];
     /* 今日圆环 */
@@ -140,7 +141,7 @@ BF.qj = (function () {
           '<div class="qj-ringbox__stats">' +
             '<div class="r"><span>目标</span><b>' + goal + ' 分</b></div>' +
             '<div class="r"><span>连续</span><b>' + streak + ' 天</b></div>' +
-            '<div class="r"><span>累计</span><b>' + totalH + ' 时</b></div>' +
+            '<div class="r"><span>累计</span><b>' + totalTxt + '</b></div>' +
             '<div class="r"><span>藏书</span><b>' + bks.length + ' 册</b></div>' +
           '</div>' +
         '</div>' +
@@ -194,6 +195,7 @@ BF.qj = (function () {
     const tm = todayMin();
     const weekMin = Math.round(((BF.stats && BF.stats.windowSum) ? BF.stats.windowSum(daily, 7) : 0) / 60);
     const totalH = (BF.stats && BF.stats.total) ? BF.stats.total() : 0;
+    const totalTxt = (BF.stats && BF.stats.totalLabel) ? BF.stats.totalLabel() : (totalH + ' 时');
     const streak = (BF.stats && BF.stats.streak) ? BF.stats.streak() : 0;
     /* 近 14 天柱图 */
     let maxBar = 1;
@@ -230,7 +232,7 @@ BF.qj = (function () {
       '<div class="qj-nums">' +
         '<div class="qj-num"><b>' + tm + '<small>分</small></b><span>今日</span></div>' +
         '<div class="qj-num"><b>' + weekMin + '<small>分</small></b><span>近 7 天</span></div>' +
-        '<div class="qj-num"><b>' + totalH + '<small>时</small></b><span>累计</span></div>' +
+        '<div class="qj-num"><b>' + totalTxt + '</b><span>累计</span></div>' +
         '<div class="qj-num"><b>' + streak + '<small>天</small></b><span>连续</span></div>' +
       '</div>' +
       '<div class="qj-panel qj-chart">' + cols + '</div>' +

@@ -1,5 +1,5 @@
 {
- "generated": "2026-11-23",
+ "generated": "2026-12-24",
  "note": "方案B 2b 逻辑分层清单：段按物理顺序（不改字节），四层 core/domain/ui/boot。layer-gate.mjs 审计完整性/一致性。",
  "layers": {
   "core": "基础设施与中枢：总线/存储/设置/状态/容器/导航等",
@@ -9,9 +9,9 @@
  },
  "dist": {
   "core": 32,
-  "domain": 70,
+  "domain": 71,
   "boot": 24,
-  "ui": 64
+  "ui": 65
  },
  "segments": [
   {
@@ -1159,6 +1159,12 @@
    "layer": "ui",
    "basis": "kw",
    "title": "阅读器遥控器（快捷设置浮层，掌管阅读排版+朗读，与设置同源）"
+  },
+  {
+   "n": "191",
+   "layer": "domain",
+   "basis": "kw",
+   "title": "L22. 导出扩展：EPUB 生成（自己生成 + 回读校验）与 Anki 卡片（字段转义复用 tsvField/csvField）"
   }
  ]
 }

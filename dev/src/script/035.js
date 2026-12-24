@@ -85,6 +85,13 @@ BF.util = {
     return 'background:' + bg + ';--pv-ink:' + ink;
   },
 };
+/* 进度环 dasharray：周长 2πr（r=13）= 81.68，第二段 81.7 是留白（不影响可见弧）。
+   首页最近在读卡与书架书卡两处套同一段公式，原先各写一遍 (81.68 * p / 100).toFixed(1)
+   —— 半径或周长一改就要记得改两处，漏一处两张卡就画出不同弧长。 */
+BF.util.ringDash = function (pct) {
+  const p = Math.max(0, Math.min(100, Number(pct) || 0));
+  return (81.68 * p / 100).toFixed(1) + ' 81.7';
+};
 /* 「最近在读」横排卡（首页 + 书架页共用）：两处渲染点共用本函数，封面走
    BF.util.coverArt 同一套令牌（竖排书名 + 左下印章），与书架书封同血统，
    不用纯色块 + 横排居中小字的另一种画法。 */
@@ -97,7 +104,7 @@ BF.app.recentCardHTML = function (b) {
     '<div class="cover cover-art" style="' + BF.util.coverArt(t) + '">' +
     '<span class="seal" aria-hidden="true">' + BF.dom.esc(t.charAt(0) || '?') + '</span>' +
     '<span class="vtitle" aria-hidden="true">' + BF.dom.esc(t.slice(0, 8)) + '</span>' +
-    (_p > 0 ? '<span class="shelf-ring" aria-hidden="true"><svg viewBox="0 0 32 32"><circle class="ring-bg" cx="16" cy="16" r="13"></circle><circle class="ring-fg" cx="16" cy="16" r="13" stroke-dasharray="' + (81.68 * _p / 100).toFixed(1) + ' 81.7"></circle></svg></span>' : '') +
+    (_p > 0 ? '<span class="shelf-ring" aria-hidden="true"><svg viewBox="0 0 32 32"><circle class="ring-bg" cx="16" cy="16" r="13"></circle><circle class="ring-fg" cx="16" cy="16" r="13" stroke-dasharray="' + BF.util.ringDash(_p) + '"></circle></svg></span>' : '') +
     '</div>' +
     '<div class="meta"><div class="title" title="' + BF.dom.esc(t) + '">' + BF.dom.esc(t) + '</div></div>' +
     '</div>';

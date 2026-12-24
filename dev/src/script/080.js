@@ -26,8 +26,23 @@ BF.reader.positionSel = function () {
   if (!bar) return;
   const range = s.getRangeAt(0);
   const rect = range.getBoundingClientRect();
-  bar.style.top = Math.max(10, rect.top - 46) + 'px';
+  /* 先显示再量尺寸：display:none 时 offsetWidth/Height 恒为 0，量不出真实宽高 */
   bar.classList.add('show');
+  const bw = bar.offsetWidth || 480, bh = bar.offsetHeight || 34;
+  const vw = window.innerWidth || document.documentElement.clientWidth;
+  const vh = window.innerHeight || document.documentElement.clientHeight;
+  /* 纵向三段式：默认放选区上方（留 8px 间距）；上方放不下（选中首行时旧实现
+     Math.max(10, rect.top-46) 会把工具条压在选区上）退到选区下方；
+     下方也出视口底则贴底钳制——任意选中位置，工具条都不出视口、不遮选区。 */
+  let top = rect.top - bh - 8;
+  if (top < 10) top = rect.bottom + 8;
+  if (top + bh > vh - 10) top = Math.max(10, vh - bh - 10);
+  bar.style.top = top + 'px';
+  /* 横向钳制：JS 直接定位**左缘**（不依赖 CSS translateX(-50%)——入场动画期间
+     animation 会接管 transform，-50% 消失，动画结束工具条会跳半宽）。
+     中心锚点先按工具条实际宽收进视口（窄屏不溢出），再折算左缘。 */
+  const cx = Math.max(bw / 2 + 8, Math.min(vw / 2, vw - bw / 2 - 8));
+  bar.style.left = (cx - bw / 2) + 'px';
   /* 色点跟随设置刷新：hlLastColor 可能来自上一次选色或旧存档 */
   const _dot = bar.querySelector('[data-hl-dot]');
   if (_dot && BF.reader.HL_RGB) {

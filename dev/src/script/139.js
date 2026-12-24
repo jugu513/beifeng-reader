@@ -12,7 +12,7 @@ BF.settingsUI.register('hotkeys', 8, function () {
       return '<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--border)">' +
         '<span class="u-text" >' + BF.dom.esc(BF.hotkeys.LABELS[h.id]) +
           (dup ? ' <span style="font-size:10px;color:var(--warning-ink)">（与「' + BF.dom.esc(BF.hotkeys.LABELS[dup] || dup) + '」撞键）</span>' : '') + '</span>' +
-        '<button class="btn btn-xs" data-rebind="' + BF.dom.escAttr(h.id) + '"' + (dup ? ' style="border-color:var(--warning-ink)"' : '') + '>' + BF.dom.esc(h.combo === 'none' ? '已禁用' : ((h.combo || '').toUpperCase())) + '</button>' +
+        '<button class="btn btn-xs" data-rebind="' + BF.dom.escAttr(h.id) + '"' + (dup ? ' style="border-color:var(--warning-ink)"' : '') + '>' + BF.dom.esc(h.combo === 'none' ? '已禁用' : ((BF.hotkeys.fmt && BF.hotkeys.fmt(h.combo)) || (h.combo || '').toUpperCase())) + '</button>' +
         '</div>';
     }).join('') +
     '<p style="margin-top:8px;line-height:1.6">点击按钮后按下新组合键即可重新绑定；按 Esc 取消；按 Delete 或 Backspace 禁用该快捷键。自定义仅对当前项生效，不影响同功能在 macOS 上的 ⌘ 组合。</p>' +

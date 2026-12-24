@@ -216,6 +216,9 @@ BF.tts.wordHighlight = function (seg, charIndex) {
   if (Date.now() - BF.tts._userScrollAt < 600) return;
   const rm = document.getElementById('reader-main');
   if (!rm || !seg) return;
+  /* 先摘旧词层再定位：下面任一早退（段定位失败 / 目标段不在当前 DOM / 换章后
+     索引过期）都会把上一条下划线留在旧段上——读到的词换了，划的还钉在原处。 */
+  BF.tts._clearWordLayer();
   const L = BF.tts._segLoc([seg], 0);
   if (!L || !L.text) return;
   const text = L.text;
@@ -234,8 +237,7 @@ BF.tts.wordHighlight = function (seg, charIndex) {
   }
   if (!targetP) return;
   /* 两层高亮：整句底色（highlight 已绘，这里不清）之上叠逐词下划线层。
-     逐词层是独立 span，换词只摘旧层换新层，底色纹丝不动。 */
-  BF.tts._clearWordLayer();
+     逐词层是独立 span，旧层已在入口摘掉，这里只挂新层，底色纹丝不动。 */
   const wu = document.createElement('span');
   wu.className = 'tts-word-u';
   BF.tts._curWord = wu;

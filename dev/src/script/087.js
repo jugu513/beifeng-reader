@@ -97,7 +97,7 @@ function speak(segs, from) {
       if (BF.settings.get('ttsRolePlay') && BF.tts.voiceAlt) {
         try { if (/[“”「」『』]/.test(segText(segs[n]))) u.voice = BF.tts.voiceAlt; } catch (e) {}
       }
-      u.onstart = function () { BF.tts.stab.watchdogFeed(); };
+      u.onstart = function () { BF.tts.stab.watchdogFeed(); if (BF.tts.stab.firstPacketOk) BF.tts.stab.firstPacketOk(); };
       /* 逐词高亮：接入 boundary 事件（前提是 Chrome 中文 boundary 的 charIndex
          与 seg 文本偏移对齐；不触发则保留整句基线，不降级）。逐词高亮由 BF.tts.wordHighlight
          按 charIndex 推进，作为整句底色之上的第二层下划线，底色不清。 */

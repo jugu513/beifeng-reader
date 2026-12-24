@@ -6,8 +6,7 @@
      · Windows 版自带 embeddable Python 运行时（Windows 才有），故包 12 MB；
        mac/Linux 零依赖——系统自带 python3，故不带运行时，包仅几百 KB。
      · 启动器是 启动北风.sh（不是 .bat），且需保留可执行位。
-     · 不装 .bat（Windows 专用）。必须装 北风服务.py —— 2026-12-17 起 sh 不再内嵌
-       服务副本，三端共用仓库根这一份守护服务；少了它启动器会给人话报错并退出。
+     · 不装 .bat（Windows 专用）、不装 北风服务.py（sh 启动器自带内嵌服务代码）。
    产出：dist/<PKG>-unix.zip，内部套一层同名文件夹，解压不散文件。 */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -22,15 +21,14 @@ const LAUNCHER = '启动北风.sh';
 const SUBDIR = '程序';
 const FILES = [
   PKG + '.html',
-  '北风服务.py',     /* 唯一守护服务：启动北风.sh 直接调用它，不再内嵌副本 */
+  '启动北风.sh',
+  '北风服务.py',     /* 供 Node 路径与手动部署使用 */
   'README.md',
   'LICENSE',
   '北风.ico',        /* 图标：可自行拖到 Dock / 桌面 */
 ];
-/* 启动北风.sh 不作为普通程序文件进「程序」子目录——它只在 zip 顶层放一份（下方单独 chmod），
-   避免程序/里出现一份用户永远不会双击的副本（2026-12-17 清遗留）。 */
 /* 官方指纹：与 README、校验文件.bat、pack.mjs 保持一致；改成品必须同步。 */
-const EXPECT_MD5 = '4ba8ee02b09a4550675c0847b0f63c54';
+const EXPECT_MD5 = 'e45da9ac2204696d5025afc86578efdb';
 
 const md5 = (p) => crypto.createHash('md5').update(fs.readFileSync(p)).digest('hex');
 
@@ -63,6 +61,7 @@ const sub = path.join(stage, SUBDIR);
 fs.mkdirSync(sub, { recursive: true });
 for (const f of FILES) {
   fs.copyFileSync(path.join(PUB, f), path.join(sub, f));
+  if (f === LAUNCHER) fs.chmodSync(path.join(sub, f), 0o755);
 }
 fs.rmSync(OUT, { force: true });
 const r = spawnSync('zip', ['-Xr9q', OUT, PKG], { cwd: OUT_DIR, encoding: 'utf8' });

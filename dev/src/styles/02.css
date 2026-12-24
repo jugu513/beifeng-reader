@@ -1271,6 +1271,10 @@ body.reduce-motion .page { animation: none; }
 @media (max-width: 640px) {
   .bf-fab { right: 16px; bottom: 84px; width: 48px; height: 48px; }
 }
+/* 导入忙态（V4-B4）：入口置灰 + 进度光标；仍可点击（点了给「导入进行中」的说明，不弹选择器） */
+body.bf-importing [data-trigger-import] { opacity: .55; cursor: progress; }
+body.bf-importing .bf-fab { opacity: .55; cursor: progress; }
+
 /* 非-apple 皮肤下笔记/我的页默认样式（与 apple 一致的基础布局，但用默认主题色） */
 .note-stat-row { display:grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap:12px; margin-bottom:20px; }
 @media (max-width: 679px) {
@@ -1347,6 +1351,10 @@ body.reduce-motion .page { animation: none; }
   .topbar #reader-book-title,
   .topbar .topbar-spacer { min-width: 0; }
   .topbar .topbar-spacer { flex: 1 1 auto; }
+  /* V4-B4 实测（390×844，阅读页）：书名 189px 且 flex:0 0 auto 不肯缩，顶栏 5+1 个子项合计 ≈466px，
+     scrollWidth 464 > clientWidth 390，右侧「通知 / 设置」两个图标被裁到视口外（378..464）。
+     spacer 的 basis 是 0 抢不到空间，真正能吸收溢出的是书名：允许收缩 + 省略号（已有 overflow/text-overflow）。 */
+  .topbar #reader-book-title { flex: 0 1 auto; }
 
   /* 图标按钮统一为 44×44 触摸目标（无障碍底线） */
   .topbar .btn-icon {
@@ -2179,4 +2187,21 @@ body.reduce-motion .add-card:hover { transform: none; }
 .import-elapsed { display: block; margin-top: 4px; font-size: 11px; color: var(--text-faint); font-variant-numeric: tabular-nums }
 .import-elapsed:empty { display: none }
 
+/* 打印 / 另存为 PDF（H2）：阅读页只留正文。顶栏、悬浮钮、弹层、朗读条、抽屉一律不进纸面；
+   正文容器高度放开，避免只印出当前一屏（.reader-body 原本是固定高度+内部滚动）。 */
+@media print {
+  body.reading .topbar,
+  body.reading .bf-fab,
+  body.reading .toast-wrap,
+  body.reading .drawer,
+  body.reading .drawer-mask,
+  body.reading .modal-mask,
+  body.reading .reader-bar,
+  body.reading #reader-drawer { display: none !important; }
+  body.reading .reader-wrap,
+  body.reading .reader-body,
+  body.reading #reader-main { height: auto !important; max-height: none !important; overflow: visible !important; }
+  body.reading #reader-main { padding-left: 0 !important; padding-right: 0 !important; }
+  body.reading { background: #fff !important; }
+}
 </style>

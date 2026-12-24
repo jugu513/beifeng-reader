@@ -21,6 +21,33 @@ BF.library.isPseudoHead = function (title, bookTitle) {
   const bt = norm(bookTitle);
   return !!bt && t === bt;
 };
+/* 真实章号与真实章数（1 起）—— 跨文件展示口径的唯一来源（第三轮 B2）。
+   背景：「书籍信息」伪章 / 扉页占着 titles[0] 与 idx 0，但它不是正文章节。
+   于是阅读器章号条、页脚「第 x/y 页」、目录统计、章末「下一章」预告、书架继续按钮、
+   笔记导出的章号全部按 idx+1 显示时会整体 +1（第 1 章显示成第 2 章，共 N 章显示成 N+1 章）。
+   约定：凡展示「第几章」都用 chapNo(…) / chapTotal(…)；内部索引、存储、跳转仍用原始 idx，
+   两套编号不要互相污染。判据来源只有一个：isPseudoHead（此处不另写一份）。
+   titles 取不到时退回书籍元数据缓存 b.pseudoHead（openBook 时写回，见 063.js）。 */
+BF.library.pseudoOffset = function (titles, book) {
+  const t = titles || [];
+  /* 两种「首章不是正文」：
+     ① 扉页章（书名/正文/目录…）—— isPseudoHead 字面判据；
+     ② 书籍信息块章（站点导出 TXT 开头的元信息页）—— isBookInfoBlock 判据，
+        由 openBook 探首章文本后写回 book.infoHead（读不到文本时靠这份缓存）。 */
+  if (t.length) {
+    if (BF.library.isPseudoHead(t[0], book && book.title)) return 1;
+    if (book && book.infoHead === true) return 1;
+    return 0;
+  }
+  return (book && (book.pseudoHead === true || book.infoHead === true)) ? 1 : 0;
+};
+BF.library.chapNo = function (idx, book, titles) {
+  return Math.max(1, ((idx | 0) + 1) - BF.library.pseudoOffset(titles, book));
+};
+BF.library.chapTotal = function (total, book, titles) {
+  const n = total || (titles && titles.length) || 0;
+  return Math.max(0, n - BF.library.pseudoOffset(titles, book));
+};
 /* 站点导出的书籍信息块：书名/原名/作者/连载状态/字数/章节数/书籍 ID/阅读量/最后更新。
    认出它只为「在目录顶部多给一个看原文的入口」，不参与分章、不参与伪章判定 ——
    切片零丢失与「每一章都可达」都不因它改变。
@@ -188,7 +215,12 @@ BF.library._splitBounds = function _splitBounds(text, opts) {
        没有分隔符时仍只放过 ≤8 字（「第二章的晚上他回了家。」这类正文句子不能当章头）。
        判紧的代价是真章被整章并入上一章、目录少一条；判松的代价只是目录多一条
        能跳回去的行（正文一个字都不丢，边界法只产偏移）。 */
-    if (/。/.test(tail) && (tail.length > (sep ? 24 : 8) || /[，,；;]/.test(tail))) return false;
+    /* 句读信号必须在「句末」才算正文黏连：网文标题常以「，…。」收尾（第24章
+       「好，不管多久姐姐都愿意等你。」），旧判据见到句中逗号就一刀拒掉，
+       整章被并进上一章。新判据只在句末标点处设卡，且长度门槛兜底。 */
+    const _endP = /[。！？]$/.test(tail);
+    if (_endP && !sep && tail.length > 8) return false;
+    if (_endP && sep && tail.length > 24 && /[，,；;]/.test(tail)) return false;
     return true;
   }
   function headerScore(t, count) {
@@ -411,7 +443,11 @@ BF.library._buildChapters = function _buildChapters(text, bounds, opts) {
         const rest = firstLine.slice(hm[0].length).trim();
         /* 省略号不算「黏正文」：标题「我……要死了吗」只有 6 字，旧判据把它当正文，
            目录只剩「第18章」，副标题整段丢失。正文黏连仍由长度/句号/逗号洪水识别。 */
-        const gluedBody = rest.length > 24 || /[。！？；]|[，,]{4,}/.test(rest) ||
+        /* 副标题里的单个句末标点（？/！/；）多为网文疑问/感叹标题，不是正文黏连；
+           只有「出现≥2 个句读」或「含句号且偏长」才算被黏进来的正文，避免整段标题被丢弃。 */
+        const _punctN = (rest.match(/[。！？；]/g) || []).length;
+        const gluedBody = rest.length > 24 || _punctN >= 2 || (/。/.test(rest) && rest.length > 16) ||
+          /[，,]{4,}/.test(rest) ||
           /(https?:|www\.|域名|广告|订阅|群号|客服|唯一|首发)/i.test(rest);
         title = (!rest || gluedBody) ? hm[1] : firstLine.slice(0, 60);
         if (VOLP.test(hm[1])) level = 0;
@@ -559,8 +595,8 @@ BF.library._purgeChapterRecords = async function (id, total, phase, opts) {
   const n = total || 0;
   const _ls = !opts || opts.ls !== false;
   for (let i = 0; i < n; i++) {
-    try { await BF.store.idbDelete(BF.store.K.CHAPTERS, id + '_' + i); } catch (e) { BF.err.report(phase + '.chapter', e); }
-    if (_ls) { try { BF.store.lsRemove('chap_' + id + '_' + i); } catch (e) { BF.err.report(phase + '.ls', e); } }
+    try { await BF.store.idbDelete(BF.store.K.CHAPTERS, BF.store.chapId(id, i)); } catch (e) { BF.err.report(phase + '.chapter', e); }
+    if (_ls) { try { BF.store.lsRemove(BF.store.chapLsKey(id, i)); } catch (e) { BF.err.report(phase + '.ls', e); } }
   }
   try { await BF.store.idbDelete(BF.store.K.CHAPTER_TITLES, id); } catch (e) { BF.err.report(phase + '.titles', e); }
 };
@@ -657,7 +693,7 @@ BF.library._listOpfsBookIds = async function () {
 BF.library.readChapter = async function (book, idx) {
   /* 图片书：正文槽是空串，照实返回空——不走解压，免得把空串当「解压失败」刷警告 */
   if (book && book.img) return { ok: true, text: '' };
-  const key = book.id + '_' + idx;
+  const key = BF.store.chapId(book.id, idx);
   try {
     if (BF.reader && BF.reader.__prefetched && BF.reader.__prefetched[key] != null) return { ok: true, text: BF.reader.__prefetched[key] };
     const item = await BF.store.idbGet(BF.store.K.CHAPTERS, key);
@@ -671,7 +707,7 @@ BF.library.readChapter = async function (book, idx) {
       }
     }
   } catch (e) { BF.err.report('readChapter.idb', e); }
-  const ls = BF.store.lsGet('chap_' + key, null);
+  const ls = BF.store.lsGet(BF.store.chapLsKey(book.id, idx), null);
   if (ls != null) return { ok: true, text: ls };
   /* 第三读层：OPFS 分批正文（写侧见 __putChapters.putBatchLayers），实现单源 _readOpfsChapter */
   const _op = await BF.library._readOpfsChapter(book.id, idx);

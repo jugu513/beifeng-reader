@@ -93,7 +93,7 @@ BF.reader.__backfillSid = function (storeKey, rec) {
 BF.reader.chapterTitle = function (b, idx) {
   return (b && b.chapterTitles && b.chapterTitles[idx]) ||
     ((BF.reader.state.bookTitles || [])[idx]) ||
-    '第' + (idx + 1) + '章';
+    '第' + BF.library.chapNo(idx, BF.reader.state.book || b) + '章';
 };
 /* 章正文 → 段落数组：全库唯一派生点。阅读器渲染与搜索坐标换算都从这里走，
    派生规则各写一遍会随段落结构调整而漂移（空行、重复标题行两处最容易漏）。 */
@@ -163,7 +163,7 @@ BF.reader.loadChapter = async function (noFade) {
   if (gen !== BF.reader.state.gen) return;   // 世代号
   /* 本章正文回填同一份 LRU：currentSid、标注补写、抽屉都要再读这一章，
      回填后它们命中内存（实测一次 currentSid 由 16.8ms 的 IDB 读降到 0.9ms）。 */
-  BF.reader.__prefetchPut(b.id + '_' + idx, text);
+  BF.reader.__prefetchPut(BF.store.chapId(b.id, idx), text);
   BF.reader.state.title = BF.reader.chapterTitle(b, idx);
   const rm = document.getElementById('reader-main');
   if (!rm) return;
@@ -179,7 +179,9 @@ BF.reader.loadChapter = async function (noFade) {
     BF.reader.state.paras = [];
     BF.reader.state.parasChars = 0;
     const _pn = (BF.reader.state.bookTitles && BF.reader.state.bookTitles.length) || b.totalChapters || idx + 1;
-    const _meta = '<div class="chap-meta" aria-label="本页信息"><span>第 ' + (idx + 1) + ' / ' + _pn + ' 页</span></div>';
+    const _cn = BF.library.chapNo(idx, b);
+    const _ct = BF.library.chapTotal(_pn, b) || _pn;
+    const _meta = '<div class="chap-meta" aria-label="本页信息"><span>第 ' + _cn + ' / ' + _ct + ' 页</span></div>';
     if (text) {
       rm.innerHTML = '<h2>' + BF.dom.esc(BF.reader.state.title) + '</h2>' + _meta +
         '<div class="img-chap"><img class="img-chap__img" alt="' + BF.dom.esc(BF.reader.state.title) + '"></div>';
@@ -247,7 +249,7 @@ BF.reader.loadChapter = async function (noFade) {
     return;
   }
   const ec = (BF.settings.get('chapterEndContinue') && idx < (b.totalChapters || 1) - 1)
-    ? '<div class="chapter-end">—— 本章完 ——<span class="next-chap" data-next-chapter>下一章：' + BF.dom.esc(BF.reader.state.title === '第' + (idx + 1) + '章' ? '下一章' : BF.reader.state.bookTitles[idx + 1] || '下一章') + '</span></div>'
+    ? '<div class="chapter-end">—— 本章完 ——<span class="next-chap" data-next-chapter>下一章：' + BF.dom.esc(BF.reader.state.title === '第' + BF.library.chapNo(idx, b) + '章' ? '下一章' : BF.reader.state.bookTitles[idx + 1] || '下一章') + '</span></div>'
     : '';
 
   if (paras.length <= 600) {

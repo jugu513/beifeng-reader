@@ -86,10 +86,33 @@ BF.app.renameBook = function (id) {
     });
   });
 };
+/* 选中态局部刷新（唯一实现）：把当前 DOM 里已渲染的卡片按 selectedBooks 对齐，
+   返回「是否真的改到了卡」。toggleSelect / selectAll / clear 三处共用，
+   不必为一次勾选重建整个书架网格。
+   为什么不做整架重绘：500+ 本时 renderBookshelf 会 innerHTML 重建首屏 40 张、
+   再按 _keepScroll 循环补批，主线程开销与「重新进一次书架」同量级，滚动位置
+   也要被抢一次——用户点一下勾选看到的是整架闪一下、位置跳一下。
+   覆盖范围：虚拟窗口之外的卡本就不在 DOM 里，追加时 _shelfCardHTML 按
+   selectedBooks 出 checked 类，状态照旧一致；因此这里只需改已渲染的卡。 */
+BF.app.paintSelectState = function () {
+  const grid = document.getElementById('books-grid');
+  if (!grid) return false;
+  let hit = 0;
+  const cards = grid.querySelectorAll('.book-card[data-open-book]');
+  for (let i = 0; i < cards.length; i++) {
+    const on = BF.appState.selectedBooks.has(cards[i].getAttribute('data-open-book'));
+    cards[i].classList.toggle('checked', on);
+    hit++;
+  }
+  return hit > 0;
+};
 BF.app.toggleSelect = function (id) {
   if (!id) return;
   if (BF.appState.selectedBooks.has(id)) BF.appState.selectedBooks.delete(id);
   else BF.appState.selectedBooks.add(id);
+  /* 局部改一张卡；卡片不在当前 DOM（未过搜索筛 / 被虚拟窗口挡住）时回落整架渲染，
+     否则「点了个不存在的卡」与「状态变了画面没变」只能二选一。 */
+  if (BF.app.paintSelectState()) { BF.app.updateBatch(); return; }
   BF.app.renderBookshelf();
 };
 BF.app.deleteBookConfirm = function (id) {
@@ -159,7 +182,7 @@ BF.app._doDelete = async function (id) {
        统一用 BF.store.lsKeys() 枚举（不裸用 Object.keys(localStorage)，
        lsKeys 已按 PREFIX 过滤并去掉前缀）。 */
     try {
-      const _pfx = 'chap_' + id + '_';
+      const _pfx = BF.store.chapLsPrefix(id);
       /* lsKeys() 返回的键已去掉 bf_ 前缀（BF.store 内 PREFIX='bf_'），
          即 k 已是完整键 chap_<id>_<n>，直接 lsRemove(k)，不可再拼前缀。 */
       (BF.store.lsKeys() || []).filter(function (k) { return String(k).indexOf(_pfx) === 0; })
@@ -488,9 +511,13 @@ BF.app.batchAction = function (act) {
     const ids = visible.map(b => b.id);
     if (BF.appState.selectedBooks.size === ids.length && ids.every(function (i) { return BF.appState.selectedBooks.has(i); })) BF.appState.selectedBooks.clear();
     else ids.forEach(id => BF.appState.selectedBooks.add(id));
+    /* 同上：逐卡对齐即可，不整架重绘。未渲染的卡追加时按 selectedBooks 出类。 */
+    try { if (BF.app.paintSelectState()) { BF.app.updateBatch(); return; } } catch (e) { BF.err.report('batch.selectAllPaint', e); }
     BF.app.renderBookshelf();
   } else if (act === 'clear') {
-    BF.appState.selectedBooks.clear(); BF.app.updateBatch(); BF.app.renderBookshelf();
+    BF.appState.selectedBooks.clear(); BF.app.updateBatch();
+    try { if (BF.app.paintSelectState()) return; } catch (e) { BF.err.report('batch.clearPaint', e); }
+    BF.app.renderBookshelf();
   } else if (act === 'star') {
     if (!BF.appState.selectedBooks.size) return;
     /* R1：收敛进 mutate。selectedBooks **不在回调内读取** —— 它在回调外

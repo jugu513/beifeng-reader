@@ -101,6 +101,19 @@ BF.fb2 = {
     if (xml.indexOf('<FictionBook') < 0) throw new Error('不是 FB2（缺 <FictionBook> 根元素）');
     const bt = xml.match(/<book-title[^>]*>([\s\S]*?)<\/book-title>/);
     const title = bt ? this._inline(bt[1]) : '';
+    /* 作者：FB2 的 <title-info><author> 由 last/first/middle-name 三段拼成。
+       中文书惯例姓在前、名在后（「刘慈欣」= last 刘 + first 慈欣），西文反过来，按是否含 CJK 决定顺序。 */
+    let creator = '';
+    try {
+      const am = xml.match(/<title-info[\s\S]*?<author[\s>][\s\S]*?<\/author>/);
+      if (am) {
+        const pick = function (tag) { const mm = am[0].match(new RegExp('<' + tag + '[^>]*>([\\s\\S]*?)<\\/' + tag + '>')); return mm ? mm[1].replace(/<[^>]+>/g, '').trim() : ''; };
+        const last = pick('last-name'), first = pick('first-name'), mid = pick('middle-name');
+        const _cjk = /[\u4e00-\u9fff]/.test(last + first);
+        creator = _cjk ? (last + mid + first) : [first, mid, last].filter(Boolean).join(' ');
+        creator = creator.replace(/\s+/g, ' ').trim();
+      }
+    } catch (eMeta) { creator = ''; }
 
     const bAt = xml.search(/<body[\s>]/);
     let bodyXml = '';
@@ -116,14 +129,14 @@ BF.fb2 = {
       if (!content) return;
       chapters.push({ title: self._sectionTitle(sec) || ('第 ' + (chapters.length + 1) + ' 章'), content: content });
     });
-    if (chapters.length) return { title: title, chapters: chapters };
+    if (chapters.length) return { title: title, creator: creator, chapters: chapters };
     /* 没有 section 的 FB2（罕见）：整篇取段落，交统一分章器 */
     const all = [];
     const re = /<(p|line)\b[^>]*>([\s\S]*?)<\/\1>/g;
     let m;
     while ((m = re.exec(xml))) { const one = this._inline(m[2]); if (one) all.push(one); }
     if (!all.length) throw new Error('没有可读正文');
-    return { title: title, text: all.join('\n') };
+    return { title: title, creator: creator, text: all.join('\n') };
   },
 };
 /* FB2 段结束 */

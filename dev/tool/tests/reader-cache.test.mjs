@@ -19,12 +19,19 @@ const b = src.indexOf(MARK_END, a);
 if (a < 0 || b < 0) { console.error('找不到 R8 预取块（母本结构变了？）'); process.exit(2); }
 const block = src.slice(a, b);
 
+/* 上限与源码同源：不再在测试里另写一个 9，常量改了这一套跟着走（否则常量一改
+   测试先红，逼着人回来改两处数字，上限的「唯一来源」又成了两个）。 */
+const _capM = src.match(/CHAPTER_CACHE_MAX:\s*(\d+)/);
+const CAP = _capM ? Number(_capM[1]) : 9;
 const settings = { chapterPrefetch: true };
 const calls = [];
 const reports = [];
 let pending = [];
 const box = {
   BF: {
+    CONFIG: { CHAPTER_CACHE_MAX: CAP },
+    /* 章节 id 的构造在真件里是 BF.store.chapId（键名唯一来源），桩照同一口径给 */
+    store: { chapId: (id, i) => id + '_' + i },
     reader: { state: { book: null } },
     settings: { get: (k) => settings[k] },
     library: {
@@ -58,14 +65,14 @@ R.__prefetchPut('a', 'A2');
 ok('同键重写不占两格', R.__prefetchOrder.length === 1 && R.__prefetched.a === 'A2', JSON.stringify(R.__prefetchOrder));
 
 reset();
-for (const k of 'abcdefghij') R.__prefetchPut(k, k.toUpperCase());
-ok('上限 9 章，最早的被淘汰', R.__prefetchOrder.length === 9 && R.__prefetched.a === undefined && R.__prefetched.b === 'B',
+for (const k of 'abcdefghijklmnopqrt'.slice(0, CAP + 1)) R.__prefetchPut(k, k.toUpperCase());
+ok('上限 ' + CAP + ' 章（BF.CONFIG.CHAPTER_CACHE_MAX），最早的被淘汰', R.__prefetchOrder.length === CAP && R.__prefetched.a === undefined && R.__prefetched.b === 'B',
   R.__prefetchOrder.join(''));
 
 R.__prefetchTouch('c');
 ok('访问序刷新把命中项移到队尾', R.__prefetchOrder[R.__prefetchOrder.length - 1] === 'c', R.__prefetchOrder.join(''));
 R.__prefetchPut('z', 'Z');
-ok('刷新过的项不被下次淘汰（a 已被 z 顶掉，c 还在）', R.__prefetchOrder.length === 9 && R.__prefetched.c === 'C' && R.__prefetched.a === undefined,
+ok('刷新过的项不被下次淘汰（a 已被 z 顶掉，c 还在）', R.__prefetchOrder.length === CAP && R.__prefetched.c === 'C' && R.__prefetched.a === undefined,
   R.__prefetchOrder.join(''));
 
 ok('访问序只有一份实现', (block.match(/__prefetchOrder\.(push|splice)\(/g) || []).length === 2 && /__prefetchTouch = function/.test(block));

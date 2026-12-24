@@ -92,6 +92,8 @@ BF.tts.onlineSpeak = async function (segs, from, eng, _carryBudget) {
         play();
       };
       src.start();
+      /* B3：第一段音频真正起播 = 首包到达，撤掉首包超时定时器 */
+      if (tts.stab && tts.stab.firstPacketOk) tts.stab.firstPacketOk();
       /* 在线引擎：服务端回传了词边界就按它推进逐词层；没回就维持整句底色，不降级。
          离线引擎走的是 Web Speech 的 boundary 事件，不经过这里。 */
       try {

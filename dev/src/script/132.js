@@ -21,7 +21,7 @@
   BF.commands.register({ id: 'tts.stop', label: '停止朗读', keywords: 'tts 停止 朗读', cat: '朗读', run: function () { BF.tts.stop(); } });
   /* 备份是纯增量（只追加新快照），无可撤对象 ——
      不传 undo；失败人话化反馈走通道。 */
-  BF.commands.register({ id: 'data.autobackup', label: '立即备份', keywords: 'backup 备份 快照', cat: '数据', run: function () { BF.act.run('立即备份', function () { if (BF.base) { BF.base.action('backup'); return; } if (BF.bk) return BF.bk.autoNow(); BF.noti.warn('备份功能未就绪'); }); } });
+  BF.commands.register({ id: 'data.autobackup', label: '立即备份', keywords: 'backup 备份 快照', cat: '数据', run: function () { BF.act.run('立即备份', function () { if (BF.base) { BF.base.action('backup'); return; } if (BF.bk) return BF.bk.autoNow(); BF.noti.warn('备份功能未就绪'); }, { once: true }); } });
   BF.commands.register({ id: 'dev.console', label: 'DSL 终端', keywords: 'console 控制台 终端 DSL 终端 脚本', cat: '工具', run: function () { BF.dslUI.toggle(); } });
   BF.commands.register({ id: 'ws.focus', label: '番茄钟', keywords: 'focus 番茄 专注', cat: '工具', run: function () { BF.wsUI.toggleFocus(); } });
   BF.commands.register({ id: 'ws.noise', label: '白噪音', keywords: 'noise 白噪音 环境音', cat: '工具', run: function () { BF.wsUI.toggleNoise(); } });
@@ -81,6 +81,11 @@
     if (n >= 1) BF.reader.gotoChapter(n - 1);
   } });
   BF.commands.register({ id: 'read.export', label: '导出当前书', keywords: 'export 导出 下载 当前', cat: '数据', run: function () { if (BF.appState.currentBookId) BF.library.downloadBook(BF.appState.currentBookId); else BF.noti.warn('请先打开一本书'); } });
+BF.commands.register({ id: 'read.exportMd', label: '导出当前书 Markdown', keywords: 'export 导出 markdown md 当前', cat: '数据', run: function () { if (BF.appState.currentBookId) BF.act.run('导出 Markdown', function () { BF.library.downloadBookMarkdown(BF.appState.currentBookId); }); else BF.noti.warn('请先打开一本书'); } });
+BF.commands.register({ id: 'read.epub', label: '导出当前书 EPUB', keywords: 'export 导出 epub 电子书 当前', cat: '数据', run: function () { if (BF.appState.currentBookId) BF.act.run('导出 EPUB', function () { BF.library.downloadBookEpub(BF.appState.currentBookId); }, { once: true }); else BF.noti.warn('请先打开一本书'); } });
+BF.commands.register({ id: 'read.anki', label: '导出 Anki 卡片（全书）', keywords: 'export 导出 anki 卡片 划线 便签 记忆', cat: '数据', run: function () { BF.act.run('导出 Anki 卡片', function () { BF.library.exportAnkiCards(null); }, { once: true }); } });
+BF.commands.register({ id: 'read.ankiCsv', label: '导出 Anki 卡片（CSV）', keywords: 'export 导出 anki csv 表格 卡片', cat: '数据', run: function () { BF.act.run('导出 Anki 卡片', function () { BF.library.exportAnkiCards(null, { csv: true }); }, { once: true }); } });
+BF.commands.register({ id: 'read.print', label: '打印 / 另存为 PDF', keywords: 'print 打印 pdf 输出', cat: '数据', run: function () { if (BF.appState.currentPage === 'reader') { try { window.print(); } catch (e) { BF.noti.warn('当前环境不支持打印'); } } else BF.noti.warn('请先打开一本书'); } });
   BF.commands.register({ id: 'read.remain', label: '查看本章剩余', keywords: 'remain 剩余 进度 时间', cat: '阅读', run: function () { if (!BF.appState.currentBookId) { BF.noti.warn('请先打开一本书'); return; } if (BF.reader.updateRemain) BF.reader.updateRemain(); BF.noti.info((document.getElementById('reader-remain') || {}).textContent || '本页无进度信息'); } });
   // 外观：字号/行距
   BF.commands.register({ id: 'read.fontUp', label: '增大字号', keywords: 'font 字号 大', cat: '外观', run: function () { const _b = BF.appState.currentBookId; const _cur = parseInt(BF.prefs.resolve(_b, 'fontSize', BF.settings.get('fontSize')), 10) || 16; const _nv = Math.min(40, _cur + 1); if (_b) BF.prefs.set(_b, 'fontSize', _nv); BF.settings.set('fontSize', _nv); BF.theme.apply(); } });  BF.commands.register({ id: 'read.fontDown', label: '减小字号', keywords: 'font 字号 小', cat: '外观', run: function () { const _b = BF.appState.currentBookId; const _cur = parseInt(BF.prefs.resolve(_b, 'fontSize', BF.settings.get('fontSize')), 10) || 16; const _nv = Math.max(10, _cur - 1); if (_b) BF.prefs.set(_b, 'fontSize', _nv); BF.settings.set('fontSize', _nv); BF.theme.apply(); } });
@@ -106,7 +111,7 @@
      注意：实现必须放在 BF.bk 主模块内部。BF.bk 是单次整体赋值
      （BF.bk = (function{...})），任何在此之外的 `BF.bk.x = ...`
      都会被后执行的主模块赋值整个抹掉——*/
-  BF.commands.register({ id: 'data.export', label: '导出全部备份', keywords: 'export 备份 导出 json', cat: '数据', run: function () { BF.bk && BF.bk.exportWithAsk(); } });
+  BF.commands.register({ id: 'data.export', label: '导出全部备份', keywords: 'export 备份 导出 json', cat: '数据', run: function () { BF.act.run('导出全部备份', function () { if (BF.bk) return BF.bk.exportWithAsk(); BF.noti.warn('备份功能未就绪'); }, { once: true }); } });
   BF.commands.register({ id: 'data.exportSelfPkg', label: '导出自包含离线包', keywords: 'selfpkg 离线包 自包含 打包 分发 分享 offline', cat: '数据', run: function () { BF.selfPackage.export(); } });
   BF.commands.register({ id: 'data.exportEnc', label: '加密导出备份（口令）', keywords: 'encrypt 加密 导出 备份 口令', cat: '数据', run: async function () {
     if (!BF.bk || !BF.bk.hasCrypto || !BF.bk.hasCrypto()) { BF.noti.warn('当前环境不支持加密（需 https/localhost）'); return; }
@@ -125,7 +130,7 @@
   // 导入
   /* 导入非破坏（不想要的书走书架删除进回收站），
      无可撤对象 —— 不传 undo；失败人话化反馈走通道。 */
-  BF.commands.register({ id: 'import.txt', label: '导入文件', keywords: 'import 导入 txt 文件', cat: '导入', run: function () { BF.act.run('导入文件', function () { BF.library.pickAndImport(); }); } });
+  BF.commands.register({ id: 'import.txt', label: '导入文件', keywords: 'import 导入 txt 文件', cat: '导入', run: function () { BF.act.run('导入文件', function () { BF.library.pickAndImport(); }, { once: true }); } });
   BF.commands.register({ id: 'import.clipboard', label: '导入剪贴板', keywords: 'import 剪贴板 clipboard', cat: '导入', run: function () { BF.library.importClipboard(); } });
   BF.commands.register({ id: 'import.url', label: '导入链接', keywords: 'import url 网址', cat: '导入', run: function () { BF.library.promptImportURL(); } });
   /* 撤销入口常驻：撤销不能只有 toast 按钮一个

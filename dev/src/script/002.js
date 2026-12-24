@@ -33,6 +33,7 @@ BF.CONFIG = {
     RETRY_AFTER_MAX: 30000,    /* Retry-After 等待上限 30s（再长受单句硬顶约束） */
     SEG_CAP_MS: 30000,         /* 30s 单句硬顶（含重试） */
     BUDGET_CAP: 8,             /* 单次播放重试预算上界（引擎切换不重置，不无限重试） */
+    FIRST_PACKET_MS: 6000,     /* B3 首包超时：点朗读后 6s 没任何音频/语音事件直接判失败（不再干等 15s 看门狗） */
     COOL_T1_MS: 1500,          /* 瞬时错误后引擎冷却去抖 */
     SKEW_MS: 300000,           /* 时钟偏差 >5min 判为 403 根因，调 skew 重试一次 */
     PROBE_TIMEOUT_MS: 5000,    /* 按需健康探针超时 */
@@ -78,6 +79,7 @@ BF.CONFIG = {
   WORKER_TASK_TIMEOUT: 60000,   // 单任务超时 60s（压缩大文本较慢）
   WORKER_MAX_PENDING: 128,      // pending 上限，超出直接拒绝
   WORKER_TEXT_THRESHOLD: 128 * 1024, // >128KB 文本的压缩/解压移入 Worker
+  PLAIN_MAX_BYTES: 200,       // 正文 ≤200 UTF-8 字节直存明文 base64，跳过 gzip（短章压缩既慢又膨胀，见 050.js）
 
   /* 备份（BF.bk） */
   BACKUP_MAX: 5,             // OPFS 快照保留份数
@@ -85,6 +87,10 @@ BF.CONFIG = {
   /* 通知（BF.noti） */
   NOTI_HIST_MAX: 100,        // 通知历史条数
   NOTI_VISIBLE_MAX: 5,       // 同屏可见通知上限，超出复用最早的
+
+  /* 阅读器章节正文内存缓存（BF.reader.__prefetched，LRU）：
+     预取写入的淘汰判据与读取注释引用同一份上限，不在两处各写字面量。 */
+  CHAPTER_CACHE_MAX: 9,
 
   /* AI（BF.ai） */
   AGENT_MAX_LOOP: 3,         // Agent 工具循环上限

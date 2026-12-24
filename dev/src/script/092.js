@@ -587,6 +587,7 @@ BF.tts.stab = (function () {
   }
   /* 失败总入口：分类记账（黑表/去抖）→ 自动档走四级阶梯、显式档报错不换引擎 */
   function handleFailure(eng, e, ctx) {
+    firstPacketCancel();     /* 这一轮的失败已落定，旧的首包定时器不再有效 */
     const cls = classify(e);
     try { if (BF.tts.health) BF.tts.health.notePlayFailure(); } catch (e3) {}
     const wasBlacked = isBlacked(eng);
@@ -635,6 +636,38 @@ BF.tts.stab = (function () {
     failNotify(eng, cls, { wasBlacked: wasBlacked, handled: handled + '；阶梯 ' + LADDER.slice(0, -1).map(function (x) { return EN[x]; }).join('→') + '→none 已耗尽' });
     lampRefresh();
     return 'none';
+  }
+
+  /* ---------- 首包超时（B3）：点朗读 N 秒（默认 6s）没拿到第一段可播放音频就主动失败 ----------
+     旧行为：playing=true 立刻置真，首包一直不来时界面停在「正在朗读」，用户要干等 15s 看门狗
+     才可能复苏，网络卡死时甚至一直没声。现在：
+       ① start() 在真正发起播放前 arm，第一次「有声音」的信号（在线：AudioBufferSource.start 后；
+          离线：onstart）调 ok() 撤掉定时器；
+       ② 定时器到点仍在播且未收到首包 → 按一次普通失败走 handleFailure：
+          自动档沿阶梯下探（换引擎续播），显式档 playing=false + 复位按钮 + 可见提示，
+          阶梯耗尽给出「…→none 已耗尽」文案（复用现有 failNotify 四段式）；
+       ③ stop()/handleFailure()/重新 start() 都会先撤掉旧定时器，避免误伤下一轮。 */
+  let _fpT = null, _fpCtx = null;
+  function firstPacketCancel() {
+    if (_fpT) { try { _fpT(); } catch (e) {} }
+    _fpT = null; _fpCtx = null;
+  }
+  function firstPacketArm(eng, segs, pos) {
+    firstPacketCancel();
+    _fpCtx = { eng: eng, segs: segs || [], pos: (pos | 0) };
+    const ms = cfg('FIRST_PACKET_MS', 6000);
+    _fpT = BF.timers.timeout(function () {
+      _fpT = null;
+      const ctx = _fpCtx; _fpCtx = null;
+      const st = BF.tts.state || {};
+      if (!ctx || !st.playing || st._stopIntent) return;
+      BF.log.warn('TTS 首包超时：' + (EN[ctx.eng] || ctx.eng) + ' ' + Math.round(ms / 1000) + 's 内没收到第一段音频，判失败');
+      handleFailure(ctx.eng, mkErr('D', '首包超时（' + Math.round(ms / 1000) + 's 内没有收到可播放的音频）'), { segs: ctx.segs, pos: ctx.pos });
+    }, ms);
+  }
+  function firstPacketOk() {
+    if (_fpT) { try { _fpT(); } catch (e) {} }
+    _fpT = null; _fpCtx = null;
   }
 
   /* ---------- 按需健康探针（零常驻定时器） ---------- */
@@ -777,6 +810,7 @@ BF.tts.stab = (function () {
     avail: avail, usable: usable,
     beginPlayback: beginPlayback, synthesizeWithRetry: synthesizeWithRetry,
     handleFailure: handleFailure, nextRung: nextRung, takeOfflineFlight: takeOfflineFlight,
+    firstPacketArm: firstPacketArm, firstPacketOk: firstPacketOk, firstPacketCancel: firstPacketCancel,
     watchdogStart: watchdogStart, watchdogFeed: watchdogFeed, watchdogStop: watchdogStop,
     probe: probe, probeAll: probeAll, noteProbe: noteProbe, lampRefresh: lampRefresh, overallHealth: overallHealth, lampText: lampText,
     tempUse: tempUse, clearTemp: clearTemp, tempAction: tempAction,

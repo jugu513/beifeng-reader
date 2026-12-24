@@ -15,8 +15,19 @@
    登记，芯片接口不可用时降级为无芯片，不阻断动作）；
    可传 opts.undo（函数）登记撤销（typeof 校验，与 BF.undo.push 一致）。 */
 BF.act = (function () {
+  /* 在途动作表：opts.once 时同一 label 的动作跑完之前，第二次触发直接跳过。
+     菜单项、快捷键、DSL 都不经过按钮，按钮 disable 拦不住它们；连点一个
+     「导出 / 备份 / 重分章」会各起一份完整流程（两个保存框、两遍分章）。
+     拦截放在唯一的动作通道上才覆盖全部入口。 */
+  var _inflight = {};
   function run(label, fn, opts) {
     opts = opts || {};
+    var _key = String(label == null ? '' : label);
+    if (opts.once && _key) {
+      if (_inflight[_key]) return false;   /* 连点：在途那份还没结束，不再起第二份 */
+      _inflight[_key] = true;
+    }
+    function _release() { if (opts.once && _key) delete _inflight[_key]; }
     /* 按 BF.jobs 既有模式（begin → end/fail）登记任务芯片。
        begin 不可用或抛异常时降级为无芯片，不阻断动作本身。 */
     var jobId = null;
@@ -24,6 +35,7 @@ BF.act = (function () {
       try { jobId = BF.jobs.begin(label, { kind: 'async' }); } catch (e) { jobId = null; }
     }
     function done(ok, err, quiet) {
+      _release();   /* 先放行再播音：通知/回调里再触发同一动作不该被自己的在途锁挡回 */
       /* 任务芯片终态：成功 end、失败 fail（互斥，与 _jobEndOk/_jobFail 同口径） */
       if (jobId) {
         try {

@@ -193,15 +193,7 @@ BF.bk = (function () {
      连带 clearCache 清不掉、顶栏数据状态认为无备份、
      OPFS/工作区四处排除列表全部失效。 */
   const AUTO_KEY = BF.store.K.AUTOBACKUPS;
-  /* 轮转上限动态读设置：默认 BF.CONFIG.BACKUP_MAX（5），用户可在设置里调到 30。
-     每次轮转都现读，改完立即生效，不必重启；RANGES.backupMax 已钳到 [5,30]。 */
-  function maxBackups() {
-    try {
-      const v = Number(BF.settings && BF.settings.get && BF.settings.get('backupMax'));
-      if (Number.isFinite(v) && v >= 5 && v <= 30) return Math.floor(v);
-    } catch (e) {}
-    return BF.CONFIG.BACKUP_MAX || 5;
-  }
+  const MAX_BACKUPS = BF.CONFIG.BACKUP_MAX;
   /* 备份/导出需剥离的密钥（隐私过滤）—— 统一走 BF.store.PRIV_KEYS，
      判定逻辑只能有一处：各留一份副本就会和工作区同步的 _collect 漂移成两种，
      PIN 哈希只在一处被剔除。
@@ -377,9 +369,8 @@ BF.bk = (function () {
        次序必须先清单后文件：先删文件的话，一旦清单没能落盘，留下的清单就指向
        已经不存在的 .bfbak —— 条目看着在、点开是坏的。溢出项这里先只从内存
        清单摘掉，等写成功再删文件。 */
-    const _max = maxBackups();
-    const _overflow = list.length > _max ? list.slice(_max) : [];
-    if (list.length > _max) list.length = _max;
+    const _overflow = list.length > MAX_BACKUPS ? list.slice(MAX_BACKUPS) : [];
+    if (list.length > MAX_BACKUPS) list.length = MAX_BACKUPS;
     const _dropFiles = function (arr) {
       if (!BF.snap) return;
       arr.forEach(function (x) {

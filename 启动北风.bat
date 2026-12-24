@@ -198,14 +198,22 @@ if not exist "%PSF%" (
 exit /b 0
 ::PY_ENGINE_BELOW
 # -*- coding: utf-8 -*-
-"""北风数据服务 · Python 引擎（内嵌进启动 bat，自包含，仅标准库）
-用法: python bf_serve.py <port> <html-file> [app-dir]
-路由: /api/boot、/api/data/*（GET/PUT/DELETE）、/?to=<url> 同源代理、静态首页。只绑 127.0.0.1。
-数据根: BEIFENG_DATA_DIR > <app-dir>/data-dir.txt > <app-dir>/data。
+"""北风守护服务 · 自带运行时版（独立文件，随包携带，不再从 bat 抽取）
+仅用 Python 标准库。职责：
+  1. 静态托管单文件 HTML（/ 、/index.html）
+  2. 数据 API：/api/boot、/api/data/*（GET/PUT/DELETE，原子写 + ETag）
+  3. 同源转发代理：/?to=<url>（SSRF 防护：https、公网、DNS 钉 IP）
+  4. 控制 API：/api/ctl/* —— 让页面能指挥转发器/服务/数据目录
+只绑 127.0.0.1。控制接口带本地令牌，防其它网页 CSRF。
+用法: python 北风服务.py <port> <html-file> [app-dir]
 """
-import sys, os, re, json, tempfile, ssl, socket, ipaddress, hashlib
+import sys, os, re, json, tempfile, ssl, socket, ipaddress, hmac, subprocess, platform, time, threading, hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit, parse_qs, urlparse
+
+# 说明：令牌生成用 os.urandom，比较用 hmac.compare_digest，二者都不依赖 random 模块。
+# Windows embeddable Python 未带独立 _random.pyd（3.12 已静态编译进 dll），
+# 这样写在任何精简运行时里都稳，不因 secrets→random 的间接依赖翻车。
 
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8791
 HTML_FILE = sys.argv[2] if len(sys.argv) > 2 else 'index.html'
@@ -215,6 +223,219 @@ MAX_BODY = 256 * 1024 * 1024
 PROXY_MAX = 25 * 1024 * 1024
 BAD_SUFFIX = re.compile(r'\.(local|internal|localhost|test)$', re.I)
 FWD_HDR = re.compile(r'^(authorization|api-key|content-type|accept|accept-language)$', re.I)
+
+# ---- 本地控制令牌：随包目录持久化，只让同源页面拿到 ----
+TOKEN_FILE = os.path.join(APP_DIR, '.bfctl-token')
+def _load_or_make_token():
+    try:
+        if os.path.exists(TOKEN_FILE):
+            with open(TOKEN_FILE, 'r', encoding='utf-8') as f:
+                t = f.read().strip()
+                if t:
+                    return t
+    except Exception:
+        pass
+    t = os.urandom(16).hex()
+    try:
+        fd, tmp = tempfile.mkstemp(prefix='.bfctl-', dir=APP_DIR)
+        with os.fdopen(fd, 'w', encoding='utf-8') as f:
+            f.write(t); f.flush(); os.fsync(f.fileno())
+        os.replace(tmp, TOKEN_FILE)
+    except Exception:
+        pass
+    return t
+CTL_TOKEN = _load_or_make_token()
+
+# ---- 转发器开关：内存态，重启即恢复默认开 ----
+class State:
+    def __init__(self):
+        self.proxy_enabled = True
+        self.started_at = time.time()
+        self.proxy_calls = 0
+        self.proxy_denied = 0
+ST = State()
+ST_LOCK = threading.Lock()  # 转发器计数跨线程累加：+1 在 GIL 下也非原子，统一加锁
+SRV = None  # serve_forever 的实例，供 /api/ctl/quit 优雅关停
+
+# ---- 日志落盘（预案）：只记事件与报错，绝不记正文/凭据/令牌 ----
+LOG_FILE = os.path.join(APP_DIR, '北风服务.log')
+def log_event(msg):
+    try:
+        try:
+            big = os.stat(LOG_FILE).st_size > 200 * 1024  # 封顶，避免无限涨
+        except Exception:
+            big = False
+        with open(LOG_FILE, 'w' if big else 'a', encoding='utf-8') as f:
+            f.write('%s %s\n' % (time.strftime('%Y-%m-%d %H:%M:%S'), str(msg)[:300]))
+    except Exception:
+        pass
+
+# ---- 自动预案引擎（被动等待 → 主动巡检自愈）----
+# 每种预案 = {id, 名字, 检查函数, 修复函数}。巡检线程定时跑检查，命中异常就自动执行修复，
+# 结果记入环形缓冲，页面「设置→本机服务」可读。全程只动本机文件与内存态，不碰正文/凭据。
+PLAN_LOG_MAX = 40
+_plan_log = []          # 最近执行记录 [{t, id, name, action, ok}]
+_plan_lock = threading.Lock()
+_plan_stop = threading.Event()
+
+def plan_record(id_, name, action, ok):
+    try:
+        entry = {'t': time.strftime('%H:%M:%S'), 'id': id_, 'name': name, 'action': action, 'ok': bool(ok)}
+        with _plan_lock:
+            _plan_log.append(entry)
+            if len(_plan_log) > PLAN_LOG_MAX:
+                del _plan_log[:len(_plan_log) - PLAN_LOG_MAX]
+        log_event('预案[%s] %s · %s' % (id_, action, 'OK' if ok else 'FAIL'))
+    except Exception:
+        pass
+
+def plan_history():
+    try:
+        with _plan_lock:
+            return [dict(x) for x in _plan_log[-12:]]
+    except Exception:
+        return []
+
+# 预案①：数据目录不可写/被删 —— 重建并回归默认目录
+def _chk_data_dir():
+    try:
+        return not (os.path.isdir(DATA_DIR) and os.access(DATA_DIR, os.W_OK))
+    except Exception:
+        return True
+
+def _fix_data_dir():
+    try:
+        os.makedirs(DATA_DIR, exist_ok=True)
+        probe = os.path.join(DATA_DIR, '.bf-probe')
+        with open(probe, 'w') as f:
+            f.write('1')
+        os.unlink(probe)
+        return True
+    except Exception:
+        return False
+
+# 预案②：HTML 缓存失效/源文件被换 —— html_bytes 内部按 mtime 自愈，这里主动触发一次校验
+def _chk_html():
+    return html_bytes() is None
+
+def _fix_html():
+    b = html_bytes()
+    return b is not None and len(b) > 1000
+
+# 预案③：控制令牌文件丢失 —— 重建并持久化（页面下次 boot 拿新的）
+def _chk_token():
+    return not os.path.exists(TOKEN_FILE)
+
+def _fix_token():
+    global CTL_TOKEN
+    try:
+        t = os.urandom(16).hex()
+        fd, tmp = tempfile.mkstemp(prefix='.bfctl-', dir=APP_DIR)
+        with os.fdopen(fd, 'w', encoding='utf-8') as f:
+            f.write(t); f.flush(); os.fsync(f.fileno())
+        os.replace(tmp, TOKEN_FILE)
+        # 同步内存真源：旧版只改磁盘，CTL_TOKEN 仍是旧值 → 磁盘/内存令牌永久分歧，
+        # 页面拿到新令牌调 /api/ctl/quit 返 401（P2-4）。必须一并更新全局变量。
+        CTL_TOKEN = t
+        return True
+    except Exception:
+        return False
+
+# 预案④：日志过大 —— 提前轮转（log_event 里也有兜底，这里主动巡检）
+def _chk_log():
+    try:
+        return os.stat(LOG_FILE).st_size > 180 * 1024
+    except Exception:
+        return False
+
+def _fix_log():
+    try:
+        with open(LOG_FILE, 'w', encoding='utf-8') as f:
+            f.write('%s (日志已自动轮转)\n' % time.strftime('%Y-%m-%d %H:%M:%S'))
+        return True
+    except Exception:
+        return False
+
+# 预案⑤：内存态计数异常膨胀（长期不重启时防御性归零，不影响功能）
+def _chk_counters():
+    return ST.proxy_calls > 10_000_000 or ST.proxy_denied > 10_000_000
+
+def _fix_counters():
+    with ST_LOCK:
+        ST.proxy_calls = 0
+        ST.proxy_denied = 0
+    return True
+
+# 登记表：巡检按序检查，命中即修；每次巡检至多跑完全部（成本低、幂等）
+PLANS = [
+    ('data-dir', '数据目录', _chk_data_dir, _fix_data_dir, '重建数据目录'),
+    ('html', '主程序', _chk_html, _fix_html, '重新载入主程序'),
+    ('token', '控制令牌', _chk_token, _fix_token, '重建控制令牌'),
+    ('log', '运行日志', _chk_log, _fix_log, '轮转运行日志'),
+    ('counters', '计数状态', _chk_counters, _fix_counters, '归零异常计数'),
+]
+
+# 执行互斥：自动巡检线程（_plan_loop → run_plans(False)）与手动接口
+# （/api/ctl/plans/run → run_plans(True)）可能同时进 run_plans。
+# 同一修复（重建令牌 / 轮转日志）跑两次 ⇒ 令牌二次失效、日志重复，故整轮串行。
+# 与 _plan_lock（护历史表）分开，两把锁职责不同：
+#   _plan_lock     —— 短临界区，只护 _plan_log 环形缓冲的读写
+#   _plan_run_lock —— 长临界区，覆盖整轮预案执行
+# 加锁顺序恒为 _plan_run_lock → _plan_lock，无反向路径，不存在死锁。
+_plan_run_lock = threading.Lock()
+
+def run_plans(force=False):
+    """跑一轮自动预案；返回本轮触发并执行的结果列表。force=True 时忽略检查、全跑一遍（手动触发）。
+       整轮持锁：后来者等待上一轮结束再跑，不丢弃任何一次体检请求。"""
+    fired = []
+    with _plan_run_lock:
+        for id_, name, chk, fix, action in PLANS:
+            try:
+                need = True if force else bool(chk())
+            except Exception:
+                need = False
+            if not need:
+                continue
+            try:
+                ok = bool(fix())
+            except Exception:
+                ok = False
+            plan_record(id_, name, action, ok)
+            fired.append({'id': id_, 'name': name, 'action': action, 'ok': ok})
+    return fired
+
+def _plan_loop():
+    # 启动后 20 秒首检，之后每 5 分钟巡检一次；异常频繁时也不加密（避免抖动期反复修）
+    if _plan_stop.wait(20):
+        return
+    while not _plan_stop.is_set():
+        try:
+            run_plans(False)
+        except Exception as e:
+            log_event('预案巡检异常：' + str(e)[:120])
+        _plan_stop.wait(300)
+
+def start_plan_loop():
+    try:
+        threading.Thread(target=_plan_loop, name='bf-plans', daemon=True).start()
+    except Exception as e:
+        log_event('预案线程启动失败：' + str(e)[:120])
+
+# ---- 静态 HTML 缓存：3.1MB 只读一次进内存，避免每次翻页重复读盘 ----
+_HTML_CACHE = None
+_HTML_CACHE_MTIME = None
+def html_bytes():
+    global _HTML_CACHE, _HTML_CACHE_MTIME
+    try:
+        mt = os.stat(HTML_FILE).st_mtime
+        if _HTML_CACHE is not None and _HTML_CACHE_MTIME == mt:
+            return _HTML_CACHE
+        with open(HTML_FILE, 'rb') as f:
+            _HTML_CACHE = f.read()
+        _HTML_CACHE_MTIME = mt
+        return _HTML_CACHE
+    except Exception:
+        return None
 
 def _is_private(raw):
     try:
@@ -306,6 +527,33 @@ def atomic_write(path, text):
             pass
         return False
 
+def open_folder(path):
+    """只打开自己解析出的数据目录，不接受外部传入路径。"""
+    try:
+        p = os.path.abspath(path)
+        ap = os.path.abspath(APP_DIR)
+        dp = os.path.abspath(DATA_DIR)
+        # 允许 BEIFENG_DATA_DIR 指向的自定义目录（与解析结果一致即可）；
+        # 归属判断用 commonpath，不用 startswith（后者会把 /app-evil 误判为 /app 的子路径）
+        if p != dp:
+            try:
+                if os.path.commonpath([p, ap]) != ap:
+                    return False, '目录不在允许范围'
+            except Exception:
+                return False, '目录不在允许范围'
+        if not os.path.isdir(p):
+            os.makedirs(p, exist_ok=True)
+        sysp = platform.system()
+        if sysp == 'Windows':
+            os.startfile(p)  # noqa
+        elif sysp == 'Darwin':
+            subprocess.Popen(['open', p])
+        else:
+            subprocess.Popen(['xdg-open', p])
+        return True, '已打开数据目录'
+    except Exception as e:
+        return False, '打开失败：' + str(e)[:120]
+
 class H(BaseHTTPRequestHandler):
     protocol_version = 'HTTP/1.1'
     def log_message(self, *a):
@@ -315,23 +563,130 @@ class H(BaseHTTPRequestHandler):
         self.send_response(code)
         self.send_header('content-type', 'application/json; charset=utf-8')
         self.send_header('cache-control', 'no-store')
+        self.send_header('x-content-type-options', 'nosniff')
+        self.send_header('x-frame-options', 'DENY')
+        self.send_header('referrer-policy', 'no-referrer')
         self.send_header('content-length', str(len(b)))
         self.end_headers()
         self.wfile.write(b)
     def _static(self):
-        try:
-            with open(HTML_FILE, 'rb') as f:
-                b = f.read()
-        except Exception:
+        b = html_bytes()
+        if b is None:
             self.send_response(500); self.end_headers(); return
         self.send_response(200)
         self.send_header('content-type', 'text/html; charset=utf-8')
         self.send_header('cache-control', 'no-store')
+        self.send_header('x-content-type-options', 'nosniff')
+        self.send_header('x-frame-options', 'DENY')
+        self.send_header('referrer-policy', 'no-referrer')
         self.send_header('content-length', str(len(b)))
         self.end_headers()
         self.wfile.write(b)
+    def _auth(self):
+        """控制接口鉴权：token 从 header 或 query 传，恒定时间比较。"""
+        q = parse_qs(urlsplit(self.path).query)
+        supplied = self.headers.get('X-BF-Token') or (q.get('token') or [''])[0]
+        if not supplied or not hmac.compare_digest(supplied.encode("utf-8"), CTL_TOKEN.encode("utf-8")):
+            self._json(401, {'ok': False, 'error': '需要本地控制令牌'})
+            return False
+        return True
+    def _guard(self):
+        """入站 Host/Origin 闸门：挡 DNS rebinding 与跨站写。
+
+        只监听 127.0.0.1 并不能阻止恶意网页把域名解析到 127.0.0.1 再发请求；
+        Host 头是浏览器强制带上、脚本改不了的那一项，因此以它为准。
+        Origin 只在写方法上校验（GET 静态资源不带 Origin，不能一刀切）。
+        """
+        host = (self.headers.get('Host') or '').strip().lower()
+        hostname = host
+        if hostname.startswith('['):
+            hostname = hostname.split(']')[0] + ']'
+        else:
+            hostname = hostname.rsplit(':', 1)[0] if hostname.count(':') == 1 else hostname
+        if hostname not in ('127.0.0.1', 'localhost', '::1', '[::1]'):
+            self._json(403, {'ok': False, 'error': 'forbidden host'})
+            return False
+        if self.command in ('POST', 'PUT', 'DELETE'):
+            origin = (self.headers.get('Origin') or '').strip()
+            if origin:
+                from urllib.parse import urlsplit as _us
+                try:
+                    oh = _us(origin).hostname or ''
+                except Exception:
+                    oh = '?'
+                if oh not in ('127.0.0.1', 'localhost', '::1'):
+                    self._json(403, {'ok': False, 'error': 'forbidden origin'})
+                    return False
+        return True
+
+    def _ctl(self, method, url, qs):
+        if not self._auth():
+            return
+        if url == '/api/ctl/status':
+            return self._json(200, {
+                'ok': True, 'version': 1, 'engine': 'python', 'pid': os.getpid(),
+                'protocol': 'http', 'origin': 'http://127.0.0.1:%d' % PORT,
+                'dataDir': DATA_DIR, 'dataSource': DATA_SOURCE,
+                'proxy': {'enabled': ST.proxy_enabled, 'calls': ST.proxy_calls, 'denied': ST.proxy_denied},
+                'platform': platform.system(), 'uptime': int(time.time() - ST.started_at),
+                'plans': {'count': len(PLANS), 'fired': len(plan_history()), 'last': plan_history()[-1] if plan_history() else None},
+            })
+        if url == '/api/ctl/plans':
+            return self._json(200, {
+                'ok': True,
+                'defs': [{'id': p[0], 'name': p[1], 'fix': p[4]} for p in PLANS],
+                'history': plan_history(),
+                'auto': True,   # 巡检线程常驻，自动执行
+            })
+        if url == '/api/ctl/plans/run' and method == 'POST':
+            fired = run_plans(True)   # 手动全跑一遍，便于用户验证预案引擎活着
+            return self._json(200, {'ok': True, 'fired': fired, 'history': plan_history()})
+        if url == '/api/ctl/proxy' and method == 'POST':
+            try:
+                n = int(self.headers.get('content-length') or 0)
+                raw = self.rfile.read(n) if n else b''
+                body = json.loads(raw.decode('utf-8') or '{}')
+            except Exception:
+                body = {}
+            act = body.get('enabled')
+            if isinstance(act, bool):
+                ST.proxy_enabled = act
+            elif isinstance(act, str):
+                ST.proxy_enabled = act.lower() in ('on', '1', 'true', 'enable', '开')
+            return self._json(200, {'ok': True, 'enabled': ST.proxy_enabled})
+        if url == '/api/ctl/open-folder':
+            ok, msg = open_folder(DATA_DIR)
+            return self._json(200 if ok else 400, {'ok': ok, 'msg': msg, 'path': DATA_DIR})
+        if url == '/api/ctl/quit':
+            self._json(200, {'ok': True, 'msg': '服务将在 1 秒后退出'})
+            log_event('收到退出指令（page）')
+            import threading
+            def _do_quit():
+                time.sleep(1)                       # 留时间让上面的响应 flush 出去
+                try:
+                    if SRV is not None:
+                        SRV.shutdown()              # 优雅关：serve_forever 返回，handler 正常收尾
+                except Exception:
+                    pass
+                time.sleep(0.3)
+                # 「服务退出」不在这里写：本线程是 daemon，shutdown() 一让 serve_forever 返回，
+                # 主线程就走到 finally 收尾并结束解释器，daemon 线程会被直接杀掉，
+                # 这行永远写不出来（实测日志只有「收到退出指令」没有「服务退出」）。
+                # 改由主线程 finally 落盘，见文件末尾。
+                os._exit(0)                         # 兜底：确保进程一定退出
+            threading.Thread(target=_do_quit, daemon=True).start()
+            return
+        # 重启由启动器负责（守护服务自己退出，bat 的循环会拉起）——这里明确告知
+        if url == '/api/ctl/restart':
+            self._json(200, {'ok': True, 'msg': '请重新运行「一键启动北风.bat」；或由启动器自动拉起'})
+            return
+        return self._json(404, {'ok': False, 'error': '未知控制命令'})
     def _proxy(self, method, target):
         """同源代理：把请求发给公网 https 目标，回传状态/正文；不记正文与凭据。"""
+        if not ST.proxy_enabled:
+            with ST_LOCK:
+                ST.proxy_denied += 1
+            return self._json(503, {'ok': False, 'error': '转发器已关闭（可在程序内重新开启）'})
         try:
             u = urlparse(target)
             host, ip = _public_target(u)
@@ -347,7 +702,8 @@ class H(BaseHTTPRequestHandler):
             path = u.path or '/'
             if u.query:
                 path += '?' + u.query
-            with socket.create_connection((ip, 443), timeout=120) as sock:
+            with socket.create_connection((ip, 443), timeout=30) as sock:
+                sock.settimeout(60)  # 单块读超时：挂起的目标不会拖死这条线程
                 with ctx.wrap_socket(sock, server_hostname=host) as ssock:
                     lines = ['%s %s HTTP/1.1' % (method, path)]
                     for k, v in fwd.items():
@@ -355,14 +711,18 @@ class H(BaseHTTPRequestHandler):
                     lines += ['Content-Length: %d' % len(body or b''), 'Connection: close', '', '']
                     ssock.sendall('\r\n'.join(lines).encode('utf-8') + (body or b''))
                     chunks = []
+                    total = 0
                     while True:
                         c = ssock.recv(65536)
                         if not c:
                             break
                         chunks.append(c)
-                        if sum(len(x) for x in chunks) > PROXY_MAX:
+                        total += len(c)          # O(1) 累加，替代 sum() 的 O(n²) 重算
+                        if total > PROXY_MAX:
                             raise ValueError('响应体超过上限')
                     raw = b''.join(chunks)
+            with ST_LOCK:
+                ST.proxy_calls += 1
             head, _, resp_body = raw.partition(b'\r\n\r\n')
             hlines = head.split(b'\r\n')
             try:
@@ -394,27 +754,48 @@ class H(BaseHTTPRequestHandler):
                 self.wfile.write(resp_body)
         except Exception as e:
             msg = str(e)[:200]
-            print('代理被拒：' + (urlparse(target).hostname or '?') + ' · ' + msg)
-            self._json(502, {'ok': False, 'error': msg})
+            host = urlparse(target).hostname or '?'
+            print('代理被拒：' + host + ' · ' + msg)
+            log_event('代理失败 ' + host + ' · ' + msg)
+            # 内部解释器错误（如 [Errno 11001] getaddrinfo failed）不外泄给页面，
+            # 只回通用文案（P3-1）；细节留在控制台与日志里供排障。
+            self._json(502, {'ok': False, 'error': '无法连接目标服务（请检查地址与网络）'})
     def do_OPTIONS(self):
-        # 同源代理：本页发出的请求本就同源，一般无需预检；这里仍规范应答，避免个别浏览器对带自定义头的 POST 预检。
         self.send_response(204)
         self.send_header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
-        self.send_header('Access-Control-Allow-Headers', 'Content-Type, Authorization, api-key, X-Proxy-Target')
+        self.send_header('Access-Control-Allow-Headers', 'Content-Type, Authorization, api-key, X-BF-Token')
         self.send_header('Access-Control-Max-Age', '600')
         self.end_headers()
-    def do_GET(self):
+    def _dispatch(self, method):
         parts = urlsplit(self.path)
         qs = parse_qs(parts.query)
+        url = parts.path
         to = (qs.get('to') or [''])[0]
         if to:
-            return self._proxy('GET', to)
-        url = parts.path
+            return self._proxy(method, to)
+        if url.startswith('/api/ctl/'):
+            return self._ctl(method, url, qs)
+        if method == 'GET':
+            return self._get(url)
+        if method == 'POST':
+            return self._json(404, {'ok': False, 'error': 'not found'})
+        if method == 'PUT':
+            return self._put(url)
+        if method == 'DELETE':
+            return self._delete(url)
+        return self._json(404, {'ok': False, 'error': 'not found'})
+    def _get(self, url):
         try:
             if url == '/api/boot':
-                return self._json(200, {'ok': True, 'version': 1, 'dataDir': DATA_DIR, 'source': DATA_SOURCE, 'mode': 'dir', 'keys': list_keys(), 'cap': MAX_BODY, 'snapshotEtag': etag_of(os.path.join(DATA_DIR, 'snapshot.json'))})
+                # 把控制令牌交给同源页面（只有能访问本服务的页面能读到）
+                return self._json(200, {'ok': True, 'version': 1, 'dataDir': DATA_DIR, 'source': DATA_SOURCE,
+                    'mode': 'dir', 'keys': list_keys(), 'cap': MAX_BODY,
+                    'snapshotEtag': etag_of(os.path.join(DATA_DIR, 'snapshot.json')),
+                    'guard': {'ctlToken': CTL_TOKEN, 'version': 2, 'origin': 'http://127.0.0.1:%d' % PORT}})
             if url in ('/api/data', '/api/data/'):
                 return self._json(200, {'ok': True, 'keys': list_keys()})
+            # 键白名单首字符字母数字、长度≤64（与 KEY_RE 同口径）。旧正则缺这两条，
+            # 与 list_keys 的 KEY_RE 不一致 → 「写进去却列不出来」的数据黑洞（P1-4）。
             if url.startswith('/api/data/') and not re.match(r'^/api/data/[A-Za-z0-9][A-Za-z0-9_-]{0,63}$', url):
                 return self._json(400, {'ok': False, 'error': 'bad key'})
             m = re.match(r'^/api/data/([A-Za-z0-9][A-Za-z0-9_-]{0,63})$', url)
@@ -437,15 +818,9 @@ class H(BaseHTTPRequestHandler):
                 return
             return self._static()
         except Exception as e:
-            self._json(500, {'ok': False, 'error': str(e)})
-    def do_POST(self):
-        parts = urlsplit(self.path)
-        to = (parse_qs(parts.query).get('to') or [''])[0]
-        if to:
-            return self._proxy('POST', to)
-        self._json(404, {'ok': False, 'error': 'not found'})
-    def do_PUT(self):
-        url = urlsplit(self.path).path
+            log_event('GET 异常 %s · %s' % (urlsplit(self.path).path[:120], str(e)[:160]))
+            self._json(500, {'ok': False, 'error': 'internal error'})
+    def _put(self, url):
         m = re.match(r'^/api/data/([A-Za-z0-9][A-Za-z0-9_-]{0,63})$', url)
         if not m:
             return self._json(400, {'ok': False, 'error': 'bad key'})
@@ -460,8 +835,12 @@ class H(BaseHTTPRequestHandler):
             n = int(self.headers.get('content-length', '0'))
         except Exception:
             return self._json(400, {'ok': False, 'error': 'bad length'})
-        if n <= 0 or n > MAX_BODY:
+        if n > MAX_BODY:
             return self._json(413, {'ok': False, 'error': 'too large'})
+        if n <= 0:
+            # 0 字节请求体按「JSON 无效」处理；分块传输（chunked）不支持，回 411 而不是误报 413
+            chunked = 'chunked' in (self.headers.get('transfer-encoding') or '').lower()
+            return self._json(411 if chunked else 400, {'ok': False, 'error': 'length required' if chunked else 'invalid json'})
         body = self.rfile.read(n).decode('utf-8', 'replace')
         try:
             json.loads(body)
@@ -470,8 +849,7 @@ class H(BaseHTTPRequestHandler):
         if not atomic_write(fp, body):
             return self._json(500, {'ok': False, 'error': 'write failed'})
         return self._json(200, {'ok': True, 'key': key, 'etag': etag_of(fp)})
-    def do_DELETE(self):
-        url = urlsplit(self.path).path
+    def _delete(self, url):
         m = re.match(r'^/api/data/([A-Za-z0-9][A-Za-z0-9_-]{0,63})$', url)
         if not m:
             return self._json(400, {'ok': False, 'error': 'bad key'})
@@ -481,14 +859,50 @@ class H(BaseHTTPRequestHandler):
         except Exception:
             pass
         return self._json(200, {'ok': True, 'key': key})
+    def _safe(self, method):
+        """顶层兜底：客户端提前断开/异常不再冒到线程顶层刷堆栈，也不拖垮其它请求。"""
+        try:
+            if not self._guard():
+                return
+            self._dispatch(method)
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+        except Exception as e:
+            log_event('请求异常 %s %s · %s' % (method, self.path[:120], str(e)[:120]))
+            try:
+                self._json(500, {'ok': False, 'error': 'internal error'})
+            except Exception:
+                pass
+    def do_GET(self): self._safe('GET')
+    def do_POST(self): self._safe('POST')
+    def do_PUT(self): self._safe('PUT')
+    def do_DELETE(self): self._safe('DELETE')
 
 if __name__ == '__main__':
-    srv = ThreadingHTTPServer(('127.0.0.1', PORT), H)
-    print('Beifeng (python+proxy) -> http://127.0.0.1:%d/  data=%s' % (PORT, DATA_DIR))
+    # daemon_threads：退出时不等挂起的请求线程，避免 Ctrl+C / quit 卡住
+    ThreadingHTTPServer.daemon_threads = True
     try:
-        srv.serve_forever()
+        SRV = ThreadingHTTPServer(('127.0.0.1', PORT), H)
+    except OSError as e:
+        # 端口占用预案：给出明确原因与处理方向，而不是静默退出让启动器干等超时
+        print('[X] 端口 %d 启动失败：%s' % (PORT, e))
+        print('    可能已被另一个北风服务或别的程序占用；关掉后重试，或改用 8791-8811 段内其它端口。')
+        sys.exit(2)
+    print('Beifeng guard v2 -> http://127.0.0.1:%d/  data=%s  token=%s' % (PORT, DATA_DIR, CTL_TOKEN[:8] + '…'))
+    log_event('服务启动 port=%d data=%s source=%s pid=%d' % (PORT, DATA_DIR, DATA_SOURCE, os.getpid()))
+    start_plan_loop()   # 自动预案：常驻巡检，异常命中即自愈
+    try:
+        SRV.serve_forever()
     except KeyboardInterrupt:
-        pass
+        log_event('服务收到 Ctrl+C，退出')
+    finally:
+        # 退出标记必须由主线程写：页面点「退出本机服务」时 daemon 线程会被解释器先杀掉，
+        # 写在那边等于永不落盘，日志里只剩「服务启动」没有配对的「服务退出」（P2-5）。
+        log_event('服务退出')
+        try:
+            SRV.server_close()
+        except Exception:
+            pass
 ::NODE_ENGINE_BELOW
 /* Beifeng built-in data server · Node engine (extracted by the launcher bat)
    Usage: node bf_serve.js <port> <html-file> [app-dir]
@@ -508,6 +922,37 @@ const appDir = path.resolve(process.argv[4] || (file ? path.dirname(file) : proc
 if (!port || !file) { console.error('usage: node bf_serve.js <port> <html-file> [app-dir]'); process.exit(1); }
 try { fs.readFileSync(file); } catch (e) { console.error('[X] cannot read ' + file + ': ' + e.message); process.exit(1); }
 const KEY_RE = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
+/* —— 入站闸门（与 北风服务.py _guard / PS 引擎同口径）——
+   Host 必须是本机；带 Origin 的写请求其 Origin 必须是本机。 */
+const HOST_OK = { '127.0.0.1': 1, 'localhost': 1, '[::1]': 1, '::1': 1 };
+const SEC_HEADERS = { 'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY', 'referrer-policy': 'no-referrer' };
+function hostnameOf(h) {
+  h = String(h || '').toLowerCase().trim();
+  if (h.charAt(0) === '[') { const i = h.indexOf(']'); return i > 0 ? h.slice(0, i + 1) : h; }
+  return h.split(':')[0];
+}
+function guard(req) {
+  if (!HOST_OK[hostnameOf(req.headers.host)]) return 'forbidden host';
+  const m = String(req.method || 'GET').toUpperCase();
+  if (m !== 'GET' && m !== 'HEAD' && m !== 'OPTIONS') {
+    const o = req.headers.origin;
+    if (o) { let oh = '?'; try { oh = hostnameOf(new URL(o).host); } catch (e) {} if (!HOST_OK[oh]) return 'forbidden origin'; }
+  }
+  return '';
+}
+/* —— 本地控制令牌 + /api/ctl/*（与 Python 参考实现同契约）—— */
+const CTL_TOKEN = (function () {
+  const tf = path.join(appDir, '.bfctl-token');
+  try { const t = fs.readFileSync(tf, 'utf8').trim(); if (t) return t; } catch (e) {}
+  const t = crypto.randomBytes(16).toString('hex');
+  try { fs.writeFileSync(tf, t, 'utf8'); } catch (e) {}
+  return t;
+})();
+const ST = { proxyEnabled: true, calls: 0, denied: 0, startedAt: Math.floor(Date.now() / 1000) };
+function safeEq(a, b) {
+  const A = Buffer.from(String(a || '')); const B = Buffer.from(String(b || ''));
+  return A.length === B.length && crypto.timingSafeEqual(A, B);
+}
 const MAX_BODY = 256 * 1024 * 1024;
 const PROXY_MAX = 25 * 1024 * 1024;
 const PRIV_V4 = [/^10\./, /^127\./, /^169\.254\./, /^192\.168\./, /^172\.(1[6-9]|2\d|3[01])\./, /^0\./];
@@ -529,8 +974,9 @@ async function assertPublicTarget(u) {
 }
 const FWD = /^(authorization|api-key|content-type|accept|accept-language)$/i;
 function proxyRequest(req, res, target) {
+  if (!ST.proxyEnabled) { ST.denied++; return json(res, 503, { ok: false, error: '转发器已关闭' }); }
   let u;
-  try { u = new URL(target); } catch (e) { return json(res, 502, { ok: false, error: '目标地址格式错误' }); }
+  try { u = new URL(target); } catch (e) { ST.denied++; return json(res, 502, { ok: false, error: '目标地址格式错误' }); }
   assertPublicTarget(u).then(pinned => new Promise((resolve, reject) => {
     const chunks = []; let n = 0;
     const done = () => resolve(Buffer.concat(chunks));
@@ -555,9 +1001,11 @@ function proxyRequest(req, res, target) {
     if (body.length) r.write(body);
     r.end();
   })).then(up => {
-    res.writeHead(up.status, { 'content-type': up.headers['content-type'] || 'application/octet-stream', 'content-length': up.body.length });
+    ST.calls++;
+    res.writeHead(up.status, Object.assign({}, SEC_HEADERS, { 'content-type': up.headers['content-type'] || 'application/octet-stream', 'content-length': up.body.length }));
     res.end(up.body);
   })).catch(e => {
+    ST.denied++;
     const msg = String((e && e.message) || '转发失败').slice(0, 200);
     console.error('代理被拒：' + (u.hostname || '?') + ' · ' + msg);
     json(res, 502, { ok: false, error: msg });
@@ -598,7 +1046,7 @@ function atomicWrite(fp, text) {
 }
 function json(res, code, obj) {
   const b = Buffer.from(JSON.stringify(obj), 'utf8');
-  res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'content-length': b.length });
+  res.writeHead(code, Object.assign({}, SEC_HEADERS, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'content-length': b.length }));
   res.end(b);
 }
 function readBody(req) {
@@ -609,7 +1057,24 @@ function readBody(req) {
     req.on('error', reject);
   });
 }
+function ctlApi(req, res, url, method) {
+  if (!safeEq(req.headers['x-bf-token'], CTL_TOKEN)) return json(res, 401, { ok: false, error: 'unauthorized' });
+  if (url === '/api/ctl/status') return json(res, 200, { ok: true, version: 1, engine: 'node', protocol: 'http', platform: process.platform, pid: process.pid, origin: 'http://127.0.0.1:' + port, dataDir: DATA_DIR, dataSource: resolved.source, mode: 'dir', uptime: Math.floor(Date.now() / 1000) - ST.startedAt, proxy: { enabled: ST.proxyEnabled, calls: ST.calls, denied: ST.denied } });
+  if (url === '/api/ctl/proxy') {
+    if (method !== 'POST') return json(res, 405, { ok: false, error: 'method not allowed' });
+    return readBody(req).then(b => { let o = {}; try { o = JSON.parse(b || '{}'); } catch (e) {} ST.proxyEnabled = !!o.enabled; json(res, 200, { ok: true, enabled: ST.proxyEnabled }); }).catch(() => json(res, 400, { ok: false, error: 'bad body' }));
+  }
+  if (url === '/api/ctl/open-folder') return json(res, 200, { ok: true, msg: '数据目录：' + DATA_DIR });
+  if (url === '/api/ctl/plans') return json(res, 200, { ok: true, engine: 'node', history: [] });
+  if (url === '/api/ctl/quit') {
+    if (method !== 'POST') return json(res, 405, { ok: false, error: 'method not allowed' });
+    json(res, 200, { ok: true }); setTimeout(() => process.exit(0), 120); return;
+  }
+  return json(res, 404, { ok: false, error: 'not found' });
+}
 const server = http.createServer(async (req, res) => {
+  const bad = guard(req);
+  if (bad) return json(res, 403, { ok: false, error: bad });
   const full = req.url || '/';
   const qIndex = full.indexOf('?');
   const url = qIndex >= 0 ? full.slice(0, qIndex) : full;
@@ -621,7 +1086,8 @@ const server = http.createServer(async (req, res) => {
     return res.end();
   }
   try {
-    if (url === '/api/boot') return json(res, 200, { ok: true, version: 1, dataDir: DATA_DIR, source: resolved.source, mode: 'dir', keys: listKeys(), cap: MAX_BODY, snapshotEtag: etagOf(path.join(DATA_DIR, 'snapshot.json')) });
+    if (url === '/api/boot') return json(res, 200, { ok: true, version: 1, dataDir: DATA_DIR, source: resolved.source, mode: 'dir', keys: listKeys(), cap: MAX_BODY, snapshotEtag: etagOf(path.join(DATA_DIR, 'snapshot.json')), guard: { ctlToken: CTL_TOKEN, version: 2, origin: 'http://127.0.0.1:' + port } });
+    if (url.indexOf('/api/ctl/') === 0) return ctlApi(req, res, url, method);
     if (url === '/api/data' || url === '/api/data/') return json(res, 200, { ok: true, keys: listKeys() });
     const m = url.match(/^\/api\/data\/([A-Za-z0-9_-]+)$/);
     if (m) {
@@ -652,11 +1118,11 @@ const server = http.createServer(async (req, res) => {
     }
     if (url === '/' || url === '/index.html' || /\.(html?|txt)$/.test(url)) {
       const b = fs.readFileSync(file);
-      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'content-length': b.length });
+      res.writeHead(200, Object.assign({}, SEC_HEADERS, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'content-length': b.length }));
       return res.end(b);
     }
     res.writeHead(404); res.end('404');
-  } catch (e) { try { json(res, 500, { ok: false, error: String(e && e.message || e) }); } catch (_) {} }
+  } catch (e) { console.error('请求异常：' + String(e && e.message || e)); try { json(res, 500, { ok: false, error: 'internal error' }); } catch (_) {} }
 });
 server.on('error', (e) => { console.error('[X] server failed: ' + e.message); process.exit(1); });
 server.listen(port, '127.0.0.1', () => { console.log('Beifeng (node+proxy) -> http://127.0.0.1:' + port + '/  data=' + DATA_DIR); });
@@ -710,6 +1176,9 @@ function Write-Json($code, $obj) {
   $r.StatusCode = $code
   $r.ContentType = 'application/json; charset=utf-8'
   $r.Headers.Add('Cache-Control', 'no-store')
+  $r.Headers.Add('X-Content-Type-Options', 'nosniff')
+  $r.Headers.Add('X-Frame-Options', 'DENY')
+  $r.Headers.Add('Referrer-Policy', 'no-referrer')
   $r.ContentLength64 = $b.Length
   $r.OutputStream.Write($b, 0, $b.Length)
   $r.OutputStream.Close()
@@ -860,7 +1329,7 @@ function Write-Proxy($method, $target) {
       } catch {}
     }
     $r = $ctx.Response; $r.StatusCode = $status; $r.ContentType = $ctype
-    $r.Headers.Add('Cache-Control','no-store'); $r.ContentLength64 = $respBody.Length
+    $r.Headers.Add('Cache-Control','no-store'); $r.Headers.Add('X-Content-Type-Options','nosniff'); $r.Headers.Add('X-Frame-Options','DENY'); $r.Headers.Add('Referrer-Policy','no-referrer'); $r.ContentLength64 = $respBody.Length
     $r.OutputStream.Write($respBody,0,$respBody.Length); $r.OutputStream.Close()
   } catch {
     $msg = [string]$_.Exception.Message
@@ -954,7 +1423,7 @@ while ($true) {
     }
     if ($p -eq '/' -or $p -eq '/index.html' -or $p -match '\.(html?|txt)$') {
       $r = $ctx.Response; $r.StatusCode=200; $r.ContentType='text/html; charset=utf-8'
-      $r.Headers.Add('Cache-Control','no-store')
+      $r.Headers.Add('Cache-Control','no-store'); $r.Headers.Add('X-Content-Type-Options','nosniff'); $r.Headers.Add('X-Frame-Options','DENY'); $r.Headers.Add('Referrer-Policy','no-referrer')
       # HEAD 只回头部、不写正文：旧版对 HEAD 也设 ContentLength64=3.25MB 却不写 body，
       # 客户端一直等 body → 连接挂死（P1-3）。HEAD 的 Content-Length 置 0。
       if ($m -eq 'HEAD') { $r.ContentLength64 = 0; $r.OutputStream.Close(); continue }

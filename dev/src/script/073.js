@@ -1,5 +1,5 @@
 /* ================= R8. 章节预取 =================
-   预取须存正文本身并做 LRU 缓存（上限 9 章），供 getChapterText 命中——
+   预取须存正文本身并做 LRU 缓存（上限 BF.CONFIG.CHAPTER_CACHE_MAX），供 getChapterText 命中——
    只存布尔 true 而丢弃正文的话，真正读章时仍要重走 IDB + gzip 解压，
    预取成了纯负收益；不设上限则缓存跨书无限增长（内存泄漏）。 */
 BF.reader.__prefetched = {};
@@ -20,7 +20,7 @@ BF.reader.__prefetchPut = function (key, text) {
   if (!text) return;
   BF.reader.__prefetchTouch(key);
   BF.reader.__prefetched[key] = text;
-  while (BF.reader.__prefetchOrder.length > 9) {
+  while (BF.reader.__prefetchOrder.length > BF.CONFIG.CHAPTER_CACHE_MAX) {
     const old = BF.reader.__prefetchOrder.shift();
     delete BF.reader.__prefetched[old];
   }
@@ -29,7 +29,7 @@ BF.reader.prefetch = function (idx) {
   const b = BF.reader.state.book;
   if (!b || !BF.settings.get('chapterPrefetch')) return;
   if (idx < 0 || idx >= (b.totalChapters || 0)) return;
-  const key = b.id + '_' + idx;
+  const key = BF.store.chapId(b.id, idx);
   if (BF.reader.__prefetched[key] != null || BF.reader.__prefetching[key]) return;
   const _gen = _pfGen;
   BF.reader.__prefetching[key] = true;

@@ -36,7 +36,7 @@ const FILES = [
    不依赖系统是否装 Python/Node，双击「一键启动北风.bat」必定能跑。 */
 const DIRS = ['运行时'];
 /* 官方指纹：与 README、校验文件.bat 保持一致；改成品必须三处同步（selfcheck 的成品指纹闸门会盯成品）。 */
-const EXPECT_MD5 = '4ba8ee02b09a4550675c0847b0f63c54';
+const EXPECT_MD5 = 'e45da9ac2204696d5025afc86578efdb';
 
 const md5 = (p) => crypto.createHash('md5').update(fs.readFileSync(p)).digest('hex');
 

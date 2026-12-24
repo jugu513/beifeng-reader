@@ -1013,6 +1013,29 @@ BF.store = (function () {
   }
 
   /* v2 后端：新拓扑实现。小键走 LS（与 legacy 同，保同步读）；UGC/正文/快照走新介质。 */
+  /* 整书正文副本压缩（V4 格式 2）：saveBody 落库前经 BF.lz 压缩（标记 Latin-1 串，
+     与章节同一编解码），loadBody 按标记 1/2 / 'gz1:' 解压。旧明文正文（无标记字符）
+     原样返回——懒迁移读回退兼容，无需一次性重写旧书。
+     压缩失败退明文：压缩只是省空间，不能因为它写不进书；解压失败返回空串并留痕
+     （返回压缩原文只会把乱码当正文统计字数）。 */
+  async function _bodyEncode(text) {
+    try { if (BF.lz && BF.lz.compress && text && text.length > 256) return await BF.lz.compress(text); } catch (e) { BF.err && BF.err.report('body.encode', e); }
+    return text;
+  }
+  async function _bodyDecode(v) {
+    if (typeof v !== 'string' || !v) return v;
+    const c = v.charCodeAt(0);
+    if (c === 1 || c === 2 || v.slice(0, 4) === 'gz1:') {
+      try {
+        if (!(BF.lz && BF.lz.decompressSafe)) { BF.err && BF.err.report('body.decode', new Error('BF.lz 不可用')); return ''; }
+        const r = await BF.lz.decompressSafe(v);
+        if (r && r.ok) return r.text;
+        BF.err && BF.err.report('body.decode', new Error(r && r.error || '解压失败'));
+        return '';
+      } catch (e) { BF.err && BF.err.report('body.decode', e); return ''; }
+    }
+    return v; /* 旧明文正文 */
+  }
   const _v2 = {
     name: 'next',
     lsGet: function (k, d) { try { return lsGet(k, d); } catch (e) { return d; } },
@@ -1046,53 +1069,56 @@ BF.store = (function () {
     async loadBody(bookId) {
       /* 首选层按 body 分配决定；首选读不到仍回退另一层（懒迁移的读回退，R-1 旧书可读）。
          P4（松绑 C-3）：ls → LS 层优先（小书/LS 有余量时），仍回退 OPFS→IDB；
-         opfs/auto → OPFS 优先；idb → IDB 优先。任何一路异常都不外抛。 */
+         opfs/auto → OPFS 优先；idb → IDB 优先。任何一路异常都不外抛。
+         各层值可能是压缩体（标记 1/2 / gz1:）或旧明文——出口统一 _bodyDecode 归一。 */
       const _bodyMode = allocOf('body');
       if (_bodyMode === 'ls') {
         let r = null;
-        try { r = lsGet('body_ls:' + bookId, null); } catch (e) {}
-        if (r != null) return r;
-        if (BF.fsync && BF.fsync.available) { try { return await BF.fsync.readFile('books/' + bookId + '/body.txt'); } catch (e) {} }
-        try { return await idbKeyGet('body:' + bookId, null); } catch (e) { return null; }
+        try { r = lsGet(bodyLsKey(bookId), null); } catch (e) {}
+        if (r != null) return await _bodyDecode(r);
+        if (BF.fsync && BF.fsync.available) { try { return await _bodyDecode(await BF.fsync.readFile('books/' + bookId + '/body.txt')); } catch (e) {} }
+        try { return await _bodyDecode(await idbKeyGet(bodyId(bookId), null)); } catch (e) { return null; }
       }
       const idbFirst = _bodyMode === 'idb';
       let r = null;
       if (idbFirst) {
-        try { r = await idbKeyGet('body:' + bookId, null); } catch (e) { r = null; }
-        if (r != null) return r;
-        if (BF.fsync && BF.fsync.available) { try { return await BF.fsync.readFile('books/' + bookId + '/body.txt'); } catch (e) {} }
+        try { r = await idbKeyGet(bodyId(bookId), null); } catch (e) { r = null; }
+        if (r != null) return await _bodyDecode(r);
+        if (BF.fsync && BF.fsync.available) { try { return await _bodyDecode(await BF.fsync.readFile('books/' + bookId + '/body.txt')); } catch (e) {} }
         return null;
       }
       if (BF.fsync && BF.fsync.available) { try { r = await BF.fsync.readFile('books/' + bookId + '/body.txt'); } catch (e) { r = null; } }
-      if (r != null) return r;
-      try { return await idbKeyGet('body:' + bookId, null); } catch (e) { return null; }
+      if (r != null) return await _bodyDecode(r);
+      try { return await _bodyDecode(await idbKeyGet(bodyId(bookId), null)); } catch (e) { return null; }
     },
     async saveBody(bookId, text) {
       /* 新写落到分配指定的首选层；首选失败回落另一层。旧层不主动删（懒迁移：读回退负责旧书）。
          P4：ls 首选层走 LS（allocOf 已做尺寸闸门 _EST_PER_BOOK≤LS 余量的兜底），
-         LS 写入走同步 lsSet（承重键语义不变——正文不是承重键），失败回落 OPFS→IDB。 */
+         LS 写入走同步 lsSet（承重键语义不变——正文不是承重键），失败回落 OPFS→IDB。
+         V4：落库前压缩（>256 字符才走，压缩失败自动退明文，不因它写不进书）。 */
+      const payload = await _bodyEncode(text);
       const _bodyMode = allocOf('body');
       if (_bodyMode === 'ls') {
-        try { if (lsSet('body_ls:' + bookId, text) === true) return true; } catch (e) {}
-        if (BF.fsync && BF.fsync.available) { try { await BF.fsync.writeFile('books/' + bookId + '/body.txt', text); return true; } catch (e) {} }
-        try { await idbKeyPut('body:' + bookId, text); return true; } catch (e) { return false; }
+        try { if (lsSet(bodyLsKey(bookId), payload) === true) return true; } catch (e) {}
+        if (BF.fsync && BF.fsync.available) { try { await BF.fsync.writeFile('books/' + bookId + '/body.txt', payload); return true; } catch (e) {} }
+        try { await idbKeyPut(bodyId(bookId), payload); return true; } catch (e) { return false; }
       }
       const idbFirst = _bodyMode === 'idb';
       if (idbFirst) {
-        try { await idbKeyPut('body:' + bookId, text); return true; } catch (e) {}
-        if (BF.fsync && BF.fsync.available) { try { await BF.fsync.writeFile('books/' + bookId + '/body.txt', text); return true; } catch (e) {} }
+        try { await idbKeyPut(bodyId(bookId), payload); return true; } catch (e) {}
+        if (BF.fsync && BF.fsync.available) { try { await BF.fsync.writeFile('books/' + bookId + '/body.txt', payload); return true; } catch (e) {} }
         return false;
       }
-      if (BF.fsync && BF.fsync.available) { try { await BF.fsync.writeFile('books/' + bookId + '/body.txt', text); return true; } catch (e) {} }
-      try { await idbKeyPut('body:' + bookId, text); return true; } catch (e) { return false; }
+      if (BF.fsync && BF.fsync.available) { try { await BF.fsync.writeFile('books/' + bookId + '/body.txt', payload); return true; } catch (e) {} }
+      try { await idbKeyPut(bodyId(bookId), payload); return true; } catch (e) { return false; }
     },
     async delBookFiles(bookId) {
       /* 三层各删一次，任一层真删失败 → ok=false：删书回执据此报道「部分未删」，
          不再吞异常仍 return true 谎报「已彻底删除」。 */
       let ok = true;
       if (BF.fsync && BF.fsync.available) { try { await BF.fsync.remove('books/' + bookId); } catch (e) { ok = false; BF.err.report('delBookFiles.opfs', e); } }
-      try { await idbKeyDelete('body:' + bookId); } catch (e) { ok = false; BF.err.report('delBookFiles.idb', e); }
-      try { lsRemove('body_ls:' + bookId); } catch (e) { ok = false; BF.err.report('delBookFiles.ls', e); }   /* P4：正文 LS 层副本一并删 */
+      try { await idbKeyDelete(bodyId(bookId)); } catch (e) { ok = false; BF.err.report('delBookFiles.idb', e); }
+      try { lsRemove(bodyLsKey(bookId)); } catch (e) { ok = false; BF.err.report('delBookFiles.ls', e); }   /* P4：正文 LS 层副本一并删 */
       try { if (!(await idbUGCDelBook(bookId))) ok = false; } catch (e) { ok = false; BF.err.report('delBookFiles.ugc', e); }
       return ok;
     },
@@ -1225,8 +1251,8 @@ BF.store = (function () {
         try { text = await _v2.loadBody(id); } catch (e) {}
         if (text == null) continue;   /* 三层都没有正文 → 无需迁移，不计失败 */
         /* 写「新区」：只写目标层，旧层不删（懒迁移，读回退负责旧书）。 */
-        if (toLv === 'ls') { if (lsSet('body_ls:' + id, text) !== true) throw new Error('LS 写入失败'); }
-        else if (toLv === 'idb') await idbKeyPut('body:' + id, text);
+        if (toLv === 'ls') { if (lsSet(bodyLsKey(id), text) !== true) throw new Error('LS 写入失败'); }
+        else if (toLv === 'idb') await idbKeyPut(bodyId(id), text);
         else if (BF.fsync && BF.fsync.available) await BF.fsync.writeFile('books/' + id + '/body.txt', text);
         out.moved++;
       } catch (e) { out.failed++; BF.err.report('migrateCategory.body:' + id, e); }
@@ -1428,8 +1454,20 @@ BF.store = (function () {
   }
   initBackend();
 
+  /* ===== 动态键名构造（键名唯一来源）=====
+     章节正文与整书副本的键名是「前缀 + 书 id（+ 章序）」拼出来的，原先在
+     落盘 / 读取 / 清理 / 回滚 / 预取缓存五类调用点各自手拼：改前缀要翻遍全仓，
+     漏改一处就是「读不到正文」「删了书正文还在」这类静默故障。
+     构造集中在这里，调用点只认函数名；K 表仍管定长键，这里管带 id 的动态键。 */
+  function chapId(bookId, idx) { return bookId + '_' + idx; }              /* 章节记录 id（IDB 主键 / 预取缓存键） */
+  function chapLsKey(bookId, idx) { return 'chap_' + bookId + '_' + idx; } /* LS 兜底层的章节键 */
+  function chapLsPrefix(bookId) { return 'chap_' + bookId + '_'; }         /* 按书枚举/清空 LS 章节键的前缀 */
+  function bodyId(bookId) { return 'body:' + bookId; }                    /* 整书正文副本（IDB kv） */
+  function bodyLsKey(bookId) { return 'body_ls:' + bookId; }               /* 整书正文副本（LS 降级层） */
+
   return {
     K, PREFIX, _d_lsGet, lsGetMemo, _d_lsGetArray, _d_lsSet, _d_lsRemove, _d_lsKeys, quotaCheck, quota, quotaTone, usage,
+    chapId, chapLsKey, chapLsPrefix, bodyId, bodyLsKey,
     corruptHas, corruptClear,
     QUOTA_WARN, QUOTA_ALERT, QUOTA_BLOCK, quotaLevel, writeAllowed,
     /* P4：双桶余量 / 尺寸闸门 / 失衡提示（规划器、面板、腾退共用这一份计量） */

@@ -245,6 +245,9 @@ BF.library.searchAcrossBooks = async function (q) {
   } finally {
     try { if (jobId && BF.jobs.end) BF.jobs.end(jobId); } catch (e) {}
   }
+  /* 渲染层要按同一上限判别「该本是否被封顶」——挂在数组上随结果传过去，
+     避免在 renderAcross 里再硬编码一个 30（两处各写一个数就是下次不一致的种子）。 */
+  out.capPerBook = capPerBook;
   return out;
 };
 function renderAcross(res, q) {
@@ -264,13 +267,21 @@ function renderAcross(res, q) {
   }
   /* 按书分组 */
   const groups = {};
+  const _cap = (res && res.capPerBook) || 30;   /* 与 searchAcrossBooks 的 capPerBook 同源 */
+  let _anyTrunc = false;
   res.forEach(function (r) {
     (groups[r.bookId] = groups[r.bookId] || { title: r.title, hits: [] }).hits.push(r);
   });
+  /* 章号标签统一走 chapNo（B2 口径）：跨书结果里原先是 idx+1，遇到卷首扉页/书籍信息章的书写错一章 */
+  const _metaById = {};
+  try { (BF.store.lsGetArray(BF.store.K.BOOKS_META, []) || []).forEach(function (b) { if (b && b.id) _metaById[b.id] = b; }); } catch (e) {}
+  const _chapLabel = function (bid, idx) { return '第' + BF.library.chapNo(idx, _metaById[bid] || null) + '章'; };
   let html = '';
   Object.keys(groups).forEach(function (bid) {
     const g = groups[bid];
-    html += '<div style="margin:6px 0 4px"><b class="u-accent-ink" >《' + BF.dom.esc(g.title) + '》</b> <span class="u-meta-11" >' + g.hits.length + ' 处</span></div>';
+    const _trunc = g.hits.length >= _cap;
+    if (_trunc) _anyTrunc = true;
+    html += '<div style="margin:6px 0 4px"><b class="u-accent-ink" >《' + BF.dom.esc(g.title) + '》</b> <span class="u-meta-11" >' + g.hits.length + ' 处' + (_trunc ? '（单本上限 ' + _cap + '，可能更多）' : '') + '</span></div>';
     /* 相关性优先：最贴合的命中进前 15，避免「最相关那条排在 200 条之外」。
        稳定排序：同分时按章节序号，用户仍能按顺序读。
        分数先算一次随命中带上（Schwartzian transform），避免在比较器里对同一条
@@ -287,7 +298,7 @@ function renderAcross(res, q) {
          同分时已按章序排，最佳即第一条且分数>0（分数 0 说明仅按章序排，不标）。 */
       const best = (e === _ranked[0] && e.s > 0) ? '<span class="across-best">最佳</span>' : '';
       return '<div class="drawer-item across-hit" data-across-goto="' + BF.dom.escAttr(h.bookId) + '" data-across-ch="' + h.idx + '"' + (typeof h.pos === 'number' ? ' data-across-pos="' + h.pos + '"' : '') + ' data-across-q="' + BF.dom.escAttr(q) + '">' +
-        '<b class="u-weak" >第' + (h.idx + 1) + '章</b> ' + best + BF.reader.searchExcerpt(h.ctx, q) + '</div>';
+        '<b class="u-weak" >' + _chapLabel(bid, h.idx) + '</b> ' + best + BF.reader.searchExcerpt(h.ctx, q) + '</div>';
     }).join('');
     /* 原来「其余 N 处略」把第 16–30 条永久藏掉：跨书每本最多取 30 条，
        却只渲染前 15，书内搜索却能看全，同一个词两处结果数不一致。
@@ -297,12 +308,12 @@ function renderAcross(res, q) {
       const rest = _ranked.slice(15).map(function (e) {
         const h = e.h;
         return '<div class="drawer-item across-hit" data-across-goto="' + BF.dom.escAttr(h.bookId) + '" data-across-ch="' + h.idx + '"' + (typeof h.pos === 'number' ? ' data-across-pos="' + h.pos + '"' : '') + ' data-across-q="' + BF.dom.escAttr(q) + '">' +
-          '<b class="u-weak" >第' + (h.idx + 1) + '章</b> ' + BF.reader.searchExcerpt(h.ctx, q) + '</div>';
+          '<b class="u-weak" >' + _chapLabel(bid, h.idx) + '</b> ' + BF.reader.searchExcerpt(h.ctx, q) + '</div>';
       }).join('');
       html += '<details class="bf-fold across-more"><summary>… 其余 ' + (g.hits.length - 15) + ' 处（点击展开）</summary>' + rest + '</details>';
     }
   });
-  box.innerHTML = '<div style="font-size:11px;color:var(--text-weak);margin-bottom:4px">共 ' + res.length + ' 处命中（' + Object.keys(groups).length + ' 本书）</div>' + html;
+  box.innerHTML = '<div style="font-size:11px;color:var(--text-weak);margin-bottom:4px">' + (_anyTrunc ? ('已显示 ' + res.length + ' 处命中（部分书达单本上限 ' + _cap + '，可能更多）') : ('共 ' + res.length + ' 处命中')) + '（' + Object.keys(groups).length + ' 本书）</div>' + html;
   /* 结果键盘导航（轮6）：↑↓ 在可见命中间移动游标、Enter 打开，先看结果再点鼠标不是必需。
      绑定只挂一次（box 常驻，innerHTML 反复覆盖不影响 listener），用标志守卫。 */
   if (!box.__navBound) {

@@ -535,7 +535,9 @@ BF.settingsUI.summary = function (id) {
       return '引擎 ' + (_f ? ((BF.tts.cap(_f) || {}).label || _f) : '自动') + ' · 语速 ' + (BF.settings.get('ttsRate') || 1);
     }
     if (id === 'ai') {
-      const _pid = BF.settings.get('aiProvider') || '';
+      /* 未显式选过服务商时摘要不应显示「未选」：运行时本就回落到内置通道，
+         摘要按同一口径回落到内置 provider 名，避免与详情里的已选项自相矛盾。 */
+      const _pid = BF.settings.get('aiProvider') || 'xinghuo';
       const _p = (BF.ai && BF.ai.providers ? BF.ai.providers() : []).find(function (x) { return x.id === _pid; });
       return '服务商 ' + (_p ? _p.name : '未选') + ' · 模型 ' + (BF.settings.get('aiModel') || '默认');
     }
@@ -658,13 +660,19 @@ BF.settingsUI.render = function (opt) {
   b.innerHTML = '';
   /* 重开/换布局/下钻都算「重新浏览」：搜索框与提示必须复位。
      行上的收起态在挂回缓存节点时已逐行放开，这里若不清框面，
-     就会留下「框里还写着字号、41 行却全都在」这种自相矛盾的画面。 */
-  try {
-    const _si = document.getElementById('settings-search');
-    if (_si) _si.value = '';
-    const _sh = document.getElementById('settings-search-hint');
-    if (_sh) _sh.textContent = '';
-  } catch (e) {}
+     就会留下「框里还写着字号、41 行却全都在」这种自相矛盾的画面。
+     但「搜索命中分区 → 渲染该分区详情」同属一次输入动作，若也复位，
+     用户每敲一个字框就被清空、多字查询永远打不完整——这类下钻传 keepSearch:true
+     跳过复位（搜索框在 header、不在 b 内，跳过即原样保留输入与焦点）。 */
+  const keepSearch = !!(opt && opt.keepSearch);
+  if (!keepSearch) {
+    try {
+      const _si = document.getElementById('settings-search');
+      if (_si) _si.value = '';
+      const _sh = document.getElementById('settings-search-hint');
+      if (_sh) _sh.textContent = '';
+    } catch (e) {}
+  }
   /* 子页下钻：只渲染单分区详情 + 返回；懒渲染/滚动监听/导航高亮都不适用 */
   if (detail) {
     const sec = secs.filter(function (x) { return x.id === detail; })[0];
@@ -1111,9 +1119,10 @@ BF.settingsUI._wireSearch = function () {
     }
     /* 概览模式下：命中即下钻到该分区详情，空查询还原（概览无 .setting-row，不走下方行过滤） */
     if (BF.settingsUI._renderMode === 'overview') {
-      if (secId) BF.settingsUI.render({ detail: secId });
-      /* 无匹配：内容区替为空态卡，header 小提示降为空白（不再重复报「无匹配项」）。 */
-      if (k && !secId) { BF.settingsUI._setSearchEmpty(input.value.trim()); }
+      if (secId) BF.settingsUI.render({ detail: secId, keepSearch: true });
+      /* 无匹配：内容区替为空态卡，header 小提示降为空白（不再重复报「无匹配项」）。
+         k 是已小写化的查询，用它显示「没有匹配“xxx”」，避免空态引号里空白。 */
+      if (k && !secId) { BF.settingsUI._setSearchEmpty(k); }
       else { BF.settingsUI._clearSearchEmpty(); }
       if (hint) hint.textContent = k ? (secId ? '进入：' + ((BF.settingsUI.TITLES && BF.settingsUI.TITLES[secId]) || secId) : '') : '';
       return;
@@ -1125,7 +1134,7 @@ BF.settingsUI._wireSearch = function () {
        _jumpToSec 内部是 setTimeout(…,0)，跳转发生在下一个 tick；
        原先「先数当前屏、后跳转」在命中项位于别的分区时 hits 恒 0，
        用户就看到「没有匹配」的假空态。overview 分支早有这一步，detail 分支补上。 */
-    if (secId) BF.settingsUI.render({ detail: secId });
+    if (secId) BF.settingsUI.render({ detail: secId, keepSearch: true });
     const rows = Array.prototype.slice.call(document.querySelectorAll('.settings-section .setting-row'));
     let hits = 0;
     rows.forEach(function (row) {
@@ -1135,7 +1144,7 @@ BF.settingsUI._wireSearch = function () {
     });
     if (secId) BF.settingsUI._jumpToSec(secId);
     /* R3-B：无匹配 → 内容区替为空态卡、header 小提示降空白；有匹配 → 恢复内容区并报告命中数。 */
-    if (k && hits === 0) { BF.settingsUI._setSearchEmpty(input.value.trim()); if (hint) hint.textContent = ''; }
+    if (k && hits === 0) { BF.settingsUI._setSearchEmpty(k); if (hint) hint.textContent = ''; }
     else { BF.settingsUI._clearSearchEmpty(); if (hint) hint.textContent = k ? '命中 ' + hits + ' 项' : ''; }
   };
   input.addEventListener('input', function () {
