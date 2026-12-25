@@ -1042,8 +1042,8 @@ BF.annAcross = (function () {
 })();
 
 /* 注册命令 */
-BF.commands.register({ id: 'ai.assistant', label: 'AI 助手', keywords: 'ai 助手 agent 代理 智能 工具', cat: 'AI', run: function () { BF.aiUI.open({ agent: true }); } });
-BF.commands.register({ id: 'ai.center', label: 'AI 研读中心', keywords: 'ai 研读 阅读中心 智能', cat: 'AI', run: function () { BF.aiUI.open(); } });
+BF.commands.register({ id: 'ai.assistant', label: 'AI 助手', keywords: 'ai 助手 agent 代理 工具', cat: 'AI', run: function () { BF.aiUI.open({ agent: true }); } });
+BF.commands.register({ id: 'ai.center', label: 'AI 研读中心', keywords: 'ai 研读 阅读中心', cat: 'AI', run: function () { BF.aiUI.open(); } });
 BF.commands.register({ id: 'ai.exportAskMd', label: '导出问书记录（Markdown）', keywords: 'export 导出 问书 对话 记录 md markdown 聊天', cat: 'AI', run: function () { BF.ai.exportAskHistory(null, 'md'); } });
 BF.commands.register({ id: 'ai.exportAskJson', label: '导出问书记录（JSON）', keywords: 'export 导出 问书 对话 记录 json 原始', cat: 'AI', run: function () { BF.ai.exportAskHistory(null, 'json'); } });
 

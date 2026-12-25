@@ -95,6 +95,27 @@
     const what = t.getAttribute('data-clear-shelf');
     BF.library.clearShelfFilters({ tag: what !== 'search', group: what !== 'search', search: what !== 'filter' });
   });
+  d.onClick('[data-report-open]', function (e) {
+    const el = e.target.closest('[data-report-open]');
+    if (!el) return;
+    if (BF.shareReport) BF.shareReport.open(el.getAttribute('data-report-open') || 'year');
+  });
+  d.onClick('[data-booklist-open]', function () {
+    if (BF.shareReport) BF.shareReport.openBookList();
+  });
+  d.onClick('[data-open-recipes]', function () {
+    if (BF.recipes) BF.recipes.open();
+  });
+  d.onClick('[data-copy-bookmarklet]', function () {
+    BF.library.copyBookmarklet();
+  });
+  d.onClick('[data-ai-export-worker]', function () {
+    if (BF.ai && BF.ai.exportWorker) BF.ai.exportWorker();
+  });
+  /* 空书架「先读示例书」：导入内置公版古文并直接开读；在途锁防连点重复导入。 */
+  d.onClick('[data-read-sample]', function () {
+    BF.act.run('导入示例书', function () { return BF.library.importSample(); }, { once: true });
+  });
   d.onClick('[data-clipboard-import]', function () { BF.library.importClipboard(); });
   d.onClick('[data-url-import]', function () { BF.library.promptImportURL(); });
   d.onClick('[data-open-book]', function (e) { BF.app.openBook(e.target.closest('[data-open-book]').dataset.openBook); });
@@ -235,6 +256,13 @@
       BF.reader.renderDrawer();
       try { BF.reader.applyHighlights(); } catch (e2) {}
     } catch (err) { BF.err.report('hl.color', err); }
+  });
+  d.onClick('[data-card-hl]', function (e) {
+    const el = e.target.closest('[data-card-hl]');
+    if (!el) return;
+    const id = el.getAttribute('data-card-hl');
+    if (!id) return;
+    BF.shareCard.fromHighlight(id);
   });
   d.onClick('[data-edit-hl]', async function (e) {
     /* 编辑划线批注：留空即清除；prompt 取消返回 null，不写库 */
@@ -418,6 +446,7 @@
     else if (act === 'note-bg') BF.reader.addNote('bg');
     else if (act === 'hl-color') BF.reader.pickHlColor();
     else if (act === 'copy') BF.reader.copySel();
+    else if (act === 'card') BF.reader.shareSelCard();
     else if (act === 'search') BF.reader.searchSel();
     else if (act === 'vocab') BF.reader.addVocab();
     else if (act === 'speak') BF.reader.speakSel();

@@ -250,7 +250,7 @@ BF.settingsUI.HIDDEN_SECS = { taste: 1, experimental: 1, onboard: 1 };
    collapsed 的组默认收起，状态记在 UI_EXPAND（瞬态，不进备份）。 */
 BF.settingsUI.GROUPS = [
   { title: '外观与阅读', secs: ['appearance', 'reading', 'shelf'] },
-  { title: '内容与智能', secs: ['tts', 'ai'] },
+  { title: '语音与问答', secs: ['tts', 'ai'] },
   { title: '数据与工具', secs: ['data', 'guard', 'plans'] },
   { title: '高级', collapsed: true, secs: ['parse', 'terminal', 'hotkeys', 'plugins', 'changelog'] },
   { title: '帮助', secs: ['help'] },
@@ -545,7 +545,7 @@ BF.settingsUI.summary = function (id) {
     /* 本机服务：摘要直接说在线/未启动，别让卡片空着——新手卡在这一格最容易以为功能没装。 */
     if (id === 'guard') {
       var on = !!(BF.ctl && BF.ctl.available && BF.ctl.available());
-      return '本机服务：' + (on ? '在线 · 转发与巡检已接管' : '未启动 · 双击一键启动北风');
+      return '本机服务：' + (on ? '在线 · 转发与巡检已接管' : '未启动 · 双击启动北风');
     }
     /* 自动预案：给条数与最近一次结果，卡面就能看出它是不是一直在干活。 */
     if (id === 'plans') {

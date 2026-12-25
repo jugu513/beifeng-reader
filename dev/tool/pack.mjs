@@ -3,7 +3,7 @@
    用法：node dev/tool/pack.mjs        （在仓库根运行；或 cd dev 后 node tool/pack.mjs）
 
    打什么：只有用户要的东西——成品单文件 + 三个 bat + macOS/Linux 启动器 sh + README + LICENSE。
-   不打：dev/（源码与工具）、screenshots/（README 里引用，网页看仓库即可）、index.html（Pages 入口）。
+   不打：dev/（源码与工具）、docs/screenshots/（README 里引用，网页看仓库即可）、index.html（Pages 入口）。
    打之前先验成品指纹，指纹对不上说明成品没同步，打出去的是坏包。
    产出：dist/<PKG>-win.zip，内部套一层同名文件夹，解压不散文件。 */
 import fs from 'node:fs';
@@ -31,12 +31,13 @@ const FILES = [
   '北风.ico',
   'README.md',
   'LICENSE',
+  'THIRD-PARTY-NOTICES.md',
 ];
 /* 强化版自带运行时：整个目录递归打进包（Windows embeddable Python，仅标准库）。
    不依赖系统是否装 Python/Node，双击「一键启动北风.bat」必定能跑。 */
 const DIRS = ['运行时'];
 /* 官方指纹：与 README、校验文件.bat 保持一致；改成品必须三处同步（selfcheck 的成品指纹闸门会盯成品）。 */
-const EXPECT_MD5 = 'e45da9ac2204696d5025afc86578efdb';
+const EXPECT_MD5 = '4109a13c6f246b567a9e196b46982a97';
 
 const md5 = (p) => crypto.createHash('md5').update(fs.readFileSync(p)).digest('hex');
 

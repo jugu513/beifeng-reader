@@ -30,9 +30,9 @@ ok('阅读器更多菜单有遥控器项（data-remote-open）', /readRemote[\s\
 ok('遥控器打开走全局委托', /closest\(['"]\[data-remote-open\]['"]\)/.test(full));
 
 /* ③ 场景下拉 */
-ok('场景预设改为下拉 select', /data-scene-select/.test(full) && /一键场景预设/.test(full));
+ok('场景预设改为下拉 select', /data-scene-select/.test(full) && /场景预设…/.test(full));
 ok('场景下拉绑定 change（非旧按钮 click）', /sceneSel\.addEventListener\(['"]change['"]/.test(full));
-ok('场景占位项 value 空不误触发', /<option value="">一键场景预设/.test(full));
+ok('场景占位项 value 空不误触发', /<option value="">场景预设…/.test(full));
 ok('场景快捷键命令仍在（下拉不破坏命令）', /scene\.immersive/.test(full) && /scene\.compact/.test(full));
 
 /* ④ 分区更多折叠 */

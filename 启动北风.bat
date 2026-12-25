@@ -25,7 +25,7 @@ set "SELF=%~f0"
 set "NODEF=%TEMP%\bf_serve.js"
 set "PYF=%TEMP%\bf_serve.py"
 set "PSF=%TEMP%\bf_serve.ps1"
-set "APP=北风V0.0.1-rc.html"
+set "APP=北风V0.1.0-Preview.html"
 
 rem ---- ① 引擎探测 ----
 call :probe
@@ -207,7 +207,7 @@ exit /b 0
 只绑 127.0.0.1。控制接口带本地令牌，防其它网页 CSRF。
 用法: python 北风服务.py <port> <html-file> [app-dir]
 """
-import sys, os, re, json, tempfile, ssl, socket, ipaddress, hmac, subprocess, platform, time, threading, hashlib
+import sys, os, re, json, tempfile, ssl, socket, ipaddress, hmac, subprocess, platform, time, threading, hashlib, html as _htmlmod
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit, parse_qs, urlparse
 
@@ -256,6 +256,133 @@ class State:
 ST = State()
 ST_LOCK = threading.Lock()  # 转发器计数跨线程累加：+1 在 GIL 下也非原子，统一加锁
 SRV = None  # serve_forever 的实例，供 /api/ctl/quit 优雅关停
+
+# ---- 隔空传书：显式触发才起的临时只读局域网服务（主服务仍只绑 127.0.0.1） ----
+# 手机与电脑同一 Wi-Fi，扫页面上的二维码即可打开；每个链接随机 token、15 分钟过期。
+# 只提供 GET /t/<token>，不列目录、不接受写入；不改变主服务的回环访问边界。
+XFER = {'srv': None, 'port': 0, 'items': {}}
+XFER_LOCK = threading.Lock()
+def _lan_ip():
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        try:
+            s.settimeout(0.2)
+            s.connect(('10.255.255.255', 1))
+            ip = s.getsockname()[0]
+        finally:
+            s.close()
+        if ip and not ip.startswith('127.'):
+            return ip
+    except Exception:
+        pass
+    try:
+        for info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
+            ip = info[4][0]
+            if ip and not ip.startswith('127.'):
+                return ip
+    except Exception:
+        pass
+    return '127.0.0.1'
+
+class _XferHandler(BaseHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+    def _plain(self, code, text):
+        b = text.encode('utf-8')
+        self.send_response(code)
+        self.send_header('content-type', 'text/plain; charset=utf-8')
+        self.send_header('cache-control', 'no-store')
+        self.send_header('x-content-type-options', 'nosniff')
+        self.send_header('referrer-policy', 'no-referrer')
+        self.send_header('content-length', str(len(b)))
+        self.end_headers()
+        self.wfile.write(b)
+    def do_GET(self):
+        try:
+            u = urlparse(self.path)
+            if u.path == '/' or u.path == '':
+                return self._plain(200, '北风 · 隔空传书（请扫页面上的二维码）')
+            if not u.path.startswith('/t/'):
+                return self._plain(404, 'not found')
+            tid = u.path[3:].strip('/')
+            with XFER_LOCK:
+                item = XFER['items'].get(tid)
+            if not item:
+                return self._plain(404, '链接不存在或已过期，请回到电脑上重新扫码')
+            if time.time() - item['at'] > 900:
+                with XFER_LOCK:
+                    XFER['items'].pop(tid, None)
+                return self._plain(410, '链接已过期（15 分钟），请回到电脑上重新扫码')
+            qs = parse_qs(u.query or '')
+            raw = (qs.get('raw') or ['0'])[0] == '1'
+            if item['kind'] == 'html' and not raw:
+                body = item['body']
+                self.send_response(200)
+                self.send_header('content-type', 'text/html; charset=utf-8')
+                self.send_header('cache-control', 'no-store')
+                self.send_header('x-content-type-options', 'nosniff')
+                self.send_header('referrer-policy', 'no-referrer')
+                self.send_header('content-length', str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
+            if raw:
+                body = item['body']
+                self.send_response(200)
+                self.send_header('content-type', 'application/json; charset=utf-8' if item['kind'] == 'json' else 'text/html; charset=utf-8')
+                self.send_header('content-disposition', 'attachment; filename="beifeng-transfer.txt"')
+                self.send_header('cache-control', 'no-store')
+                self.send_header('content-length', str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
+            text = item['body'].decode('utf-8', 'replace')
+            try:
+                pretty = json.dumps(json.loads(text), ensure_ascii=False, indent=2)
+            except Exception:
+                pretty = text
+            nm = _htmlmod.escape(item['name'])
+            esc = _htmlmod.escape(pretty)
+            page = ('<!doctype html><html lang="zh-CN"><meta charset="utf-8">'
+                    '<meta name="viewport" content="width=device-width,initial-scale=1">'
+                    '<title>北风 · 传笔记</title>'
+                    '<body style="font-family:system-ui;padding:18px;background:#f8f2e8;color:#24211c">'
+                    '<h2 style="font-size:18px">' + nm + '</h2>'
+                    '<p style="font-size:13px;color:#7a6f5f">来自另一台设备的北风笔记 · 15 分钟内有效</p>'
+                    '<textarea id="t" style="width:100%;height:52vh;font-size:13px;padding:10px;border:1px solid #ccc;border-radius:8px">' + esc + '</textarea>'
+                    '<div style="display:flex;gap:8px;margin-top:10px">'
+                    '<button onclick="navigator.clipboard.writeText(document.getElementById(\'t\').value)" style="flex:1;padding:10px;border:0;border-radius:8px;background:#b23a2e;color:#fff">复制笔记</button>'
+                    '<a href="?raw=1" style="flex:1;text-align:center;padding:10px;border-radius:8px;background:#eee;color:#333;text-decoration:none">下载 JSON</a>'
+                    '</div></body></html>')
+            b = page.encode('utf-8')
+            self.send_response(200)
+            self.send_header('content-type', 'text/html; charset=utf-8')
+            self.send_header('cache-control', 'no-store')
+            self.send_header('x-content-type-options', 'nosniff')
+            self.send_header('referrer-policy', 'no-referrer')
+            self.send_header('content-length', str(len(b)))
+            self.end_headers()
+            self.wfile.write(b)
+        except Exception:
+            try:
+                self._plain(500, 'error')
+            except Exception:
+                pass
+
+def _ensure_xfer_server():
+    with XFER_LOCK:
+        if XFER['srv'] is not None:
+            return XFER['port']
+        try:
+            srv = ThreadingHTTPServer(('0.0.0.0', 0), _XferHandler)
+            srv.daemon_threads = True
+            t = threading.Thread(target=srv.serve_forever, daemon=True)
+            t.start()
+            XFER['srv'] = srv
+            XFER['port'] = srv.server_address[1]
+            return XFER['port']
+        except Exception:
+            return 0
 
 # ---- 日志落盘（预案）：只记事件与报错，绝不记正文/凭据/令牌 ----
 LOG_FILE = os.path.join(APP_DIR, '北风服务.log')
@@ -654,6 +781,33 @@ class H(BaseHTTPRequestHandler):
             elif isinstance(act, str):
                 ST.proxy_enabled = act.lower() in ('on', '1', 'true', 'enable', '开')
             return self._json(200, {'ok': True, 'enabled': ST.proxy_enabled})
+        if url == '/api/ctl/transfer' and method == 'POST':
+            try:
+                n = int(self.headers.get('content-length') or 0)
+                if n > MAX_BODY:
+                    return self._json(413, {'ok': False, 'error': 'too large'})
+                raw = self.rfile.read(n) if n else b''
+                body = json.loads(raw.decode('utf-8') or '{}')
+            except Exception:
+                return self._json(400, {'ok': False, 'error': 'bad body'})
+            content = body.get('content') if isinstance(body, dict) else ''
+            kind = body.get('kind') if isinstance(body, dict) else 'html'
+            name = str((body.get('name') if isinstance(body, dict) else '') or '北风轻读包')[:120]
+            if not isinstance(content, str) or not content:
+                return self._json(400, {'ok': False, 'error': 'empty content'})
+            if kind not in ('html', 'json'):
+                kind = 'html'
+            tid = os.urandom(6).hex()
+            now = time.time()
+            with XFER_LOCK:
+                for k in [k for k, v in XFER['items'].items() if now - v['at'] > 900]:
+                    XFER['items'].pop(k, None)
+                XFER['items'][tid] = {'name': name, 'kind': kind, 'body': content.encode('utf-8'), 'at': now}
+            port = _ensure_xfer_server()
+            if not port:
+                return self._json(500, {'ok': False, 'error': '局域网传书服务启动失败（端口被占用或被防火墙拦截）'})
+            ip = _lan_ip()
+            return self._json(200, {'ok': True, 'url': 'http://%s:%d/t/%s' % (ip, port, tid), 'token': tid, 'port': port, 'lan': ip != '127.0.0.1', 'expires': 900})
         if url == '/api/ctl/open-folder':
             ok, msg = open_folder(DATA_DIR)
             return self._json(200 if ok else 400, {'ok': ok, 'msg': msg, 'path': DATA_DIR})
@@ -916,6 +1070,7 @@ const dns = require('dns').promises;
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const os = require('os');
 const port = Number(process.argv[2]);
 const file = process.argv[3];
 const appDir = path.resolve(process.argv[4] || (file ? path.dirname(file) : process.cwd()));
@@ -1057,12 +1212,76 @@ function readBody(req) {
     req.on('error', reject);
   });
 }
+/* —— 隔空传书：显式触发才起的临时只读局域网服务（主服务仍只绑 127.0.0.1）—— */
+const XFER = { srv: null, port: 0, items: new Map() };
+function lanIpOf() {
+  try {
+    const ifs = os.networkInterfaces();
+    for (const k of Object.keys(ifs)) for (const ni of (ifs[k] || [])) if (ni && ni.family === 'IPv4' && !ni.internal) return ni.address;
+  } catch (e) {}
+  return '127.0.0.1';
+}
+function xferStart() {
+  if (XFER.srv) return Promise.resolve(XFER.port);
+  return new Promise((resolve) => {
+    try {
+      const s = http.createServer((rq, rs) => {
+        const m = String(rq.method || 'GET').toUpperCase();
+        const u = new URL(rq.url || '/', 'http://x');
+        const head = { 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' };
+        if (m !== 'GET' && m !== 'HEAD') { rs.writeHead(405, Object.assign(head, { 'content-type': 'text/plain; charset=utf-8' })); return rs.end('Method Not Allowed'); }
+        if (!u.pathname.startsWith('/t/')) { rs.writeHead(200, Object.assign(head, { 'content-type': 'text/plain; charset=utf-8' })); return rs.end('北风 · 隔空传书（请扫页面上的二维码）'); }
+        const tid = u.pathname.slice(3).replace(/\/+$/, '');
+        const it = XFER.items.get(tid);
+        if (!it) { rs.writeHead(404, Object.assign(head, { 'content-type': 'text/plain; charset=utf-8' })); return rs.end('链接不存在或已过期，请回到电脑上重新扫码'); }
+        if (Date.now() - it.at > 900000) { XFER.items.delete(tid); rs.writeHead(410, Object.assign(head, { 'content-type': 'text/plain; charset=utf-8' })); return rs.end('链接已过期（15 分钟），请回到电脑上重新扫码'); }
+        const raw = u.searchParams.get('raw') === '1';
+        if (it.kind === 'html' && !raw) {
+          rs.writeHead(200, Object.assign(head, { 'content-type': 'text/html; charset=utf-8', 'content-length': it.body.length }));
+          return rs.end(m === 'HEAD' ? undefined : it.body);
+        }
+        if (raw) {
+          rs.writeHead(200, Object.assign(head, { 'content-type': it.kind === 'json' ? 'application/json; charset=utf-8' : 'text/html; charset=utf-8', 'content-disposition': 'attachment; filename="beifeng-transfer.txt"', 'content-length': it.body.length }));
+          return rs.end(m === 'HEAD' ? undefined : it.body);
+        }
+        let pretty = it.body.toString('utf8');
+        try { pretty = JSON.stringify(JSON.parse(pretty), null, 2); } catch (e) {}
+        const text = pretty.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        const nm = String(it.name || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        const page = '<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>北风 · 传笔记</title><body style="font-family:system-ui;padding:18px;background:#f8f2e8;color:#24211c"><h2 style="font-size:18px">' + nm + '</h2><p style="font-size:13px;color:#7a6f5f">来自另一台设备的北风笔记 · 15 分钟内有效</p><textarea id="t" style="width:100%;height:52vh;font-size:13px;padding:10px;border:1px solid #ccc;border-radius:8px">' + text + '</textarea><div style="display:flex;gap:8px;margin-top:10px"><button onclick="navigator.clipboard.writeText(document.getElementById(\'t\').value)" style="flex:1;padding:10px;border:0;border-radius:8px;background:#b23a2e;color:#fff">复制笔记</button><a href="?raw=1" style="flex:1;text-align:center;padding:10px;border-radius:8px;background:#eee;color:#333;text-decoration:none">下载 JSON</a></div></body></html>';
+        rs.writeHead(200, Object.assign(head, { 'content-type': 'text/html; charset=utf-8' }));
+        return rs.end(m === 'HEAD' ? undefined : page);
+      });
+      s.on('error', () => resolve(0));
+      s.listen(0, '0.0.0.0', () => { XFER.srv = s; XFER.port = s.address().port; resolve(XFER.port); });
+    } catch (e) { resolve(0); }
+  });
+}
 function ctlApi(req, res, url, method) {
   if (!safeEq(req.headers['x-bf-token'], CTL_TOKEN)) return json(res, 401, { ok: false, error: 'unauthorized' });
   if (url === '/api/ctl/status') return json(res, 200, { ok: true, version: 1, engine: 'node', protocol: 'http', platform: process.platform, pid: process.pid, origin: 'http://127.0.0.1:' + port, dataDir: DATA_DIR, dataSource: resolved.source, mode: 'dir', uptime: Math.floor(Date.now() / 1000) - ST.startedAt, proxy: { enabled: ST.proxyEnabled, calls: ST.calls, denied: ST.denied } });
   if (url === '/api/ctl/proxy') {
     if (method !== 'POST') return json(res, 405, { ok: false, error: 'method not allowed' });
     return readBody(req).then(b => { let o = {}; try { o = JSON.parse(b || '{}'); } catch (e) {} ST.proxyEnabled = !!o.enabled; json(res, 200, { ok: true, enabled: ST.proxyEnabled }); }).catch(() => json(res, 400, { ok: false, error: 'bad body' }));
+  }
+  if (url === '/api/ctl/transfer') {
+    if (method !== 'POST') return json(res, 405, { ok: false, error: 'method not allowed' });
+    return readBody(req).then(async b => {
+      let o = {};
+      try { o = JSON.parse(b || '{}'); } catch (e) {}
+      const content = (o && typeof o.content === 'string') ? o.content : '';
+      const kind = (o && o.kind === 'json') ? 'json' : 'html';
+      const name = String((o && o.name) || '北风轻读包').slice(0, 120);
+      if (!content) return json(res, 400, { ok: false, error: 'empty content' });
+      const now = Date.now();
+      for (const [k, v] of XFER.items) if (now - v.at > 900000) XFER.items.delete(k);
+      const tid = crypto.randomBytes(6).toString('hex');
+      XFER.items.set(tid, { name: name, kind: kind, body: Buffer.from(content, 'utf8'), at: now });
+      const p = await xferStart();
+      if (!p) return json(res, 500, { ok: false, error: '局域网传书服务启动失败（端口被占用或被防火墙拦截）' });
+      const ip = lanIpOf();
+      return json(res, 200, { ok: true, url: 'http://' + ip + ':' + p + '/t/' + tid, token: tid, port: p, lan: ip !== '127.0.0.1', expires: 900 });
+    }).catch(() => json(res, 400, { ok: false, error: 'bad body' }));
   }
   if (url === '/api/ctl/open-folder') return json(res, 200, { ok: true, msg: '数据目录：' + DATA_DIR });
   if (url === '/api/ctl/plans') return json(res, 200, { ok: true, engine: 'node', history: [] });

@@ -302,7 +302,7 @@ BF.heal = (function () {
     try {
       const r = await rebuildShelfFromTitles();
       if (r.failed) {
-        BF.noti && BF.noti.warn('书架没能写回：本地存储不可写或已满，请先清理再试');
+        BF.noti && BF.noti.warn('书架没能写回：本地存储不可写或已满，清理后重试');
         return r;
       }
       if (!r.restored) {

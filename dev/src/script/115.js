@@ -192,11 +192,11 @@ BF.ai.runCard = async function (cardId, opts) {
             '你是《' + bookName + '》的阅读助手，同时可以调用本地工具协助。' +
             '需要工具时，只输出 [[tool:工具名:参数]] 这一段（一次一个），例如 [[tool:searchBook:林冲]]。' +
             '可用工具：' + _tools.join('、') + '。拿到工具结果后继续回答用户问题，最终用中文给出完整答复。\n' +
-            '若用户抱怨排版、字号、主题、语速等阅读体验，你可以用 adviseSettings 提出设置建议：' +
+            '用户提到排版、字号、主题、语速等阅读体验时，用 adviseSettings 提出设置建议：' +
             '格式为 [[tool:adviseSettings:键=值]]，多个用分号分隔（如 fontSize=20;lineHeight=2.2）。' +
             '可建议的键有：' + _adviceKeys + '。' +
             '注意：这只是建议，会弹窗让用户勾选授权，用户可能全部拒绝。' +
-            '所以在收到工具结果确认「已应用」之前，回答里绝不能说「已帮你改好设置」。'},
+            '在收到工具结果确认「已应用」之前，回答不得声称设置已改好。'},
         { role: 'user', content: (opts.content ? '【当前章节已读内容】\n' + String(opts.content).slice(0, 2000) + '\n\n' : '') + '【我的问题】\n' + String(opts.question) },
       ];
       try {

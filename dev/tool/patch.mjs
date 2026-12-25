@@ -17,9 +17,9 @@ export const ROOT = path.resolve(import.meta.dirname, '..');   /* 脚本住在 b
 /* 版本名单一真源：改版号只动这三行。此前文件名里的版本号散落在 35 个文件
    （工具链 / 成品 / 文档 / 测试），改一次要处处跟着改，漏一处就出现
    「工具找的是旧名、成品是新名」的错配。文件名与显示串都从这里派生。 */
-export const VER = '0.0.1-rc';                                  /* 机器读：BF.version */
-export const VER_DISPLAY = 'V0.0.1-rc';                        /* 人读：界面上的版本串 */
-export const PKG = '北风' + VER_DISPLAY;                        /* 文件名主干：北风V0.0.1-rc */
+export const VER = '0.1.0-Preview';                                  /* 机器读：BF.version */
+export const VER_DISPLAY = 'V0.1.0-Preview';                        /* 人读：界面上的版本串 */
+export const PKG = '北风' + VER_DISPLAY;                        /* 文件名主干：北风V0.1.0-Preview */
 export const TXT = path.join(ROOT, PKG + '.txt');
 export const HTML = path.join(ROOT, PKG + '.html');
 export const PRE = path.join(ROOT, 'pre');

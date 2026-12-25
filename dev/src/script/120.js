@@ -35,7 +35,7 @@ BF.ai.obsidianExport = async function () {
   };
   const L = ['# 标注回链 · 《' + mtxt(title) + '》', '',
     '> 导出 ' + total + ' 条标注 · ' + new Date().toLocaleString('zh-CN') + '（回链粒度：章级 + 原文块引用）',
-    '> ⚠️ 单向导出：本文件由北风导出，仅供在 Obsidian 中查看与引用；Obsidian 内的任何编辑不会回写北风，重新导出会覆盖本地改动。', ''];
+    '> 单向导出：本文件由北风导出，仅供在 Obsidian 中查看与引用；在 Obsidian 里的编辑不会回写北风，重新导出会覆盖本地改动。', ''];
   /* 缺 chapterIdx 条目（无位置便签——
      W3C 导入 ingest 不落 chapterIdx）标注
      「（未定位）」并省略章级回链：不能回落成

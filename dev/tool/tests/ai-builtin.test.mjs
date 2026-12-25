@@ -31,9 +31,11 @@ ok('已移除 GitHub Models', !/GitHub Models/.test(src));
 /* ③ 免费通道参数经轻量变换：源码无明文长串、无 xxxKey 形态赋值；vm 还原后形状正确 */
 const builtinLine = src.split('\n').find((l) => /BF\.ai\._BUILTIN\s*=/.test(l)) || '';
 ok('变换定义在场', /_BUILTIN\s*=\s*\(function/.test(builtinLine));
-/* 源码不得出现旧明文的任一切片（每段 ≤5 字符：形状扫描阈值是连续 6 位，这里用更严的整段禁出现） */
+/* 源码不得出现旧明文的任一切片（每段 ≤5 字符：形状扫描阈值是连续 6 位，这里用更严的整段禁出现）。
+   图标以 data:image/png;base64 内嵌，随机 base64 撞上 2 字符切片（如 Jh）属误报，扫描前先挖掉这类数据 URI。 */
 const OLD_SLICES = ['hSQ', 'Jh', 'LOUer', 'bTiBA', 'ZVKQz', 'NRfl', 'hwvrC', 'gpxpp', 'oheFz'];
-ok('源码无旧明文切片片段', OLD_SLICES.every((p) => !src.includes(p)), OLD_SLICES.filter((p) => src.includes(p)).join(',') || '无');
+const scanSrc = src.replace(/data:image\/[a-z+]+;base64,[A-Za-z0-9+/=]+/g, 'data:image/…');
+ok('源码无旧明文切片片段', OLD_SLICES.every((p) => !scanSrc.includes(p)), OLD_SLICES.filter((p) => scanSrc.includes(p)).join(',') || '无');
 ok('变换数据为数字数组（无明文串字面量）', /\[\s*\d+(?:\s*,\s*\d+)+\s*\]/.test(builtinLine));
 ok('源码不含 32 位十六进制串形态', !/[0-9a-fA-F]{32}/.test(builtinLine));
 const box = { BF: { ai: {} } };
@@ -43,7 +45,7 @@ const restored = box.BF.ai._BUILTIN;
 ok('运行时能还原参数（两段式、长度 41）', typeof restored === 'string' && restored.length === 41 && /^[^:]+:[^:]+$/.test(restored), '长度 ' + (restored || '').length);
 
 /* ④ 硬锁逻辑在场：用内置通道时非 builtinModel 被拒 */
-ok('call 中有内置档硬锁判据', /_usesBuiltin/.test(src) && /builtinModel/.test(src) && /官方内置 AI 仅提供/.test(src));
+ok('call 中有内置档硬锁判据', /_usesBuiltin/.test(src) && /builtinModel/.test(src) && /北风内置仅提供免费档/.test(src));
 ok('硬锁判据含「用户没填自己 key」条件', /!BF\.settings\.get\('aiApiKey'\)/.test(src) && /!opts\.key/.test(src));
 
 /* ⑤ README 统一「配备免费模型」口径（README 不在母本里，单独读） */

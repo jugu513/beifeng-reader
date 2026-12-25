@@ -13,6 +13,7 @@ BF.ai.PROVIDERS = [
   { id: 'zhipu', name: '智谱', base: 'https://open.bigmodel.cn/api/paas/v4', network: '国内可达', note: '清华系 GLM', rec: 'glm-5.3-flash', key: '' },
   { id: 'volc', name: '火山方舟', base: 'https://ark.cn-beijing.volces.com/api/v3', network: '国内可达', note: '字节跳动豆包', rec: 'doubao-lite-128k-240428', key: '' },
   { id: 'tokenriver', name: 'TokenRiver', base: 'https://api.tokenriver.cn/v1', network: '国内可达', note: '国产模型聚合', rec: 'deepseek-flash', key: '' },
+  { id: 'siliconflow', name: '硅基流动', base: 'https://api.siliconflow.cn/v1', network: '国内可达', note: '有免费开源模型', rec: 'Qwen/Qwen2.5-7B-Instruct', key: '' },
   { id: 'diandian', name: '点点 dots3', base: 'https://note3-prev-api.askdiandian.com/v1', network: '待实测', note: '笔记场景模型', rec: 'dots3-note-prev', auth: 'api-key', parts: true, key: '' },
   { id: 'custom', name: '自定义', base: '', network: '', note: '任意 OpenAI 兼容端点', rec: '', key: '' },
 ];

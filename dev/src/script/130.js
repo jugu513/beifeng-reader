@@ -58,7 +58,7 @@ BF.dslUI = (function () {
      双前缀的 bf_bf_dsl_log（READING_STATE 踩过的同一个坑）。 */
   const LOG_KEY = BF.store.K.DSL_LOG;
   const LOG_PERSIST = 200;
-  const LOG_SEP_TEXT = '—— 以上为上次会话输出 ——';
+  const LOG_SEP_TEXT = '以上为上次会话输出';
   /* 落盘前脱敏。屏幕上刚经闸门放行给本人看的明文，不该顺手写进一份会被
      备份快照与自包含离线包一起带走的滚动缓冲。判据只认「密钥长相」，
      不做语义猜测：sk- 前缀串、Bearer/basic 后随值、显式密钥键名的赋值右侧、
@@ -407,7 +407,7 @@ BF.dslUI = (function () {
           '</div>' +
           '<div class="dwb-console">' +
             '<div class="dwb-console__body">' +
-              '<div class="dwb-banner">' + esc(T('banner', { ver: (BF.VERSION_DISPLAY || 'V0.0.1-rc') })) + '</div>' +
+              '<div class="dwb-banner">' + esc(T('banner', { ver: (BF.VERSION_DISPLAY || 'V0.1.0-Preview') })) + '</div>' +
               '<div class="dwb-log" id="dwb-log"></div>' +
               '<div class="dwb-repl" id="dwb-replrow">' +
                 '<span class="dwb-ps1" aria-hidden="true">bf://&gt;</span>' +
@@ -1051,7 +1051,7 @@ BF.dslUI = (function () {
     attr('#dsl-code', 'placeholder', T('phCode'));
     attr('#dsl-repl', 'aria-label', T('replAria'));
     const bn = el.querySelector('.dwb-banner');
-    if (bn) bn.textContent = T('banner', { ver: (BF.VERSION_DISPLAY || 'V0.0.1-rc') });
+    if (bn) bn.textContent = T('banner', { ver: (BF.VERSION_DISPLAY || 'V0.1.0-Preview') });
     const sx = el.querySelector('#dsl-selfxss');
     if (sx) {
       const st = sx.querySelector('.dwb-selfxss__t');

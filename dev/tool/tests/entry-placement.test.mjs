@@ -7,8 +7,8 @@ const SRC = readMaster(TXT);
 let pass = 0, fail = 0;
 const T = (n, c, d) => { if (c) { pass++; } else { fail++; console.log('  FAIL ' + n + (d ? ' :: ' + d : '')); } };
 
-/* ── 默认值：extImport 默认 false ── */
-T('DEFAULTS 含 extImport: false', /extImport:\s*false/.test(SRC));
+/* ── 默认值：extImport 默认 true（剪藏/长文入口一级可达） ── */
+T('DEFAULTS 含 extImport: true', /extImport:\s*true/.test(SRC));
 
 /* ── 三处入口都受 extImport 门控 ── */
 // 首页快捷格
@@ -29,7 +29,7 @@ const shelf = SRC.slice(shelfStart, shelfEnd > shelfStart ? shelfEnd + 120 : she
 T('更多菜单 shelf 用 extImport 过滤', /BF\.settings\.get\('extImport'\)/.test(shelf) && /it\.id !== 'clip' && it\.id !== 'url'/.test(shelf));
 
 /* ── 设置开关本身 ── */
-T('设置数据区含 extImport 开关', /_sel\('extImport', \[\['false', '隐藏入口（默认）'\], \['true', '显示入口'\]\]\)/.test(SRC));
+T('设置数据区含 extImport 开关（默认显示）', /_sel\('extImport', \[\['true', '显示入口（默认）'\], \['false', '隐藏入口'\]\]\)/.test(SRC));
 T('开关文案说明「关闭只隐藏入口，功能可用」', /关闭只隐藏入口，功能始终可用/.test(SRC));
 
 /* ── 功能本身不受影响：命令表仍注册两条通道 ── */

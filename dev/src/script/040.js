@@ -40,6 +40,14 @@ BF.BOOK_ACTIONS = [
     cond: function (b) { return !!(BF.smart && BF.smart._pendingSplit && BF.smart._pendingSplit.bookId === (b && b.id)); },
     ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 3l2.4 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.6-.5z"></path></svg>',
     run: function (id, b) { BF.smart.reviewSplitPlan(BF.smart._pendingSplit); } },
+  { id: 'transfer', label: '扫码传书到手机', onCard: false,
+    ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="7" y="2" width="10" height="20" rx="2"></rect><line x1="11" y1="18" x2="13" y2="18"></line><path d="M2 8h3M2 12h3M2 16h3"></path></svg>',
+    /* 需启动器的本机服务；临时局域网只读页 + 二维码，手机扫码直接开读（含批注） */
+    run: function (id) { BF.act.run('发起扫码传书', function () { return BF.library.openTransfer(id); }, { once: true }); } },
+  { id: 'lightpack', label: '生成轻读包', onCard: false,
+    ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 7l9-4 9 4-9 4-9-4z"></path><path d="M3 7v10l9 4 9-4V7"></path><path d="M12 11v10"></path></svg>',
+    /* 只读导出；自成一体的 HTML，对方双击打开即可阅读（同 id 书在对方书架会合并批注） */
+    run: function (id) { BF.act.run('生成轻读包', function () { return BF.library.exportLightPack(id); }, { once: true }); } },
   { id: 'export', label: '导出 TXT',   onCard: false,
     ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>',
     /* 导出只读、无可撤对象 ⇒ 不传 undo，但确认与失败提示仍走同一条通道 */
@@ -351,15 +359,16 @@ BF.app.renderBookshelf = function (opts) {
        直接显示会把「Vim 教程」说成「vim 教程」。 */
     const sEl = document.getElementById('book-search');
     const shown = sEl ? sEl.value.trim() : '';
-    let head, sub, clearWhat = '';
+    let head, sub, clearWhat = '', isEmptyShelf = false;
     if (sq && filters.length) { head = '没有同时满足条件的书'; sub = '筛选：' + filters.join('、') + ' · 关键词：' + BF.dom.esc(shown); clearWhat = 'both'; }
     else if (filters.length) { head = '这个筛选下没有书'; sub = '当前筛选：' + filters.join('、'); clearWhat = 'filter'; }
     else if (sq) { head = '没有匹配「' + BF.dom.esc(shown) + '」的书'; sub = '书名整段包含才算命中，换个关键词或清掉搜索'; clearWhat = 'search'; }
-    else { head = '书架还空着'; sub = '把 ' + BF.library.FORMAT_HINT + ' 拖进来，或点右下角的 + 导入'; }
+    else { head = '书架还空着'; sub = '把 ' + BF.library.FORMAT_HINT + ' 拖进来，或点右下角的 + 导入；也可以先读一本示例书'; isEmptyShelf = true; }
     grid.innerHTML = addCard +
       '<div class="empty-state"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg></div>' +
       '<p>' + head + '</p><div class="sub">' + sub + '</div>' +
       (clearWhat ? '<button class="btn btn-sm empty-state__act" data-clear-shelf="' + clearWhat + '">' + (clearWhat === 'search' ? '清除搜索' : clearWhat === 'filter' ? '清除筛选' : '清除筛选与搜索') + '</button>' : '') +
+      (isEmptyShelf ? '<button class="btn btn-sm empty-state__act" data-read-sample title="内置五篇公版古文，无需准备文件">先读示例书</button>' : '') +
       '</div>';
     BF.app.updateBatch();
     return;

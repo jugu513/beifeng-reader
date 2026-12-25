@@ -546,7 +546,7 @@ if __name__ == "__main__":
         cmd_proxy()
     else:
         print("用法: bf_pytools.py serve <母本.txt> [端口] | proxy [端口]")
-`.replace(/\n/g, '\r\n').replace(/__VER__/g, BF.VERSION_DISPLAY || 'V0.0.1-rc');
+`.replace(/\n/g, '\r\n').replace(/__VER__/g, BF.VERSION_DISPLAY || 'V0.1.0-Preview');
   },
 };
 /* 免安装版转发器：Windows 自带 PowerShell，不需要 Node。脚本正文全 ASCII ——

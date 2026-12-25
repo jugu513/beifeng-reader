@@ -4,13 +4,13 @@
 
 ## 一句话
 
-成品是一个单文件 HTML（`北风V0.0.1-rc.txt` / `.html`，内容相同，住在 `dev/`）。它由 `src/` 拼出来，由 `tool/` 验证；仓库根的 `北风V0.0.1-rc.html` 与 `index.html` 是面向使用者的发布成品，与它字节一致。文件名主干由 `tool/patch.mjs` 的 `PKG` 派生，改版号只动那一处。
+成品是一个单文件 HTML（`北风V0.1.0-Preview.txt` / `.html`，内容相同，住在 `dev/`）。它由 `src/` 拼出来，由 `tool/` 验证；仓库根的 `北风V0.1.0-Preview.html` 与 `index.html` 是面向使用者的发布成品，与它字节一致。文件名主干由 `tool/patch.mjs` 的 `PKG` 派生，改版号只动那一处。
 
 ## 数据流
 
 ```
 src/index.template.html   ┐
-src/styles/01–10.css      ├─ build.mjs ─→ 北风V0.0.1-rc.txt ─ deploy.mjs ─┬─ dev 根目录 .html（双生）
+src/styles/01–10.css      ├─ build.mjs ─→ 北风V0.1.0-Preview.txt ─ deploy.mjs ─┬─ dev 根目录 .html（双生）
 src/script/000–190.js     ┘       ↑                                        └─ 仓库根发布两份
                                 └────────── 工具恒审这一份（母本即测试输入）
 ```
@@ -46,8 +46,8 @@ src/script/000–190.js     ┘       ↑                                       
 |---|---|---|
 | `index.template.html` | 页面骨架 | 所有页面的固定 HTML 都在这里，占位符之外的内容改这里 |
 | `styles/01–10.css` | 十块样式 | 按原 `<style>` 块顺序切的，每块对应模板里一个占位符；第 10 块是 gazette 作用域化样式 |
-| `script/000–190.js` | 191 段脚本 | 按分区注释切的，保持原执行顺序；第 190 段是阅读器遥控器 |
-| `LAYERS.json` | 分层标注 | 把 191 段标成 core / domain / ui / boot，只是导航用的地图，不改代码 |
+| `script/000–191.js` | 192 段脚本 | 按分区注释切的，保持原执行顺序；第 190 段是阅读器遥控器，第 191 段是示例书、卡片 / 报告、轻读包、传书与 PWA 扩展 |
+| `LAYERS.json` | 分层标注 | 把脚本段标成 core / domain / ui / boot，只是导航用的地图，不改代码 |
 
 分段和分层都不改变字节顺序——重排会破坏线性执行流。它们是给读代码的人看的地图，不是运行时机制。
 
@@ -55,7 +55,7 @@ src/script/000–190.js     ┘       ↑                                       
 
 `tool/` 里的脚本分两类，区别很重要：
 
-**闸门（失败就卡住，不能交付）**——`selfcheck.mjs` 的白名单有 12 道：
+**闸门（失败就卡住，不能交付）**——`selfcheck.mjs` 的白名单有 13 道：
 
 | 闸门 | 查什么 |
 |---|---|
@@ -66,9 +66,10 @@ src/script/000–190.js     ┘       ↑                                       
 | dup-scan | 代码里有没有重复定义的组 |
 | build-check | 从 src 重新构建，和母本逐字节比对 |
 | src-gate / layer | src 结构干净、分层清单覆盖全部段 |
+| service-sync | 内嵌服务与 `北风服务.py` 同步（启动器 sh / bat / 引擎文件） |
 | parity | 同一事实在多处声明是否一致（G21，四族零漂移） |
-| regress | 行为回归汇总闸（125 套，纯逻辑套组） |
-| boundary | 存储库与发布资产边界（`repo-boundary.mjs`，第 12 道） |
+| regress | 行为回归汇总闸（148 套，纯逻辑套组） |
+| boundary | 存储库与发布资产边界（`repo-boundary.mjs`，第 13 道） |
 
 **报告（只出数，不卡交付）**——文案对账、死函数、空 catch、注释质量、对比度等 12 项。红项提示人工复核，不阻断交付。
 

@@ -37,11 +37,10 @@ BF.settings = (function () {
     /* 开发者模式开关（保留）：现在只驱动 body.devtools 类，
        供自定义样式/脚本挂载；工作台入口已移除，不再由它控制。 */
     devTools: false,
-    /* 扩展导入通道入口（剪贴板 / 链接）默认收起：这两条通道用得少、又容易被误点
-       （剪贴板读全文、链接抓网页），默认从首页快捷格 / 导入卡 / 更多菜单里收起，
-       只留「导入文件」这一条主路。需要时在「设置·数据→备份与维护」开启；
-       关闭只隐藏入口，功能本身不受影响（命令表 / DSL import.clipboard / import.url 仍可调）。 */
-    extImport: false,
+    /* 扩展导入通道入口（剪贴板 / 链接）默认显示：剪藏长文是长文阅读的重要入口，
+       不再收进二级菜单。仍可在「设置·数据」关掉（关闭只隐藏三处入口，命令表 /
+       DSL import.clipboard / import.url 始终可用）。 */
+    extImport: true,
     fontSize: 17, lineHeight: 1.95, wordSpacing: 0, paraSpacing: 1, brightness: 100,
     readerMargin: 'normal', noIndent: false, justify: false, warmth: 'off',
     /* 排版预设：一键套用「紧凑/标准/宽松」字号+行距+段距+页边距+缩进组合；
@@ -139,7 +138,7 @@ BF.settings = (function () {
     /* 传输档与本机转发：aiTransport=auto/direct/proxy、aiProxyBase=本机转发器地址、
        aiModelMode=回复结构档（auto / tools / plain，自动＝探测到支持才用工具调用）。
        三者都可手动锁，锁了就不再自动改。 */
-    aiTransport: 'auto', aiProxyBase: '', aiModelMode: 'auto',
+    aiTransport: 'auto', aiProxyBase: '', aiProxyRemote: false, aiModelMode: 'auto',
     /* 模型规模档：auto=按模型名自动分大/小模型（未知保守按小），small/large=手动锁定。
        小模型走精简 prompt + 收紧循环/预算 + 强收尾文本协议；大模型放开原生工具与多轮。 */
     aiModelTier: 'auto',

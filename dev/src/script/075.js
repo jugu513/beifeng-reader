@@ -759,6 +759,7 @@ BF.reader.renderNotes = function (c) {
         '<span class="pk-hl-' + BF.dom.esc(n.color || 'yellow') + '" style="padding:0 4px">' + BF.dom.esc((n.text || '').slice(0, 60)) + '</span>' +
         '<span class="u-row-4-fixed" >' +
         (_ch !== null && _off !== null ? '<button class="btn btn-xs" data-goto-origin="' + _ch + '" data-origin-off="' + _off + '">原文</button>' : '') +
+        '<button class="btn btn-xs" data-card-hl="' + BF.dom.escAttr(n.id) + '">卡片</button>' +
         '<button class="btn btn-xs" data-edit-hl="' + BF.dom.escAttr(n.id) + '">批注</button>' +
         '<button class="btn btn-xs" data-del-note="' + BF.dom.escAttr(n.id) + '">删除</button></span></div>' +
         /* 换色圆点：点一下直接改，不必开弹窗；当前色带描边 */

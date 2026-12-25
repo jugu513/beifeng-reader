@@ -36,7 +36,7 @@ BF.tts.CAPS = {
     cancelPending: function () { if (BF.tts.edge && BF.tts.edge.cancelAll) BF.tts.edge.cancelAll(); },
     /* 失败引导：凭据类（401/403）与「音色不被支持」两类文案原来散在 failNotify 的 if 链里，
        混进 B「凭据过期」会让用户去换 Token 白忙。每档自己说清根因与出口在哪。 */
-    guideB: '。根因推测：微软升级了协议（Sec-MS-GEC 令牌算法或版本变化）——构造逐位正确也会被 403，优先怀疑协议而不是凭据，反复换 Token 无效。可临时改用浏览器语音；若你刚改过「Edge 凭据 Token」，先恢复为空再试一次。',
+    guideB: '。根因推测：微软升级了协议（Sec-MS-GEC 令牌算法或版本变化），构造逐位正确也会被 403，优先怀疑协议而不是凭据，反复换 Token 无效。可临时改用浏览器语音；若你刚改过「Edge 凭据 Token」，先恢复为空再试一次。',
     guideBAct: { label: '去设置填 Edge Token', set: 'edgeToken' },
     guideF: '。服务端不认这个音色（不是凭据问题，换 Token 没用）。可到「设置→语音→Edge 音色」换一个服务端支持的音色后重试，或临时改用浏览器语音。',
     /* F 类有两种根因：音色不被支持（配置问题，能自助）与「本浏览器不是 Edge」
@@ -132,7 +132,7 @@ BF.tts.CAPS = {
     cfgKeys: ['ttsGoogleOn'],
     cfgRows: function () {
       return BF.settingsUI._row('启用谷歌翻译朗读', BF.settingsUI._sel('ttsGoogleOn', [['true', '开启（免费、无需密钥）'], ['false', '关闭']])) +
-        '<div class="pane-hint">用谷歌翻译的公开朗读接口（client=tw-ob），无需密钥。在 Chrome 下可用，走本机转发绕过跨域——绿色版会自动填转发地址。注意这是非官方接口，谷歌可能随时限流或变更，不保证稳定；音色由服务端决定、不可选。朗读时当前正文会发给谷歌。</div>';
+        '<div class="pane-hint">用谷歌翻译的公开朗读接口（client=tw-ob），无需密钥。在 Chrome 下可用，走本机转发绕过跨域；绿色版会自动填转发地址。注意这是非官方接口，谷歌可能随时限流或变更，不保证稳定；音色由服务端决定、不可选。朗读时当前正文会发给谷歌。</div>';
     },
     timeline: function () { return false; },
     timelineFor: function () { return null; },

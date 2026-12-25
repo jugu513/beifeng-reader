@@ -181,7 +181,7 @@ BF.settingsUI.TASTE_PRESETS = {
 };
 BF.settingsUI._tastePresetBar = function () {
   return '<div class="taste-presets" role="group" aria-label="界面口味预设">' +
-    '<span class="taste-presets__hint">一键预设</span>' +
+    '<span class="taste-presets__hint">预设组合</span>' +
     Object.keys(BF.settingsUI.TASTE_PRESETS).map(function (k) {
       var p = BF.settingsUI.TASTE_PRESETS[k];
       return '<button type="button" class="btn btn-sm" data-taste-preset="' + k + '">' + p.name + '</button>';
