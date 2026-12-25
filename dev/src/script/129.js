@@ -1396,7 +1396,7 @@ BF.dsl = (function () {
       selfXssOk: '我已知晓',
       permRead: '只读', permData: '可写·应用', permSecrets: '可读密钥', permFull: '可写·全局',
       permAria: '权限档位：{lv}',
-      permTipRead: '当前只读：脚本可查数据、翻页、通知、切主题；写操作需先提权。出站写法（fetch、图片 src、sendBeacon、WebSocket、整页跳转等）会被静态拦下——这是静态检查、不是沙箱，绕过它不需要本事。点这里发起提权（需确认，仅本次页面会话有效）',
+      permTipRead: '当前只读：脚本可查数据、翻页、通知、切主题；写操作需先提权。出站写法（fetch、图片 src、sendBeacon、WebSocket、整页跳转等）会被静态拦下，这是静态检查、不是沙箱，绕过它不需要本事。点这里发起提权（需确认，仅本次页面会话有效）',
       permTipData: '可写·应用：书架元数据 / 便签 / 书签 / 划线 / 生词本 / 普通设置项。仅本次页面会话有效，perm read 复位',
       permTipSecrets: '可读密钥明文（独立授权档）。仅本次页面会话有效，perm read 复位',
       permTipFull: '可写·全局：任意本地存储键 + 全部设置 + 写密钥。仅本次页面会话有效，perm read 复位',
@@ -1889,7 +1889,7 @@ BF.dsl = (function () {
              能力等同开发者控制台。这句话放在权限帮助的最下面，是为了让人
              在提权之前就看到「只读档不是沙箱」。 */
           '\n  这些档位防的是误操作：只读档会拦常见的联网与动态求值写法，也挡住直读密钥键，' +
-          '但把名字拆开再拼接的写法绕得过——别粘贴你看不懂在做什么的脚本。';
+          '但把名字拆开再拼接的写法绕得过；不要粘贴来源不明的脚本。';
       }
       const lv = parts[1].toLowerCase();
       if (lv === 'data' || lv === 'full' || lv === 'secrets') return _grantPerm(lv).then(function (r) { return '已切换为 ' + r + ' 权限' + (r === 'read' ? '（未授权，保持只读）' : ''); });
@@ -2331,7 +2331,7 @@ BF.dsl = (function () {
      id     唯一标识，点分层级（'shelf.tag' / 'read.next'）
      label  人类可读名，供界面展示
      cap    能力声明，权限唯一来源。缺失一律拒绝（见 invoke）
-     args   参数签名，供 UI 参数收集与 AI 生成脚本参考
+     args   参数签名，供 UI 参数收集与脚本参考
      ret    返回类型，供类型标注
      scope  'single' | 'batch'，batch 类自动进入命令注册表
      run    业务实现

@@ -23,7 +23,7 @@ BF.readRemote = (function () {
 
   function open() {
     /* 只有阅读器能召唤：保险丝，防止从别的入口误触。 */
-    if (!_inReader()) { try { BF.noti && BF.noti.warn('请先进阅读页再打开快捷设置'); } catch (e) {} return; }
+    if (!_inReader()) { try { BF.noti && BF.noti.warn('先进入阅读页，再打开快捷设置'); } catch (e) {} return; }
     const existing = document.getElementById(ID);
     if (existing) { close(); return; }
 

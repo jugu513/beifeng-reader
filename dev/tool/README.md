@@ -11,7 +11,7 @@ node tool/selfcheck.mjs          # 交付前完整检查
 node tool/selfcheck.mjs --quick  # 日常自查，秒级
 ```
 
-`selfcheck` 是唯一入口：它先从 `src/` 构建母本、同步三份派生物并核对四份指纹，再依次跑 12 道闸门和 12 项报告，最后给出能不能交付的结论。日常改完代码直接跑它就行。
+`selfcheck` 是唯一入口：它先从 `src/` 构建母本、同步三份派生物并核对四份指纹，再依次跑 13 道闸门和 12 项报告，最后给出能不能交付的结论。日常改完代码直接跑它就行。
 
 ## 构建
 
@@ -27,9 +27,9 @@ node tool/selfcheck.mjs --quick  # 日常自查，秒级
 
 | 脚本 | 产出 |
 |---|---|
-| `pack.mjs` | `dist/北风V0.0.1-rc-win.zip` 绿色免安装包（成品 + 4 个 bat + 图标 + README + LICENSE） |
-| `pack-installer.mjs` + `installer.nsi` | `dist/北风V0.0.1-rc-Setup.exe` Windows 安装包（每用户安装、快捷方式、卸载项） |
-| `pack-unix.mjs` | `dist/北风V0.0.1-rc-unix.zip` macOS/Linux 绿色版（零依赖，只用系统 python3，~1 MB） |
+| `pack.mjs` | `dist/北风V0.1.0-Preview-win.zip` 绿色免安装包（成品 + 4 个 bat + 图标 + README + LICENSE + 第三方声明） |
+| `pack-installer.mjs` + `installer.nsi` | `dist/北风V0.1.0-Preview-Setup.exe` Windows 安装包（每用户安装、快捷方式、卸载项） |
+| `pack-unix.mjs` | `dist/北风V0.1.0-Preview-unix.zip` macOS/Linux 绿色版（零依赖，只用系统 python3，~1 MB） |
 | `make-icon.py` | 根目录 `北风.ico`（从模板内联 favicon 同源 SVG 渲染，需 `librsvg2-bin` + Pillow） |
 | `release-manifest.mjs` | 发布资产清单：本地产物 ↔ Release 资源名的唯一对照表（`--md5` 附带各产物指纹），本地缺件即退出码 1 |
 

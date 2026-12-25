@@ -81,6 +81,12 @@
     if (n >= 1) BF.reader.gotoChapter(n - 1);
   } });
   BF.commands.register({ id: 'read.export', label: '导出当前书', keywords: 'export 导出 下载 当前', cat: '数据', run: function () { if (BF.appState.currentBookId) BF.library.downloadBook(BF.appState.currentBookId); else BF.noti.warn('请先打开一本书'); } });
+BF.commands.register({ id: 'read.lightpack', label: '生成轻读包', keywords: 'lightpack 轻读包 分享 发送 打包 单文件', cat: '数据', run: function () { if (BF.appState.currentBookId) BF.library.exportLightPack(BF.appState.currentBookId); else BF.noti.warn('请先打开一本书'); } });
+BF.commands.register({ id: 'read.transfer', label: '扫码传书到手机', keywords: 'qr 二维码 扫码 传书 手机 隔空 传笔记', cat: '数据', run: function () { if (BF.appState.currentBookId) BF.library.openTransfer(BF.appState.currentBookId); else BF.noti.warn('请先打开一本书'); } });
+BF.commands.register({ id: 'stats.report', label: '生成阅读报告', keywords: 'report 报告 年度 月度 统计 分享 长图', cat: '数据', run: function () { if (BF.shareReport) BF.shareReport.open('year'); } });
+BF.commands.register({ id: 'stats.booklist', label: '生成书架书单', keywords: 'booklist 书单 书架 分享 晒书架 卡片', cat: '数据', run: function () { if (BF.shareReport) BF.shareReport.openBookList(); } });
+BF.commands.register({ id: 'book.recipes', label: '配方库', keywords: 'recipe 配方 提示词 主题 导入 导出 预设', cat: '设置', run: function () { if (BF.recipes) BF.recipes.open(); } });
+BF.commands.register({ id: 'read.card', label: '生成读书卡片', keywords: 'card 卡片 分享 图片 海报 quote 划线', cat: '阅读', run: function () { BF.reader.shareSelCard(); } });
 BF.commands.register({ id: 'read.exportMd', label: '导出当前书 Markdown', keywords: 'export 导出 markdown md 当前', cat: '数据', run: function () { if (BF.appState.currentBookId) BF.act.run('导出 Markdown', function () { BF.library.downloadBookMarkdown(BF.appState.currentBookId); }); else BF.noti.warn('请先打开一本书'); } });
 BF.commands.register({ id: 'read.epub', label: '导出当前书 EPUB', keywords: 'export 导出 epub 电子书 当前', cat: '数据', run: function () { if (BF.appState.currentBookId) BF.act.run('导出 EPUB', function () { BF.library.downloadBookEpub(BF.appState.currentBookId); }, { once: true }); else BF.noti.warn('请先打开一本书'); } });
 BF.commands.register({ id: 'read.anki', label: '导出 Anki 卡片（全书）', keywords: 'export 导出 anki 卡片 划线 便签 记忆', cat: '数据', run: function () { BF.act.run('导出 Anki 卡片', function () { BF.library.exportAnkiCards(null); }, { once: true }); } });

@@ -184,6 +184,7 @@ BF.qj = (function () {
         '<input type="text" id="qj-shelf-q" placeholder="在书架里找一本书…" value="' + escAttr(shelfQ.q) + '" autocomplete="off" spellcheck="false">' +
         sortBtn('recent', '最近在读') + sortBtn('added', '最近导入') + sortBtn('title', '书名') +
         '<button class="qj-qbtn" data-qj-cmd="import.txt">＋ 导入书籍</button>' +
+        '<button class="qj-qbtn" data-booklist-open>生成书单</button>' +
         '<span class="qj-shelfmeta">共 ' + n + ' 册' + (k ? ' · 命中 ' + bks.length : '') + '</span>' +
       '</div>' +
       '<div class="qj-tickets">' + tickets + '</div>';
@@ -237,7 +238,10 @@ BF.qj = (function () {
       '</div>' +
       '<div class="qj-panel qj-chart">' + cols + '</div>' +
       '<div class="qj-stn__s qj-stn__s--head">最 常 读 的 书</div>' +
-      '<div class="qj-topbooks">' + rows + '</div>';
+      '<div class="qj-topbooks">' + rows + '</div>' +
+      '<div class="qj-report-row">' +
+        '<button type="button" class="btn btn-sm" data-report-open="year">生成阅读报告</button>' +
+      '</div>';
   }
 
   /* —— 工坊站 —— */

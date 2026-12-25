@@ -39,6 +39,20 @@ BF.ai.gateway = (function () {
      每家一份 { fail, openUntil, tries }，键是 provider id。 */
   const _circuits = {};
   const queue = [];
+  /* 限流提示节流：同一分钟内只提醒一次，避免重试/并发时连弹；不改变错误本身。 */
+  let _rateWarnAt = 0;
+  function _rateLimitNotice() {
+    try {
+      const now = Date.now();
+      if (now - _rateWarnAt < 60000) return;
+      _rateWarnAt = now;
+      const p = _effectiveProvider() || {};
+      const builtin = !!(p.builtinModel || p.id === 'xinghuo');
+      BF.noti.warn((builtin ? '内置免费通道' : (p.name || '当前服务商')) + '触发限流（429）。稍后重试，或到「设置 → AI 服务」换用自己的密钥。', {
+        action: { label: '去设置', run: function () { try { BF.settingsUI.open('ai'); } catch (e) { if (typeof BF !== 'undefined' && BF.log) BF.log.warn('打开 AI 设置失败'); } } },
+      });
+    } catch (e) { if (typeof BF !== 'undefined' && BF.log) BF.log.warn('限流提示发送失败'); }
+  }
   function _concurrency() {
     const c = parseInt(BF.settings.get('aiConcurrency'), 10);
     return c >= 1 && c <= 8 ? c : 4;
@@ -443,6 +457,7 @@ BF.ai.gateway = (function () {
               continue;
             }
             /* 429 已等待 Retry-After 仍失败，或未带 Retry-After，明确提示限流 */
+            if (res.status === 429) _rateLimitNotice();
             const _final = (res.status === 429) ? ('触发限流（429），请降低并发或稍后重试') : _msg;
             const _httpErr = new Error(_final);
             /* 4xx 里的四类是「重发必然同样失败、换家也救不了」：请求体裁错、密钥无效、

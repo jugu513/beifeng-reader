@@ -15,7 +15,7 @@ const src = readMaster(TXT);
 /* ① 模块存在且暴露能力 */
 ok('BF.ctl 模块存在', /BF\.ctl = \(function \(\)/.test(src));
 ['available', 'status', 'refresh', 'setProxy', 'openFolder', 'quit', 'render'].forEach(function (k) {
-  ok('BF.ctl 暴露 ' + k, new RegExp('return \\{ available: available, status: status, refresh: refresh, setProxy: setProxy, openFolder: openFolder, quit: quit, render: render \\}').test(src));
+  ok('BF.ctl 暴露 ' + k, new RegExp('return \\{ available: available, status: status, refresh: refresh, setProxy: setProxy, openFolder: openFolder, quit: quit, transfer: transfer, render: render \\}').test(src));
 });
 
 /* ② 令牌来自 /api/boot 的 guard.ctlToken，不带则降级 */

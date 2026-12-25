@@ -2,15 +2,22 @@
 <html lang="zh-CN"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
 
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="北风：离线优先的长文与小说阅读器">
+<meta name="theme-color" content="#b23a2e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="北风">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <!-- 只收「不该存在的通道」：插件/内嵌框架/改基址/表单外发。
      不写 default-src —— 正文图片、AI 端点、本机转发器、blob: Worker 都是合法出口，
      收紧它们会把功能打死， XSS 兜底另有 BF.dom.sanitize 与 CSP 两道。
      script-src 必须带 unsafe-eval：DSL 终端用 new Function 跑脚本，
      只留 unsafe-inline 会把整条脚本通道堵死（弹 EvalError）。
-     worker-src 必须显式给 blob:：大书分章/搜索/压缩的线程池由 blob URL 建 Worker，
+     worker-src 必须显式给 blob: 与 'self'：大书分章/搜索/压缩的线程池由 blob URL 建 Worker，
+     PWA 的 sw.js 是本站点脚本（Service Worker 也按 worker-src 校验）；
      不写它就回落到 script-src，Worker 一律被拒。 -->
-<meta http-equiv="Content-Security-Policy" content="object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'; script-src 'unsafe-inline' 'unsafe-eval'; worker-src blob:; style-src 'unsafe-inline'">
-<title>北风 V0.0.1-rc</title>
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'; script-src 'unsafe-inline' 'unsafe-eval'; worker-src 'self' blob:; style-src 'unsafe-inline'">
+<title>北风 V0.1.0-Preview</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%0A%3Crect x='4' y='4' width='56' height='56' rx='13' fill='%23b23a2e'/%3E%0A%3Cpath d='M16 25h20c5 0 8-2.5 8-6s-3-6-7-6' fill='none' stroke='%23fff' stroke-width='4.5' stroke-linecap='round'/%3E%0A%3Cpath d='M16 33h27c5 0 8 2.5 8 6.5s-3 6.5-7 6.5' fill='none' stroke='%23fff' stroke-width='4.5' stroke-linecap='round'/%3E%0A%3Cpath d='M16 41h14' fill='none' stroke='%23fff' stroke-width='4.5' stroke-linecap='round' opacity='.7'/%3E%0A%3C/svg%3E">
 
 {{STYLE_01}}
@@ -21,7 +28,7 @@
 {{STYLE_05}}
 {{STYLE_06}}
 {{STYLE_07}}
-</head><body style="">
+</head><body>
 <div id="boot-splash" class="boot-splash" role="status" aria-live="polite">
   <div class="boot-splash__brand">北风</div>
   <div class="boot-splash__sub">正在启动阅读环境…</div>
@@ -56,7 +63,7 @@
     <button data-bwcmd="nav.settings" data-short="设">设置</button>
   </div>
   <button class="bw-exit" data-bw-exit title="回到标准界面" aria-label="退出黑白简约，回到标准界面">退出黑白 ›</button>
-  <div class="bw-foot">灰阶 · V0.0.1-rc</div>
+  <div class="bw-foot">灰阶 · V0.1.0-Preview</div>
 </aside>
 <div id="app">
 
@@ -74,9 +81,11 @@
     <span class="onboard-bar__steps">
       <button class="onboard-step" data-onboard="import" type="button"><span class="onboard-step__n">1</span>导入书籍</button>
       <span class="onboard-step__arrow" aria-hidden="true">→</span>
-      <button class="onboard-step" data-onboard="layout" type="button"><span class="onboard-step__n">2</span>调整排版</button>
+      <button class="onboard-step" data-onboard="sample" type="button"><span class="onboard-step__n">2</span>先读示例书</button>
       <span class="onboard-step__arrow" aria-hidden="true">→</span>
-      <button class="onboard-step" data-onboard="tts" type="button"><span class="onboard-step__n">3</span>开启朗读</button>
+      <button class="onboard-step" data-onboard="layout" type="button"><span class="onboard-step__n">3</span>调整排版</button>
+      <span class="onboard-step__arrow" aria-hidden="true">→</span>
+      <button class="onboard-step" data-onboard="tts" type="button"><span class="onboard-step__n">4</span>开启朗读</button>
     </span>
     <button class="onboard-bar__close" data-onboard-close="" type="button" aria-label="不再显示引导">不再显示</button>
   </div>
@@ -87,7 +96,7 @@
   <h2 class="sr-only">北风 · 首页</h2>
   <div class="topbar">
     <span class="brand">北风</span>
-    <span class="ver" id="topbar-ver">V0.0.1-rc</span>
+    <span class="ver" id="topbar-ver">V0.1.0-Preview</span>
     <span class="status-dot" id="status-dot"></span>
     <span class="tts-status" id="tts-status-label" aria-live="polite">语音就绪</span>
     <button class="focus-chip" data-focus-chip="" hidden="" title="番茄钟运行中，点击打开面板"><span class="focus-chip__time">25:00</span><span class="focus-chip__label">休息中</span><span class="focus-chip__bar u-w-full" ></span></button>    <span class="topbar-spacer"></span>
@@ -131,7 +140,7 @@
 <div class="page qj-page" id="page-qj" role="main" hidden="">
   <div class="qj-shell">
     <header class="qj-mast">
-      <div class="qj-brand"><span class="qj-brand__ch">曲径</span><i>北风 · 沉浸式导航</i></div>
+      <div class="qj-brand"><span class="qj-brand__ch">曲径</span><i>北风 · 书页导航</i></div>
       <nav class="qj-path" id="qj-path" aria-label="曲径驿道"></nav>
       <!-- §4.5.2 曲径里程尺：站列表顶部横向刻度尺，走过的填色，aria-hidden -->
       <div class="qj-mileage" id="qj-mileage" aria-hidden="true">
@@ -202,7 +211,7 @@
     <div class="bs-header" id="bs-header">
       <input class="input" id="book-search" placeholder="搜索书名..." data-search-books="">
       <!-- 跨书正文搜索入口（书架页）。书名搜索保持原行为，搜正文另开面板。 -->
-      <button class="btn btn-xs" data-across-search="" style="flex:0 0 auto" title="在所有书籍的正文中搜索">搜正文</button>
+      <button class="btn btn-xs bf-across-btn" data-across-search="" title="在所有书籍的正文中搜索">搜正文</button>
       <div class="state-filter" role="group" aria-label="按阅读状态筛选">
         <button type="button" class="state-filter__btn" data-shelf-state="all" aria-pressed="true">全部</button>
         <button type="button" class="state-filter__btn" data-shelf-state="reading" aria-pressed="false">在读</button>
@@ -310,7 +319,7 @@
         <button class="mine-item" data-open-settings=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l-.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>偏好设置</span><i>›</i></button>
         <button class="mine-item" data-cmd="help.changelog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg><span>使用手册</span><i>›</i></button>
         <a class="mine-item" href="mailto:bytelate@163.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg><span>联系作者</span><i>↗</i></a>
-        <div class="mine-ver" id="mine-ver">北风 · V0.0.1-rc</div>
+        <div class="mine-ver" id="mine-ver">北风 · V0.1.0-Preview</div>
       </div>
     </div>
   </div>
@@ -352,6 +361,7 @@
         <button data-sel="note-bg" aria-label="底色" title="底色（可自选颜色）"><span class="selbar-prev prev-bg">文</span>底色</button>
         <button data-sel="hl-color" aria-label="划线颜色" title="划线颜色（选完再点划线/底色）"><span class="selbar-dot" data-hl-dot></span>颜色</button>
         <button data-sel="copy" aria-label="复制">复制</button>
+        <button data-sel="card" aria-label="生成分享卡片" title="生成读书卡片（竖版图片）">卡片</button>
         <button data-sel="search" aria-label="搜索">搜索</button>
         <button data-sel="vocab" aria-label="收藏生词">生词</button>
         <button data-sel="speak" aria-label="朗读选中">朗读</button>

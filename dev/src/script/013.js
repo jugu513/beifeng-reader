@@ -569,7 +569,7 @@ BF.store = (function () {
           if (_timedOut) return;
           _dbP = null;
           try { BF.bus && BF.bus.emit(BF.EVENTS.IDB_DOWN, new Error('blocked')); } catch (_) {}
-          rej(new Error('IndexedDB 升级被其它北风标签页占用，请先关闭其它标签页再试'));
+          rej(new Error('IndexedDB 升级被其它北风标签页占用，关闭其它标签页后重试'));
         };
       } catch (e) { _dbP = null; rej(e); }
     });

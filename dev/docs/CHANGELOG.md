@@ -1,5 +1,43 @@
 # 变更记录
 
+## P3 预览版收尾：V0.1.0-Preview（2026-12-25）
+
+- **版本号重定**：按预览版发布口径，由 `V1.0.0` 统一改为 `V0.1.0-Preview`（机器可读 `0.1.0-Preview`）：`dev/tool/patch.mjs` 的 `VER` / `VER_DISPLAY`、`001.js`、`index.template.html` 兜底文案、五个启动器里的成品名、更新日志、测试与全部文档同步；旧 `北风V1.0.0.*` 移除，重建四份 `北风V0.1.0-Preview.html` / `index.html` / `dev/北风V0.1.0-Preview.txt` / `.html`。
+- **去助手腔与 AI 味**：相关文案按项目写作纪律重写——提示语去掉「请先…再试」「你可以…」「已帮你…」「…即可」等代劳/教学口吻，卡片与报告提示改成事实陈述；空态与成功提示去掉「读一会儿再回来看看」「下次报告里见」「发给朋友双击即读」「可直接粘贴发送」等拟人/客套句；导出到 Obsidian 的提示去掉 ⚠️ 与口号；卡片 / 报告 / 书单页脚去掉「一个 HTML 文件的书房」口号，只留品牌与仓库；meta / manifest 描述改为「离线优先的长文与小说阅读器」；默认配方提示词去掉「你是…教练/助教」人设，改成直接指令；更新日志新条目按原有事实条目风格重写。界面里的 AI 术语保持原称（AI 助手、AI 研读、AI 服务、问 AI、AI 摘要、AI 聚会等），不改功能命名。
+- **包内文件整理**：根目录只保留程序、启动器、`README.md` / `README.en.md`、`LICENSE`、`THIRD-PARTY-NOTICES.md`、`sw.js`、`dev/` 与 `docs/`；落地页、发布材料、截图、收款码、包说明与故障预案统一归入 `docs/`，README / 英文说明 / 发布清单 / 工具脚本中的路径与本地链接全部同步；清理 `dev/data`、`dev/tmp` 等本机生成物；`repo-boundary` 的必须入库清单加入 `sw.js` 与 `THIRD-PARTY-NOTICES.md`。
+- **许可补齐**：新增根 `THIRD-PARTY-NOTICES.md`（内嵌 `qrcode-generator 2.0.4` MIT 全文与思路参考声明），并加入 Windows 绿色包、macOS/Linux 绿色包与安装包的打包清单。
+- **回归环境收口**：`guard-launcher` 中 8 项自带运行时文件检查在仓库未附 `运行时/python/` 时明确跳过并计数（不放宽任何断言），使本地与 CI 的 148 套回归可全绿。
+- **包说明重写**：`docs/包说明.md` 改为当前目录结构、快速验证、改代码与构建约定、版本与许可；删除旧的接手流程与过期仓库状态。
+
+## P0 / P1 传播与发布批次：V0.1.0-Preview（2026-12-25）
+
+- **版本收口**：本批先将 `patch.mjs` 的 `VER` / `VER_DISPLAY` 改为 `1.0.0` / `V1.0.0`，同步成品名、启动器与文档；随后在 P3 预览版收尾中统一改为 `0.1.0-Preview` / `V0.1.0-Preview`。设置页更新日志新增 V0.1.0-Preview 能力快照。
+- **读书卡片增强**（`191.js` `BF.shareCard`）：新增竖版 3:4（1080×1440）、方版 1:1（1080×1080）、横版 16:9（1200×675）三种版式，面板可切版式、加批注实时重绘、复制 PNG（`ClipboardItem`）或保存；划线条目新增「卡片」按钮（`075.js` / `172.js` `fromHighlight`）。
+- **阅读报告与书单**（`191.js` `BF.shareReport`）：年度 / 月度报告（1080×1920）从 `K.DAILY`、`BF.stats.bookList/streakInfo/totalLabel`、划线与便签汇总，含四格数据、柱图、Top3、本期摘录、印章与页脚；书架书单长图（1080×1200）；统计面板与书架栏新增入口（`034.js`）、命令 `stats.report` / `stats.booklist`（`132.js`）。
+- **轻读包**（`191.js` `exportLightPack` / `importLightPack`）：抓回自身 HTML，内嵌书正文、划线、便签与进度为 `#bf-pack`；`file://` 打开自举导入，复用 `_newBookRecord` / `_writeChapterBody` / `_commitBookToShelf`，同 id 书合并批注。书架菜单与命令 `read.lightpack` 接入。
+- **配方库**（`191.js` `BF.recipes`）：`beifeng-recipe` 格式，内置读书笔记教练 / 文言逐句精读 / 备考划重点三套；套用只改 `BF.ai.setPrompt` 与白名单设置键（不含密钥 / AI 端点 / 备份路径）；导出 / 导入面板与命令 `book.recipes`。
+- **剪藏与分享入口**：`copyBookmarklet()` 生成 `javascript:` 书签；`?clip=<url>` 与 Android `share_target`（`/share-target?url=&text=`）启动自举调用 `BF.library.importURL` 并清理地址栏；manifest 含内嵌 192 / 512 PNG 图标、绝对 `share_target.action` 与 `enctype`。
+- **PWA 离线**：新增仓库根 `sw.js`（应用壳缓存、导航网络优先回退、`/api/` 不缓存、`/share-target` 回退应用页）；模板 CSP 的 `worker-src` 增加 `'self'`（Service Worker 同源脚本），`script-src` 未放宽。
+- **扫码传书**：`北风服务.py` 新增 `/api/ctl/transfer` 与临时只读局域网服务（`0.0.0.0` 随机端口、`/t/<token>`、900s 过期、html 直出 / `?raw=1` 附件 / json 展示页）；Node 引擎在 `启动北风.bat` 内同构实现并通过 `sync-service-embed.mjs` 保持 Python 真源一致；应用侧嵌 `qrcode-generator 2.0.4`（21 KB，`BF.qr`），面板显示二维码、书名与章数、复制链接；书架菜单与命令 `read.transfer`。
+- **AI 供给与限流处理**：`105.js` 新增硅基流动服务商；`107.js` 支持设置里允许的 https 远程转发（`aiProxyRemote`）；`110.js` 对 429 做 60 秒节流提示并给「去设置」动作；`BF.ai.WORKER_TEMPLATE` + `exportWorker()` 提供 Cloudflare Worker 白名单转发模板（可选 TOKEN）；设置页新增导出 Worker、远程转发、换密钥引导与配方库入口（`138.js`）。
+- **首启与设置**：引导改为四步（导入 / 先读示例书 / 排版 / 朗读）；`extImport` 默认改为显示；剪藏书签入口。
+- **发布材料**：新增 `README.en.md`（英文说明 + 下载 + 隐私 + 构建）、`docs/landing/index.html`（单文件一页式落地页，图片内嵌，390 / 320 无横向溢出）、`docs/launch/发布清单.md`（含 Gitee/GitCode 镜像流程）、`docs/launch/渠道稿.md`（10 个渠道可复制文案）、`docs/launch/度量口径.md`（无埋点前提下的代理指标与复盘口径）；`docs/screenshots/12-card.webp`–`15-recipes.webp` 与 `docs/screenshots/demo.gif`（桌面真实截图合成，638 KB）。
+- **测试**：新增 `growth-batch.test.mjs`（33 断言）；`share-card-sample.test.mjs` 扩至 33 断言；`ctl-console` / `entry-placement` / `ai-builtin`（base64 图标误报挖除）/ `release-scripts-eol`（改引 `PKG`）同步。
+- 验证：`regress-gate` **2488 pass / 0 fail · 148/148 套**（`guard-launcher` 8 项未附运行时检查明确跳过）；`gate-v2` **18/18**；`repo-boundary` 在临时索引下（含全部新文件）通过；`sync-service-embed --check` 一致；`启动北风.bat` 保持 CRLF。成品 md5 `4109a13c6f246b567a9e196b46982a97`（59924 行 / 3677978 字节，四份一致），指纹已同步 README / README.en / docs/包说明.md / 校验文件.bat / 三个打包器 / 资产边界。
+- 真机验证（Chrome Headless CDP）：新增 `verify2` 35/35 通过——三版式 1080×1440 / 1080×1080 / 1200×675、划线条目卡片、年度/月报/书单 1080×1920 / 1200、配方套用与白名单、`?clip=` 与 `share-target` 自动导入、SW 缓存与断网刷新、manifest 0 错误、扫码面板二维码与链接、390/320 无横向溢出；Python 与 Node 引擎的 `/api/ctl/transfer` 均实测返回 `http://<lan>:<port>/t/<token>` 且页面可取。
+- **未做（如实标注）**：真实手机录屏无法在无设备环境产出（GIF 为桌面截帧合成）；书单仅支持导出长图，导入通道为轻读包 / 分享链接；Gitee / GitCode 镜像与 Release 上传需维护者在平台操作（步骤见 `docs/launch/发布清单.md`）。
+
+
+## 传播与首启第一批：示例书 + 读书卡片 + PWA 元信息 + 真实截图（2026-12-25）
+
+- **内置示例书**（`191.js` L23）：`BF.library.SAMPLE_BOOK` 收五篇公版古文（桃花源记 / 陋室铭 / 爱莲说 / 小石潭记 / 记承天寺夜游），`sampleText()` 拼成导入文本，`importSample()` 走既有 `BF.library.importFile`（不另开写口），写回书名/作者/`sample=1` 标记并刷新书架；幂等（已导入直接开卷，不弹重复确认）。空书架空态新增「先读示例书」按钮（`040.js` / `172.js`，`BF.act.run` 在途锁防连点）；筛选/搜索为空时不显示该按钮。
+- **读书卡片**（`191.js` `BF.shareCard`）：选中正文 → 1080×1440 Canvas 竖版 PNG（纸色底、书名、篇名、作者、可选批注、朱砂「北风读书」印章、页脚出处 `jugu513/beifeng-reader`）；字号 58→34 自适应、200 字上限、折行避头尾（句读不落行首 / 开引号不悬行尾）、固定种子纸纹保证同句同图。选中工具条新增「卡片」按钮（`index.template.html` / `172.js`），命令 `read.card`（`132.js`）；经 `BF.download` 落盘，空选区明确提示、截断时如实说明。
+- **PWA 元信息**：模板补 `theme-color` / `description` / `apple-mobile-web-app-*` 等 meta；`191.js` 末尾在 http(s) 下运行时生成同源 Web App manifest（blob，不落额外文件，保持单文件交付），`file://` 不注入。真机 CDP `Page.getAppManifest` 解析 0 错误。
+- **截图与首屏**：`shots.mjs` 改用 `importSample()` 拍真书（不再造「截图样书-<时间戳>」），每次清空临时 profile，并隐藏开卷续读提示；11 张截图已用真 Chrome 重拍。README 首屏改为「一个 HTML 文件，就是你的整个书房」+ 30 秒开始表 + 读书卡片说明；下载矩阵保留在「下载哪个包」。
+- **新增测试**：`share-card-sample.test.mjs`（30 断言：折行/避头尾/归一/截断纯逻辑 + 卡片入口接线 + 示例书幂等导入 + PWA meta/manifest 结构）。
+- 验证：`selfcheck` 完整档 **2452 pass / 8 fail · 146/147 套**（8 fail 仍全为环境性 `guard-launcher`，缺 `运行时/python/`）；gate-v2 18/18；成品 md5 `3f5b3a8f4e5373a517d04dc2f08a7026`（58721 行 / 3569116 字节，四份一致）；README / 包说明 / 校验文件.bat / 三个打包器 / 资产边界指纹已同步。
+- 真机验证（Chrome Headless CDP）：空书架点「先读示例书」→ 书架 1 本《古文小品五篇》5 篇 / 1,034 字 → 自动开卷；选区工具条「卡片」→ 142 KB PNG（1080×1440）；manifest 解析无错。
+
 ## 第五轮第 2 批：导出扩展（EPUB / Anki）+ 压力剖析与数据表（2026-12-24）
 
 按《北风项目第五轮协作工作说明书-第 2 批》交付，逐条验收通过并直接落地主程序源码（非补丁）；交付方严格遵守 §0.4 未改我方维护文档，指纹由我方同步。
@@ -54,7 +92,7 @@
 - 回归：`selfcheck --quick` 2179 pass / 8 fail · 130/131 套，8 个 fail 仍全为环境性 `guard-launcher`（缺 `运行时/python/`）；闸门 13 道未增减、判据未放宽。
 - 交付指纹轮换：成品 md5 `6cc0394230f266c5641c1f1a6e51157b`（57826 行 / 3511220 B），README / 包说明 / 校验文件.bat / 资产边界 / 三个打包器的期望值由我方同步。
 
-## 第三轮追加：AI 能力与 Agent 能力实测审查（2026-12-22）
+## 第三轮追加：模型能力与 Agent 能力实测审查（2026-12-22）
 
 用内置免费模型（北风内置 / 讯飞星火 lite）在真实浏览器（127.0.0.1 本地服务 + Chromium CDP）走通 AI 问书与 Agent 工具链，修掉 3 个实测缺陷：
 - **Agent `gotoChapter` 假成功**：模型写 `[[tool:gotoChapter:第12章]]`，「第12章」被 `parseInt` 得 NaN → 夹成 idx 0，跳到书籍信息章；回执仍说「已跳转第12章」。修：新增 `BF.ai._parseChapNo`（认数字 / 12章 / 第12章 / 十二 / 二十三），按 `pseudoOffset` 把真实章号换成原始索引，`await` 跳转后读**实际落点**回执，与请求不一致时如实写明（`116.js`）。
@@ -116,8 +154,8 @@
 - 工作区 35 MB → 20 MB；`dev/` 26 MB → 12 MB。
 
 ### 三 · 文档配图转 WebP
-- `screenshots/` 11 张 PNG → WebP q90：1.7 MB → 304 KB。`shots.mjs` 改为直接产出 webp，场景 id 与文件名一一对应，可无缝覆盖。
-- `assets/收款码.png` **保持 PNG 不动**（二维码需保真，避免扫码兼容性问题）。
+- `docs/screenshots/` 11 张 PNG → WebP q90：1.7 MB → 304 KB。`shots.mjs` 改为直接产出 webp，场景 id 与文件名一一对应，可无缝覆盖。
+- `docs/assets/收款码.png` **保持 PNG 不动**（二维码需保真，避免扫码兼容性问题）。
 
 ### 四 · 文档事实校正
 以下几处文档与代码事实脱节，本次一并改掉（**代码为准，文档跟进**）：

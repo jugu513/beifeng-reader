@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT, PKG } from '../patch.mjs';
 
-let pass = 0, fail = 0;
+let pass = 0, fail = 0, skip = 0;
 const ok = (name, cond, extra) => {
   if (cond) { pass++; console.log('  ✓ ' + name + (extra ? ' — ' + extra : '')); }
   else { fail++; console.log('  ✗ ' + name + (extra ? ' — ' + extra : '')); }
@@ -40,11 +40,18 @@ ok('端口 8791 顺延', /8791,1,8811/.test(bat));
 ok('延迟展开正确（for 块内读新值）', /setlocal enabledelayedexpansion/.test(bat) && /!PORT!/.test(bat));
 ok('提示界面可控转发器', /设置 → 本机服务/.test(bat));
 
-/* ③ 运行时目录完整（Windows embeddable Python 关键件） */
-ok('运行时目录存在', fs.existsSync(rtDir));
-['python.exe', 'python312.dll', 'python312.zip', '_ssl.pyd', '_socket.pyd', '_hashlib.pyd', 'libssl-3.dll'].forEach(function (f) {
-  ok('运行时含 ' + f, fs.existsSync(path.join(rtDir, f)));
-});
+/* ③ 运行时目录完整（Windows embeddable Python 关键件）
+   运行时随绿色包分发、不入源码仓库（.gitignore）；仓库/CI 里没有该目录时这 8 项跳过并明确标注，
+   避免把「环境没带运行时」误报成代码退化，也不放宽任何已有断言。 */
+if (!fs.existsSync(rtDir)) {
+  skip += 8;
+  console.log('  · 跳过 8 项运行时文件检查：仓库未附 运行时/python（随绿色包分发）');
+} else {
+  ok('运行时目录存在', true);
+  ['python.exe', 'python312.dll', 'python312.zip', '_ssl.pyd', '_socket.pyd', '_hashlib.pyd', 'libssl-3.dll'].forEach(function (f) {
+    ok('运行时含 ' + f, fs.existsSync(path.join(rtDir, f)));
+  });
+}
 ok('守护脚本用 hmac.compare_digest 不用 secrets', /hmac\.compare_digest/.test(guard) && !/^import secrets|^from secrets/m.test(guard) && !/secrets\.(token_hex|compare_digest)/.test(guard));
 
 /* ④ 打包清单纳入强化版文件，且启动器在上层、程序进子目录 */
@@ -58,5 +65,5 @@ ok('守护脚本在清单内', /北风服务\.py/.test(pack));
 ok('打包清单运行时目录', /const DIRS = \['运行时'\]/.test(pack));
 ok('打包递归复制目录并进子目录', /function copyDir/.test(pack) && /copyDir\(path\.join\(PUB, d\), path\.join\(sub, d\)\)/.test(pack));
 
-console.log('\n=== 强化版启动器: ' + pass + ' pass / ' + fail + ' fail ===');
+console.log('\n=== 强化版启动器: ' + pass + ' pass / ' + fail + ' fail' + (skip ? ' / ' + skip + ' skip（未附运行时）' : '') + ' ===');
 process.exit(fail ? 1 : 0);

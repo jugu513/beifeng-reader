@@ -90,7 +90,7 @@ BF.library.resplitBook = async function (bookId) {
             BF.noti.error('重新分章未生效，已按快照放回原章节（这本书没有被改动）：' + ((e && e.message) || e));
           } catch (e2) {
             BF.err.report('resplit.rollback', e2);
-            BF.noti.error('重新分章失败且回滚也失败：' + ((e && e.message) || e) + '。这本书的正文可能已不完整，请先从备份恢复',
+            BF.noti.error('重新分章失败且回滚也失败：' + ((e && e.message) || e) + '。这本书的正文可能已不完整，可从备份恢复',
               { action: { label: '查看运维台', run: function () { try { if (BF.workbench && BF.workbench.open) BF.workbench.open('data'); } catch (e3) { BF.err.report('resplit.toLog', e3); } } } });
           }
         } else {

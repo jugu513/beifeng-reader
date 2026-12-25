@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /* 发布资产清单 —— 「本地打包产物」与「Release 上给用户看的资源」的唯一对照表。
    为什么要有这张表：
-     1. 用户看到的名字和本地文件的名字历来不一致（本地 北风V0.0.1-rc-win.zip，
-        线上 V0.0.1-rc-win.zip），发版时靠人记，就出现过漏传、传错。
+     1. 用户看到的名字和本地文件的名字历来不一致（本地 北风V0.1.0-Preview-win.zip，
+        线上 V0.1.0-Preview-win.zip），发版时靠人记，就出现过漏传、传错。
      2. 线上名是给人看的，必须自带信息。曾经的 "-win.zip" 看不出是「绿色免安装」，
         不少人因此以为没有免安装版——所以线上名一律写成 <版本>-<端>-<形态>，
         形态词用 Green-Portable（绿色免安装）/Setup（安装版）/Html（网页版）。
@@ -55,7 +55,7 @@ export const ASSETS = [
 
 /* 源码交付包不在 dist/（由发布流程单独产出），单列，避免被误当成普通用户资产 */
 export const SOURCE_DELIVERY = {
-  asset: 'beifeng-source-delivery-2026-12-11.zip',
+  asset: 'beifeng-source-delivery-0.1.0-preview.zip',
   label: '源码交付包：完整项目（无 .git），供审阅或接手，非普通用户用',
 };
 

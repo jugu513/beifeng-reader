@@ -4,7 +4,7 @@
    纯 Node，无第三方包；CDP 为最小 WebSocket 客户端（沿用 verify-full.mjs）。
 
    用法：
-     node dev/tool/shots.mjs                 # 全部场景，输出到 screenshots/
+     node dev/tool/shots.mjs                 # 全部场景，输出到 docs/screenshots/
      node dev/tool/shots.mjs 08-gazette-home # 只拍指定场景
      BF_CHROMIUM=/path/to/chromium node dev/tool/shots.mjs
 
@@ -109,6 +109,8 @@ const SCENES = [
   try {
     const srv = spawn(process.execPath, [path.join(ROOT, 'tool/serve.mjs'), String(PORT)], { cwd: ROOT, stdio: 'ignore' });
     procs.push(srv); await delay(600);
+    /* 每次用干净 profile：旧数据里可能残留上一版「截图样书」，混进书架会把新样书挤掉。 */
+    try { fs.rmSync('/tmp/bf-shots-profile', { recursive: true, force: true }); } catch (e) {}
     const chrome = spawn(CHROME, [
       '--headless=new', '--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage',
       `--remote-debugging-port=${CDP}`, '--user-data-dir=/tmp/bf-shots-profile', '--window-size=1280,900', 'about:blank',
@@ -130,21 +132,19 @@ const SCENES = [
     if (!ready) throw new Error('页面 BF 未就绪');
     console.log('[SHOT] page-ready');
     await delay(400);
-    // 截图要的是「有正文的真实界面」：先造一本小样书并打开，空库状态拍出来是空白，
-    // 没法判断排版/配色有没有回归。已导入过就复用，不重复造。
+    // 截图要的是「有正文的真实界面」：导入内置示例书（五篇公版古文）并打开。
+    // 以前用测试临时造的「截图样书-<时间戳>」，README 里一眼就是占位内容；
+    // 现在书架/阅读器/夜间/刊版都拍真书。重复运行时示例书已存在则直接复用并打开。
     const _seedR=await ws.eval(`(async()=>{try{
-      if(!(BF.library&&BF.library.importFile)) return 'no-lib';
-      var t=['第一章 风起','北风从山口灌进来，院里的老槐树先响，屋里的窗纸才跟着响。',
-        '他把书页压平，指尖沾了一点墨，读到「人事有代谢，往来成古今」时停了停。',
-        '第二章 夜读','灯芯剪短一半，光就收了回去，恰好落在字上，不晃眼。',
-        '窗外有人走过，脚步很轻；他没有抬头，只把下一页翻得更慢。',
-        '第三章 旧信','信纸发黄，折痕深得像一道旧伤。落款处的名字被水洇开，认不真切。',
-        '他把信放回匣子，匣子放回原处，像什么都没发生过。',
-        '第四章 雨停','雨停在傍晚。檐角还在滴水，一声一声，把院子里的寂静敲出层次。',
-        '他忽然想起很多年前也是这样的天气，只是那时他还不读这些书。',
-        '第五章 归途','路窄，草深，鞋底沾了泥。远处的灯一盏一盏亮起来，像有人在替他数时辰。'].join('\\n\\n');
-      var r=await BF.library.importFile(new File([t],'截图样书-'+Date.now()+'.txt',{type:'text/plain'}));
-      window.__shotBook=(r&&r.book&&r.book.id)||null;
+      if(!(BF.library&&BF.library.importSample)) return 'no-sample';
+      var r=await BF.library.importSample({open:true,notify:false});
+      var b=(r&&r.book)||null;
+      window.__shotBook=(b&&b.id)||null;
+      if(!window.__shotBook){
+        var bs=BF.store.lsGetArray(BF.store.K.BOOKS_META,[])||[];
+        var s=bs.find(function(x){return x&&x.sample===1});
+        window.__shotBook=s?s.id:null;
+      }
       if(window.__shotBook) await BF.app.openBook(window.__shotBook);
       return JSON.stringify({status:r&&r.status,id:window.__shotBook,open:!!(BF.reader&&BF.reader.cur&&BF.reader.cur.book)});
     }catch(e){return 'err:'+(e&&e.message||e)}})()`);
@@ -152,7 +152,7 @@ const SCENES = [
     let done = 0;
     for (const [id, expr] of scenes) {
       // 每场景先回经典、清气泡，再执行切换表达式
-      await ws.eval(`(()=>{try{BF.settingsUI&&BF.settingsUI.close()}catch(e){};try{BF.uiStyle&&BF.uiStyle.set('classic')}catch(e){};try{var n=document.querySelector('.bf-noti-list,.bf-noti');if(n)n.innerHTML=''}catch(e){};})()`);
+      await ws.eval(`(()=>{try{BF.settingsUI&&BF.settingsUI.close()}catch(e){};try{BF.uiStyle&&BF.uiStyle.set('classic')}catch(e){};try{var n=document.querySelector('.bf-noti-list,.bf-noti');if(n)n.innerHTML=''}catch(e){};try{var rt=document.getElementById('resume-tip');if(rt)rt.style.display='none'}catch(e){};})()`);
       const r = await ws.eval(`(()=>{try{${expr};return 'ok'}catch(e){return 'err:'+(e&&e.message||e)}})()`);
       await delay(500);
       /* 直接出 webp：仓库里的截图一律是 webp（体积约为 png 的 1/6），

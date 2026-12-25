@@ -8,7 +8,7 @@
    这条测试把行尾符钉住：只要有 bat 被写成 LF 立刻报红。 */
 import fs from 'node:fs';
 import path from 'node:path';
-import { ROOT } from '../patch.mjs';
+import { ROOT, PKG } from '../patch.mjs';
 
 let pass = 0, fail = 0;
 const ok = (name, cond, extra) => {
@@ -35,15 +35,15 @@ for (const name of BATS) {
 
 /* 附带的健壮性：版本号改动后，bat 里引用的成品名要与实际成品文件对得上。
    名字对不上时 bat 会去找一个不存在的文件，用户表现为「双击找不到程序」。 */
-const html = fs.readFileSync(path.join(PUB, '北风V0.0.1-rc.html'), 'utf8');
-ok('仓库根成品存在', fs.existsSync(path.join(PUB, '北风V0.0.1-rc.html')));
+const html = fs.readFileSync(path.join(PUB, PKG + '.html'), 'utf8');
+ok('仓库根成品存在', fs.existsSync(path.join(PUB, PKG + '.html')));
 
 const refs = [];
 for (const name of BATS) {
   const p = path.join(PUB, name);
   if (!fs.existsSync(p)) continue;
   const s = fs.readFileSync(p, 'utf8');
-  const m = s.match(/北风V[0-9.]+-[a-z0-9]+\.html/g);
+  const m = s.match(/北风V[0-9A-Za-z.\-]+\.html/g);
   if (m) for (const x of m) refs.push([name, x]);
 }
 const uniq = [...new Set(refs.map((r) => r[1]))];
@@ -51,7 +51,7 @@ for (const v of uniq) {
   ok('bat 引用的成品存在：' + v, fs.existsSync(path.join(PUB, v)));
 }
 ok('bat 引用与仓库根成品名一致',
-  uniq.length === 1 && uniq[0] === '北风V0.0.1-rc.html', '实际 ' + uniq.join('、'));
+  uniq.length === 1 && uniq[0] === PKG + '.html', '实际 ' + uniq.join('、'));
 
 console.log(`\n=== 发布脚本行尾与引用: ${pass} pass / ${fail} fail ===`);
 process.exit(fail ? 1 : 0);

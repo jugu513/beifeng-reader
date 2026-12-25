@@ -27,25 +27,29 @@ BF.net = (function () {
     } catch (e) { return false; }
   }
   let _nonLoopWarned = false;
+  /* 远程转发必须显式开启（aiProxyRemote=true）且为 https：默认只允许回环，
+     避免用户被预设或误填的地址把密钥与正文送走。自建 Cloudflare Worker 等
+     远程转发地址只有在设置里手动允许后才放行。 */
+  function _remoteOk(base) { return BF.settings.get('aiProxyRemote') === true && /^https:\/\//i.test(base); }
   function viaProxy(url) {
     if (!hasProxy()) {
       if (mode() === 'proxy') throw new Error('已选「本机转发」但转发地址为空：到设置 → AI 服务填写地址，或把传输档改回自动');
       return url;
     }
     const base = proxyBase();
-    if (!_loopback(base)) {
+    if (!_loopback(base) && !_remoteOk(base)) {
       /* 显式 proxy 档不能静默改直连（用户会看到莫名其妙的跨域失败，以为转发器坏了） */
       if (mode() === 'proxy') {
-        try { BF.noti && BF.noti.warn('转发地址不是本机回环地址，已中止本次请求（避免把密钥发往第三方）。请改成 127.0.0.1 或 localhost。'); } catch (e) {}
-        throw new Error('本机转发地址必须是回环地址（127.0.0.1 / localhost），当前地址不可用');
+        try { BF.noti && BF.noti.warn('转发地址不是本机回环地址，且未允许远程转发，已中止本次请求（避免把密钥发往第三方）。请改成 127.0.0.1 / localhost，或到设置里开启「允许非本机 https 转发」。'); } catch (e) {}
+        throw new Error('转发地址必须是回环地址（127.0.0.1 / localhost）；远程转发需在设置里显式允许且使用 https');
       }
       if (!_nonLoopWarned) {
         _nonLoopWarned = true;
-        try { BF.log && BF.log.warn('本机转发地址不是回环地址，已按直连处理（避免把密钥发往第三方）：' + base); } catch (e) {}
+        try { BF.log && BF.log.warn('转发地址不是回环地址，已按直连处理（避免把密钥发往第三方）：' + base); } catch (e) {}
       }
       return url;
     }
-    return base + '/?to=' + encodeURIComponent(url);
+    return base + (base.indexOf('?') >= 0 ? '&' : '/?') + 'to=' + encodeURIComponent(url);
   }
   function cachedDirect(url) { const s = _state[originOf(url)]; return (s && Date.now() - s.at < TTL) ? s.direct : null; }
   async function probeDirect(url) {

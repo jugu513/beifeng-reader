@@ -1,6 +1,6 @@
 /* ================= 0. 版本与常量 ================= */
-BF.version = '0.0.1-rc';
-BF.VERSION_DISPLAY = 'V0.0.1-rc';
+BF.version = '0.1.0-Preview';
+BF.VERSION_DISPLAY = 'V0.1.0-Preview';
 
 /* 事件常量表（唯一实现，禁止裸字符串事件名） */
 BF.EVENTS = {

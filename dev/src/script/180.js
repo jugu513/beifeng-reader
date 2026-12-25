@@ -855,6 +855,9 @@ BF.ctl = (function () {
   }
   async function openFolder() { return await _call('/api/ctl/open-folder'); }
   async function quit() { return await _call('/api/ctl/quit', { method: 'POST', body: '{}' }); }
+  /* 隔空传书：把轻读包 HTML / 笔记 JSON 交给本机服务起一个临时只读局域网页，
+     返回 URL（含随机 token，15 分钟过期），页面据此画二维码。 */
+  async function transfer(payload) { return await _call('/api/ctl/transfer', { method: 'POST', body: JSON.stringify(payload || {}) }); }
 
   /* ---- 面板 ---- */
   function render() {
@@ -885,7 +888,7 @@ BF.ctl = (function () {
       '<button class="btn btn-sm" data-ctl-open-folder>打开数据目录</button>' +
       '<button class="btn btn-sm danger" data-ctl-quit>退出本机服务</button>' +
       '</div>');
-    lines.push('<div class="bf-set-hint" data-ctl-msg>提示：AI 走本机同源转发器；不想要时可一键关闭，关闭后再调用会明确报错而不是静默失败。</div>');
+    lines.push('<div class="bf-set-hint" data-ctl-msg>提示：AI 走本机同源转发器；可在本页关闭，关闭后再调用会明确报错而不是静默失败。</div>');
     lines.push('</div>');
     return lines.join('');
   }
@@ -942,7 +945,7 @@ BF.ctl = (function () {
     if (available()) refresh().then(function () { rerender(); });
   }
   try { init(); } catch (e) {}
-  return { available: available, status: status, refresh: refresh, setProxy: setProxy, openFolder: openFolder, quit: quit, render: render };
+  return { available: available, status: status, refresh: refresh, setProxy: setProxy, openFolder: openFolder, quit: quit, transfer: transfer, render: render };
 })();
 
 /* 注册到设置面板（order 5.5：AI 服务之后、数据之前）。 */
@@ -1063,7 +1066,7 @@ BF.plans = (function () {
       if (!BF.ctl || !BF.ctl.available || !BF.ctl.available()) return { skipped: true, action: '非本机服务模式，不适用' };
       return BF.ctl.refresh().then(function (s) {
         if (s && s.ok) return { ok: true, action: '本机服务在线，状态已恢复' };
-        return { ok: false, action: '本机服务暂不可达（可重跑一键启动）' };
+        return { ok: false, action: '本机服务暂不可达（可重新运行启动器）' };
       });
     },
   });
