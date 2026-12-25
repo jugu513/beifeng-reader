@@ -258,7 +258,7 @@ wc -lc 北风V0.1.0-Preview.html
 
 ## 改代码
 
-想直接接着开发：clone 本仓库即可；包内 [docs/包说明.md](docs/包说明.md) 写了目录结构、验证与构建流程，[docs/launch/发布清单.md](docs/launch/发布清单.md) 是发布步骤。
+想直接接着开发、不必先 clone：到 Releases 下载 [`beifeng-full-project-0.1.0-preview.zip`](https://github.com/jugu513/beifeng-reader/releases/download/v0.1.0-preview/beifeng-full-project-0.1.0-preview.zip)（完整开发包，含 `.git` 历史、源码、工具链与测试，解压后可离线继续开发），或 [`beifeng-source-delivery-0.1.0-preview.zip`](https://github.com/jugu513/beifeng-reader/releases/download/v0.1.0-preview/beifeng-source-delivery-0.1.0-preview.zip)（源码交付包，无 `.git`）。包内 [docs/包说明.md](docs/包说明.md) 写了目录结构、验证与构建流程，[docs/launch/发布清单.md](docs/launch/发布清单.md) 是发布步骤。
 
 唯一编辑源是 `dev/src/`：
 

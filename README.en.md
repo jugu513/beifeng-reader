@@ -75,6 +75,8 @@ On Windows, double-click `校验文件.bat`; it compares the file against the of
 
 ## Build from source
 
+To continue developing offline without cloning, download [`beifeng-full-project-0.1.0-preview.zip`](https://github.com/jugu513/beifeng-reader/releases/download/v0.1.0-preview/beifeng-full-project-0.1.0-preview.zip) from Releases (full project with `.git` history, source, tools and tests), or [`beifeng-source-delivery-0.1.0-preview.zip`](https://github.com/jugu513/beifeng-reader/releases/download/v0.1.0-preview/beifeng-source-delivery-0.1.0-preview.zip) for source without `.git`.
+
 The editable source is `dev/src/` (template, ten CSS blocks, 192 JS segments, plus `LAYERS.json`). Tools are read-only checks and builders.
 
 ```bash
