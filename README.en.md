@@ -15,9 +15,9 @@ Books, progress, highlights, notes, vocabulary and settings stay in your browser
 | How you want to use it | Link |
 |---|---|
 | Try it without installing anything | [Open the web app](https://jugu513.github.io/beifeng-reader/) — on an empty shelf, click "先读示例书" (read the sample book) |
-| Windows, portable | [Download `V0.1.0-Preview-Windows-Green-Portable.zip`](https://github.com/jugu513/beifeng-reader/releases/download/v0.1.0-preview/V0.1.0-Preview-Windows-Green-Portable.zip), unzip and double-click `一键启动北风.bat` — the bundled Python runtime is included |
-| Just the single file | [Download `北风V0.1.0-Preview.html`](https://github.com/jugu513/beifeng-reader/releases/download/v0.1.0-preview/V0.1.0-Preview.html) (also published as `V0.1.0-Preview.html`), open it in any modern browser |
-| macOS / Linux | [Download `V0.1.0-Preview-macOS-Linux-Green-Portable.zip`](https://github.com/jugu513/beifeng-reader/releases/download/v0.1.0-preview/V0.1.0-Preview-macOS-Linux-Green-Portable.zip), unzip, then `chmod +x 启动北风.sh && ./启动北风.sh` |
+| Windows, portable | [Download `V0.1.0-Preview-Windows-Green-Portable.zip`](https://github.com/jugu513/beifeng-reader/releases/latest/download/V0.1.0-Preview-Windows-Green-Portable.zip), unzip and double-click `一键启动北风.bat` — the bundled Python runtime is included |
+| Just the single file | [Download `北风V0.1.0-Preview.html`](https://github.com/jugu513/beifeng-reader/releases/latest/download/V0.1.0-Preview.html) (also published as `V0.1.0-Preview.html`), open it in any modern browser |
+| macOS / Linux | [Download `V0.1.0-Preview-macOS-Linux-Green-Portable.zip`](https://github.com/jugu513/beifeng-reader/releases/latest/download/V0.1.0-Preview-macOS-Linux-Green-Portable.zip), unzip, then `chmod +x 启动北风.sh && ./启动北风.sh` |
 
 Drag a book onto the window to start reading. Select a sentence to highlight it, ask about it, or click "卡片" to render a reading card with the book title and a cinnabar seal.
 
@@ -75,7 +75,7 @@ On Windows, double-click `校验文件.bat`; it compares the file against the of
 
 ## Build from source
 
-To continue developing offline without cloning, download [`beifeng-full-project-0.1.0-preview.zip`](https://github.com/jugu513/beifeng-reader/releases/download/v0.1.0-preview/beifeng-full-project-0.1.0-preview.zip) from Releases (full project with `.git` history, source, tools and tests), or [`beifeng-source-delivery-0.1.0-preview.zip`](https://github.com/jugu513/beifeng-reader/releases/download/v0.1.0-preview/beifeng-source-delivery-0.1.0-preview.zip) for source without `.git`.
+To continue developing offline without cloning, download [`beifeng-full-project-0.1.0-preview.zip`](https://github.com/jugu513/beifeng-reader/releases/latest/download/beifeng-full-project-0.1.0-preview.zip) from Releases (full project with `.git` history, source, tools and tests), or [`beifeng-source-delivery-0.1.0-preview.zip`](https://github.com/jugu513/beifeng-reader/releases/latest/download/beifeng-source-delivery-0.1.0-preview.zip) for source without `.git`.
 
 The editable source is `dev/src/` (template, ten CSS blocks, 192 JS segments, plus `LAYERS.json`). Tools are read-only checks and builders.
 
