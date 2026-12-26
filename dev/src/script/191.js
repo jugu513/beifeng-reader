@@ -237,12 +237,21 @@ BF.shareCard = {
   SANS: '"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif',
   /* 三种版式：竖版 3:4（小红书）、方版 1:1（朋友圈）、横版 16:9（公众号/PPT）。 */
   FORMATS: {
-    portrait: { key: 'portrait', label: '竖版 3:4', W: 1080, H: 1440, border: 40, pad: 96, brandY: 92, brandFont: 26, dateY: 94, dateFont: 24, qMarkSize: 190, qMarkX: -22, qMarkY: 352, qTop: 392, qH: 628, qMax: 200, baseFont: 58, minFont: 34, lineMul: 1.72, attrY: 1064, attrFont: 34, metaY: 1116, metaFont: 25, noteY: 1172, noteFont: 27, noteLines: 2, sealSize: 104, sealY: 1092, footLineY: 1310, footY: 1330, footFont: 24, repoFont: 20, repoY: 1334 },
-    square: { key: 'square', label: '方版 1:1', W: 1080, H: 1080, border: 32, pad: 84, brandY: 68, brandFont: 24, dateY: 70, dateFont: 22, qMarkSize: 150, qMarkX: -18, qMarkY: 290, qTop: 322, qH: 420, qMax: 150, baseFont: 50, minFont: 30, lineMul: 1.68, attrY: 790, attrFont: 30, metaY: 836, metaFont: 23, noteY: 886, noteFont: 25, noteLines: 2, sealSize: 88, sealY: 812, footLineY: 998, footY: 1014, footFont: 22, repoFont: 18, repoY: 1018 },
-    wide: { key: 'wide', label: '横版 16:9', W: 1200, H: 675, border: 26, pad: 72, brandY: 54, brandFont: 22, dateY: 56, dateFont: 20, qMarkSize: 120, qMarkX: -14, qMarkY: 196, qTop: 196, qH: 290, qMax: 200, baseFont: 42, minFont: 26, lineMul: 1.68, attrY: 508, attrFont: 28, metaY: 544, metaFont: 21, noteY: 582, noteFont: 23, noteLines: 1, sealSize: 84, sealY: 508, footLineY: 602, footY: 614, footFont: 20, repoFont: 17, repoY: 616 },
+    portrait: { key: 'portrait', label: '竖版 3:4', W: 1080, H: 1440, border: 40, pad: 96, brandY: 92, brandFont: 26, dateY: 94, dateFont: 24, qMarkSize: 190, qMarkX: -22, qMarkY: 352, qTop: 392, qH: 628, qMax: 200, baseFont: 58, minFont: 34, lineMul: 1.72, attrY: 1064, attrFont: 34, metaY: 1116, metaFont: 25, noteY: 1172, noteFont: 27, noteLines: 2, sealSize: 104, sealY: 1092, footLineY: 1310, footY: 1330, footFont: 24, repoFont: 20, repoY: 1334, qrSize: 96 },
+    square: { key: 'square', label: '方版 1:1', W: 1080, H: 1080, border: 32, pad: 84, brandY: 68, brandFont: 24, dateY: 70, dateFont: 22, qMarkSize: 150, qMarkX: -18, qMarkY: 290, qTop: 322, qH: 420, qMax: 150, baseFont: 50, minFont: 30, lineMul: 1.68, attrY: 790, attrFont: 30, metaY: 836, metaFont: 23, noteY: 886, noteFont: 25, noteLines: 2, sealSize: 88, sealY: 812, footLineY: 998, footY: 1014, footFont: 22, repoFont: 18, repoY: 1018, qrSize: 60 },
+    wide: { key: 'wide', label: '横版 16:9', W: 1200, H: 675, border: 26, pad: 72, brandY: 54, brandFont: 22, dateY: 56, dateFont: 20, qMarkSize: 120, qMarkX: -14, qMarkY: 196, qTop: 196, qH: 290, qMax: 200, baseFont: 42, minFont: 26, lineMul: 1.68, attrY: 508, attrFont: 28, metaY: 544, metaFont: 21, noteY: 582, noteFont: 23, noteLines: 1, sealSize: 84, sealY: 508, footLineY: 602, footY: 614, footFont: 20, repoFont: 17, repoY: 616, qrSize: 54 },
   },
   W: 1080,
   H: 1440,
+  /* 成图页脚二维码：指向在线版落地页，扫码即开北风；纯本地 Canvas 绘制，不联网。 */
+  LANDING: 'https://jugu513.github.io/beifeng-reader/',
+  drawQR: function (g, x, y, size, url) {
+    try {
+      if (!BF.qr || !BF.qr.toCanvas) return false;
+      g.drawImage(BF.qr.toCanvas(url || BF.shareCard.LANDING, 2), x, y, size, size);
+      return true;
+    } catch (e) { return false; }
+  },
   lastTruncated: false,
   _cur: null,
   normalize: function (s) {
@@ -412,10 +421,13 @@ BF.shareCard = {
     g.fillStyle = 'rgba(36,33,28,0.56)';
     g.font = '400 ' + F.footFont + 'px ' + SC.SANS;
     g.fillText('北风', pad, F.footY);
+    const qrSize = F.qrSize || 72;
+    const qrX = W - pad - qrSize;
+    SC.drawQR(g, qrX, F.footLineY + 10, qrSize, SC.LANDING);
     g.fillStyle = 'rgba(36,33,28,0.42)';
     g.font = '400 ' + F.repoFont + 'px ' + SC.SANS;
     g.textAlign = 'right';
-    g.fillText('jugu513/beifeng-reader', W - pad, F.repoY);
+    g.fillText('jugu513/beifeng-reader', qrX - 16, F.repoY);
     g.textAlign = 'left';
     return cv;
   },
@@ -717,12 +729,14 @@ BF.shareReport = {
     g.fillStyle = 'rgba(36,33,28,0.56)';
     g.font = '400 22px ' + SC.SANS;
     g.fillText('北风', pad, footY);
+    const qrSize = 84, qrX = W - pad - qrSize;
+    SC.drawQR(g, qrX, footY - 36, qrSize, SC.LANDING);
     g.fillStyle = 'rgba(36,33,28,0.42)';
     g.font = '400 18px ' + SC.SANS;
     g.textAlign = 'right';
-    g.fillText('jugu513/beifeng-reader', W - pad, footY + 4);
+    g.fillText('jugu513/beifeng-reader', qrX - 16, footY + 4);
     g.textAlign = 'left';
-    SC.drawSeal(g, W - pad - 88, footY - 110, 88);
+    SC.drawSeal(g, qrX - 104, footY - 110, 88);
     return cv;
   },
   _rr: function (g, x, y, w, h, r) {
@@ -907,10 +921,12 @@ BF.shareReport = {
     g.fillStyle = 'rgba(36,33,28,0.56)';
     g.font = '400 22px ' + SC.SANS;
     g.fillText('北风', pad, 1842);
+    const qrSize = 80, qrX = W - pad - qrSize;
+    SC.drawQR(g, qrX, 1828, qrSize, SC.LANDING);
     g.fillStyle = 'rgba(36,33,28,0.42)';
     g.font = '400 18px ' + SC.SANS;
     g.textAlign = 'right';
-    g.fillText('jugu513/beifeng-reader', W - pad, 1846);
+    g.fillText('jugu513/beifeng-reader', qrX - 16, 1846);
     g.textAlign = 'left';
     return cv;
   },
@@ -1596,3 +1612,133 @@ BF.library.exportAnkiCards = async function (bookId, opts) {
   if (ok) BF.noti.success('已导出 Anki ' + (csv ? 'CSV' : 'TSV') + '：' + data.total + ' 张卡片（划线 ' + data.hl + ' / 便签 ' + data.note + '）');
   return !!ok;
 };
+
+/* ── 搬家向导（换机迁移）──
+   不新开存储写口：导出仍走 BF.bk.exportFull，恢复仍走 BF.bk._apply（与「导入备份」同一条
+   通道，保留校验和/形状/回滚/渲染）。向导只把「旧机导出 → 新机预览 → 确认覆盖」收成一条
+   看得见后果的路径，并如实说明目录直拷、加密备份与无云同步的边界。 */
+BF.migrate = (function () {
+  const PID = 'migrate-panel';
+  let pending = null;   /* 已解析但未确认的搬家包，预览阶段绝不落盘 */
+  const esc = function (s) { return BF.dom.esc ? BF.dom.esc(s) : String(s == null ? '' : s); };
+  function _count(obj, key) {
+    const v = obj && obj[key];
+    if (Array.isArray(v)) return v.length;
+    if (v && typeof v === 'object') return Object.keys(v).length;
+    return 0;
+  }
+  function _curStats() {
+    const K = BF.store.K;
+    let books = 0, hls = 0, notes = 0;
+    try { books = (BF.store.lsGetArray(K.BOOKS_META, []) || []).length; } catch (e) { BF.err.report('migrate.curBooks', e); }
+    try { hls = (BF.store.lsGetArray(K.HIGHLIGHTS, []) || []).length; } catch (e) { BF.err.report('migrate.curHls', e); }
+    try { notes = (BF.store.lsGetArray(K.NOTES, []) || []).length; } catch (e) { BF.err.report('migrate.curNotes', e); }
+    return { books: books, hls: hls, notes: notes };
+  }
+  function _diskLine() {
+    try {
+      const st = BF.disk && BF.disk.status && BF.disk.status();
+      if (st && st.mode === 'dir' && st.dataDir) return '数据目录：' + st.dataDir + '（绿色版可直接把整个 data/ 目录拷到新版同位置）。';
+    } catch (e) { BF.err.report('migrate.diskLine', e); }
+    return '当前数据存在浏览器里；换机用下面的搬家包，或用启动器打开启用目录镜像。';
+  }
+  function _summary(bk) {
+    const K = BF.store.K, d = bk && bk.data;
+    const st = (d && d[K.SETTINGS]) || {};
+    const priv = (BF.bk && BF.bk.PRIV_KEYS) || [];
+    let hasSecrets = false;
+    try { hasSecrets = priv.some(function (k) { return st[k] != null && st[k] !== ''; }); } catch (e) { BF.err.report('migrate.secrets', e); }
+    return {
+      books: _count(d, K.BOOKS_META), hls: _count(d, K.HIGHLIGHTS), notes: _count(d, K.NOTES),
+      at: bk.at ? new Date(bk.at).toLocaleString('zh-CN') : '时间未知',
+      sha: bk.sha256 ? String(bk.sha256).slice(0, 8) : (bk.checksum ? String(bk.checksum).slice(0, 8) : '无'),
+      hasSecrets: hasSecrets
+    };
+  }
+  function _previewHTML(s, cur) {
+    if (s.blocked) return '<span class="mig-warn">' + esc(s.blocked) + '</span>';
+    return '搬家包：<b>' + s.books + ' 本</b> · 划线 ' + s.hls + ' 条 · 便签 ' + s.notes + ' 条 · 导出于 ' + esc(s.at) +
+      ' · 校验码 ' + esc(s.sha) + ' · ' + (s.hasSecrets ? '含密钥' : '不含密钥') + '。<br/>' +
+      '<span class="mig-warn">恢复将覆盖本机当前数据（' + cur.books + ' 本 · 划线 ' + cur.hls + ' 条 · 便签 ' + cur.notes + ' 条），失败时回滚。</span>';
+  }
+  function _paint() {
+    const body = document.getElementById('mig-body');
+    if (!body) return;
+    const cur = _curStats(), p = pending && pending.raw;
+    body.innerHTML =
+      '<div class="mig-step">第一步 · 在旧设备上导出</div>' +
+      '<div class="mig-note">当前书架 ' + cur.books + ' 本 · 划线 ' + cur.hls + ' 条 · 便签 ' + cur.notes + ' 条。' + esc(_diskLine()) + '</div>' +
+      '<div class="sc-row">' +
+        '<button type="button" class="btn btn-sm primary" data-mig-export="1">导出搬家包（含密钥）</button>' +
+        '<button type="button" class="btn btn-sm" data-mig-export="0">导出搬家包（不含密钥）</button>' +
+      '</div>' +
+      '<div class="sc-hint">搬家包是 JSON 文件，含章节正文、划线、便签、进度与设置。含密钥的在新机可直接接着用，文件别外传；不含密钥的到新机后重填。</div>' +
+      '<div class="mig-step">第二步 · 在新设备上恢复</div>' +
+      '<div class="sc-row">' +
+        '<button type="button" class="btn btn-sm" data-mig-pick>选择搬家包…</button>' +
+        '<input type="file" id="mig-file" accept=".json,application/json" hidden aria-label="选择搬家包文件" />' +
+      '</div>' +
+      '<div id="mig-preview" class="mig-preview">' + (pending ? _previewHTML(pending.info, cur) : '') + '</div>' +
+      '<div class="sc-row sc-row--end">' +
+        '<button type="button" class="btn btn-sm" data-mig-cancel>取消</button>' +
+        '<button type="button" class="btn btn-sm primary" data-mig-apply' + (p ? '' : ' disabled') + '>确认恢复（覆盖当前数据）</button>' +
+      '</div>';
+    body.querySelectorAll('[data-mig-export]').forEach(function (btn) {
+      btn.onclick = async function () { await BF.bk.exportFull(null, btn.getAttribute('data-mig-export') === '1', '搬家'); };
+    });
+    const file = body.querySelector('#mig-file');
+    body.querySelector('[data-mig-pick]').onclick = function () { if (file) file.click(); };
+    if (file) file.onchange = function () {
+      const f = file.files && file.files[0];
+      if (!f) return;
+      const rd = new FileReader();
+      rd.onload = function () {
+        let raw;
+        try { raw = JSON.parse(rd.result); }
+        catch (e) { pending = { raw: null, info: { blocked: '这不是可解析的 JSON，未做任何改动。' } }; _paint(); return; }
+        if (raw && raw.encrypted === true) {
+          pending = { raw: null, info: { blocked: '这是加密备份。到「设置 → 数据 → 导入备份」输入口令恢复。' } };
+          _paint(); return;
+        }
+        if (!raw || !raw.data || typeof raw.data !== 'object' || Array.isArray(raw.data)) {
+          pending = { raw: null, info: { blocked: '文件不是北风搬家包（缺少 data 段），未做任何改动。' } };
+          _paint(); return;
+        }
+        pending = { raw: raw, info: _summary(raw) };
+        _paint();
+      };
+      rd.onerror = function () { pending = { raw: null, info: { blocked: '文件读取失败，未做任何改动。' } }; _paint(); };
+      rd.readAsText(f);
+    };
+    const apply = body.querySelector('[data-mig-apply]');
+    if (apply) apply.onclick = function () {
+      if (!pending || !pending.raw) return;
+      const info = pending.info;
+      BF.ask.confirm({
+        title: '搬家恢复',
+        body: '将用搬家包（' + info.books + ' 本书 · 校验码 ' + info.sha + '）覆盖本机当前数据。',
+        confirmText: '覆盖并恢复', danger: 2, op: 'bk.migrate'
+      }).then(async function (ok) {
+        if (!ok) return;
+        await BF.act.run('搬家恢复', async function () {
+          const r = await BF.bk._apply(pending.raw);
+          if (r !== false) {
+            BF.noti.success('搬家完成：已恢复 ' + info.books + ' 本书、' + info.hls + ' 条划线、' + info.notes + ' 条便签');
+            pending = null;
+            try { BF.sheet.close(PID); } catch (e) { BF.err.report('migrate.close', e); }
+          } else BF.noti.error('搬家恢复未通过校验，当前数据已回滚');
+        }, { once: true });
+      });
+    };
+    body.querySelector('[data-mig-cancel]').onclick = function () { pending = null; try { BF.sheet.close(PID); } catch (e) { BF.err.report('migrate.cancel', e); } };
+  }
+  function open() {
+    pending = null;
+    if (!document.getElementById(PID)) {
+      BF._panel(PID, '搬家向导', { cls: 'dlg-shell', cssText: '--dlg-w:min(600px,94vw)', bodyId: 'mig-body', bodyCss: 'padding:12px 14px 16px;overflow-y:auto;min-height:0' });
+    }
+    _paint();
+    try { BF.sheet.open(PID); } catch (e) { BF.err.report('migrate.open', e); }
+  }
+  return { open: open, _summary: _summary, _curStats: _curStats };
+})();

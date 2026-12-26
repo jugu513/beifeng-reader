@@ -24,6 +24,7 @@ T('报告读取本机日账/标注并画柱图与金句', /BF\.store\.lsGet\(K\.
 T('报告入口：足迹页按钮 + 命令 + 点击委托', /data-report-open="year"/.test(FULL) && /id: 'stats\.report'/.test(SRC) && /d\.onClick\('\[data-report-open\]'/.test(SRC));
 T('书单卡片：collectBookList / renderBookList / 书架按钮 / 命令', /collectBookList: function/.test(SRC) && /renderBookList: function/.test(SRC) && /data-booklist-open/.test(FULL) && /id: 'stats\.booklist'/.test(SRC) && /BF\.shareReport\.openBookList\(\)/.test(SRC));
 T('报告面板可切年度/本月/书单并可保存复制', /data-sr-period="year"/.test(SRC) && /data-sr-period="month"/.test(SRC) && /data-sr-kind="booklist"/.test(SRC) && /data-sr-save/.test(SRC) && /data-sr-copy/.test(SRC));
+T('年度报告与书架书单页脚均带落地页二维码', /SC\.drawQR\(g, qrX, 1828, qrSize, SC\.LANDING\)/.test(SRC) && /SC\.drawQR\(g, qrX, footY - 36, qrSize, SC\.LANDING\)/.test(SRC) && (SRC.match(/SC\.drawQR\(/g) || []).length === 3);
 
 /* ── 3. 配方库 ── */
 T('配方库含三套内置配方（笔记教练 / 文言精读 / 备考划重点）', /BF\.recipes = \{/.test(SRC) && /id: 'note-coach'/.test(SRC) && /id: 'classic'/.test(SRC) && /id: 'exam'/.test(SRC));

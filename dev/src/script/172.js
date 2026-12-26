@@ -106,6 +106,9 @@
   d.onClick('[data-open-recipes]', function () {
     if (BF.recipes) BF.recipes.open();
   });
+  d.onClick('[data-open-migrate]', function () {
+    if (BF.migrate) BF.migrate.open();
+  });
   d.onClick('[data-copy-bookmarklet]', function () {
     BF.library.copyBookmarklet();
   });
