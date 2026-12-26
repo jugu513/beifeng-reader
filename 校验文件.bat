@@ -3,7 +3,7 @@ chcp 65001 >nul
 title 北风 · 校验文件完整性
 cd /d "%~dp0"
 rem 官方指纹（与 README 中的 md5 一致），程序更新后需同步更新。
-set EXPECT=31ad05b85a03fa9ccb04ff74461c9f65
+set EXPECT=7fb565478a2fb95c5bdac3f2210b4953
 set BAD=0
 call :check "北风V0.1.0-Preview.html"
 rem index.html 只在仓库根存在（绿色版包里没有它），没有就跳过

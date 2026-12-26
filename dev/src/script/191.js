@@ -780,7 +780,10 @@ BF.shareReport = {
   },
   render: function (data) {
     const SC = BF.shareCard, SR = BF.shareReport;
-    const W = SR.W, H = SR.H, pad = 84;
+    const W = SR.W, pad = 84;
+    const wish = (data && typeof data.wish === 'string') ? data.wish.trim().slice(0, 120) : '';
+    const wishH = wish ? 240 : 0;
+    const H = SR.H + wishH;
     const cv = document.createElement('canvas');
     cv.width = W; cv.height = H;
     const g = cv.getContext('2d');
@@ -914,7 +917,7 @@ BF.shareReport = {
     }
     SC.drawSeal(g, W - pad - 88, 1600, 88);
 
-    /* 页脚 */
+    /* 页脚（无寄语时坐标与旧版逐像素一致） */
     g.strokeStyle = 'rgba(36,33,28,0.16)';
     g.lineWidth = 1.5;
     g.beginPath(); g.moveTo(pad, 1822); g.lineTo(W - pad, 1822); g.stroke();
@@ -928,6 +931,23 @@ BF.shareReport = {
     g.textAlign = 'right';
     g.fillText('jugu513/beifeng-reader', qrX - 16, 1846);
     g.textAlign = 'left';
+
+    /* 可选寄语（用户点按钮才生成；只依据本机统计数字，绘于页脚下方） */
+    if (wish) {
+      const wy = 1872;
+      g.fillStyle = SC.SEAL;
+      g.font = '600 22px ' + SC.SANS;
+      g.fillText((data.period === 'month' ? '本 月 寄 语' : '年 度 寄 语') + ' · 取自本机阅读数据', pad, wy);
+      g.fillStyle = 'rgba(36,33,28,0.12)';
+      g.fillRect(pad, wy + 38, W - pad * 2, 1.5);
+      const wlines = SC.wrap(wish, 30);
+      const shown = wlines.slice(0, 3);
+      if (wlines.length > 3) shown[2] = shown[2].slice(0, 29) + '…';
+      g.fillStyle = SC.INK;
+      g.font = '400 30px ' + SC.SERIF;
+      let wy2 = wy + 62;
+      shown.forEach(function (l) { g.fillText(l, pad, wy2); wy2 += 48; });
+    }
     return cv;
   },
   _panel: function () {
@@ -947,6 +967,11 @@ BF.shareReport = {
         '<button type="button" class="btn btn-xs" data-sr-kind="booklist">书架书单</button>' +
       '</div>' +
       '<div class="sc-hint">数据来自本机阅读记录与标注。</div>' +
+      '<div class="sc-row">' +
+        '<button type="button" class="btn btn-xs" data-sr-wish>生成 AI 寄语</button>' +
+        '<button type="button" class="btn btn-xs sc-wish-clear" data-sr-wish-clear hidden>去掉寄语</button>' +
+      '</div>' +
+      '<div class="sc-hint">寄语只发送阅读时长、阅读天数、连读、划线与藏书数这些统计数字，不含书名、正文与摘录。</div>' +
       '<div class="sc-row sc-row--end">' +
         '<button type="button" class="btn btn-sm" data-sr-copy>复制图片</button>' +
         '<button type="button" class="btn btn-sm primary" data-sr-save>保存 PNG</button>' +
@@ -960,6 +985,10 @@ BF.shareReport = {
     if (sv) sv.onclick = function () { SR.saveCurrent(); };
     const cp = body.querySelector('[data-sr-copy]');
     if (cp) cp.onclick = function () { SR.copyCurrent(); };
+    const bw = body.querySelector('[data-sr-wish]');
+    if (bw) bw.onclick = function () { SR.aiWish(); };
+    const bc = body.querySelector('[data-sr-wish-clear]');
+    if (bc) bc.onclick = function () { SR.clearWish(); };
   },
   _paint: function () {
     const SR = BF.shareReport;
@@ -973,6 +1002,7 @@ BF.shareReport = {
         c.canvas = SR.renderBookList(c.data);
       } else {
         c.data = SR.collect(c.period);
+        if (c.wish) c.data.wish = c.wish;
         SR.lastData = c.data;
         c.canvas = SR.render(c.data);
       }
@@ -982,7 +1012,51 @@ BF.shareReport = {
       body.querySelectorAll('[data-sr-period]').forEach(function (b) { b.classList.toggle('primary', c.kind !== 'booklist' && b.getAttribute('data-sr-period') === c.period); });
       const bl = body.querySelector('[data-sr-kind="booklist"]');
       if (bl) bl.classList.toggle('primary', c.kind === 'booklist');
+      const wl = body.querySelector('[data-sr-wish-clear]');
+      if (wl) wl.hidden = !(c.kind !== 'booklist' && c.wish);
     } catch (e) { BF.err.report('shareReport.paint', e); BF.noti.error('阅读报告生成失败：' + ((e && e.message) || '')); }
+  },
+  /* 可选的 AI 年度寄语：用户主动点击才发请求；只送统计数字，不含书名/正文/摘录。
+     内置免费模型开箱即用；无网络、无同源代理或 AI 停用时如实降级，报告照常可用。 */
+  aiWish: async function () {
+    const SR = BF.shareReport, c = SR._cur;
+    if (!c || c.kind === 'booklist') { BF.noti.warn('请先切到年度报告或本月报告'); return false; }
+    const body = document.getElementById('sr-body');
+    const btn = body && body.querySelector('[data-sr-wish]');
+    if (btn) { btn.disabled = true; btn.textContent = '生成中…'; }
+    try {
+      const d = SR.collect(c.period);
+      /* 白名单：只把纯统计数字交给模型，绝不携带书名、正文、划线摘录。 */
+      const stat = {
+        label: d.label, minutes: d.minutes, activeDays: d.activeDays,
+        streak: d.streak, best: d.best, hls: d.hls, notes: d.notes, bookCount: d.bookCount,
+      };
+      const msgs = [
+        { role: 'system', content: '你是中文阅读助手，为读者的年度/月度阅读报告写一句温和克制的寄语。只依据给定的统计数字，不要编造书名、情节或具体事件，不要罗列数字，不要使用markdown或引号，50 到 80 字，结尾自然。' },
+        { role: 'user', content: JSON.stringify(stat) },
+      ];
+      const out = await BF.ai.gateway.call(msgs, { stream: false, timeout: 60000 });
+      const text = Array.from(String((out && out.content) || '').replace(/\s+/g, ' ').replace(/^["'「『]|["'」』]$/g, '').trim()).slice(0, 120).join('');
+      if (!text) throw new Error('模型没有返回寄语');
+      c.wish = text;
+      SR._paint();
+      BF.noti.success('已生成 AI 寄语');
+      return true;
+    } catch (e) {
+      BF.err.report('shareReport.aiWish', e);
+      BF.noti.warn('AI 寄语暂不可用（需联网或本机转发器）；报告照常使用：' + ((e && e.message) || '未知错误'));
+      return false;
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = '生成 AI 寄语'; }
+      const bc = body && body.querySelector('[data-sr-wish-clear]');
+      if (bc) bc.hidden = !(c && c.wish && c.kind !== 'booklist');
+    }
+  },
+  clearWish: function () {
+    const SR = BF.shareReport, c = SR._cur;
+    if (!c) return;
+    c.wish = null;
+    SR._paint();
   },
   _blobOf: async function () {
     const SR = BF.shareReport, c = SR._cur;

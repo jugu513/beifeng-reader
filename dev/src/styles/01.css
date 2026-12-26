@@ -2283,6 +2283,7 @@ body.reduce-motion .drawer-item:active { transform: none; }
 .sc-row--end{justify-content:flex-end;gap:8px;margin-top:10px}
 .sc-note-inp{width:100%;margin-top:8px;padding:8px 10px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--bg-input);color:var(--text);font-size:13px}
 .sc-hint{font-size:11px;color:var(--text-weak);margin-top:6px;line-height:1.6}
+.sc-wish-clear[hidden]{display:none}
 .rc-card{border:1px solid var(--border);border-radius:var(--r-card);padding:12px 14px;background:var(--bg-input)}
 .rc-card__head{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
 .rc-card__name{font-size:14px;color:var(--text)}

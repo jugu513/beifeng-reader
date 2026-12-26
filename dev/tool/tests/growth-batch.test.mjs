@@ -25,6 +25,13 @@ T('报告入口：足迹页按钮 + 命令 + 点击委托', /data-report-open="y
 T('书单卡片：collectBookList / renderBookList / 书架按钮 / 命令', /collectBookList: function/.test(SRC) && /renderBookList: function/.test(SRC) && /data-booklist-open/.test(FULL) && /id: 'stats\.booklist'/.test(SRC) && /BF\.shareReport\.openBookList\(\)/.test(SRC));
 T('报告面板可切年度/本月/书单并可保存复制', /data-sr-period="year"/.test(SRC) && /data-sr-period="month"/.test(SRC) && /data-sr-kind="booklist"/.test(SRC) && /data-sr-save/.test(SRC) && /data-sr-copy/.test(SRC));
 T('年度报告与书架书单页脚均带落地页二维码', /SC\.drawQR\(g, qrX, 1828, qrSize, SC\.LANDING\)/.test(SRC) && /SC\.drawQR\(g, qrX, footY - 36, qrSize, SC\.LANDING\)/.test(SRC) && (SRC.match(/SC\.drawQR\(/g) || []).length === 3);
+T('AI 年度寄语仅发统计数字、不含书名正文与摘录，可降级',
+  /aiWish: async function/.test(SRC) && /const stat = \{/.test(SRC) &&
+  /label: d\.label, minutes: d\.minutes, activeDays: d\.activeDays/.test(SRC) &&
+  /streak: d\.streak, best: d\.best, hls: d\.hls, notes: d\.notes, bookCount: d\.bookCount/.test(SRC) &&
+  !/stat\.\w*(quote|title|book|text)/.test(SRC) &&
+  /BF\.ai\.gateway\.call\(msgs, \{ stream: false/.test(SRC) &&
+  /data-sr-wish/.test(SRC) && /shareReport\.aiWish/.test(SRC) && /clearWish: function/.test(SRC));
 
 /* ── 3. 配方库 ── */
 T('配方库含三套内置配方（笔记教练 / 文言精读 / 备考划重点）', /BF\.recipes = \{/.test(SRC) && /id: 'note-coach'/.test(SRC) && /id: 'classic'/.test(SRC) && /id: 'exam'/.test(SRC));

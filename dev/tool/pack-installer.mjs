@@ -24,7 +24,7 @@ const PKG_FILES = [
   PKG + '.html', '启动北风.bat', '安装环境.bat', '校验文件.bat',
   '创建桌面快捷方式.bat', 'README.md', 'LICENSE', 'THIRD-PARTY-NOTICES.md', '北风.ico',
 ];
-const EXPECT_MD5 = '31ad05b85a03fa9ccb04ff74461c9f65';
+const EXPECT_MD5 = '7fb565478a2fb95c5bdac3f2210b4953';
 
 /* ⓪ BOM 校验：NSIS 只认带 BOM 的 UTF-8 脚本里的中文字面量 */
 const head = fs.readFileSync(NSI).subarray(0, 3);
