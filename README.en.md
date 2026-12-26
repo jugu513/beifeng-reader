@@ -1,12 +1,22 @@
 # Beifeng
 
-**An offline-first Chinese reader in a single HTML file.**
+> **One HTML file is your whole library.**
 
-Beifeng (北风, "north wind") is an offline-first reader for long-form text and novels. Bookshelf, reader, notes, read-aloud, AI study tools and a workbench all live inside a single ~3.6 MB HTML file — about 60k lines, zero runtime dependencies. No installation, no sign-up, no network required to read.
+An offline-first Chinese reader in a single HTML file · no install · no sign-up · works offline
 
-Books, progress, highlights, notes, vocabulary and settings stay in your browser by default. When launched through the bundled local launcher, everything is mirrored into a `data/` folder next to the app. There is no telemetry and no built-in server address; the only outbound path is the selected excerpt you send to a model provider you configure.
+Beifeng (北风, "north wind") packs a bookshelf, reader, notes, read-aloud, reading cards, yearly reading reports and AI study tools into one ~3.6 MB HTML file — about 60k lines, zero runtime dependencies. Copy it to a USB stick, send it to a friend, double-click to read. No CDN, no external service. Books, progress, highlights and notes stay on your device by default; there is no built-in server address and no outbound path for your book text.
 
-[中文说明](README.md) · [Live demo](https://jugu513.github.io/beifeng-reader/) · [GitHub](https://github.com/jugu513/beifeng-reader)
+[中文说明](README.md) · [One-page intro](docs/landing/index.html) · [Live demo](https://jugu513.github.io/beifeng-reader/)
+
+![Reader](docs/screenshots/01-reader.webp)
+
+## Reading cards, reports and sharing
+
+Select a sentence to render a cinnabar-sealed reading card locally; at year's end, turn your on-device reading log into a yearly reading report. Images are generated on your machine — never uploaded.
+
+| Reading cards · three layouts | Yearly / monthly reading report |
+|---|---|
+| ![Reading card](docs/screenshots/12-card.webp) | ![Reading report](docs/screenshots/13-report.webp) |
 
 ![Beifeng feature tour](docs/screenshots/demo.gif)
 
@@ -25,13 +35,27 @@ Drag a book onto the window to start reading. Select a sentence to highlight it,
 
 - **Reading cards, three layouts** — portrait 3:4, square 1:1, wide 16:9. Add a note, copy the image or save a PNG; render straight from a highlight entry. Rendered locally with Canvas.
 - **Light pack** — export a book with its highlights, notes and reading progress as one HTML file. The recipient double-clicks it, reads it in the same app, and annotations merge when the book id matches.
-- **Reading reports & shelf list** — yearly and monthly 1080×1920 posters (time read, active days, streaks, highlights and excerpts), plus a shelf-list poster. Every number comes from local reading records.
+- **Reading reports & shelf list** — yearly and monthly 1080×1920 posters (time read, active days, streaks, highlights and excerpts), plus a shelf-list poster. Every number comes from local reading records. Optionally click "生成 AI 寄语" (Generate AI note) to append a short note written by the built-in free model from **only aggregate numbers** (reading time, days, streaks, highlights and book count). No book titles, text or excerpts are sent; skip the button and the report stays fully local.
 - **QR handoff to your phone** — on the same Wi-Fi, generate a 15-minute temporary link and QR code so your phone opens the book and notes in its browser.
 - **Clip bookmarklet & Android share target** — send any web page to Beifeng with `?clip=<url>`; the web app also registers `share_target` so the Android share sheet can hand links to it.
 - **PWA offline** — embedded 192/512 icons in the manifest, a service worker caching the shell; reload after going offline still opens the app.
 - **Recipe library** — three built-in recipes (reading notes, classical Chinese, exam prep) that apply prompt presets and reading preferences; export/import as a recipe file. Credentials, endpoints and backup paths are not included.
 - **Rate-limit handling** — clear 429 guidance to switch to your own key, a new SiliconFlow provider with free open models, and an exportable Cloudflare Worker template for a self-hosted forwarder.
 - **First-run polish** — four-step onboarding, sample book on the empty shelf, and the new sharing tools reachable from Settings.
+
+## How it compares
+
+Beifeng is not a replacement for these. It targets one case: nothing to install, a file you can hand to a friend, and data that stays yours.
+
+| | Beifeng | WeRead | Calibre | Koodo Reader |
+|---|---|---|---|---|
+| Install | Single HTML, double-click | App / mini-program | Desktop install | Desktop / web |
+| Offline reading | Yes, offline-first | Needs network | Yes | Yes |
+| Data ownership | Local files / `data/`, copy away | Cloud account | Local library | Local + optional cloud |
+| Send to a friend | One file or light pack | Friend needs the app | Friend installs Calibre | Friend installs Koodo |
+| Built-in free AI | Yes, works out of the box | Paid / membership | None | Bring your own key |
+| Reading cards / reports | Built in, local | Partial sharing | None | None |
+| Price / license | Free · MIT | Free + paid · closed | Free · open source | Free · open source |
 
 ## Features
 
@@ -66,9 +90,9 @@ Drag a book onto the window to start reading. Select a sentence to highlight it,
 
 ```bash
 md5sum 北风V0.1.0-Preview.html
-# expected: 31ad05b85a03fa9ccb04ff74461c9f65
+# expected: 7fb565478a2fb95c5bdac3f2210b4953
 wc -lc 北风V0.1.0-Preview.html
-# expected: 60082 lines / 3687517 bytes
+# expected: 60157 lines / 3691667 bytes
 ```
 
 On Windows, double-click `校验文件.bat`; it compares the file against the official MD5. The repository-root `北风V0.1.0-Preview.html` and `index.html` are byte-identical.
