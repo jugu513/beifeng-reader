@@ -249,9 +249,9 @@ dev/                      开发者区（源码与工具，使用者不用管）
 
 ```bash
 md5sum 北风V0.1.0-Preview.html
-# 期望：4109a13c6f246b567a9e196b46982a97
+# 期望：31ad05b85a03fa9ccb04ff74461c9f65
 wc -lc 北风V0.1.0-Preview.html
-# 期望：59924 行 / 3677978 字节
+# 期望：60082 行 / 3687517 字节
 ```
 
 程序完整时，仓库根的 `北风V0.1.0-Preview.html` 与 `index.html` 字节完全相同；`dev/` 里的契约副本由 `selfcheck` 自动验证。
@@ -276,7 +276,7 @@ node dev/tool/build.mjs      # src/ → 母本
 node dev/tool/deploy.mjs     # 母本 → 其余三份（dev 根双生 + 仓库根发布两份）
 ```
 
-`dev/tool/` 里是一套只读检查和验收脚本。常用的是 `node dev/tool/selfcheck.mjs`：它会从 `dev/src/` 重新构建母本，检查四份成品字节一致，跑 13 道闸门（gate-v2 内含 18 道结构判据）和 2400 余条行为回归（148 套），最后给出能不能交付的结论。`guard-launcher` 里 8 项检查自带运行时文件，仓库未附 `运行时/python/` 时会明确跳过而不是报错。日常快速自查用 `node dev/tool/selfcheck.mjs --quick`。细节见 [dev/tool/README.md](dev/tool/README.md)，架构见 [dev/docs/ARCHITECTURE.md](dev/docs/ARCHITECTURE.md)。
+`dev/tool/` 里是一套只读检查和验收脚本。常用的是 `node dev/tool/selfcheck.mjs`：它会从 `dev/src/` 重新构建母本，检查四份成品字节一致，跑 13 道闸门（gate-v2 内含 18 道结构判据）和 2500 余条行为回归（149 套），最后给出能不能交付的结论。`guard-launcher` 里 8 项检查自带运行时文件，仓库未附 `运行时/python/` 时会明确跳过而不是报错。日常快速自查用 `node dev/tool/selfcheck.mjs --quick`。细节见 [dev/tool/README.md](dev/tool/README.md)，架构见 [dev/docs/ARCHITECTURE.md](dev/docs/ARCHITECTURE.md)。
 
 本地预览服务（开发者用）：`node dev/tool/serve.mjs 8791`。
 

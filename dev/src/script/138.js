@@ -377,6 +377,7 @@ BF.settingsUI.register('data', 6, function () {
       '<button class="btn btn-sm" data-backup-now>立即备份</button>' +
       '<button class="btn btn-sm" data-export-backup>导出备份</button>' +
       '<button class="btn btn-sm" data-import-backup>导入备份</button>' +
+      '<button class="btn btn-sm" data-open-migrate title="换设备时导出搬家包，或在新设备预览并恢复">搬家向导</button>' +
       /* 批量导出 ZIP：从「更多菜单 / 阅读器菜单」收进设置数据区，与备份操作同处一室。
          委托已在 162.js 全局绑定（data-export-all-zip → BF.enh.exportAllBooks(true)），
          这里只加入口，不重复接线。 */

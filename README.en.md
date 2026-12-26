@@ -66,9 +66,9 @@ Drag a book onto the window to start reading. Select a sentence to highlight it,
 
 ```bash
 md5sum 北风V0.1.0-Preview.html
-# expected: 4109a13c6f246b567a9e196b46982a97
+# expected: 31ad05b85a03fa9ccb04ff74461c9f65
 wc -lc 北风V0.1.0-Preview.html
-# expected: 59924 lines / 3677978 bytes
+# expected: 60082 lines / 3687517 bytes
 ```
 
 On Windows, double-click `校验文件.bat`; it compares the file against the official MD5. The repository-root `北风V0.1.0-Preview.html` and `index.html` are byte-identical.

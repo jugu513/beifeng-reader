@@ -2187,6 +2187,13 @@ body.reduce-motion .add-card:hover { transform: none; }
 .import-elapsed { display: block; margin-top: 4px; font-size: 11px; color: var(--text-faint); font-variant-numeric: tabular-nums }
 .import-elapsed:empty { display: none }
 
+/* 搬家向导（换机迁移）：两步式，旧机导出 / 新机先预览再确认恢复 */
+.mig-step { font-size: 13px; font-weight: 600; color: var(--text); margin: 4px 0 8px }
+.mig-note { font-size: 12px; line-height: 1.7; color: var(--text-dim); margin: 0 0 10px }
+.mig-preview { font-size: 12px; line-height: 1.7; color: var(--text-dim); margin-top: 10px; padding: 10px 12px; border-radius: var(--r-card); background: var(--bg-input) }
+.mig-preview:empty { display: none }
+.mig-warn { color: var(--danger-ink) }
+
 /* 打印 / 另存为 PDF（H2）：阅读页只留正文。顶栏、悬浮钮、弹层、朗读条、抽屉一律不进纸面；
    正文容器高度放开，避免只印出当前一屏（.reader-body 原本是固定高度+内部滚动）。 */
 @media print {

@@ -50,6 +50,7 @@ T('卡片以 image/png 导出并走 BF.download', /'image\/png'/.test(SRC) && /_
 T('命令面板登记 read.card', /id: 'read\.card'/.test(SRC));
 T('空选区有明确提示，不产空文件', /先选中正文文字/.test(SRC) && /if \(!t\) \{ BF\.noti\.warn\('先选中正文文字'\); BF\.reader\.hideSel\(\); return false; \}/.test(SRC));
 T('卡片页脚自带出处', /jugu513\/beifeng-reader/.test(SRC));
+T('卡片页脚有落地页二维码（本地 Canvas 绘制，三种版式各有尺寸）', /LANDING: 'https:\/\/jugu513\.github\.io\/beifeng-reader\/'/.test(SRC) && /drawQR: function/.test(SRC) && /BF\.qr\.toCanvas/.test(SRC) && ['portrait', 'square', 'wide'].every((k) => new RegExp(k + ': \\{[^\\n]*qrSize: \\d+').test(SRC)) && (SRC.match(/SC\.drawQR\(g, qrX, F\.footLineY \+ 10, qrSize, SC\.LANDING\)/g) || []).length === 1);
 
 /* ── 3. 内置示例书：五篇公版古文 + 幂等导入 + 空书架入口 ── */
 T('SAMPLE_BOOK 存在且为公版古文五篇', /BF\.library\.SAMPLE_BOOK = \{[\s\S]*?title: '古文小品五篇'/.test(SRC) &&

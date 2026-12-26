@@ -21,7 +21,8 @@ import { ROOT } from './patch.mjs';
 
 const PORT = 8797;
 const CDP = 9337;
-const OUT = path.join(ROOT, '..', 'screenshots');
+const DEMO = process.argv.includes('--demo');
+const OUT = DEMO ? '/tmp/bf-demo-frames' : path.join(ROOT, '..', 'docs', 'screenshots');
 const delay = (ms) => new Promise((r) => setTimeout(r, ms));
 const getJSON = (url) => new Promise((res, rej) => {
   http.get(url, (r) => { let d = ''; r.on('data', (c) => d += c); r.on('end', () => { try { res(JSON.parse(d)); } catch (e) { rej(e); } }); }).on('error', rej);
@@ -91,6 +92,27 @@ const SCENES = [
   ['09-gazette-reader', `BF.uiStyle.set('gazette');BF.app.go('reader')`],
   ['10-gazette-settings',`BF.uiStyle.set('gazette');BF.settingsUI.open()`],
   ['11-stats',      `BF.uiStyle.set('classic');BF.settings.set('appearance','light');BF.theme.apply();BF.app.go('mine');BF.statsPanel&&BF.statsPanel.open()`],
+  /* 分享与传播场景：走真实面板 API，不注入样式、不造假数据。 */
+  ['12-card',       `BF.shareCard.open({quote:'土地平旷，屋舍俨然，有良田、美池、桑竹之属。阡陌交通，鸡犬相闻。',bookTitle:'古文小品五篇',author:'陶渊明等',chapterTitle:'桃花源记',note:'此句写尽人间安顿。'})`, 900],
+  ['13-report',     `BF.shareReport.open('year')`, 900],
+  ['14-transfer',   `BF.library.openTransfer(window.__shotBook)`, 1800],
+  ['15-recipes',    `BF.recipes.open()`, 900],
+];
+
+/* demo.gif 帧序列：同样走真实界面与公开 API，按「首页 → 书架 → 阅读 → 卡片三版式 → 报告/书单 → 传书 → 搬家」推进。 */
+const CARD_DEMO = `BF.shareCard.open({quote:'土地平旷，屋舍俨然，有良田、美池、桑竹之属。阡陌交通，鸡犬相闻。',bookTitle:'古文小品五篇',author:'陶渊明等',chapterTitle:'桃花源记',note:'此句写尽人间安顿。'})`;
+const DEMO_SCENES = [
+  ['d01-home',   `BF.uiStyle.set('classic');BF.settings.set('appearance','light');BF.theme.apply();BF.app.go('home')`, 600],
+  ['d02-shelf',  `BF.app.go('bookshelf')`, 600],
+  ['d03-read',   `BF.app.go('reader')`, 600],
+  ['d04-card-p', CARD_DEMO, 700],
+  ['d05-card-s', `${CARD_DEMO};document.querySelector('[data-sc-fmt="square"]').click()`, 500],
+  ['d06-card-w', `${CARD_DEMO};document.querySelector('[data-sc-fmt="wide"]').click()`, 500],
+  ['d07-report', `BF.shareReport.open('year')`, 700],
+  ['d08-list',   `BF.shareReport.openBookList()`, 700],
+  ['d09-xfer',   `BF.library.openTransfer(window.__shotBook)`, 1500],
+  ['d10-recipe', `BF.recipes.open()`, 700],
+  ['d11-migrate',`BF.migrate.open()`, 700],
 ];
 
 (async () => {
@@ -100,14 +122,22 @@ const SCENES = [
     console.log('       有 chromium 时重跑；可用 BF_CHROMIUM 指定路径。缺件时请在交回说明中如实标注。');
     process.exitCode = 0; return;
   }
-  const only = process.argv[2];
-  const scenes = only ? SCENES.filter(([id]) => id === only) : SCENES;
+  const only = process.argv[2] && !process.argv[2].startsWith('--') ? process.argv[2] : null;
+  const scenes = DEMO ? DEMO_SCENES : (only ? SCENES.filter(([id]) => id === only) : SCENES);
   if (!scenes.length) { console.error('未知场景：' + only + '（可用：' + SCENES.map(s => s[0]).join(' ') + '）'); process.exitCode = 1; return; }
   fs.mkdirSync(OUT, { recursive: true });
   console.log('[SHOT] chromium=' + CHROME + ' 场景=' + scenes.length + ' 输出=' + OUT);
   const procs = []; let ws;
   try {
-    const srv = spawn(process.execPath, [path.join(ROOT, 'tool/serve.mjs'), String(PORT)], { cwd: ROOT, stdio: 'ignore' });
+    /* 用带控制接口的 Python 服务托管，14-transfer 才能走真实 /api/ctl/transfer 拿到二维码。 */
+    const PY_SRV = path.join(ROOT, '..', '北风服务.py');
+    const SHOT_DATA = '/tmp/bf-shots-data';
+    try { fs.rmSync(SHOT_DATA, { recursive: true, force: true }); } catch (e) {}
+    const usePy = process.env.BF_SHOTS_NODE !== '1' && fs.existsSync(PY_SRV);
+    const srv = usePy
+      ? spawn(process.env.BF_PYTHON || 'python3', [PY_SRV, String(PORT), path.join(ROOT, '..', 'index.html'), SHOT_DATA],
+          { cwd: path.join(ROOT, '..'), stdio: 'ignore', env: { ...process.env, BEIFENG_DATA_DIR: SHOT_DATA } })
+      : spawn(process.execPath, [path.join(ROOT, 'tool/serve.mjs'), String(PORT)], { cwd: ROOT, stdio: 'ignore' });
     procs.push(srv); await delay(600);
     /* 每次用干净 profile：旧数据里可能残留上一版「截图样书」，混进书架会把新样书挤掉。 */
     try { fs.rmSync('/tmp/bf-shots-profile', { recursive: true, force: true }); } catch (e) {}
@@ -150,11 +180,11 @@ const SCENES = [
     }catch(e){return 'err:'+(e&&e.message||e)}})()`);
     console.log('[SHOT] 样书='+JSON.stringify(_seedR));
     let done = 0;
-    for (const [id, expr] of scenes) {
-      // 每场景先回经典、清气泡，再执行切换表达式
-      await ws.eval(`(()=>{try{BF.settingsUI&&BF.settingsUI.close()}catch(e){};try{BF.uiStyle&&BF.uiStyle.set('classic')}catch(e){};try{var n=document.querySelector('.bf-noti-list,.bf-noti');if(n)n.innerHTML=''}catch(e){};try{var rt=document.getElementById('resume-tip');if(rt)rt.style.display='none'}catch(e){};})()`);
+    for (const [id, expr, waitMs] of scenes) {
+      // 每场景先回经典、关面板、清气泡，再执行切换表达式
+      await ws.eval(`(()=>{try{BF.settingsUI&&BF.settingsUI.close()}catch(e){};try{['share-card-panel','share-report-panel','transfer-panel','recipes-panel','migrate-panel','drawer'].forEach(function(pid){try{if(BF.sheet&&BF.sheet.isOpen&&BF.sheet.isOpen(pid))BF.sheet.close(pid)}catch(e){}})}catch(e){};try{BF.uiStyle&&BF.uiStyle.set('classic')}catch(e){};try{var n=document.querySelector('.bf-noti-list,.bf-noti');if(n)n.innerHTML=''}catch(e){};try{var rt=document.getElementById('resume-tip');if(rt)rt.style.display='none'}catch(e){};})()`);
       const r = await ws.eval(`(()=>{try{${expr};return 'ok'}catch(e){return 'err:'+(e&&e.message||e)}})()`);
-      await delay(500);
+      await delay(waitMs || 500);
       /* 直接出 webp：仓库里的截图一律是 webp（体积约为 png 的 1/6），
          这里保持同一格式，产物可直接覆盖仓库对应文件。 */
       const shot = await ws.send('Page.captureScreenshot', { format: 'webp', quality: 90, captureBeyondViewport: false });
