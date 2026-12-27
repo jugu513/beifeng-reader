@@ -31,6 +31,18 @@ Select a sentence to render a cinnabar-sealed reading card locally; at year's en
 
 Drag a book onto the window to start reading. Select a sentence to highlight it, ask about it, or click "卡片" to render a reading card with the book title and a cinnabar seal.
 
+## Try it in three minutes
+
+| Try | Steps | Expect |
+|---|---|---|
+| Open & keep books | On the web app's empty shelf click "先读示例书", then drag in a local txt / epub | Reads fine, progress is remembered |
+| Reading card | Select a sentence, click "卡片" | Three layouts, save as PNG, all on-device |
+| Reading report | Footprints page → "生成阅读报告", switch to yearly / monthly | Local numbers rendered to an image; "生成 AI 寄语" is optional, skip it for a fully local report |
+| Read-aloud | Select a sentence, start reading | Local voice first; online voices need a forwarder and your own credentials |
+| QR handoff | Open via a launcher, click "扫码传书" in a book | Same Wi-Fi, phone scans to continue; link expires in 15 min. On the web app use "生成轻读包" instead |
+
+For regular use, prefer a launcher: data is mirrored to `data/` beside the app and survives clearing browser storage.
+
 ## What's new in V0.1.0-Preview
 
 - **Reading cards, three layouts** — portrait 3:4, square 1:1, wide 16:9. Add a note, copy the image or save a PNG; render straight from a highlight entry. Rendered locally with Canvas.
@@ -122,8 +134,17 @@ node dev/tool/selfcheck.mjs  # rebuild + gates + full regression suite
 - The shelf list is export-only as a poster; to hand a book to someone, use a light pack or a share link.
 - The free tier is provided by a third party and can be rate-limited; question-answering sends the selected excerpt to the chosen provider.
 
-## License and contact
+## Feedback and known issues
+
+A few things that trip up first-time users:
+
+- Double-clicking the HTML or using the web app: data lives only in that browser's storage, so clearing it loses books and notes. Use a launcher to mirror data into `data/` beside the app.
+- QR handoff: needs a launcher running the local service, both devices on the same Wi-Fi, and inbound connections allowed by the OS firewall. The web app has no QR handoff entry — use "生成轻读包" to send a book instead.
+- Online voices / online AI: need a forwarder and your own credentials; otherwise local voices are used. The free AI tier is rate-limited by its provider and can be disabled in settings.
+- Shelf list: export-only as a poster, no import. To hand a book to someone, use a light pack or a share link.
+
+Bugs and ideas: open a [GitHub Issue](https://github.com/jugu513/beifeng-reader/issues/new) with (1) which package, OS and browser version, (2) steps to reproduce or a screenshot, and (3) whether you launched via a launcher (affects data directory and local service). Or email **bytelate@163.com**; the app's "我的 → 关于 → 联系作者" opens the same address.
+
+## License
 
 MIT. Use it, fork it, ship it — just keep the attribution. Embedded third-party notices are in `THIRD-PARTY-NOTICES.md`.
-
-Questions or ideas: **bytelate@163.com** or open an issue on [GitHub](https://github.com/jugu513/beifeng-reader).
