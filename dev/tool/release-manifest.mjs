@@ -29,27 +29,40 @@ const DIST = path.join(REPO, 'dist');
    audience ：这包给谁 */
 export const ASSETS = [
   {
-    file: PKG + '.html',
-    asset: VER_DISPLAY + '.html',
-    label: '网页版：浏览器打开即用，数据存在浏览器里',
-    audience: '只想读，不想装',
-  },  {
     file: 'dist/' + PKG + '-Setup.exe',
     asset: VER_DISPLAY + '-Windows-Setup.exe',
-    label: 'Windows 安装版：装到 %LOCALAPPDATA%\\北风\\，带开始菜单与桌面图标，可卸载',
+    label: 'Windows 桌面安装版：原生 Electron 窗口，装到 %LOCALAPPDATA%\\Programs\\北风，数据独立留存，可卸载',
     audience: 'Windows，想一步到位',
   },
   {
     file: 'dist/' + PKG + '-win.zip',
     asset: VER_DISPLAY + '-Windows-Green-Portable.zip',
-    label: 'Windows 绿色版免安装：解压后双击「一键启动北风.bat」，包内自带 Python 运行时',
+    label: 'Windows 桌面绿色版：解压双击「北风.exe」，免安装、零 Python 依赖，数据存包旁 data/',
     audience: 'Windows，不想装',
   },
   {
-    file: 'dist/' + PKG + '-unix.zip',
-    asset: VER_DISPLAY + '-macOS-Linux-Green-Portable.zip',
-    label: 'macOS / Linux 绿色版免安装：解压后 ./启动北风.sh，零依赖，只用系统自带 python3',
-    audience: 'macOS / Linux',
+    file: 'dist/' + PKG + '-mac.zip',
+    asset: VER_DISPLAY + '-macOS-Desktop.zip',
+    label: 'macOS 桌面版：解压后把「北风.app」拖进应用程序文件夹（Intel x64）',
+    audience: 'macOS Intel',
+  },
+  {
+    file: 'dist/' + PKG + '-linux.AppImage',
+    asset: VER_DISPLAY + '-Linux-Desktop.AppImage',
+    label: 'Linux 桌面版 AppImage：加执行权限后双击运行（x64）',
+    audience: 'Linux，免安装',
+  },
+  {
+    file: 'dist/' + PKG + '-linux.deb',
+    asset: VER_DISPLAY + '-Linux-Desktop.deb',
+    label: 'Linux 桌面版 deb：dpkg -i 安装（x64）',
+    audience: 'Debian / Ubuntu',
+  },
+  {
+    file: PKG + '.html',
+    asset: VER_DISPLAY + '.html',
+    label: '单文件版：浏览器打开即用，数据存在浏览器里；也是桌面版的内置页面',
+    audience: '只想读，不想装',
   },
 ];
 

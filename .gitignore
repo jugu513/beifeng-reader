@@ -27,6 +27,11 @@ data/
 __pycache__/
 *.pyc
 
+# 桌面版构建依赖与中间产物（源码在 desktop/*.cjs / *.mjs，资源由 build.mjs 生成）
+desktop/node_modules/
+desktop/release/
+desktop/app/
+
 # 编辑器与系统
 .DS_Store
 .vscode/

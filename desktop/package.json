@@ -1,0 +1,19 @@
+{
+  "name": "beifeng-reader",
+  "productName": "北风",
+  "version": "0.1.0",
+  "description": "北风 · 离线优先的桌面阅读器",
+  "homepage": "https://github.com/jugu513/beifeng-reader",
+  "main": "main.cjs",
+  "author": "jugu513 <bytelate@163.com>",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "build": "node build.mjs",
+    "test": "node tests/service.test.mjs"
+  },
+  "devDependencies": {
+    "electron": "33.2.0",
+    "electron-builder": "25.1.8"
+  }
+}

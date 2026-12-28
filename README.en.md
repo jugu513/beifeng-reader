@@ -24,12 +24,11 @@ Select a sentence to render a cinnabar-sealed reading card locally; at year's en
 
 | How you want to use it | Link |
 |---|---|
+| **Desktop app (recommended)** | [Windows setup](https://github.com/jugu513/beifeng-reader/releases/latest/download/V0.1.0-Preview-Windows-Setup.exe) · [Windows portable](https://github.com/jugu513/beifeng-reader/releases/latest/download/V0.1.0-Preview-Windows-Green-Portable.zip) · [macOS](https://github.com/jugu513/beifeng-reader/releases/latest/download/V0.1.0-Preview-macOS-Desktop.zip) · [Linux AppImage](https://github.com/jugu513/beifeng-reader/releases/latest/download/V0.1.0-Preview-Linux-Desktop.AppImage) / [deb](https://github.com/jugu513/beifeng-reader/releases/latest/download/V0.1.0-Preview-Linux-Desktop.deb) |
 | Try it without installing anything | [Open the web app](https://jugu513.github.io/beifeng-reader/) — on an empty shelf, click "先读示例书" (read the sample book) |
-| Windows, portable | [Download `V0.1.0-Preview-Windows-Green-Portable.zip`](https://github.com/jugu513/beifeng-reader/releases/latest/download/V0.1.0-Preview-Windows-Green-Portable.zip), unzip and double-click `一键启动北风.bat` — the bundled Python runtime is included |
 | Just the single file | [Download `北风V0.1.0-Preview.html`](https://github.com/jugu513/beifeng-reader/releases/latest/download/V0.1.0-Preview.html) (also published as `V0.1.0-Preview.html`), open it in any modern browser |
-| macOS / Linux | [Download `V0.1.0-Preview-macOS-Linux-Green-Portable.zip`](https://github.com/jugu513/beifeng-reader/releases/latest/download/V0.1.0-Preview-macOS-Linux-Green-Portable.zip), unzip, then `chmod +x 启动北风.sh && ./启动北风.sh` |
 
-Drag a book onto the window to start reading. Select a sentence to highlight it, ask about it, or click "卡片" to render a reading card with the book title and a cinnabar seal.
+The desktop app is a native window with its own menu and loopback data service — no browser, Python or launcher required. Drag a book onto the window to start reading. Select a sentence to highlight it, ask about it, or click "卡片" to render a reading card with the book title and a cinnabar seal.
 
 ## Try it in three minutes
 
@@ -39,9 +38,9 @@ Drag a book onto the window to start reading. Select a sentence to highlight it,
 | Reading card | Select a sentence, click "卡片" | Three layouts, save as PNG, all on-device |
 | Reading report | Footprints page → "生成阅读报告", switch to yearly / monthly | Local numbers rendered to an image; "生成 AI 寄语" is optional, skip it for a fully local report |
 | Read-aloud | Select a sentence, start reading | Local voice first; online voices need a forwarder and your own credentials |
-| QR handoff | Open via a launcher, click "扫码传书" in a book | Same Wi-Fi, phone scans to continue; link expires in 15 min. On the web app use "生成轻读包" instead |
+| QR handoff | Open in the desktop app, click "扫码传书" in a book | Same Wi-Fi, phone scans to continue; link expires in 15 min. On the web app use "生成轻读包" instead |
 
-For regular use, prefer a launcher: data is mirrored to `data/` beside the app and survives clearing browser storage.
+For regular use, prefer the desktop app: data is written to a real folder on disk and survives clearing browser storage.
 
 ## What's new in V0.1.0-Preview
 
@@ -80,22 +79,23 @@ Beifeng is not a replacement for these. It targets one case: nothing to install,
 - **Workbench** — overview, storage usage, backup records, environment and advanced tools.
 - **Recipe library & DSL terminal** — reusable prompt + preference recipes; an in-app terminal for advanced operations.
 - **Two interface styles** — classic and a print-editorial "GAZETTE" layout, switchable at runtime.
-- **Offline & local data** — the launcher starts a loopback-only service with a same-origin AI proxy, mirrors data into `data/`, and can restore the browser store after a cache clear.
+- **Offline & local data** — the desktop app embeds the same single-file page and runs a loopback-only service with a same-origin AI proxy; data is written to a real folder on disk.
 
 ## Privacy and data
 
-- Books, progress, highlights, notes and settings live locally. With the launcher, the whole store is snapshotted to `data/snapshot.json`; it can be moved with `BEIFENG_DATA_DIR` or `data-dir.txt`.
+- Books, progress, highlights, notes and settings live locally. The desktop app writes `snapshot.json` into its data folder (`data/` beside the portable exe, `%LOCALAPPDATA%\北风` for the installer, `~/.local/share/beifeng` on Linux); `BEIFENG_DATA_DIR` or `data-dir.txt` can relocate it.
 - No analytics, no crash reporting, no hidden requests. Without question-answering, the text of a book never leaves the machine.
 - Question-answering sends only the excerpt you choose to the provider you configure. Free-tier availability is rate-limited by the provider; when unavailable, reading, notes and read-aloud keep working.
-- Opening the HTML directly via `file://` works, but all local file pages share one storage origin. Use a launcher for a private data folder and a loopback service.
+- Opening the HTML directly via `file://` works, but all local file pages share one storage origin. Use the desktop app for a private data folder and a loopback service.
 
 ## Downloads
 
 | Platform | Asset | Notes |
 |---|---|---|
-| Windows (recommended) | `V0.1.0-Preview-Windows-Green-Portable.zip` | Portable, bundled Python runtime, no registry writes |
-| Windows | `V0.1.0-Preview-Windows-Setup.exe` | Installs to `%LOCALAPPDATA%\北风\`, Start Menu and desktop shortcuts, uninstaller |
-| macOS / Linux | `V0.1.0-Preview-macOS-Linux-Green-Portable.zip` | Portable, zero dependencies beyond system `python3` |
+| Windows (recommended) | `V0.1.0-Preview-Windows-Setup.exe` | Native desktop installer to `%LOCALAPPDATA%\Programs\北风`; data kept in `%LOCALAPPDATA%\北风` after uninstall |
+| Windows | `V0.1.0-Preview-Windows-Green-Portable.zip` | Portable native desktop app, double-click `北风.exe`, data in `data/` beside it |
+| macOS (Intel x64) | `V0.1.0-Preview-macOS-Desktop.zip` | Drag `北风.app` into Applications |
+| Linux (x64) | `V0.1.0-Preview-Linux-Desktop.AppImage` / `V0.1.0-Preview-Linux-Desktop.deb` | Portable AppImage or deb package |
 | Any OS | `V0.1.0-Preview.html` | The single-file app; data stays in the browser |
 
 ## Verify your download
@@ -122,7 +122,7 @@ node dev/tool/gate-v2.mjs    # 18 structural gates
 node dev/tool/selfcheck.mjs  # rebuild + gates + full regression suite
 ```
 
-`sw.js` sits next to `index.html` on GitHub Pages for PWA install/offline support. The launchers only serve the single HTML file; PWA features degrade harmlessly there.
+`sw.js` sits next to `index.html` on GitHub Pages for PWA install/offline support. The desktop app is a standalone program and does not depend on Service Workers.
 
 ## Limitations
 
@@ -138,12 +138,12 @@ node dev/tool/selfcheck.mjs  # rebuild + gates + full regression suite
 
 A few things that trip up first-time users:
 
-- Double-clicking the HTML or using the web app: data lives only in that browser's storage, so clearing it loses books and notes. Use a launcher to mirror data into `data/` beside the app.
-- QR handoff: needs a launcher running the local service, both devices on the same Wi-Fi, and inbound connections allowed by the OS firewall. The web app has no QR handoff entry — use "生成轻读包" to send a book instead.
+- Double-clicking the HTML or using the web app: data lives only in that browser's storage, so clearing it loses books and notes. Use the desktop app to write data to a real folder.
+- QR handoff: needs the desktop app (or the legacy launcher) running the local service, both devices on the same Wi-Fi, and inbound connections allowed by the OS firewall. The web app has no QR handoff entry — use "生成轻读包" to send a book instead.
 - Online voices / online AI: need a forwarder and your own credentials; otherwise local voices are used. The free AI tier is rate-limited by its provider and can be disabled in settings.
 - Shelf list: export-only as a poster, no import. To hand a book to someone, use a light pack or a share link.
 
-Bugs and ideas: open a [GitHub Issue](https://github.com/jugu513/beifeng-reader/issues/new) with (1) which package, OS and browser version, (2) steps to reproduce or a screenshot, and (3) whether you launched via a launcher (affects data directory and local service). Or email **bytelate@163.com**; the app's "我的 → 关于 → 联系作者" opens the same address.
+Bugs and ideas: open a [GitHub Issue](https://github.com/jugu513/beifeng-reader/issues/new) with (1) which package, OS and app version, (2) steps to reproduce or a screenshot, and (3) whether a `data/` folder or `snapshot.json` exists (affects data recovery). Or email **bytelate@163.com**; the app's "我的 → 关于 → 联系作者" opens the same address.
 
 ## License
 
