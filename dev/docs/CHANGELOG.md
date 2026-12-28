@@ -1,11 +1,11 @@
 # 变更记录
 
-## 原生桌面版取代启动器版：V0.1.0-Preview（2026-12-28）
+## Windows 原生桌面版与轻量版并存：V0.1.0-Preview（2026-12-28）
 
-- **桌面版**（`desktop/`）：新增 Electron 主进程、最小安全桥与内置服务，加载的仍是仓库根那份成品 HTML，一字不改，13 道签字闸与四份成品指纹继续全绿。独立窗口、系统菜单、原生文件对话框；内置服务复用 `dev/tool/_dataserver_core.cjs` 并补齐 `/api/ctl/*` 与 `/api/boot.guard.ctlToken`，扫码传书、同源模型代理、控制面与数据 API 均不依赖 Python 或 bat。安装版以 `installed.flag` 识别，数据落系统目录且卸载保留；绿色版数据落包旁 `data/`。
-- **发布资产替换**（`release-manifest.mjs` / `repo-boundary.mjs` / `资产边界.md`）：`latest` 的 Windows 安装版、Windows 绿色版改为原生桌面版；原 macOS/Linux 合体绿色包拆为 `V0.1.0-Preview-macOS-Desktop.zip`、`V0.1.0-Preview-Linux-Desktop.AppImage`、`V0.1.0-Preview-Linux-Desktop.deb`，单文件版 `V0.1.0-Preview.html` 保留。资源形态词判据扩为 `Desktop` / `Green-Portable` / `Setup` / `Html`。旧启动器脚本留在源码包内供离线调试。
-- **文档**：中英 README 的下载表、快速开始、数据存储、限制与反馈模板改为桌面版优先；`desktop/README.md` 说明架构与本地构建。
-- **验证**：`desktop/tests/service.test.mjs` 覆盖启动握手、数据落盘、控制面鉴权、扫码传书与 Host 闸门；Electron 实跑烟测通过（原生窗口标题、BF 对象、内置服务与数据落盘）。`selfcheck` 13 道签字闸全绿、18/18、报告层 12 项正常。
+- **资产口径**：版本号不变，成品 HTML 一字未动（md5 `7fb565478a2fb95c5bdac3f2210b4953`）。`latest` 恢复原来的 4 个轻量用户资产（1 MB / 12 MB / 1.2 MB / 3.6 MB）与 2 个源码包，另只保留 1 个 Windows 原生桌面安装包 `V0.1.0-Preview-Windows-Desktop-Setup.exe`（约 81 MB，名字带 `Desktop` 与轻量 `Windows-Setup.exe` 区分）；撤下 macOS/Linux 三个 Electron 大包。
+- **`desktop/` 源码保留**：Electron 主进程、内置数据服务、安全桥、NSIS 安装脚本与契约测试留在仓库里，`desktop/build.mjs` 收敛为只产出 Windows 桌面安装版；`desktop/node_modules/`、`desktop/release/`、`desktop/app/` 入 `.gitignore`。
+- **文档**：中英 README、资产边界、发布清单、渠道稿、试用指南与 `release-manifest.mjs` / `repo-boundary.mjs` 同步为「桌面版 + 轻量版」两条线的口径。
+- **闸门**：13 道签字闸全绿、gate-v2 18/18、149/149 套回归（2511 pass / 0 fail）；收款码未动。
 
 ## README 重排与年度寄语：V0.1.0-Preview（2026-12-26）
 

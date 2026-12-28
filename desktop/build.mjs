@@ -59,10 +59,8 @@ if (!process.argv.includes('--skip-electron')) {
   console.log('\n【② electron-builder 打包】');
   const builder = path.join(HERE, 'node_modules/.bin/electron-builder');
   if (!fs.existsSync(builder)) throw new Error('缺 electron-builder，先 cd desktop && npm install');
-  const r = spawnSync(builder, ['--win', '--linux', '--publish', 'never'], { cwd: HERE, stdio: 'inherit' });
+  const r = spawnSync(builder, ['--win', '--publish', 'never'], { cwd: HERE, stdio: 'inherit' });
   if (r.status !== 0) throw new Error('electron-builder 失败（退出码 ' + r.status + '）');
-  const rm = spawnSync(builder, ['--mac', '--publish', 'never'], { cwd: HERE, stdio: 'inherit' });
-  if (rm.status !== 0) console.log('  ! macOS 交叉打包未成功（需在 Mac 上打 .dmg），Windows/Linux 不受影响');
 }
 
 console.log('\n【③ makensis 打 Windows 安装版】');
@@ -87,21 +85,8 @@ function put(from, name) {
   list.push({ name, size: fs.statSync(to).size, md5: md5(to) });
   console.log('  ✓ ' + name + '  ' + (list[list.length - 1].size / 1048576).toFixed(1) + ' MB  ' + list[list.length - 1].md5);
 }
-put(setupTmp, PKG + '-Setup.exe');
-/* 绿色便携版：套一层同名文件夹，解压不散文件 */
-const zipOut = path.join(DIST, PKG + '-win.zip');
-const stage = path.join(REL, 'stage');
-fs.rmSync(stage, { recursive: true, force: true });
-fs.mkdirSync(path.join(stage, '北风'), { recursive: true });
-fs.cpSync(winUnpacked, path.join(stage, '北风'), { recursive: true });
-execFileSync('zip', ['-qry', zipOut, '北风'], { cwd: stage });
-list.push({ name: PKG + '-win.zip', size: fs.statSync(zipOut).size, md5: md5(zipOut) });
-console.log('  ✓ ' + PKG + '-win.zip  ' + (list[list.length - 1].size / 1048576).toFixed(1) + ' MB  ' + list[list.length - 1].md5);
-
-for (const f of fs.readdirSync(REL)) {
-  if (f.endsWith('.AppImage')) put(path.join(REL, f), PKG + '-linux.AppImage');
-  else if (f.endsWith('.deb')) put(path.join(REL, f), PKG + '-linux.deb');
-  else if (f.includes('mac') && f.endsWith('.zip')) put(path.join(REL, f), PKG + '-mac.zip');
-}
+/* 原生桌面版目前只发 Windows 安装版，与轻量启动器版共存于 latest。
+   名字带 Desktop 与轻量 Setup 区分；其余端的 Electron 包不产出、不发布。 */
+put(setupTmp, PKG + '-Desktop-Setup.exe');
 console.log('\n【MD5 汇总】');
 for (const x of list) console.log('  ' + x.md5 + '  ' + x.name);

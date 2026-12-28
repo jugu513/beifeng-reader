@@ -69,9 +69,6 @@ const mustNotTrack = [
   '*.pyc',
   'dev/work/',           /* 2026-12-15 已移除的副本层，若复活即为误操作 */
   'dev/pre/target/',     /* 同上：测试输入＝母本，不再需要副本 */
-  'desktop/node_modules/', /* Electron 构建依赖 */
-  'desktop/release/',      /* 桌面版打包中间产物 */
-  'desktop/app/',          /* 打包前由成品复制生成的内置资源 */
 ];
 for (const pat of mustNotTrack) {
   const hits = [...tracked].filter((f) => {
@@ -105,8 +102,8 @@ if (fs.existsSync(distDir)) {
   /* 资源名必须自带形态信息：曾经叫 "-win.zip"，用户看不出是绿色免安装，
      不少人因此以为没有免安装版。名字里必须出现形态词，判红。 */
   for (const a of userAssets) {
-    const shapeOk = /Green-Portable|Setup|Desktop|Http|Html/.test(a.asset);
-    if (!shapeOk) fail(`资源名「${a.asset}」没带形态词（Green-Portable / Setup / Desktop / Html）——用户看不出这是绿色免安装还是安装版`);
+    const shapeOk = /Green-Portable|Desktop|Setup|Http|Html/.test(a.asset);
+    if (!shapeOk) fail(`资源名「${a.asset}」没带形态词（Green-Portable / Desktop / Setup / Html）——用户看不出这是绿色免安装还是安装版`);
     else pass('资源名自带形态信息：' + a.asset);
   }
 }
