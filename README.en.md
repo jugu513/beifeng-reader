@@ -2,9 +2,9 @@
 
 > **One HTML file is your whole library.**
 
-An offline-first Chinese reader in a single HTML file · no install · no sign-up · works offline
+An offline-first Chinese reader · single file / lightweight launcher / native Windows desktop app · no sign-up · works offline
 
-Beifeng (北风, "north wind") packs a bookshelf, reader, notes, read-aloud, reading cards, yearly reading reports and AI study tools into one ~3.6 MB HTML file — about 60k lines, zero runtime dependencies. Copy it to a USB stick, send it to a friend, double-click to read. No CDN, no external service. Books, progress, highlights and notes stay on your device by default; there is no built-in server address and no outbound path for your book text.
+Beifeng (北风, "north wind") packs a bookshelf, reader, notes, read-aloud, reading cards, yearly reading reports and AI study tools into one ~3.6 MB HTML file — about 60k lines, zero runtime dependencies. Copy it to a USB stick, send it to a friend, double-click to read. Prefer a real desktop window? The Windows native installer embeds the identical page in an Electron app. No CDN, no external service. Books, progress, highlights and notes stay on your device by default; there is no built-in server address and no outbound path for your book text.
 
 [中文说明](README.md) · [One-page intro](docs/landing/index.html) · [Live demo](https://jugu513.github.io/beifeng-reader/)
 

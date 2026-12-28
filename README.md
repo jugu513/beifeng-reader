@@ -2,11 +2,11 @@
 
 > **一个 HTML 文件，就是你的整个书房。**
 
-离线优先的单文件中文阅读器 · 不安装 · 不注册 · 断网也能读
+离线优先的中文阅读器 · 单文件 / 轻量启动器 / Windows 原生桌面版 · 不注册 · 断网也能读
 
 [English](README.en.md) · [一页式介绍](docs/landing/index.html) · [在线试读](https://jugu513.github.io/beifeng-reader/)
 
-把书架、阅读、笔记、听书、读书卡片、年度阅读报告和 AI 研读，全部装进一个约 3.6 MB 的 HTML 文件。拷进 U 盘、发到微信、双击就打开，不依赖任何外部服务。书、进度、划线和笔记默认只存在本机；程序里没有内置服务器地址，正文没有外发路径。
+把书架、阅读、笔记、听书、读书卡片、年度阅读报告和 AI 研读，全部装进一个约 3.6 MB 的 HTML 文件。拷进 U 盘、发到微信、双击就打开，不依赖任何外部服务；想要独立桌面窗口，也有 Windows 原生桌面安装版。书、进度、划线和笔记默认只存在本机；程序里没有内置服务器地址，正文没有外发路径。
 
 [![阅读器](docs/screenshots/01-reader.webp)](docs/screenshots/01-reader.webp)
 
@@ -376,4 +376,4 @@ MIT。做点什么都行，留个出处就好。
 
 See [README.en.md](README.en.md) for the English overview, download table and build notes.
 
-**Beifeng** is an offline-first reader shipped as one self-contained HTML file (~60k lines, 3.6 MB, no runtime dependencies). Download `北风V0.1.0-Preview.html` and open it; that is the whole program. The bundled launchers add a loopback-only local server, mirror data into `data/`, and provide a same-origin proxy for the built-in free model. Version 1.0 adds reading cards in three layouts, yearly/monthly reading reports, shelf-list posters, light-pack export, a 15-minute QR handoff to your phone, clip bookmarklet, Android share target, PWA offline support and a recipe library. No telemetry; question-answering sends only the excerpt you choose to the provider you configure. MIT licensed.
+**Beifeng** is an offline-first reader shipped as one self-contained HTML file (~60k lines, 3.6 MB, no runtime dependencies). Download `北风V0.1.0-Preview.html` and open it; that is the whole program. A Windows native desktop installer (`V0.1.0-Preview-Windows-Desktop-Setup.exe`) wraps the identical page in a standalone Electron window; the lightweight launchers add a loopback-only local server, mirror data into `data/`, and provide a same-origin proxy for the built-in free model. Version 1.0 adds reading cards in three layouts, yearly/monthly reading reports, shelf-list posters, light-pack export, a 15-minute QR handoff to your phone, clip bookmarklet, Android share target, PWA offline support and a recipe library. No telemetry; question-answering sends only the excerpt you choose to the provider you configure. MIT licensed.
