@@ -1,18 +1,18 @@
 # 北风
 
-> **一个 HTML 文件，就是你的整个书房。**
+> 离线中文阅读器，成品是一个约 3.6 MB 的 HTML 文件。
 
-离线优先的中文阅读器 · 单文件 / 轻量启动器 / Windows 原生桌面版 · 不注册 · 断网也能读
+单文件 HTML / 轻量启动器 / Windows 原生桌面版 · 不注册 · 断网能读
 
 [English](README.en.md) · [一页式介绍](docs/landing/index.html) · [在线试读](https://jugu513.github.io/beifeng-reader/)
 
-把书架、阅读、笔记、听书、读书卡片、年度阅读报告和 AI 研读，全部装进一个约 3.6 MB 的 HTML 文件。拷进 U 盘、发到微信、双击就打开，不依赖任何外部服务；想要独立桌面窗口，也有 Windows 原生桌面安装版。书、进度、划线和笔记默认只存在本机；程序里没有内置服务器地址，正文没有外发路径。
+书架、阅读、笔记、听书、读书卡片、年度阅读报告和 AI 研读都在一个约 3.6 MB 的 HTML 文件里。拷进 U 盘、发到微信、双击打开就能读，不依赖外部服务。想要独立桌面窗口，可以用 Windows 原生桌面版（安装版或免安装版）。书、进度、划线和笔记默认只在本机；程序里没有内置服务器地址，正文没有外发路径。
 
 [![阅读器](docs/screenshots/01-reader.webp)](docs/screenshots/01-reader.webp)
 
 ## 读书卡片、年度报告与分享
 
-选中一句正文，生成带朱砂印章的读书卡片；到了年末，把本机阅读日账汇成一张年度阅读报告。图片只在本机生成，不上传。
+选中一句正文，生成带朱砂印章的读书卡片；年度阅读报告从本机日账汇总。图片只在本机生成，不上传。
 
 | 读书卡片 · 三种版式 | 年度 / 月度阅读报告 |
 |---|---|
@@ -28,28 +28,26 @@
 
 ## 开始使用
 
-| 你想怎么用 | 点这里 |
+| 打开方式 | 下载 |
 |---|---|
-| 在线试用 | [打开在线版](https://jugu513.github.io/beifeng-reader/)；书架空着时点「先读示例书」即可开始 |
-| Windows 原生桌面版 | [下载桌面安装版](https://github.com/jugu513/beifeng-reader/releases/latest/download/V0.1.0-Preview-Windows-Desktop-Setup.exe)，独立窗口，不靠浏览器，约 81 MB |
-| Windows 轻量版 | [下载绿色免安装版](https://github.com/jugu513/beifeng-reader/releases/latest/download/V0.1.0-Preview-Windows-Green-Portable.zip)，解压双击 `一键启动北风.bat`，仅 12 MB |
-| 单文件 | [下载 `北风V0.1.0-Preview.html`](https://github.com/jugu513/beifeng-reader/releases/latest/download/V0.1.0-Preview.html)，浏览器打开即用 |
+| 在线试用 | [打开在线版](https://jugu513.github.io/beifeng-reader/)，书架空时点「先读示例书」 |
+| Windows 原生桌面版 | [桌面安装版](https://github.com/jugu513/beifeng-reader/releases/latest/download/V0.1.0-Preview-Windows-Desktop-Setup.exe)，独立窗口，不靠浏览器，约 81 MB；[桌面绿色免安装版](https://github.com/jugu513/beifeng-reader/releases/latest/download/V0.1.0-Preview-Windows-Desktop-Portable.zip)，解压双击 `北风.exe`，约 110 MB |
+| Windows 轻量版 | [绿色免安装版](https://github.com/jugu513/beifeng-reader/releases/latest/download/V0.1.0-Preview-Windows-Green-Portable.zip)，解压双击 `一键启动北风.bat`，12 MB |
+| 单文件 | [`北风V0.1.0-Preview.html`](https://github.com/jugu513/beifeng-reader/releases/latest/download/V0.1.0-Preview.html)，浏览器打开即用 |
 
-把书拖进去就能读；在正文里选中一句话，可以划线、问书，也可以点「卡片」生成读书卡片（竖版 3:4 / 方版 1:1 / 横版 16:9）。更多系统与安装方式见[下载哪个包](#下载哪个包)。
+把书拖进去就能读；在正文里选中一句话，可以划线、问书，也可以点「卡片」生成读书卡片（竖版 3:4 / 方版 1:1 / 横版 16:9）。其他系统与安装方式见[下载哪个包](#下载哪个包)。
 
-## 三分钟试一遍
+## 快速试一遍
 
-按这条路线走，能快速确认常用功能在这台设备上都正常：
-
-| 试什么 | 怎么走 | 预期 |
+| 试什么 | 操作 | 结果 |
 |---|---|---|
-| 打开与存书 | 在线版书架空时点「先读示例书」，再拖一本本地 txt / epub 进书架 | 能读、进度会记住 |
-| 读书卡片 | 正文里选中一句，点「卡片」 | 出三种版式的图，可保存 PNG，全程本机 |
-| 年度报告 | 足迹页点「生成阅读报告」，切「年度报告」/「本月报告」 | 本机统计出图；「生成 AI 寄语」是可选的，不点就是纯本地报告 |
-| 听书 | 选中正文点朗读 | 先用本机语音；在线音色需另配转发器与凭据 |
-| 扫码传书 | 用启动器打开，在书里点「扫码传书」 | 同 Wi-Fi 手机扫码接着读，链接 15 分钟过期；在线版改用「生成轻读包」 |
+| 打开与存书 | 在线版点「先读示例书」，再拖一本本地 txt / epub 进书架 | 能读，进度写入本机 |
+| 读书卡片 | 正文里选中一句，点「卡片」 | 出三种版式，可存 PNG，不联网 |
+| 年度报告 | 足迹页点「生成阅读报告」，切「年度报告」/「本月报告」 | 本机统计出图；「生成 AI 寄语」可选，不点就不联网 |
+| 听书 | 选中正文点朗读 | 先试本机语音；在线音色要另配转发器和凭据 |
+| 扫码传书 | 用启动器或桌面版打开，在书里点「扫码传书」 | 同 Wi-Fi 手机扫码接着读，链接 15 分钟过期；在线版改用「生成轻读包」 |
 
-长期用建议装启动器版：数据镜像到包旁的 `data/`，清浏览器缓存也能恢复。
+长期用建议用启动器或桌面版，数据写到本机 `data/`，清浏览器缓存不会丢。
 
 ## 特点
 
@@ -63,7 +61,7 @@
 
 ## 和别的阅读器比
 
-北风不打算替代微信读书、Calibre 这类工具。它只针对一个场景：不用装、能直接发给别人、数据自己拿着。对比表都按这一点列：
+这几个工具定位不同。北风只做一件事：一个文件直接发给别人，数据留在本机。差别列在下面：
 
 | | 北风 | 微信读书 | Calibre | Koodo Reader |
 |---|---|---|---|---|
@@ -111,17 +109,18 @@ AI 服务、自定义端点和密钥都在「设置 → AI 服务」里。
 
 ## 下载哪个包
 
-Windows 有原生桌面版和轻量启动器版两条线，按你在意的点挑：
+Windows 有两条线：原生桌面版（自带浏览器引擎，独立窗口）和轻量启动器版（体积小，用系统浏览器）。
 
-| 你的系统 | 下载 | 体积 | 怎么用 |
+| 系统 | 下载 | 体积 | 说明 |
 |---|---|---|---|
-| Windows，想要独立桌面程序 | [V0.1.0-Preview-Windows-Desktop-Setup.exe](https://github.com/jugu513/beifeng-reader/releases/latest/download/V0.1.0-Preview-Windows-Desktop-Setup.exe) | 81 MB | 独立窗口，不用浏览器与启动器；装到 `%LOCALAPPDATA%\Programs\北风`，数据在 `%LOCALAPPDATA%\北风`，卸载不删 |
-| Windows，追求小巧（推荐） | [V0.1.0-Preview-Windows-Green-Portable.zip](https://github.com/jugu513/beifeng-reader/releases/latest/download/V0.1.0-Preview-Windows-Green-Portable.zip) | 12 MB | 免安装，解压双击 `一键启动北风.bat`，包内自带 Python 运行时 |
-| Windows | [V0.1.0-Preview-Windows-Setup.exe](https://github.com/jugu513/beifeng-reader/releases/latest/download/V0.1.0-Preview-Windows-Setup.exe) | 1 MB | 装到 `%LOCALAPPDATA%\北风\`，带开始菜单与桌面图标，可卸载 |
+| Windows，原生桌面免安装 | [V0.1.0-Preview-Windows-Desktop-Portable.zip](https://github.com/jugu513/beifeng-reader/releases/latest/download/V0.1.0-Preview-Windows-Desktop-Portable.zip) | 约 110 MB | 解压双击 `北风.exe`，独立窗口、不写注册表，数据落在 exe 旁的 `data/` |
+| Windows，原生桌面安装版 | [V0.1.0-Preview-Windows-Desktop-Setup.exe](https://github.com/jugu513/beifeng-reader/releases/latest/download/V0.1.0-Preview-Windows-Desktop-Setup.exe) | 81 MB | 装到 `%LOCALAPPDATA%\Programs\北风`，带卸载项，数据在 `%LOCALAPPDATA%\北风` |
+| Windows，轻量绿色版（推荐） | [V0.1.0-Preview-Windows-Green-Portable.zip](https://github.com/jugu513/beifeng-reader/releases/latest/download/V0.1.0-Preview-Windows-Green-Portable.zip) | 12 MB | 免安装，解压双击 `一键启动北风.bat`，包内自带 Python 运行时 |
+| Windows，轻量安装版 | [V0.1.0-Preview-Windows-Setup.exe](https://github.com/jugu513/beifeng-reader/releases/latest/download/V0.1.0-Preview-Windows-Setup.exe) | 1 MB | 装到 `%LOCALAPPDATA%\北风\`，带开始菜单与桌面图标，可卸载 |
 | macOS / Linux | [V0.1.0-Preview-macOS-Linux-Green-Portable.zip](https://github.com/jugu513/beifeng-reader/releases/latest/download/V0.1.0-Preview-macOS-Linux-Green-Portable.zip) | 1.2 MB | 免安装，解压后 `chmod +x 启动北风.sh && ./启动北风.sh`，零依赖 |
 | 任意系统 | [V0.1.0-Preview.html](https://github.com/jugu513/beifeng-reader/releases/latest/download/V0.1.0-Preview.html) | 3.6 MB | 不装，浏览器打开即用，数据存在浏览器里 |
 
-名字里带 `Desktop` 的是原生桌面版：内置整个浏览器引擎，所以约 81 MB，换来独立窗口与系统菜单；`Green-Portable` 是绿色免安装版，`Setup` 是轻量安装版。两者内置的是同一份 `北风V0.1.0-Preview.html`，功能一致。原生桌面版目前只出 Windows。
+名字里带 `Desktop` 的是原生桌面版，自带浏览器引擎，所以体积大，换来独立窗口与系统菜单；`Green-Portable` 是绿色免安装版，`Setup` 是安装版。几种 Windows 包内置的是同一份 `北风V0.1.0-Preview.html`，功能一致。原生桌面版目前只出 Windows。
 
 ## 快速开始
 
@@ -144,21 +143,22 @@ Windows 有原生桌面版和轻量启动器版两条线，按你在意的点挑
     └── README.md / LICENSE / THIRD-PARTY-NOTICES.md / 图标…
 ```
 
-| 你想做什么 | 怎么做 |
+| 用途 | 操作 |
 |---|---|
-| 最省事、真免安装（推荐） | 双击 `一键启动北风.bat`。包内自带运行时，不依赖电脑是否安装 Python 或 Node；它会解除下载标记、启动本机服务、打开网页并开启转发器。之后可以在「设置 → 本机服务」里开关转发器、查看状态、打开数据目录 |
-| 最快读起来 | 双击 `北风V0.1.0-Preview.html`，浏览器直接打开。数据存在浏览器里，界面会提示存储边界 |
-| 电脑已有 Python 或 Node | 双击 `启动北风.bat`，自动选择系统 Python、Node 或 Windows 自带方式，功能与强化版一致 |
-| Windows，想一步到位 | 下载 [V0.1.0-Preview-Windows-Setup.exe](https://github.com/jugu513/beifeng-reader/releases/latest/download/V0.1.0-Preview-Windows-Setup.exe)（安装到 `%LOCALAPPDATA%\北风\`，带开始菜单与桌面图标，可卸载） |
-| macOS / Linux | 下载 [V0.1.0-Preview-macOS-Linux-Green-Portable.zip](https://github.com/jugu513/beifeng-reader/releases/latest/download/V0.1.0-Preview-macOS-Linux-Green-Portable.zip)（绿色免安装版），解压后 `chmod +x 启动北风.sh && ./启动北风.sh`。零依赖，只用系统自带 python3 |
-| 想直接下载成品 | [V0.1.0-Preview.html](https://github.com/jugu513/beifeng-reader/releases/latest/download/V0.1.0-Preview.html)（浏览器直接打开）或 [V0.1.0-Preview-Windows-Green-Portable.zip](https://github.com/jugu513/beifeng-reader/releases/latest/download/V0.1.0-Preview-Windows-Green-Portable.zip)（Windows 绿色免安装包，含自带运行时） |
+| Windows 绿版（推荐） | 双击 `一键启动北风.bat`。包内自带运行时，不依赖电脑是否装过 Python 或 Node；它会解除下载标记、启动本机服务、打开网页并开启转发器。之后在「设置 → 本机服务」里开关转发器、查看状态、打开数据目录 |
+| 只要单文件 | 双击 `北风V0.1.0-Preview.html`，浏览器直接打开。数据存在浏览器里，界面会提示存储边界 |
+| 电脑已有 Python 或 Node | 双击 `启动北风.bat`，自动选择系统 Python、Node 或 Windows 自带方式，功能与绿色版一致 |
+| Windows 原生桌面版 | [桌面绿色免安装版](https://github.com/jugu513/beifeng-reader/releases/latest/download/V0.1.0-Preview-Windows-Desktop-Portable.zip)解压后双击 `北风.exe`；或下载[桌面安装版](https://github.com/jugu513/beifeng-reader/releases/latest/download/V0.1.0-Preview-Windows-Desktop-Setup.exe)（装到 `%LOCALAPPDATA%\Programs\北风`，带卸载项） |
+| Windows 轻量安装版 | 下载 [V0.1.0-Preview-Windows-Setup.exe](https://github.com/jugu513/beifeng-reader/releases/latest/download/V0.1.0-Preview-Windows-Setup.exe)（装到 `%LOCALAPPDATA%\北风\`，带开始菜单与桌面图标，可卸载） |
+| macOS / Linux | 下载 [V0.1.0-Preview-macOS-Linux-Green-Portable.zip](https://github.com/jugu513/beifeng-reader/releases/latest/download/V0.1.0-Preview-macOS-Linux-Green-Portable.zip)，解压后 `chmod +x 启动北风.sh && ./启动北风.sh`。零依赖，只用系统自带 python3 |
+| 直接下载成品 | [V0.1.0-Preview.html](https://github.com/jugu513/beifeng-reader/releases/latest/download/V0.1.0-Preview.html)（浏览器直接打开）或 [V0.1.0-Preview-Windows-Green-Portable.zip](https://github.com/jugu513/beifeng-reader/releases/latest/download/V0.1.0-Preview-Windows-Green-Portable.zip)（Windows 绿色免安装包，含自带运行时） |
 | 绿色版想要桌面图标 | 双击 `创建桌面快捷方式.bat`，图标用旁边的 `北风.ico` |
-| 想让数据落到自己指定的文件夹 | 用强化版启动器打开后，到「设置 → 数据 → 存储位置」选一个根目录。数据会写进真实文件夹，可备份、可迁移 |
-| 启动出问题 | 双击最外层的 `诊断北风.bat`，它会检查端口、运行时、服务和日志，并给出处理指引 |
-| 确认文件没下载坏 | 双击 `校验文件.bat`，自动比对官方指纹 |
+| 指定数据目录 | 用启动器打开后，到「设置 → 数据 → 存储位置」选一个根目录。数据会写进真实文件夹，可备份、可迁移 |
+| 启动出问题 | 双击最外层的 `诊断北风.bat`，检查端口、运行时、服务和日志 |
+| 校验下载文件 | 双击 `校验文件.bat`，比对官方指纹 |
 | 在线直接用 | 打开 [GitHub Pages](https://jugu513.github.io/beifeng-reader/)，无需下载 |
 
-出问题时，可查看仓库里的 `docs/故障自愈与预案.md`。
+排查细节见 `docs/故障自愈与预案.md`。
 
 直接双击 HTML 也能读，但 `file://` 下所有本地网页共用同一个存储域，本机其它网页文件可能读到这些数据。用启动器打开可以把数据落到自己的目录，同时起一个只绑 `127.0.0.1` 的本地服务。
 
@@ -197,7 +197,7 @@ Windows 有原生桌面版和轻量启动器版两条线，按你在意的点挑
 
 ## 单文件的取舍
 
-单文件最省事：拷进 U 盘、放进网盘、发给别人，双击就能打开；不依赖 CDN 或外部服务。代价只是文件会变大（约 3.6 MB）。
+单文件省事，拷进 U 盘、放进网盘、发给别人都能直接双击打开，不依赖 CDN。代价是文件约 3.6 MB。
 
 <details>
 <summary>6 万行怎么维护（开发者向）</summary>
@@ -212,9 +212,9 @@ Windows 有原生桌面版和轻量启动器版两条线，按你在意的点挑
 
 ![设置外观](docs/screenshots/07-settings-appearance.webp)
 
-界面方案有两套，默认「经典」保持原样；想换口味可在「设置 → 外观 → 界面 → 界面方案」切到「刊 · GAZETTE」——一套印刷编辑风（顶部刊头、右缘停靠面板、衬线正文），功能与配色完全不变，随时可切回。两套界面并存于同一文件，切换即时生效、无需重启。
+界面方案有两套：默认「经典」，另一套「刊 · GAZETTE」是印刷编辑风（顶部刊头、右缘停靠面板、衬线正文）。在「设置 → 外观 → 界面 → 界面方案」切换，功能和配色不变，无需重启。
 
-**阅读器遥控器**：在阅读器点「更多 → 快捷设置」可召唤一个浮层，把排版、字号、配色和朗读常用项做成快捷入口。它就是设置的快捷方式——在遥控器里改，设置面板里的同一项同步跟着变（同一份数据），反过来也一致；只在阅读器里出现。设置面板的「阅读」区只留完整项备查，长尾收在「更多」里。
+**阅读器遥控器**：在阅读器点「更多 → 快捷设置」打开浮层，集中放排版、字号、配色和朗读常用项。它和设置面板读写同一份数据，改哪边都同步；只在阅读器里出现。
 
 **场景预设**：设置面板顶部的四个场景按钮已收成一个下拉（沉浸阅读 / 深夜护眼 / 纸感浅色 / 紧凑速读），选一个即套用一组排版配色。
 
@@ -249,7 +249,7 @@ Windows 有原生桌面版和轻量启动器版两条线，按你在意的点挑
 | ![扫码传书](docs/screenshots/14-transfer.webp) | ![配方库](docs/screenshots/15-recipes.webp) |
 
 - **读书卡片**：选中正文 → 工具栏「卡片」，或用划线条目上的「卡片」。竖版适合小红书，方版适合朋友圈，横版适合公众号与 PPT；页脚标注出处，图片只在本机生成。
-- **阅读报告 / 书单**：我的页统计面板底部入口，或命令面板搜「阅读报告」「书单」。报告从本机日账与标注汇总，没有记录时如实显示为空。点「生成 AI 寄语」可由内置免费模型补一句话，只发送阅读时长、天数、连读、划线与藏书数这几项统计，不含书名、正文与摘录；不点就是纯本地报告。
+- **阅读报告 / 书单**：我的页统计面板底部入口，或命令面板搜「阅读报告」「书单」。报告从本机日账与标注汇总，没有记录时显示为空。点「生成 AI 寄语」可由内置免费模型补一句话，只发送阅读时长、天数、连读、划线与藏书数这几项统计，不含书名、正文与摘录；不点就不联网。
 - **轻读包**：书架菜单 →「生成轻读包」，得到单个 HTML；对方双击打开时自动导入并合并同 id 书的划线与便签。`?clip=` 书签、Android 分享菜单也走同一条导入通道。
 - **扫码传书**：书架菜单 →「扫码传书到手机」。需要电脑用启动器打开（Node / Python 引擎），手机与电脑同一 Wi-Fi；链接 15 分钟过期，只读，不改变主服务的回环边界。系统防火墙拦截时可按面板提示改用轻读包。
 - **配方库**：设置 → 配方库，或命令面板搜「配方」。套用只改提示词与阅读偏好；导出的 `.bfrecipe.json` 可发给朋友导入。
@@ -290,9 +290,9 @@ dev/                      开发者区（源码与工具，使用者不用管）
 
 ## 怎么确认拿到的是完整程序
 
-最简单的方式是双击 `校验文件.bat`，它会自动比对官方指纹并给出结论。
+双击 `校验文件.bat` 会自动比对官方指纹。
 
-手动核对也可以：
+手动核对：
 
 ```bash
 md5sum 北风V0.1.0-Preview.html
@@ -335,7 +335,7 @@ node dev/tool/deploy.mjs     # 母本 → 其余三份（dev 根双生 + 仓库�
 
 ## 赞赏
 
-北风是免费的开源项目。如果它帮到了你，可以扫码请作者喝杯咖啡。完全自愿，不影响任何功能。
+北风免费、MIT 开源。想请作者喝杯咖啡可以扫码，不扫码不影响任何功能。
 
 ![微信收款码](docs/assets/收款码.png)
 
@@ -353,16 +353,16 @@ node dev/tool/deploy.mjs     # 母本 → 其余三份（dev 根双生 + 仓库�
 
 ## 反馈与已知问题
 
-第一次用最容易碰到的几件事，先在这里对一下：
+几个常被问到的点：
 
 - 双击 HTML 或在线版：数据只在这台设备的浏览器里，清缓存会丢；要稳就用启动器打开，数据会落到包旁的 `data/`。
 - 扫码传书：需要启动器起本机服务，且电脑手机在同一 Wi-Fi、防火墙放行入站；在线版没有这个入口，改用「生成轻读包」发给对方。
 - 在线语音 / 在线音色：需要自己配转发器和凭据，不配就走本机语音；免费问答档有服务商流控，介意可停用。
 - 书架书单：目前只导出长图，不能导入；把书交给别人请用轻读包或分享链接。
 
-遇到问题或想提建议，优先开 [GitHub Issue](https://github.com/jugu513/beifeng-reader/issues/new)，按下面三行填就够；不方便用 GitHub 就写信到 **bytelate@163.com**，程序里「我的 → 关于 → 联系作者」也能直接打开邮件。
+有问题开 [GitHub Issue](https://github.com/jugu513/beifeng-reader/issues/new)，或写信到 **bytelate@163.com**（程序里「我的 → 关于 → 联系作者」可直接打开邮件）。
 
-提 Issue 时请附上：
+附上这三项：
 
 1. 用的哪个包（单文件 / Windows 绿色版 / 安装版 / 在线版），系统与浏览器版本
 2. 复现步骤，或出问题的截图
@@ -376,4 +376,4 @@ MIT。做点什么都行，留个出处就好。
 
 See [README.en.md](README.en.md) for the English overview, download table and build notes.
 
-**Beifeng** is an offline-first reader shipped as one self-contained HTML file (~60k lines, 3.6 MB, no runtime dependencies). Download `北风V0.1.0-Preview.html` and open it; that is the whole program. A Windows native desktop installer (`V0.1.0-Preview-Windows-Desktop-Setup.exe`) wraps the identical page in a standalone Electron window; the lightweight launchers add a loopback-only local server, mirror data into `data/`, and provide a same-origin proxy for the built-in free model. Version 1.0 adds reading cards in three layouts, yearly/monthly reading reports, shelf-list posters, light-pack export, a 15-minute QR handoff to your phone, clip bookmarklet, Android share target, PWA offline support and a recipe library. No telemetry; question-answering sends only the excerpt you choose to the provider you configure. MIT licensed.
+**Beifeng** is an offline-first Chinese reader shipped as one self-contained HTML file (~60k lines, 3.6 MB, no runtime dependencies). Download `北风V0.1.0-Preview.html` and open it; that is the whole program. Two Windows desktop builds wrap the same file in a standalone Electron window: an installer (`V0.1.0-Preview-Windows-Desktop-Setup.exe`) and a portable zip (`V0.1.0-Preview-Windows-Desktop-Portable.zip`). The lightweight launchers add a loopback-only local server, mirror data into `data/`, and provide a same-origin proxy for the built-in free model. No telemetry; question-answering sends only the excerpt you choose to the provider you configure. MIT licensed.

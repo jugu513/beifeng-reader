@@ -5,7 +5,7 @@
         线上 V0.1.0-Preview-win.zip），发版时靠人记，就出现过漏传、传错。
      2. 线上名是给人看的，必须自带信息。曾经的 "-win.zip" 看不出是「绿色免安装」，
         不少人因此以为没有免安装版——所以线上名一律写成 <版本>-<端>-<形态>，
-        形态词用 Green-Portable（绿色免安装）/Setup（安装版）/Html（网页版）。
+        形态词用 Desktop（原生桌面）/Portable（绿色免安装）/Setup（安装版）/Html（网页版）。
      3. GitHub 的 Release 资源名不接受非 ASCII（中文名会被剥成 "-"），
         所以线上名一律 ASCII，中文说明放在 Release 正文与 README 表格里。
 
@@ -24,20 +24,27 @@ const DIST = path.join(REPO, 'dist');
 
 /* ── 清单本体 ─────────────────────────────────────────────
    file     ：本地产物（相对仓库根），打包脚本产出
-   asset    ：Release 上的资源名（ASCII，用户可见）
-   label    ：中文说明，写进 README 表格与 Release 正文
-   audience ：这包给谁 */
+    asset    ：Release 上的资源名（ASCII，用户可见）
+    label    ：中文说明，写进 README 表格与 Release 正文
+    audience ：这包给谁 */
 export const ASSETS = [
   {
     file: PKG + '.html',
     asset: VER_DISPLAY + '.html',
     label: '网页版：浏览器打开即用，数据存在浏览器里',
     audience: '只想读，不想装',
-  },  {
+  },
+  {
     file: 'dist/' + PKG + '-Desktop-Setup.exe',
     asset: VER_DISPLAY + '-Windows-Desktop-Setup.exe',
-    label: 'Windows 原生桌面版：独立 Electron 窗口，不依赖浏览器/Python/启动器；装到 %LOCALAPPDATA%\\Programs\\北风，数据独立留存',
-    audience: 'Windows，想要真正的桌面程序',
+    label: 'Windows 原生桌面安装版：独立 Electron 窗口，不依赖浏览器/Python/启动器；装到 %LOCALAPPDATA%\\Programs\\北风，数据独立留存',
+    audience: 'Windows，想要真正的桌面程序且要卸载项',
+  },
+  {
+    file: 'dist/' + PKG + '-Desktop-Portable.zip',
+    asset: VER_DISPLAY + '-Windows-Desktop-Portable.zip',
+    label: 'Windows 原生桌面绿色免安装版：解压双击 北风.exe，独立 Electron 窗口，不写注册表，数据落在 exe 旁的 data/',
+    audience: 'Windows，想要独立窗口又不想安装',
   },
   {
     file: 'dist/' + PKG + '-Setup.exe',

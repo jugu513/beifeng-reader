@@ -102,8 +102,8 @@ if (fs.existsSync(distDir)) {
   /* 资源名必须自带形态信息：曾经叫 "-win.zip"，用户看不出是绿色免安装，
      不少人因此以为没有免安装版。名字里必须出现形态词，判红。 */
   for (const a of userAssets) {
-    const shapeOk = /Green-Portable|Desktop|Setup|Http|Html/.test(a.asset);
-    if (!shapeOk) fail(`资源名「${a.asset}」没带形态词（Green-Portable / Desktop / Setup / Html）——用户看不出这是绿色免安装还是安装版`);
+    const shapeOk = /Green-Portable|Desktop|Portable|Setup|Http|Html/.test(a.asset);
+    if (!shapeOk) fail(`资源名「${a.asset}」没带形态词（Green-Portable / Desktop / Portable / Setup / Html）——用户看不出这是绿色免安装还是安装版`);
     else pass('资源名自带形态信息：' + a.asset);
   }
 }

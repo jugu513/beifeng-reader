@@ -1,10 +1,10 @@
 # Beifeng
 
-> **One HTML file is your whole library.**
+> Offline Chinese reader, shipped as one ~3.6 MB HTML file.
 
-An offline-first Chinese reader · single file / lightweight launcher / native Windows desktop app · no sign-up · works offline
+Single HTML / lightweight launcher / native Windows desktop app · no sign-up · works offline
 
-Beifeng (北风, "north wind") packs a bookshelf, reader, notes, read-aloud, reading cards, yearly reading reports and AI study tools into one ~3.6 MB HTML file — about 60k lines, zero runtime dependencies. Copy it to a USB stick, send it to a friend, double-click to read. Prefer a real desktop window? The Windows native installer embeds the identical page in an Electron app. No CDN, no external service. Books, progress, highlights and notes stay on your device by default; there is no built-in server address and no outbound path for your book text.
+Beifeng (北风, "north wind") puts a bookshelf, reader, notes, read-aloud, reading cards, yearly reading reports and AI study tools into one ~3.6 MB HTML file (about 60k lines, zero runtime dependencies). Copy it to a USB stick, send it to a friend, double-click to read. No CDN, no external service. Two Windows desktop builds wrap the same file in a standalone Electron window: an installer and a portable zip. Books, progress, highlights and notes stay on your device by default; there is no built-in server address and no outbound path for your book text.
 
 [中文说明](README.md) · [One-page intro](docs/landing/index.html) · [Live demo](https://jugu513.github.io/beifeng-reader/)
 
@@ -22,27 +22,27 @@ Select a sentence to render a cinnabar-sealed reading card locally; at year's en
 
 ## Quick start
 
-| How you want to use it | Link |
+| Way to open | Link |
 |---|---|
-| Try it without installing anything | [Open the web app](https://jugu513.github.io/beifeng-reader/) — on an empty shelf, click "先读示例书" (read the sample book) |
-| Windows, native desktop | [Download `V0.1.0-Preview-Windows-Desktop-Setup.exe`](https://github.com/jugu513/beifeng-reader/releases/latest/download/V0.1.0-Preview-Windows-Desktop-Setup.exe) — standalone Electron window, no browser needed (~81 MB) |
-| Windows, portable | [Download `V0.1.0-Preview-Windows-Green-Portable.zip`](https://github.com/jugu513/beifeng-reader/releases/latest/download/V0.1.0-Preview-Windows-Green-Portable.zip), unzip and double-click `一键启动北风.bat` — the bundled Python runtime is included |
-| Just the single file | [Download `北风V0.1.0-Preview.html`](https://github.com/jugu513/beifeng-reader/releases/latest/download/V0.1.0-Preview.html) (also published as `V0.1.0-Preview.html`), open it in any modern browser |
-| macOS / Linux | [Download `V0.1.0-Preview-macOS-Linux-Green-Portable.zip`](https://github.com/jugu513/beifeng-reader/releases/latest/download/V0.1.0-Preview-macOS-Linux-Green-Portable.zip), unzip, then `chmod +x 启动北风.sh && ./启动北风.sh` |
+| Web app | [Open it online](https://jugu513.github.io/beifeng-reader/); on an empty shelf, click "先读示例书" (read the sample book) |
+| Windows native desktop | [Portable zip](https://github.com/jugu513/beifeng-reader/releases/latest/download/V0.1.0-Preview-Windows-Desktop-Portable.zip), unzip and double-click `北风.exe` (~110 MB); or [installer](https://github.com/jugu513/beifeng-reader/releases/latest/download/V0.1.0-Preview-Windows-Desktop-Setup.exe) (~81 MB), standalone Electron window, no browser needed |
+| Windows lightweight portable | [`V0.1.0-Preview-Windows-Green-Portable.zip`](https://github.com/jugu513/beifeng-reader/releases/latest/download/V0.1.0-Preview-Windows-Green-Portable.zip), unzip and double-click `一键启动北风.bat` (bundled Python runtime, 12 MB) |
+| Single file | [`北风V0.1.0-Preview.html`](https://github.com/jugu513/beifeng-reader/releases/latest/download/V0.1.0-Preview.html) (also published as `V0.1.0-Preview.html`), open it in any modern browser |
+| macOS / Linux | [`V0.1.0-Preview-macOS-Linux-Green-Portable.zip`](https://github.com/jugu513/beifeng-reader/releases/latest/download/V0.1.0-Preview-macOS-Linux-Green-Portable.zip), unzip, then `chmod +x 启动北风.sh && ./启动北风.sh` |
 
 Drag a book onto the window to start reading. Select a sentence to highlight it, ask about it, or click "卡片" to render a reading card with the book title and a cinnabar seal.
 
-## Try it in three minutes
+## Quick check
 
-| Try | Steps | Expect |
+| Check | Steps | Result |
 |---|---|---|
-| Open & keep books | On the web app's empty shelf click "先读示例书", then drag in a local txt / epub | Reads fine, progress is remembered |
-| Reading card | Select a sentence, click "卡片" | Three layouts, save as PNG, all on-device |
-| Reading report | Footprints page → "生成阅读报告", switch to yearly / monthly | Local numbers rendered to an image; "生成 AI 寄语" is optional, skip it for a fully local report |
+| Open & keep books | On the web app's empty shelf click "先读示例书", then drag in a local txt / epub | Reads fine, progress saved locally |
+| Reading card | Select a sentence, click "卡片" | Three layouts, save as PNG, no network |
+| Reading report | Footprints page → "生成阅读报告", switch to yearly / monthly | Local numbers rendered to an image; "生成 AI 寄语" is optional, skip it to stay offline |
 | Read-aloud | Select a sentence, start reading | Local voice first; online voices need a forwarder and your own credentials |
-| QR handoff | Open via a launcher, click "扫码传书" in a book | Same Wi-Fi, phone scans to continue; link expires in 15 min. On the web app use "生成轻读包" instead |
+| QR handoff | Open via a launcher or desktop build, click "扫码传书" in a book | Same Wi-Fi, phone scans to continue; link expires in 15 min. On the web app use "生成轻读包" instead |
 
-For regular use, prefer a launcher: data is mirrored to `data/` beside the app and survives clearing browser storage.
+For regular use, prefer a launcher or the desktop build: data is mirrored to `data/` beside the app and survives clearing browser storage.
 
 ## What's new in V0.1.0-Preview
 
@@ -58,7 +58,7 @@ For regular use, prefer a launcher: data is mirrored to `data/` beside the app a
 
 ## How it compares
 
-Beifeng is not a replacement for these. It targets one case: nothing to install, a file you can hand to a friend, and data that stays yours.
+These tools cover different needs. Beifeng focuses on one thing: one file you can hand to a friend, with data kept locally.
 
 | | Beifeng | WeRead | Calibre | Koodo Reader |
 |---|---|---|---|---|
@@ -94,8 +94,9 @@ Beifeng is not a replacement for these. It targets one case: nothing to install,
 
 | Platform | Asset | Notes |
 |---|---|---|
-| Windows, native desktop | `V0.1.0-Preview-Windows-Desktop-Setup.exe` | Standalone Electron window; bundles Chromium (~81 MB), no browser or Python needed; data in `%LOCALAPPDATA%\北风` |
-| Windows (recommended, lightweight) | `V0.1.0-Preview-Windows-Green-Portable.zip` | Portable, bundled Python runtime, no registry writes (12 MB) |
+| Windows, native desktop portable | `V0.1.0-Preview-Windows-Desktop-Portable.zip` | Unzip and double-click `北风.exe`; bundles Chromium (~110 MB), no registry writes, data in `data/` beside the exe |
+| Windows, native desktop installer | `V0.1.0-Preview-Windows-Desktop-Setup.exe` | Standalone Electron window; bundles Chromium (~81 MB), no browser or Python needed; data in `%LOCALAPPDATA%\北风` |
+| Windows, lightweight portable (recommended) | `V0.1.0-Preview-Windows-Green-Portable.zip` | Portable, bundled Python runtime, no registry writes (12 MB) |
 | Windows | `V0.1.0-Preview-Windows-Setup.exe` | Lightweight launcher installer to `%LOCALAPPDATA%\北风\` (1 MB) |
 | macOS / Linux | `V0.1.0-Preview-macOS-Linux-Green-Portable.zip` | Portable, zero dependencies beyond system `python3` |
 | Any OS | `V0.1.0-Preview.html` | The single-file app; data stays in the browser |
@@ -140,7 +141,7 @@ node dev/tool/selfcheck.mjs  # rebuild + gates + full regression suite
 
 ## Feedback and known issues
 
-A few things that trip up first-time users:
+Common questions:
 
 - Double-clicking the HTML or using the web app: data lives only in that browser's storage, so clearing it loses books and notes. Use a launcher to mirror data into `data/` beside the app.
 - QR handoff: needs a launcher running the local service, both devices on the same Wi-Fi, and inbound connections allowed by the OS firewall. The web app has no QR handoff entry — use "生成轻读包" to send a book instead.

@@ -1,5 +1,13 @@
 # 变更记录
 
+## 文案去 AI 味与桌面绿色免安装版：V0.1.0-Preview（2026-12-28）
+
+- **文案**：`README.md` / `README.en.md` / `docs/landing/index.html` / `docs/launch/渠道稿.md` / `docs/launch/试用与反馈指南.md` / `docs/launch/发布清单.md` / `desktop/README.md` 去掉口号、三连排比、反转句式与代劳口吻（「一个 HTML 文件就是你的整个书房」「隐私不是口号，是架构」「按这条路线走，能快速确认…」「你想怎么用 / 点这里」等），改成事实陈述；落地页 meta、og:image 与下载按钮同步。成品 HTML 一字未动，md5 仍为 `7fb565478a2fb95c5bdac3f2210b4953`。
+- **Windows 原生桌面绿色免安装版**：`desktop/build.mjs` 在 NSIS 安装版之外新增 `dist/北风V0.1.0-Preview-Desktop-Portable.zip`（线上名 `V0.1.0-Preview-Windows-Desktop-Portable.zip`，约 110 MB），内容为 `win-unpacked` 原样套一层 `北风V0.1.0-Preview/`，解压双击 `北风.exe`；不放 `installed.flag`，内置服务据此判定为绿色版，数据落在 exe 旁 `data/`，不写注册表。
+- **`--skip-electron` 修复**：`fs.rmSync(REL)` 只在执行 `electron-builder` 前触发，保留已有 `win-unpacked` 时不再被清空。
+- **清单与文档**：`release-manifest.mjs`、`repo-boundary.mjs`、`dev/docs/资产边界.md`、`docs/launch/发布清单.md`、`desktop/README.md`、中英 README、落地页与渠道稿同步为 Windows 四种形态（桌面安装版 / 桌面免安装版 / 轻量绿色版 / 轻量安装版）。
+- **校验**：绿色包 `unzip -tqq` 通过；包内 `resources/app.asar` 的 `app/北风.html` 为 3691667 字节、MD5 `7fb565478a2fb95c5bdac3f2210b4953`，与 13 道签字闸一致。本地 `selfcheck --quick` 2468 pass / 0 fail · 148/148 套。收款码未动。
+
 ## Windows 原生桌面版与轻量版并存：V0.1.0-Preview（2026-12-28）
 
 - **资产口径**：版本号不变，成品 HTML 一字未动（md5 `7fb565478a2fb95c5bdac3f2210b4953`）。`latest` 恢复原来的 4 个轻量用户资产（1 MB / 12 MB / 1.2 MB / 3.6 MB）与 2 个源码包，另只保留 1 个 Windows 原生桌面安装包 `V0.1.0-Preview-Windows-Desktop-Setup.exe`（约 81 MB，名字带 `Desktop` 与轻量 `Windows-Setup.exe` 区分）；撤下 macOS/Linux 三个 Electron 大包。
