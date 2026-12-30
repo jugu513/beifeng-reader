@@ -128,7 +128,7 @@ BF.next = (function () {
     afterImport: function (bookId) {
       return act('立即阅读', function () { BF.app.openBook(bookId); });
     },
-    /* 备份完成 → 打开基地恢复点 */
+    /* 备份完成 → 统计与备份恢复点 */
     afterBackup: function () {
       return act('查看备份', function () { try { BF.base && BF.base.open && BF.base.open(); } catch (e) {} });
     },

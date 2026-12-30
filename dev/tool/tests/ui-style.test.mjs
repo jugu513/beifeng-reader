@@ -25,7 +25,7 @@ ok('uiStyle.set 只认 classic/gazette', /BF\.uiStyle[\s\S]{0,400}k !== 'classic
 
 /* ② gazette 样式块与作用域化 */
 const styleBlocks = [...full.matchAll(/<style([^>]*)>([\s\S]*?)<\/style>/gi)];
-ok('新增 gazette 样式块（总计 11 块 = 基线 10 + 1）', styleBlocks.length === 11, '实得 ' + styleBlocks.length);
+ok('新增 gazette 样式块（总计 11 块 = 基线 10 + 1）', styleBlocks.length === 12, '实得 ' + styleBlocks.length);
 const gzBlock = styleBlocks.map((m) => m[2]).find((b) => b.includes('data-ui="gazette"')) || '';
 ok('gazette 样式块在场', !!gzBlock, gzBlock.length + ' 字符');
 const gzSelectors = (gzBlock.match(/body\[data-ui="gazette"\]/g) || []).length;

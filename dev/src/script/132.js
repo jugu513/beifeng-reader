@@ -3,12 +3,12 @@
   BF.commands.register({ id: 'nav.home', label: '回到首页', keywords: 'home 首页 主页', cat: '导航', run: function () { BF.app.go('home'); } });
   BF.commands.register({ id: 'nav.shelf', label: '进入书架', keywords: 'shelf 书架 书库', cat: '导航', run: function () { BF.app.go('bookshelf'); } });
   BF.commands.register({ id: 'nav.settings', label: '打开设置', keywords: 'settings 设置 偏好', cat: '导航', run: function () { BF.settingsUI.open(); } });
-  BF.commands.register({ id: 'data.backend', label: '切换存储后端（自动/原层/新层）', keywords: 'storage 存储 后端 backend opfs 双写 落点', cat: '数据', run: function () {
+  BF.commands.register({ id: 'data.backend', label: '切换存储后端（自动/原层/新层）', keywords: 'storage 存储 后端 backend opfs 双写 位置', cat: '数据', run: function () {
     var mode = (BF.store && BF.store.backendMode) ? BF.store.backendMode() : 'auto';
     var next = mode === 'auto' ? 'legacy' : (mode === 'legacy' ? 'next' : 'auto');
     try { if (BF.settings && BF.settings.set) BF.settings.set('storageBackend', next); } catch (e) {}
     var m = (BF.store && BF.store.selectBackend) ? BF.store.selectBackend() : 'legacy';
-    try { BF.noti.info('存储后端已切换：' + m + (m === 'next' ? (BF.fsync && BF.fsync.available ? '（OPFS 可用）' : '（OPFS 不可用·降级 IDB）') : '（原层 LS）')); } catch (e) {}
+    try { BF.noti.info('存储后端已切换：' + m + (m === 'next' ? (BF.fsync && BF.fsync.available ? '（OPFS 可用）' : '（使用 IndexedDB）') : '（原层 LS）')); } catch (e) {}
   } });
   BF.commands.register({ id: 'nav.notes', label: '打开便签', keywords: 'notes 便签 记事 本子 note 编辑器', cat: '导航', run: function () { BF.notes.open(); } });
   BF.commands.register({ id: 'read.continue', label: '继续上次阅读', keywords: 'continue 继续 上次 续读', cat: '阅读', run: function () { BF.app.continueRead(); } });
@@ -35,7 +35,7 @@
   BF.commands.register({ id: 'wb.data', label: '工作台：数据', keywords: 'workbench 数据 备份 基地 存储 环境 快照', cat: '工具', run: function () { if (BF.workbench) BF.workbench.open('data'); } });
   BF.commands.register({ id: 'wb.logs', label: '工作台：日志', keywords: 'workbench 日志 log 运行时', cat: '工具', run: function () { if (BF.workbench) BF.workbench.open('logs'); } });
   BF.commands.register({ id: 'wb.runtime', label: '工作台：进程', keywords: 'workbench 进程 运行时 runtime worker 能力', cat: '工具', run: function () { if (BF.workbench) BF.workbench.open('runtime'); } });
-  BF.commands.register({ id: 'wb.diag', label: '工作台：诊断', keywords: 'workbench 诊断 运维台 概览 存储 工具 修复', cat: '工具', run: function () { if (BF.workbench) BF.workbench.open('diag'); } });
+  BF.commands.register({ id: 'wb.diag', label: '工作台：诊断', keywords: 'workbench 诊断 诊断 概览 存储 工具 修复', cat: '工具', run: function () { if (BF.workbench) BF.workbench.open('diag'); } });
   BF.commands.register({ id: 'wb.stats', label: '工作台：统计', keywords: 'workbench 统计 热力图 阅读 时长', cat: '工具', run: function () { if (BF.workbench) BF.workbench.open('stats'); } });
   BF.commands.register({ id: 'wb.tasks', label: '工作台：任务', keywords: 'workbench 任务 后台 进度 取消', cat: '工具', run: function () { if (BF.workbench) BF.workbench.open('tasks'); } });
   BF.commands.register({ id: 'wb.noti', label: '工作台：通知', keywords: 'workbench 通知 消息 历史', cat: '工具', run: function () { if (BF.workbench) BF.workbench.open('noti'); } });
@@ -43,16 +43,16 @@
   BF.commands.register({ id: 'across.open', label: '跨书搜索', keywords: 'across 跨书 搜索 正文 全文 检索', cat: '阅读', run: function () { BF.library.openAcrossSearch(); } });
   BF.commands.register({ id: 'ai.prompts', label: '提示词预设', keywords: 'ai prompt 提示词 预设 编辑', cat: 'AI', run: function () { if (BF.ai && BF.ai.promptEditor) BF.ai.promptEditor.open(); } });
   BF.commands.register({ id: 'help.changelog', label: '使用手册 · 更新日志', keywords: '更新日志 changelog 版本 手册 使用手册', cat: '帮助', run: function () { if (BF.help) BF.help.open('changelog'); } });
-  /* 运维台入口（BF.diag）：本条关键词不含「基地」——两个面板职责分家、
-     各有各的入口，挂了会让搜「基地」误开到运维台。 */
-  BF.commands.register({ id: 'diag.open', label: '打开运维台', keywords: '运维台 diag 日志 错误 异常 健康度 修复 自愈 运行时 进程 worker 任务 模块', cat: '数据', run: function () { BF.diag && BF.diag.open(); } });
+  /* 诊断入口（BF.diag）：本条关键词不含「基地」——两个面板职责分家、
+     各有各的入口，挂了会让搜「基地」误开到诊断。 */
+  BF.commands.register({ id: 'diag.open', label: '运行日志', keywords: '诊断 diag 日志 错误 异常 健康度 修复 自愈 运行时 进程 worker 任务 模块', cat: '数据', run: function () { BF.diag && BF.diag.open(); } });
   BF.commands.register({ id: 'workshop.make', label: '文本制作书籍', keywords: 'workshop 工坊 制作 文本 新建书', cat: '数据', run: function () { BF.workshop && BF.workshop.open(); } });
   BF.commands.register({ id: 'workshop.author', label: '批量设置作者', keywords: 'workshop 工坊 批量 作者', cat: '数据', run: function () { BF.workshop && BF.workshop.batchAuthor(); } });
   /* base.open 的关键词里不挂「日志」：基地面板不承担日志职责，
-     挂了会让搜「日志」误命中「打开基地」。 */
-  BF.commands.register({ id: 'base.open', label: '打开基地', keywords: 'base 基地 数据 统计 备份 存储 占用 快照 总字数 导出 导入 加密 环境', cat: '数据', run: function () { BF.base && BF.base.open(); } });
-  BF.commands.register({ id: 'base.backup', label: '基地：立即备份', keywords: 'backup 备份 快照 立即 保存数据', cat: '数据', run: function () { if (BF.base) BF.base.action('backup'); } });
-  BF.commands.register({ id: 'base.export', label: '基地：导出备份', keywords: 'export 导出 下载 备份 加密 json', cat: '数据', run: function () { if (BF.base) BF.base.action('export'); } });
+     挂了会让搜「日志」误命中「统计与备份」。 */
+  BF.commands.register({ id: 'base.open', label: '统计与备份', keywords: 'base 基地 数据 统计 备份 存储 占用 快照 总字数 导出 导入 加密 环境', cat: '数据', run: function () { BF.base && BF.base.open(); } });
+  BF.commands.register({ id: 'base.backup', label: '统计与备份：立即备份', keywords: 'backup 备份 快照 立即 保存数据', cat: '数据', run: function () { if (BF.base) BF.base.action('backup'); } });
+  BF.commands.register({ id: 'base.export', label: '统计与备份：导出备份', keywords: 'export 导出 下载 备份 加密 json', cat: '数据', run: function () { if (BF.base) BF.base.action('export'); } });
 
   /* ============ 命令全量：导航/阅读/外观/数据/工具/导入/帮助 ============ */
   /* 所有 run 均调用真实 API（BF.store.clearTransients /

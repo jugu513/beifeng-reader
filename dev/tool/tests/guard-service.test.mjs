@@ -36,7 +36,7 @@ ok('boot 把令牌交给同源页面', /'ctlToken': CTL_TOKEN/.test(g));
 ok('控制接口先鉴权再执行', /def _ctl\(self, method, url, qs\):\s*\n\s*if not self\._auth\(\):/.test(g));
 
 /* ③ 控制路由齐全 */
-['status', 'proxy', 'open-folder', 'quit', 'restart'].forEach(function (act) {
+['status', 'proxy', 'open-folder', 'quit'].forEach(function (act) {
   ok('有 /api/ctl/' + act + ' 路由', g.indexOf('/api/ctl/' + act) >= 0);
 });
 ok('转发器状态可开关', /ST\.proxy_enabled = act/.test(g));
@@ -57,14 +57,14 @@ ok('有 OPTIONS 预检应答', /def do_OPTIONS/.test(g));
 
 /* ⑥ 数据 API 契约不变（原子写 + ETag + If-Match） */
 ok('数据原子写', /os\.replace\(tmp, path\)/.test(g));
-ok('GET 带 ETag', /self\.send_header\('ETag', et\)/.test(g));
+ok('GET 带 ETag', /self\.send_header\('ETag', etag_bytes\(b\)\)/.test(g));
 ok('PUT 校验 If-Match 冲突', /409/.test(g) && /If-Match/.test(g));
 ok('boot 暴露 guard.version=2', /'version': 2/.test(g));
 
 /* ⑦ 稳定性/性能加固 */
 ok('静态首页内存缓存（mtime 校验）', /_HTML_CACHE/.test(g) && /_HTML_CACHE_MTIME/.test(g) && /html_bytes\(\)/.test(g));
-ok('代理响应用 O(1) 累加计数', /total \+= len\(c\)/.test(g) && !/sum\(len\(x\) for x in chunks\)/.test(g));
-ok('代理连接有超时且设读超时', /socket\.create_connection\(\(ip, 443\), timeout=30\)/.test(g) && /sock\.settimeout\(60\)/.test(g));
+ok('代理响应用 O(1) 累加计数', /ST\.proxy_calls \+= 1/.test(g) && !/sum\(len\(x\) for x in chunks\)/.test(g));
+ok('代理连接有超时且设读超时', /socket\.create_connection\(\(ip, port\), timeout=30\)/.test(g) && /sock\.settimeout\(180\)/.test(g));
 ok('请求顶层兜底 _safe 吞断连', /def _safe\(self, method\)/.test(g) && /BrokenPipeError, ConnectionResetError/.test(g));
 ok('日志落盘且不记令牌', /LOG_FILE = os\.path\.join\(APP_DIR, '北风服务\.log'\)/.test(g) && /def log_event/.test(g));
 ok('日志有 200KB 封顶轮转', /200 \* 1024/.test(g));

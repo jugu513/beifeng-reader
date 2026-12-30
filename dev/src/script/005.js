@@ -101,7 +101,7 @@ BF.log = (function () {
    挂在应用启动里就晚了——IndexedDB 就绪与首次进页面都发生在那之前，
    总线对「没人听的事件」每次都要警告一句，冷启动日志里那两条「无监听」就是这么来的。
    消费内容：IDB 上下线 → 状态点 + 日志；页面切换 → 日志留痕。 */
-BF.bus.on(BF.EVENTS.IDB_UP, function () { try { BF.ui.setStatusDot(''); BF.log.info('IndexedDB 已就绪'); } catch (e) {} });
-BF.bus.on(BF.EVENTS.IDB_DOWN, function (err) { try { BF.ui.setStatusDot('warn'); BF.log.warn('IndexedDB 不可用：' + (err && err.message || err)); } catch (e) {} });
+BF.bus.on(BF.EVENTS.IDB_UP, function () { try { BF.ui.setStatusDot(''); BF.log.info('本地存储已就绪'); } catch (e) {} });
+BF.bus.on(BF.EVENTS.IDB_DOWN, function (err) { try { BF.ui.setStatusDot('warn'); BF.log.warn('本地存储不可用：' + (err && err.message || err)); } catch (e) {} });
 BF.bus.on(BF.EVENTS.STATE, function (s) { try { BF.log.info('页面切换：' + ((s && s.view) || (s && s.cur) || '?')); } catch (e) {} });
 

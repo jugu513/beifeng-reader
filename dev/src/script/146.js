@@ -1,4 +1,4 @@
-/* ================= 运维台 =================
+/* ================= 诊断 =================
    围绕「出问题时能查、能救」组织，复用既有设施：
      概览 —— 数据统计 + 健康度 + 异常快查
      日志 —— 搜索 / 级别筛选 / 折叠 / 最大化 / 清空
@@ -58,9 +58,9 @@ BF.diag = (function () {
   function dot(tone) { return '<span class="pane-dot' + (tone ? ' is-' + tone : '') + '"></span>'; }
 
   /* ============ 面板骨架 ============
-     运维台不自建浮窗——骨架与栏导航由
+     诊断不自建浮窗——骨架与栏导航由
      BF.workbench 提供（头部健康胶囊 / 版本胶囊随栏保留，
-     footer 的「数据修复」「打开基地」由工作台底栏以
+     footer 的「数据修复」「统计与备份」由工作台底栏以
      data-diag-t / data-diag-gobase 委托承担，图标经
      ICON_FIX / ICON_BASE 导出保持单源）。此处只保留
      「打开」语义：日志 / 进程直达工作台对应顶级栏，
@@ -71,7 +71,7 @@ BF.diag = (function () {
     if (S.tab === 'logs' || S.tab === 'runtime') BF.workbench.open(S.tab);
     else BF.workbench.open('diag');
   }
-  /* 入口是切换。运维台本身已是工作台的一栏，
+  /* 入口是切换。诊断本身已是工作台的一栏，
      关不关要看工作台正显示哪一栏 —— 判据用 workbench.toggle，不在这里另算一份。 */
   function toggle(tab) {
     const t = tab || S.tab;
@@ -109,14 +109,14 @@ BF.diag = (function () {
       card(d.perfS.mem || '—', '内存') +
       card(d.backups.length, '自动备份', d.backups.length ? null : 'warn') +
       '</div>';
-    h += '<div class="pane-hint">数据统计（书籍、字数、笔记等）在<b>基地</b>查看，两处不再各算一份。</div>';
+    h += '<div class="pane-hint">数据统计（书籍、字数、笔记等）在<b>统计与备份</b>查看。</div>';
 
     h += '<div class="pane-sec pane-sec-gap">进程守护' +
       '<span class="pane-sec__act"></span></div>';
     h += '<div class="pane-rows">' +
       '<div class="pane-row">' + dot(hzTone === 'bad' ? 'bad' : hzTone === 'warn' ? 'warn' : 'ok') +
-      '<span class="pane-row__k">健康度</span><span class="pane-row__v">10 分钟内 <b>' + (hz ? hz.count : 0) + '</b> 次异常（阈值 ' + (BF.err.HEALTH_RATE || 20) + '）</span>' +
-      '<span class="pane-card__v" style="font-size:13px;color:var(--' + (hzTone || 'text') + ')">' + esc(hzText) + '</span></div>' +
+      '<span class="pane-row__k">健康度</span><span class="pane-row__v">10 分钟内 <b>' + (hz ? hz.count : 0) + '</b> 次异常（上限 ' + (BF.err.HEALTH_RATE || 20) + '）</span>' +
+      '<span class="pane-card__v" style="font-size:var(--fs-sm);color:var(--' + (hzTone || 'text') + ')">' + esc(hzText) + '</span></div>' +
       '<div class="pane-row">' + dot((BF.err.count() || 0) > 0 ? 'warn' : 'ok') +
       '<span class="pane-row__k">已捕获</span><span class="pane-row__v">' + (BF.err.count ? BF.err.count() : 0) + ' 次异常' +
       (BF.err.lastHeal && BF.err.lastHeal() ? ' · 上次自愈 ' + hhmmss(BF.err.lastHeal()) : ' · 尚未触发自愈') + '</span></div>' +
@@ -134,7 +134,7 @@ BF.diag = (function () {
     h += d.errs.length
       ? '<div class="pane-rows">' + d.errs.map(function (r) {
           /* stack 进 title 悬浮提示——只存 message 时「undefined 的
-             属性」这类错在运维台里查不出出处，悬停可见调用栈。 */
+             属性」这类错在诊断里查不出出处，悬停可见调用栈。 */
           return '<div class="pane-row">' + dot('bad') +
             '<span class="pane-row__k is-mono" style="width:auto;color:var(--text-weak)">' + hhmmss(r.t) + '</span>' +
             '<span class="pane-row__v is-mono" title="' + esc(r.ctx + (r.stack ? '\n' + r.stack : '')) + '">' + esc(r.msg) + '</span></div>';
@@ -203,7 +203,7 @@ BF.diag = (function () {
   function viewStorage() {
     const u = BF.store.usage();
     let h = '<div class="pane-sec">占用明细' +
-      '<span class="pane-sec__act"><button class="btn btn-xs" data-diag-gobase>在基地中管理</button></span></div>';
+      '<span class="pane-sec__act"><button class="btn btn-xs" data-diag-gobase>在统计与备份中管理</button></span></div>';
     /* 用户真正的问题是「哪一项占的」，总数回答不了 */
     let lsRows;
     if (u.failed) lsRows = '<div class="pane-empty">localStorage 不可读</div>';
@@ -213,9 +213,9 @@ BF.diag = (function () {
         '<span class="pane-row__v" style="flex:0 0 76px;text-align:right">' + fmtBytes(x.bytes) + '</span></div>';
     }).join('');
     h += '<div class="pane-rows"><div class="pane-row pane-row--head"><span class="pane-row__k">键</span><span class="pane-row__v" style="flex:0 0 76px;text-align:right">大小</span></div>' + lsRows + '</div>';
-    h += '<div class="pane-hint">已排除自动备份与运行日志（合计 ' + fmtBytes(u.skippedTotal) + '）。完整明细在基地。</div>';
+    h += '<div class="pane-hint">已排除自动备份与运行日志（合计 ' + fmtBytes(u.skippedTotal) + '）。完整明细在统计与备份。</div>';
 
-    h += '<div class="pane-sec pane-sec-gap">浏览器配额</div>';
+    h += '<div class="pane-sec pane-sec-gap">存储配额</div>';
     h += '<div class="pane-rows" id="diag-quota"><div class="pane-empty">读取中…</div></div>';
 
     h += '<div class="pane-sec pane-sec-gap">能力检测' +
@@ -233,20 +233,20 @@ BF.diag = (function () {
       '<span class="pane-row__k">运行健康</span>' +
       '<span class="pane-row__v u-weak" >近 ' + (_hz2 ? Math.round((_hz2.windowMs || 0) / 60000) : 0) + ' 分钟 ' +
       (_hz2 ? _hz2.count : 0) + ' 次异常</span>' +
-      '<span class="pane-card__v" style="font-size:13px;color:var(--' + _hzTone + ')">' + esc(_hzText) + '</span></div>' +
+      '<span class="pane-card__v" style="font-size:var(--fs-sm);color:var(--' + _hzTone + ')">' + esc(_hzText) + '</span></div>' +
       (caps.list.length ? caps.list.map(function (c) {
         return '<div class="pane-row">' + dot(c.ok ? 'ok' : 'warn') +
           '<span class="pane-row__k">' + esc(c.label) + '</span>' +
           '<span class="pane-row__v u-weak" >' + esc(c.detail || '') + '</span></div>';
       }).join('') : '<div class="pane-empty">探测失败</div>') + '</div>';
     h += '<div class="pane-hint">可用 ' + caps.ok + ' / ' + caps.total + ' 项。' +
-      (caps.degraded ? '标黄项在当前访问方式下不可用，通常有降级路径，不影响基本阅读。' : '全部可用。') + '</div>';
+      (caps.degraded ? '标黄项在当前访问方式下不可用，通常有替代方式，不影响基本阅读。' : '全部可用。') + '</div>';
 
     /* 自动备份的完整管理（恢复/删除/导出/导入）已独立到 BF.base。
        这里只留一个入口 + 份数提示，不重复渲染一套备份列表 ——
        两处各渲染一次意味着用户删了一份、另一处还显示着。 */
     h += '<div class="pane-sec pane-sec-gap">自动备份' +
-      '<span class="pane-sec__act"><button class="btn btn-xs" data-diag-gobase="backup">打开基地</button></span></div>';
+      '<span class="pane-sec__act"><button class="btn btn-xs" data-diag-gobase="backup">统计与备份</button></span></div>';
     const backups = BF.bk.list() || [];
     h += '<div class="pane-rows"><div class="pane-row">' +
       dot(backups.length ? 'ok' : 'warn') +
@@ -324,7 +324,7 @@ BF.diag = (function () {
        必须能真的关掉再对比。 */
     const perfOn = (BF.perf && BF.perf.isRunning) ? BF.perf.isRunning() : false;
     h += '<div class="pane-sec pane-sec-gap">性能采样' +
-      '<span class="pane-sec__act"><span style="font-size:11px;color:var(--' + (perfOn ? 'success-ink' : 'text-weak') + ')">' +
+      '<span class="pane-sec__act"><span style="font-size:var(--fs-2xs);color:var(--' + (perfOn ? 'success-ink' : 'text-weak') + ')">' +
       (perfOn ? '运行中' : '已停止') + '</span>' +
       '<button class="btn btn-xs" data-diag-perf="' + (perfOn ? 'stop' : 'start') + '">' +
       (perfOn ? '停止' : '启动') + '</button></span></div>';
@@ -381,7 +381,7 @@ BF.diag = (function () {
   }
 
   /* ============ 视图 5：工具 ============ */
-  /* 数据操作不在运维台与基地各放一份：同一颗按钮在两处说明不一样，
+  /* 数据操作不在诊断与基地各放一份：同一颗按钮在两处说明不一样，
      用户点了「导出」不知道会不会加密。数据操作 → 一律去基地。 */
   function viewTools() {
     let h = '<div class="pane-sec">进程操作</div>';
@@ -392,11 +392,11 @@ BF.diag = (function () {
       '<button class="btn btn-xs" data-diag-t="kill">重置</button></div>' +
       '<div class="pane-row">' + dot('ok') +
       '<span class="pane-row__k u-grow-auto" >数据修复</span>' +
-      '<span class="pane-row__v u-fixed-weak" >体检书籍元数据与阅读记录</span>' +
+      '<span class="pane-row__v u-fixed-weak" >检查书籍元数据与阅读记录</span>' +
       '<button class="btn btn-xs" data-diag-t="repair">执行</button></div>' +
       '</div>';
     h += '<div class="pane-hint">备份、导出、导入、清缓存与重置全部数据已收进<b>基地</b>，那里有完整列表与风险说明。' +
-      '<button class="btn btn-xs u-ml-6" data-diag-gobase >打开基地</button></div>';
+      '<button class="btn btn-xs u-ml-6" data-diag-gobase >统计与备份</button></div>';
 
     h += '<div class="pane-sec pane-sec-gap">导出诊断报告</div>';
     h += '<div class="pane-rows"><div class="pane-row" style="flex-wrap:wrap">' +
@@ -417,13 +417,13 @@ BF.diag = (function () {
           const changed = k._default && k.combo !== k._default;
           return '<div class="pane-row">' +
             '<span class="pane-row__k u-grow-auto" >' + esc(label) + '</span>' +
-            '<kbd style="font-family:var(--mono);font-size:11px;background:var(--bg-input);border:1px solid var(--border);border-radius:var(--r-xs);padding:1px 6px;color:var(--text)">' + esc((BF.hotkeys && BF.hotkeys.fmt) ? BF.hotkeys.fmt(k.combo) : k.combo) + '</kbd>' +
-            (changed ? '<span style="font-size:10px;color:var(--text-weak)">已改</span>' : '') +
+            '<kbd style="font-family:var(--mono);font-size:var(--fs-2xs);background:var(--bg-input);border:1px solid var(--border);border-radius:var(--r-xs);padding:1px 6px;color:var(--text)">' + esc((BF.hotkeys && BF.hotkeys.fmt) ? BF.hotkeys.fmt(k.combo) : k.combo) + '</kbd>' +
+            (changed ? '<span style="font-size:var(--fs-2xs);color:var(--text-weak)">已改</span>' : '') +
             '</div>';
         }).join('') + '</div>';
       const changedN = hks.filter(function (k) { return k._default && k.combo !== k._default; }).length;
       h += '<div class="pane-hint">共 ' + hks.length + ' 条' + (changedN ? '，其中 ' + changedN + ' 条已自定义' : '') + '。修改入口在设置 → 快捷键自定义。</div>';
-    } else h += '<div class="pane-empty">快捷键尚未绑定（启动时绑定，若为空请检查启动日志）</div>';
+    } else h += '<div class="pane-empty">快捷键未加载。</div>';
     return h;
   }
 
@@ -516,7 +516,7 @@ BF.diag = (function () {
         parts.push('书籍元数据：修复 ' + b.fixed + ' 本' + (b.dropped ? '，剔除 ' + b.dropped + ' 条异常' : ''));
         parts.push('阅读记录：清理 ' + dd.fixed + ' 条');
         if (q) parts.push('存储占用 ' + q.pct.toFixed(0) + '%');
-        BF.noti.success('体检完成 · ' + parts.join(' · '));
+        BF.noti.success('检查完成 · ' + parts.join(' · '));
       } else if (kind === 'kill') {
         if (!BF.workerPool || !BF.workerPool.available()) { BF.noti.info('当前环境无 Worker 池'); return; }
         BF.workerPool.killAll();
@@ -557,7 +557,7 @@ BF.diag = (function () {
 
   return { open: open, toggle: toggle, render: render, action: doAction, sub: function () { return _sub; }, ICON_FIX: ICON_FIX, ICON_BASE: ICON_BASE, TABS: TABS, state: S, paintHealth: paintHealth };
 })();
-/* 运维台交互：全部走事件委托，绑一次即可。
+/* 诊断交互：全部走事件委托，绑一次即可。
    注意日志搜索用 'input' 而非 'change' —— change 要失焦才触发，边打字边筛是基本需求。
    日志区/进程区会重渲染，绑在元素上会丢，所以放在 document 上按 closest 判定。 */
 (function () {
@@ -605,7 +605,7 @@ BF.diag = (function () {
       return;
     }
     if (t.closest('[data-diag-caps]') || t.closest('[data-diag-jobs]')) { BF.diag.render(); return; }
-    /* 中止任务：运维台进程页的「中止」按钮 */
+    /* 中止任务：诊断进程页的「中止」按钮 */
     const jab = t.closest('[data-diag-jobs-abort]');
     if (jab) {
       const id = parseInt(jab.dataset.diagJobsAbort, 10);

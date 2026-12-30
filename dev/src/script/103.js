@@ -40,7 +40,7 @@ BF.tts.init = function () {
 };
 BF.tts.updateTimerUI = function () {
   /* 必须回读 settings：硬编码「关」会把用户在设置面板/顶栏选的值在 TTS 就绪时抹掉。
-     轮9：'chapter' 档显示「读完本章」，与朗读条循环和章末 segEnd 同一口径。 */
+     轮9：'chapter' 档显示「读完本章」，与朗读条循环和章末 segEnd 同一规则。 */
   const el = document.getElementById('tts-timer');
   if (!el) return;
   const chapter = BF.settings.get('ttsSleepMode') === 'chapter';

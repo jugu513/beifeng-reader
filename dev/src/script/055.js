@@ -1,6 +1,6 @@
 /* ================= L8. 导入进度 UI =================
    openImport/closeImport 是导入链路的天然生命周期边界（所有导入通道最终都会走到），
-   在这里挂 BF.jobs 打点，运维台「进程」页就能看到"正在导入"，无需改动 importFiles 主流程。 */
+   在这里挂 BF.jobs 打点，诊断「进程」页就能看到"正在导入"，无需改动 importFiles 主流程。 */
 let _importJobId = 0;
 /* 导入已用时间：给大文件等待一个「在动」的锚点。只写 aria-hidden 的 span，
    不进 import-text 的 aria-live，否则每秒读秒会把屏幕阅读器刷爆。

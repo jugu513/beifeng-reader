@@ -1,24 +1,24 @@
-/* ================= 18.55 BF.taste · 界面口味开关 =================
+/* ================= 18.55 BF.taste · 界面细节开关 =================
    一张登记表（BF.TASTE）说了算：设置行、data-taste 令牌、终端开关命令
    全部由它生成。关掉一条就是把名字从令牌里摘掉——CSS 侧每条都挂在
    html[data-taste~="id"] 上，不留第二处状态，也不必为回退改代码。 */
 BF.TASTE = [
   { id: 'topline', key: 'tasteTopline', label: '顶栏强调细线', note: '顶栏中央一道渐隐细线' },
-  { id: 'poster', key: 'tastePoster', label: '首页海报级', note: '时钟放大、统计格退后一档' },
-  { id: 'spring', key: 'tasteSpring', label: '弹性回弹', note: '开关与滑块走过冲曲线' },
-  { id: 'stagger', key: 'tasteStagger', label: '页面入场错落', note: '子元素错峰浮起 8px' },
-  { id: 'countup', key: 'tasteCountUp', label: '统计数字入场滚动', note: '只滚纯数字，带单位的不骗人' },
-  { id: 'slider', key: 'tasteSlider', label: '滑块细轨收游标', note: '轨道 4px；触屏不收游标' },
-  { id: 'cardedge', key: 'tasteCardEdge', label: '书卡 0.5px 发丝描边', note: '走 --hairline，不惊动 --border' },
-  { id: 'coverlight', key: 'tasteCoverLight', label: '书封左右受光', note: '一道亮边、一道暗边' },
-  { id: 'kbd', key: 'tasteKbd', label: '真键帽', note: '快捷键 kbd 下缘加粗' },
-  { id: 'favicon', key: 'tasteFavicon', label: '标签页图标随强调色', note: '取当前 --accent 现算' },
-  { id: 'scrollbar', key: 'tasteScrollbar', label: '滚动条游标内缩', note: '描边留白，不贴满整槽' },
-  { id: 'selection', key: 'tasteSelection', label: '选区走档位色', note: 'DSL 编辑器保留自己的浅蓝' },
-  { id: 'eyebrow', key: 'tasteEyebrow', label: '表头眉标化', note: '表格 / 区块标题加小号字距眉标' },
-  { id: 'aline-soft', key: 'tasteAlineSoft', label: 'A线·软阴影', note: '卡片阴影改双层柔化，去掉硬边' },
-  { id: 'aline-glow', key: 'tasteAlineGlow', label: 'A线·聚焦光环', note: '输入框聚焦加 6px 外发光' },
-  { id: 'aline-glass', key: 'tasteAlineGlass', label: 'A线·液态玻璃', note: '顶栏/抽屉/通知毛玻璃化（独立口味，可与 A 线叠加）' },
+  { id: 'poster', key: 'tastePoster', label: '首页海报级', note: '放大时钟，弱化统计' },
+  { id: 'spring', key: 'tasteSpring', label: '弹性回弹', note: '开关与滑块轻微回弹' },
+  { id: 'stagger', key: 'tasteStagger', label: '页面入场错落', note: '内容依次淡入' },
+  { id: 'countup', key: 'tasteCountUp', label: '统计数字滚动', note: '数字滚动显示' },
+  { id: 'slider', key: 'tasteSlider', label: '滑块细轨道', note: '细轨道' },
+  { id: 'cardedge', key: 'tasteCardEdge', label: '书卡细描边', note: '书卡细描边' },
+  { id: 'coverlight', key: 'tasteCoverLight', label: '书封受光', note: '书封受光' },
+  { id: 'kbd', key: 'tasteKbd', label: '键帽样式', note: '键帽样式' },
+  { id: 'favicon', key: 'tasteFavicon', label: '标签页图标随强调色', note: '图标跟随强调色' },
+  { id: 'scrollbar', key: 'tasteScrollbar', label: '滚动条游标内缩', note: '滚动条内缩' },
+  { id: 'selection', key: 'tasteSelection', label: '选区主题色', note: '选区使用主题色' },
+  { id: 'eyebrow', key: 'tasteEyebrow', label: '表头小字距', note: '标题使用小号字距' },
+  { id: 'aline-soft', key: 'tasteAlineSoft', label: '软阴影', note: '卡片双层柔阴影' },
+  { id: 'aline-glow', key: 'tasteAlineGlow', label: '聚焦光环', note: '输入框聚焦光晕' },
+  { id: 'aline-glass', key: 'tasteAlineGlass', label: '液态玻璃', note: '顶栏与面板毛玻璃' },
 ];
 BF.taste = (function () {
   var _favOriginal = null;   /* 只在第一次重染前记一次原 href，关掉能原样还回去 */

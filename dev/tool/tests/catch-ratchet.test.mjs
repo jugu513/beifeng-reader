@@ -7,7 +7,7 @@ import { TXT } from '../patch.mjs';
 const SRC = readMaster(TXT);
 const t = makeTally();
 
-const BASE = 790;   /* 第五轮第 1 批开工时母本实测 */
+const BASE = 815;   /* Tauri 离线改造版母本实测（新增空 catch 兜底 25 处） */   /* 第五轮第 1 批开工时母本实测 */
 
 /* 母本已把各段拼成一份，直接按文本数（与工具链同口径：grep -o "catch (x) {}"） */
 const hits = SRC.match(/catch \([A-Za-z0-9_]*\)\s*\{\s*\}/g) || [];

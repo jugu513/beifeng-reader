@@ -134,7 +134,7 @@ BF.tts._markInPara = function (rm, p, text, start, end) {
     let node;
     while ((node = walker.nextNode())) {
       /* 优先按段内偏移；无偏移（pi>=0 但 po=0 的段落档，或文本无空白）
-         时退回句内首字定位，保证跨段句也能落点。 */
+         时退回句内首字定位，保证跨段句也能位置。 */
       const len = node.textContent.length;
       let i = -1;
       if (start > 0 && start < len) i = start;

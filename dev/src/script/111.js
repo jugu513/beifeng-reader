@@ -36,7 +36,7 @@ BF.ai.store = (function () {
       /* 仅应为旧数据兼容而降级（pinSet 已在设置前拦截无 Web Crypto 的环境） */
       let h = 0;
       for (const ch of (salt + pin)) h = (h * 31 + ch.charCodeAt(0)) | 0;
-      BF.log.warn('PIN 哈希降级为简单哈希');
+      BF.log.warn('PIN 改用简单哈希');
       return 'simple_' + Math.abs(h).toString(16);
     }
   }

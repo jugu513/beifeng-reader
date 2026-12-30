@@ -119,11 +119,11 @@ BF.ai.promptEditor = (function () {
     var body = document.getElementById('ai-prompts-body');
     if (!body) return;
     body.innerHTML = BF.ai.promptKeys().map(function (k) {
-      return '<div class="u-mb-12" ><label style="display:block;font-size:12px;color:var(--text-dim);margin-bottom:4px">' + (LABELS[k] || k) + ' <code class="u-op-60" >' + k + '</code></label>' +
-        '<textarea data-prompt-key="' + k + '" class="input" style="width:100%;min-height:64px;font-size:12px;line-height:1.5">' + BF.dom.esc(BF.ai.prompts[k] || '') + '</textarea>' +
+      return '<div class="u-mb-12" ><label style="display:block;font-size:var(--fs-xs);color:var(--text-dim);margin-bottom:4px">' + (LABELS[k] || k) + ' <code class="u-op-60" >' + k + '</code></label>' +
+        '<textarea data-prompt-key="' + k + '" class="input" style="width:100%;min-height:64px;font-size:var(--fs-xs);line-height:1.5">' + BF.dom.esc(BF.ai.prompts[k] || '') + '</textarea>' +
         (BF.ai.prompts[k] !== BF.ai._promptDefaults[k] ? '<button class="btn btn-xs" data-prompt-reset="' + k + '" style="margin-top:4px">恢复此项默认</button>' : '') + '</div>';
     }).join('') +
-      '<p style="font-size:12px;color:var(--text-weak);line-height:1.6">提示词支持占位符：<code>{{book}}</code> 书名、<code>{{chapter}}</code> 章号、<code>{{level}}</code> 字数、<code>{{content}}</code> 选中/章节文本、<code>{{books}}</code> 已读书单。</p>';
+      '<p style="font-size:var(--fs-xs);color:var(--text-weak);line-height:1.6">提示词支持占位符：<code>{{book}}</code> 书名、<code>{{chapter}}</code> 章号、<code>{{level}}</code> 字数、<code>{{content}}</code> 选中/章节文本、<code>{{books}}</code> 已读书单。</p>';
     body.querySelectorAll('[data-prompt-reset]').forEach(function (btn) {
       btn.addEventListener('click', function () { BF.ai.resetPrompt(btn.getAttribute('data-prompt-reset')); render(); });
     });

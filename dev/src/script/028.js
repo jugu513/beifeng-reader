@@ -112,7 +112,7 @@ BF.notesTab = (function () {
       if (gg) {
         const it = _rows[Number(gg.getAttribute('data-note-goto'))];
         /* 跳转走「跨书标注」的同一份实现：开书 → 定位章 → 偏移定位，
-           这里再写第二份就会和面板的落点慢慢分叉。 */
+           这里再写第二份就会和面板的位置慢慢分叉。 */
         if (it && BF.annAcross && BF.annAcross.goto) {
           try { BF.annAcross.goto(it); } catch (ex) { BF.err && BF.err.report('notesTab.goto', ex); }
         }

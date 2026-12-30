@@ -176,7 +176,7 @@ t.check('缺 DecompressionStream 时明确报当前浏览器不支持', /当前�
 ctx.DecompressionStream = function () { throw new TypeError('unsupported format'); };
 unsupported = '';
 try { await epub._inflateRaw(new Uint8Array([1, 2, 3])); } catch (e) { unsupported = e.message; }
-t.check('不支持 deflate-raw 时明确报当前浏览器不支持', /当前浏览器不支持/.test(unsupported) && /deflate-raw/.test(unsupported), unsupported);
+t.check('不支持 deflate-raw 时明确报当前浏览器不支持', /当前浏览器不支持/.test(unsupported) && /解压能力/.test(unsupported), unsupported);
 ctx.DecompressionStream = savedDS;
 
 process.exit(t.report('EPUB 导入') ? 0 : 1);

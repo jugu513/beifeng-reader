@@ -143,7 +143,7 @@ BF.shelf = (function () {
   function purgeBook(bookId) {
     return writeItems(function (m) { delete m[String(bookId)]; });
   }
-  /* 启动自检（只告警不删，与标注侧同一口径）：引用了已不存在的组/书 */
+  /* 启动自检（只告警不删，与标注侧同一规则）：引用了已不存在的组/书 */
   function audit() {
     const valid = new Set(groups().map(function (g) { return g.id; }));
     const m = items();
@@ -151,7 +151,7 @@ BF.shelf = (function () {
     /* 「有这本书」要算上回收站：移入回收站的书只是离开书架，归属照旧保留，
        还原后仍在原组里。不把回收站并进来，每次自检都会把正常暂存的书报成
        「无此书的归属」，用户被告知有一处无效归属而实际正常。
-       与 BF.heal.repairOrphans 同一口径。 */
+       与 BF.heal.repairOrphans 同一规则。 */
     const known = new Set((BF.store.lsGetArray(BF.store.K.BOOKS_META, []) || []).map(function (b) { return b && b.id; }));
     (BF.store.lsGetArray(BF.store.K.TRASH, []) || []).forEach(function (t) {
       /* 回收站一条是 { meta: {...}, deletedAt } —— 书 id 在 meta.id 里，不在顶层 */
@@ -328,7 +328,7 @@ BF.library.shelfVisible = function () {
     books = books.filter(b => b && Array.isArray(_gm[String(b.id)]) && _gm[String(b.id)].indexOf(BF.library.__groupFilter) >= 0);
   }
   /* 阅读状态筛选（轮14）：复用 shelfState 三态判定，判据只此一处。
-     all（默认）早退零开销；取记录走 recFor 的同一口径，卡面徽章与筛选永远一致。 */
+     all（默认）早退零开销；取记录走 recFor 的同一规则，卡面徽章与筛选永远一致。 */
   const _sf = BF.library.__stateFilter;
   if (_sf && _sf !== 'all' && typeof BF.library.shelfState === 'function') {
     books = books.filter(function (b) {

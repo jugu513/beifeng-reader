@@ -630,8 +630,8 @@ BF.tts.edge = (function () {
   }
   async function synthesize(text, voiceId, opts) {
     if (!canUse()) throw BF.tts.stab.mkErr('F', 'EdgeTTS 需要 Edge 浏览器');
-    /* 在线通道被真用过一次 —— 体检模块的首探资格以此为准（见 BF.tts.health）。
-       放在这里而不是播放层，是因为选区朗读、预合成和体检探针都从这里走。 */
+    /* 在线通道被真用过一次 —— 检查模块的首探资格以此为准（见 BF.tts.health）。
+       放在这里而不是播放层，是因为选区朗读、预合成和检查探针都从这里走。 */
     try { if (BF.tts.health) BF.tts.health.noteOnlineAttempt(); } catch (e) {}
     try {
       return await _synthesizeOnce(text, voiceId, opts);

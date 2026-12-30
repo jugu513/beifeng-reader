@@ -2,7 +2,7 @@
 BF.noise = (function () {
   /* 外链音源（actions.google.com/sounds）有 403 失效风险，默认走本地合成
      （AudioContext 生成白/粉/棕噪音，零网络依赖），
-     外链保留为可选「高质量音源」开关（设置 noiseUseRemote），失败自动降级本地。
+     外链保留为可选「高质量音源」开关（设置 noiseUseRemote），失败自动切换本地。
      API：toggle / stopAll / setVolume / active / stop。
      起播/停止/调音量全部 GainNode 线性渐变（淡入 0.35s / 淡出 0.25s /
      微调 0.08s）——阶跃赋值会产生可闻爆音与滑块拉链噪声。 */
@@ -121,7 +121,7 @@ BF.noise = (function () {
       if (_playing.get(id) !== ticket) return;
       _playing.delete(id);
       BF.err.report('noise:' + id + ':remote', e);
-      BF.log.warn('白噪音外链失败，已降级本地合成：' + s.id);
+      BF.log.warn('白噪音外链失败，已改用本地合成：' + s.id);
       BF.noti.warn('在线音源载入失败（超时或不可达），已改用本地合成');
       _playLocal(id, s);
     });

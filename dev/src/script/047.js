@@ -313,7 +313,7 @@ BF.library._askDup = function (name, dupBook) {
   return new Promise(function (res) {
     BF.ask.confirm({
       title: '已存在同名书籍',
-      body: '<div style="line-height:1.9;font-size:13px;color:var(--text-dim)">' +
+      body: '<div style="line-height:1.9;font-size:var(--fs-sm);color:var(--text-dim)">' +
         '书架已有《' + BF.dom.esc(name) + '》<br/>' +
         '导入时间：' + BF.dom.esc(dupBook.importedAt ? new Date(dupBook.importedAt).toLocaleString('zh-CN') : '未知时间') + ' · 章节数：' + (dupBook.totalChapters || 0) + '<br/><br/>' +
         '若这是修订版 / 精校版，可以选择「仍要导入」，将作为一本新书加入书架（不覆盖旧书）。</div>',

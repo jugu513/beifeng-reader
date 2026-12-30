@@ -2,11 +2,11 @@
 
 > 离线中文阅读器，成品是一个约 3.6 MB 的 HTML 文件。
 
-单文件 HTML / 轻量启动器 / Windows 原生桌面版 · 不注册 · 断网能读
+单文件 HTML / 轻量启动器 / Windows 原生桌面版（Tauri） · 不注册 · 断网能读
 
 [English](README.en.md) · [一页式介绍](docs/landing/index.html) · [在线试读](https://jugu513.github.io/beifeng-reader/)
 
-书架、阅读、笔记、听书、读书卡片、年度阅读报告和 AI 研读都在一个约 3.6 MB 的 HTML 文件里。拷进 U 盘、发到微信、双击打开就能读，不依赖外部服务。想要独立桌面窗口，可以用 Windows 原生桌面版（安装版或免安装版）。书、进度、划线和笔记默认只在本机；程序里没有内置服务器地址，正文没有外发路径。
+书架、阅读、笔记、听书、读书卡片、年度阅读报告和 AI 研读都在一个约 3.6 MB 的 HTML 文件里。拷进 U 盘、发到微信、双击打开就能读，不依赖外部服务。想要独立桌面窗口，可以用 Windows 原生桌面版（Tauri 绿色免安装，14 MB）。书、进度、划线和笔记默认只在本机；程序里没有内置服务器地址，正文没有外发路径。
 
 [![阅读器](docs/screenshots/01-reader.webp)](docs/screenshots/01-reader.webp)
 
@@ -31,7 +31,7 @@
 | 打开方式 | 下载 |
 |---|---|
 | 在线试用 | [打开在线版](https://jugu513.github.io/beifeng-reader/)，书架空时点「先读示例书」 |
-| Windows 原生桌面版 | [桌面安装版](https://github.com/jugu513/beifeng-reader/releases/latest/download/V0.1.0-Preview-Windows-Desktop-Setup.exe)，独立窗口，不靠浏览器，约 81 MB；[桌面绿色免安装版](https://github.com/jugu513/beifeng-reader/releases/latest/download/V0.1.0-Preview-Windows-Desktop-Portable.zip)，解压双击 `北风.exe`，约 110 MB |
+| Windows 原生桌面版 | [Tauri 绿色免安装版](https://github.com/jugu513/beifeng-reader/releases/latest/download/V0.1.0-Preview-Windows-Green-Portable-Tauri.zip)，解压双击 `北风.exe`，独立窗口，约 14 MB（需 WebView2） |
 | Windows 轻量版 | [绿色免安装版](https://github.com/jugu513/beifeng-reader/releases/latest/download/V0.1.0-Preview-Windows-Green-Portable.zip)，解压双击 `一键启动北风.bat`，12 MB |
 | 单文件 | [`北风V0.1.0-Preview.html`](https://github.com/jugu513/beifeng-reader/releases/latest/download/V0.1.0-Preview.html)，浏览器打开即用 |
 
@@ -113,14 +113,13 @@ Windows 有两条线：原生桌面版（自带浏览器引擎，独立窗口）
 
 | 系统 | 下载 | 体积 | 说明 |
 |---|---|---|---|
-| Windows，原生桌面免安装 | [V0.1.0-Preview-Windows-Desktop-Portable.zip](https://github.com/jugu513/beifeng-reader/releases/latest/download/V0.1.0-Preview-Windows-Desktop-Portable.zip) | 约 110 MB | 解压双击 `北风.exe`，独立窗口、不写注册表，数据落在 exe 旁的 `data/` |
-| Windows，原生桌面安装版 | [V0.1.0-Preview-Windows-Desktop-Setup.exe](https://github.com/jugu513/beifeng-reader/releases/latest/download/V0.1.0-Preview-Windows-Desktop-Setup.exe) | 81 MB | 装到 `%LOCALAPPDATA%\Programs\北风`，带卸载项，数据在 `%LOCALAPPDATA%\北风` |
+| Windows，原生桌面免安装（Tauri） | [V0.1.0-Preview-Windows-Green-Portable-Tauri.zip](https://github.com/jugu513/beifeng-reader/releases/latest/download/V0.1.0-Preview-Windows-Green-Portable-Tauri.zip) | 约 14 MB | 解压双击 `北风.exe`，独立窗口、不写注册表，数据落在 `data/`；需 WebView2 |
 | Windows，轻量绿色版（推荐） | [V0.1.0-Preview-Windows-Green-Portable.zip](https://github.com/jugu513/beifeng-reader/releases/latest/download/V0.1.0-Preview-Windows-Green-Portable.zip) | 12 MB | 免安装，解压双击 `一键启动北风.bat`，包内自带 Python 运行时 |
 | Windows，轻量安装版 | [V0.1.0-Preview-Windows-Setup.exe](https://github.com/jugu513/beifeng-reader/releases/latest/download/V0.1.0-Preview-Windows-Setup.exe) | 1 MB | 装到 `%LOCALAPPDATA%\北风\`，带开始菜单与桌面图标，可卸载 |
 | macOS / Linux | [V0.1.0-Preview-macOS-Linux-Green-Portable.zip](https://github.com/jugu513/beifeng-reader/releases/latest/download/V0.1.0-Preview-macOS-Linux-Green-Portable.zip) | 1.2 MB | 免安装，解压后 `chmod +x 启动北风.sh && ./启动北风.sh`，零依赖 |
 | 任意系统 | [V0.1.0-Preview.html](https://github.com/jugu513/beifeng-reader/releases/latest/download/V0.1.0-Preview.html) | 3.6 MB | 不装，浏览器打开即用，数据存在浏览器里 |
 
-名字里带 `Desktop` 的是原生桌面版，自带浏览器引擎，所以体积大，换来独立窗口与系统菜单；`Green-Portable` 是绿色免安装版，`Setup` 是安装版。几种 Windows 包内置的是同一份 `北风V0.1.0-Preview.html`，功能一致。原生桌面版目前只出 Windows。
+`Windows-Green-Portable-Tauri.zip` 是原生桌面版（Tauri + 系统 WebView2，独立窗口、约 14 MB）；`Green-Portable` 是轻量启动器绿色版，`Setup` 是安装版。几种 Windows 包内置的是同一份 `北风V0.1.0-Preview.html`，功能一致。原生桌面版目前只出 Windows。
 
 ## 快速开始
 
@@ -148,7 +147,7 @@ Windows 有两条线：原生桌面版（自带浏览器引擎，独立窗口）
 | Windows 绿版（推荐） | 双击 `一键启动北风.bat`。包内自带运行时，不依赖电脑是否装过 Python 或 Node；它会解除下载标记、启动本机服务、打开网页并开启转发器。之后在「设置 → 本机服务」里开关转发器、查看状态、打开数据目录 |
 | 只要单文件 | 双击 `北风V0.1.0-Preview.html`，浏览器直接打开。数据存在浏览器里，界面会提示存储边界 |
 | 电脑已有 Python 或 Node | 双击 `启动北风.bat`，自动选择系统 Python、Node 或 Windows 自带方式，功能与绿色版一致 |
-| Windows 原生桌面版 | [桌面绿色免安装版](https://github.com/jugu513/beifeng-reader/releases/latest/download/V0.1.0-Preview-Windows-Desktop-Portable.zip)解压后双击 `北风.exe`；或下载[桌面安装版](https://github.com/jugu513/beifeng-reader/releases/latest/download/V0.1.0-Preview-Windows-Desktop-Setup.exe)（装到 `%LOCALAPPDATA%\Programs\北风`，带卸载项） |
+| Windows 原生桌面版 | 下载 [Tauri 绿色免安装版](https://github.com/jugu513/beifeng-reader/releases/latest/download/V0.1.0-Preview-Windows-Green-Portable-Tauri.zip)，解压后双击 `北风.exe`（需 WebView2） |
 | Windows 轻量安装版 | 下载 [V0.1.0-Preview-Windows-Setup.exe](https://github.com/jugu513/beifeng-reader/releases/latest/download/V0.1.0-Preview-Windows-Setup.exe)（装到 `%LOCALAPPDATA%\北风\`，带开始菜单与桌面图标，可卸载） |
 | macOS / Linux | 下载 [V0.1.0-Preview-macOS-Linux-Green-Portable.zip](https://github.com/jugu513/beifeng-reader/releases/latest/download/V0.1.0-Preview-macOS-Linux-Green-Portable.zip)，解压后 `chmod +x 启动北风.sh && ./启动北风.sh`。零依赖，只用系统自带 python3 |
 | 直接下载成品 | [V0.1.0-Preview.html](https://github.com/jugu513/beifeng-reader/releases/latest/download/V0.1.0-Preview.html)（浏览器直接打开）或 [V0.1.0-Preview-Windows-Green-Portable.zip](https://github.com/jugu513/beifeng-reader/releases/latest/download/V0.1.0-Preview-Windows-Green-Portable.zip)（Windows 绿色免安装包，含自带运行时） |
@@ -296,9 +295,9 @@ dev/                      开发者区（源码与工具，使用者不用管）
 
 ```bash
 md5sum 北风V0.1.0-Preview.html
-# 期望：7fb565478a2fb95c5bdac3f2210b4953
+# 期望：6d34e6ca92efb5b372a5f195f6e21dea
 wc -lc 北风V0.1.0-Preview.html
-# 期望：60157 行 / 3691667 字节
+# 期望：60413 行 / 3704085 字节
 ```
 
 程序完整时，仓库根的 `北风V0.1.0-Preview.html` 与 `index.html` 字节完全相同；`dev/` 里的契约副本由 `selfcheck` 自动验证。

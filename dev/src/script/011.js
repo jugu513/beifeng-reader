@@ -1,5 +1,5 @@
 /* ================= 4e. BF.fsync · OPFS 文件系统抽象 =================
-   书籍正文与快照的落点。可用时提供文件级 mkdir/写读/删/改名，
+   书籍正文与快照的位置。可用时提供文件级 mkdir/写读/删/改名，
    且 stageWrite 实现「暂存→校验→原子改名激活」，为两阶段恢复打底。
    navigator.storage.getDirectory 不可用时 available=false，调用方回落 IDB/原层。 */
 BF.fsync = (function () {
@@ -162,7 +162,7 @@ BF.fsync = (function () {
   let _externalRoot = false;
 
   async function writeFile(path, data) {
-    if (!ok()) throw new Error('文件系统不可用（浏览器未开放 OPFS 持久化），已回退到 IndexedDB');
+    if (!ok()) throw new Error('文件存储不可用，已回退到本地存储');
     const i = path.lastIndexOf('/');
     const dir = i >= 0 ? await _dir(path.slice(0, i)) : root;
     const name = i >= 0 ? path.slice(i + 1) : path;
@@ -172,7 +172,7 @@ BF.fsync = (function () {
     return true;
   }
   async function readFile(path) {
-    if (!ok()) throw new Error('文件系统不可用（浏览器未开放 OPFS 持久化），已回退到 IndexedDB');
+    if (!ok()) throw new Error('文件存储不可用，已回退到本地存储');
     const i = path.lastIndexOf('/');
     const dir = i >= 0 ? await _dir(path.slice(0, i)) : root;
     const name = i >= 0 ? path.slice(i + 1) : path;
@@ -181,7 +181,7 @@ BF.fsync = (function () {
     return await f.text();
   }
   async function remove(path) {
-    if (!ok()) throw new Error('文件系统不可用（浏览器未开放 OPFS 持久化），已回退到 IndexedDB');
+    if (!ok()) throw new Error('文件存储不可用，已回退到本地存储');
     const i = path.lastIndexOf('/');
     const dir = i >= 0 ? await _dir(path.slice(0, i)) : root;
     const name = i >= 0 ? path.slice(i + 1) : path;
@@ -189,7 +189,7 @@ BF.fsync = (function () {
     return true;
   }
   async function rename(src, dst) {
-    if (!ok()) throw new Error('文件系统不可用（浏览器未开放 OPFS 持久化），已回退到 IndexedDB');
+    if (!ok()) throw new Error('文件存储不可用，已回退到本地存储');
     const sDir = src.indexOf('/') >= 0 ? await _dir(src.slice(0, src.lastIndexOf('/'))) : root;
     const dDir = dst.indexOf('/') >= 0 ? await _dir(dst.slice(0, dst.lastIndexOf('/'))) : root;
     const sfh = await sDir.getFileHandle(src.slice(src.lastIndexOf('/') + 1));
@@ -203,7 +203,7 @@ BF.fsync = (function () {
   }
   /* 暂存写 + 校验 + 原子改名：写 <path>.staging → validate(tmp) → rename 覆盖 → 清旧暂存 */
   async function stageWrite(path, data, validate) {
-    if (!ok()) throw new Error('文件系统不可用（浏览器未开放 OPFS 持久化），已回退到 IndexedDB');
+    if (!ok()) throw new Error('文件存储不可用，已回退到本地存储');
     const tmp = path + '.staging';
     await writeFile(tmp, data);
     let okv = true;

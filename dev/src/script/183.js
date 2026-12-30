@@ -34,7 +34,7 @@ BF.pdf = {
     }
     try { new DecompressionStream('deflate'); }
     catch (e) {
-      throw new Error('当前浏览器不支持 PDF 所需的 deflate 解压；请升级 Chrome/Edge 103+、Firefox 113+ 或 Safari 16.4+ 后重试');
+      throw new Error('当前浏览器不支持 PDF 所需的解压能力，请升级浏览器后重试');
     }
   },
   _inflate: function (bytes) {

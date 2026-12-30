@@ -35,15 +35,9 @@ export const ASSETS = [
     audience: '只想读，不想装',
   },
   {
-    file: 'dist/' + PKG + '-Desktop-Setup.exe',
-    asset: VER_DISPLAY + '-Windows-Desktop-Setup.exe',
-    label: 'Windows 原生桌面安装版：独立 Electron 窗口，不依赖浏览器/Python/启动器；装到 %LOCALAPPDATA%\\Programs\\北风，数据独立留存',
-    audience: 'Windows，想要真正的桌面程序且要卸载项',
-  },
-  {
-    file: 'dist/' + PKG + '-Desktop-Portable.zip',
-    asset: VER_DISPLAY + '-Windows-Desktop-Portable.zip',
-    label: 'Windows 原生桌面绿色免安装版：解压双击 北风.exe，独立 Electron 窗口，不写注册表，数据落在 exe 旁的 data/',
+    file: 'dist/' + PKG + '-Desktop-Tauri.zip',
+    asset: VER_DISPLAY + '-Windows-Green-Portable-Tauri.zip',
+    label: 'Windows 原生桌面绿色免安装版（Tauri）：解压双击 北风.exe，独立窗口、不写注册表，数据落在 data/，约 14 MB（需 WebView2）',
     audience: 'Windows，想要独立窗口又不想安装',
   },
   {

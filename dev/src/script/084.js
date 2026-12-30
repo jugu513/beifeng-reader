@@ -19,7 +19,7 @@ BF.tts.state = {
   _autoTok: null,
   /* 显式状态机：idle→loading→playing→paused，失败进 error，停止回 idle。
      playing 布尔仍是既有调用面的真值（不另起炉灶）；phase 把这五个阶段说破，
-     转场单一写点 _setPhase，读侧（诊断 / 联动 / 运维台）按 phase 判，
+     转场单一写点 _setPhase，读侧（诊断 / 联动 / 诊断）按 phase 判，
      不再各自从布尔与引擎字段拼状态。 */
   phase: 'idle',
 };

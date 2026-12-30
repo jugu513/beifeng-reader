@@ -333,7 +333,7 @@ BF.mr.mount = function () {
       _track.setAttribute('aria-valuenow', String(Math.round(p * 100)));
     });
     /* 回到当前：拖动/点进度条预览过头后，一键回到上次保存的阅读点。
-       读 recFor+bookFrac 的同一口径，再 fracToPos 反查章内位置。 */
+       读 recFor+bookFrac 的同一规则，再 fracToPos 反查章内位置。 */
     const _back = document.getElementById('mr-prog-back');
     if (_back) _back.addEventListener('click', function () {
       const b = BF.reader.state && BF.reader.state.book;
@@ -396,7 +396,7 @@ BF.mr._renderRail = function () {
   };
   const B = [
     ['toc', '目录', I.toc],
-    ['ai', 'AI 研读中心', I.ai],
+    ['ai', 'AI 研读', I.ai],
     ['notes', '想法 / 笔记', I.notes],
     ['bookmarks', '书签', I.bookmarks],
     ['font', '字体', I.font],
@@ -476,7 +476,7 @@ BF.mr.openPanel = function () {
     { label: '阅读统计', icon: 'stats', run: function () { BF.wsUI.toggleStats(); } },
     { label: '通知中心', icon: 'noti', run: function () { BF.wsUI.openNotiCenter(); } },
     /* 工作台入口已移除（决定：取消壳、各归其位）；数据/诊断经设置与 DSL 可达。 */
-    { label: 'AI 研读中心', icon: 'ai', run: function () { BF.aiUI.toggle(); } },
+    { label: 'AI 研读', icon: 'ai', run: function () { BF.aiUI.toggle(); } },
     { label: '设置', icon: 'settings', run: function () { BF.settingsUI.toggle(); } }
   ];
   var nOpt = 0;

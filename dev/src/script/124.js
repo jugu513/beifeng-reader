@@ -7,7 +7,7 @@ BF.amb = (function () {
      （渐变滥用/霓虹/装饰动画均属禁区；薄雾是唯一保留的氛围层）。 */
   const KINDS = ['none', 'mist'];
   const LABEL = { none: '关闭', mist: '薄雾' };
-  let _degraded = false;   /* 因低帧率自动降级（用户可再手动改回来） */
+  let _degraded = false;   /* 因低帧率自动切换（用户可再手动改回来） */
   let _lowStreak = 0;
   let _recoverStreak = 0;  /* 降级后帧率恢复健康线的连续采样计数 */
 
@@ -20,7 +20,7 @@ BF.amb = (function () {
     if (kind() === 'none') return '';
     if (BF.settings.get('reduceMotion')) return '已在设置中开启「减少动效」';
     try { if (matchMedia('(prefers-reduced-motion: reduce)').matches) return '系统偏好要求减少动效'; } catch (e) {}
-    if (_degraded) return '帧率偏低，已自动降级';
+    if (_degraded) return '帧率偏低，已降低动效';
     /* 分页模式开着时不做背景动画：翻页本身要重排，再叠动画容易掉帧 */
     try { if (BF.reader && BF.reader.pageModeActive && BF.reader.pageModeActive()) return '分页模式下暂停（翻页需重排）'; } catch (e) {}
     return '';
@@ -47,10 +47,10 @@ BF.amb = (function () {
     const i = KINDS.indexOf(kind());
     set(KINDS[(i + 1) % KINDS.length]);
   }
-  /* 低帧自动降级：连续 3 次采样（每秒一次，间隔 BF.CONFIG.AMB_FPS_LOW 秒）低于阈值就关掉。
+  /* 低帧自动切换：连续 3 次采样（每秒一次，间隔 BF.CONFIG.AMB_FPS_LOW 秒）低于阈值就关掉。
      降级后帧率回到健康线（>= 阈值）连续 3 次采样即自动复原，解除 _degraded，
      让用户的原始选择重新生效——只降不升的话，背景动画一旦降级就永久关掉。
-     （「三档：关闭 / 仅氛围 / 跟随帧率」中，none=关闭、mist=仅氛围、本自动降级+复原=跟随帧率。） */
+     （「三档：关闭 / 仅氛围 / 跟随帧率」中，none=关闭、mist=仅氛围、本自动切换+复原=跟随帧率。） */
   function tick() {
     if (kind() === 'none') { _lowStreak = 0; _recoverStreak = 0; return; }
     const fps = (BF.perf && BF.perf.snapshot) ? (BF.perf.snapshot().fps || 0) : 0;

@@ -12,7 +12,7 @@ BF.library.RE_CHAPTER = /^[\s＊★✦◆■▍【〔\[]*(?:(?:[卷集部][0-9�
 BF.library.TITLEPAGE_MARKS = ['正文', '正文开始', '全文', '目录', '书名', '内容简介'];
 BF.library.isPseudoHead = function (title, bookTitle) {
   /* 归一化只剥行首 Markdown 标题记号与首尾空白（与 _buildChapters 里那处同一规则）：
-     目录/阅读器显示的是剥过的标题，而书名的来源可能是文件名，两边都要在同一口径上比对。
+     目录/阅读器显示的是剥过的标题，而书名的来源可能是文件名，两边都要在同一规则上比对。
      仍然只认字面、不认长度 —— 按长度判会把「第1章」这类正常首章吃掉（见上面注释）。 */
   const norm = function (s) { return String(s == null ? '' : s).replace(/^[#＃]{1,6}\s*/, '').trim(); };
   const t = norm(title);
@@ -548,7 +548,7 @@ BF.library.splitChapters = function (text) {
    供 getCurrentBounds / rebuildBookChapters / 手动微调 / AI 侧 _aiFullText 共用；
    getChapterTitles 不在此读：本串只含正文，标题行是调用方的事。 */
 /* OPFS 第三读层（readChapter / getChapterText 共用，单一实现）：
-   __putChapters 的 IDB 失败批次落点（写侧见该函数 putBatchLayers）。
+   __putChapters 的 IDB 失败批次位置（写侧见该函数 putBatchLayers）。
    IDB 与 LS 都没这一章时才来探——正常书两次未命中不会发生；
    部分批次失败的书（回执「已存 N 章、失败 M 章」里 OPFS 层接住的那部分）
    靠这里读出正文，不必重新导入。返回 {ok,text} 形状或 null（无记录）。 */
@@ -568,7 +568,7 @@ BF.library._readOpfsChapter = async function (bookId, idx) {
   return null;
 };
 /* 删掉整本书的 OPFS 分批正文（books/<id>/ 整个子树）。
-   「彻底删除」和「重新分章」都要调它：分批层是正文的第三个落点，
+   「彻底删除」和「重新分章」都要调它：分批层是正文的第三个位置，
    只清 IDB 与 LS 的话，失败批次留下的正文会永久留在磁盘上，
    而 BF.heal.repairOrphans 的孤儿清单来自 IDB 的 bk 索引 —— 纯 OPFS 的书
    在那里根本枚举不到，谁都不会来收。重新分章不调它，旧卷次正文就可能
@@ -641,7 +641,7 @@ BF.library._writeChapterBody = async function (book, chapters, opts) {
     BF.err.report('import.idb', e);
     book._lsFallback = true;
     if (!BF.library.__lsFallback(book.id, chapters)) failed = true;
-    else BF.noti.warn('IndexedDB 不可用，已回退本地存储');
+    else BF.noti.warn('浏览器存储不可用，已回退本地存储');
   }
   if (!failed && rc && rc.failed > 0) {
     BF.noti.warn('《' + BF.dom.esc(book.title) + '》已存 ' + rc.written + ' 章、失败 ' + rc.failed +
@@ -663,7 +663,7 @@ BF.library._commitBookToShelf = async function (book) {
 /* 正文一条没落进去的统一告警：三通道文案一致，入口不同只决定要不要先关遮罩。 */
 BF.library._bodyFailNotice = function (name) {
   BF.noti.error('《' + BF.dom.esc(name) + '》正文写入失败（存储不可用或空间不足），本书未加入书架。可释放空间后重试。',
-    { action: { label: '查看运维台', run: function () { try { if (BF.workbench && BF.workbench.open) BF.workbench.open('data'); } catch (e) { BF.err.report('import.bodyfail.toLog', e); } } } });
+    { action: { label: '查看诊断', run: function () { try { if (BF.workbench && BF.workbench.open) BF.workbench.open('data'); } catch (e) { BF.err.report('import.bodyfail.toLog', e); } } } });
 };
 BF.library._listOpfsBookIds = async function () {
   try {

@@ -57,11 +57,11 @@ ok('浏览器：focus 每 10 分钟补检', /now - _lastFocus > 600000/.test(src
 
 /* ⑥ 用户可见：设置面板 + 手动体检按钮 */
 ok('浏览器：注册到设置面板', /BF\.settingsUI\.register\('plans', 5\.6/.test(src));
-ok('浏览器：面板标题「自动预案」', /自动预案<\/h4>/.test(src));
-ok('浏览器：手动体检按钮', /data-plans-run/.test(src) && /立即体检一次/.test(src));
+ok('浏览器：面板标题「自动预案」', /自动维护<\/h4>/.test(src));
+ok('浏览器：手动体检按钮', /data-plans-run/.test(src) && /立即检查/.test(src));
 ok('浏览器：执行记录列表', /bf-plans-list/.test(src));
 ok('浏览器：如实标注执行环境', /r\.env === 'service' \? '本机 · ' :/.test(src));
-ok('浏览器：不谎报——非服务模式如实说明', /用「一键启动北风.bat」打开可启用本机服务巡检/.test(src));
+ok('浏览器：不谎报——非服务模式如实说明', /请用 北风\.exe 启动/.test(src));
 
 /* ⑦ 首次提示节流，不轰炸 */
 ok('浏览器：每类预案只提示一次', /_lastPrompt\[id\]/.test(src) && /if \(_lastPrompt\[id\]\) return/.test(src));
@@ -90,7 +90,7 @@ ok('朗读降级留痕有防御守卫', /if \(BF\.plans && BF\.plans\.note\)/.te
 /* ⑪ 顶栏常驻出口：后台跑着的东西按项目原则要有顶栏门 */
 const topSrc = fs.readFileSync(path.join(PUB, 'dev', 'src', 'script', '152.js'), 'utf8');
 ok('预案有顶栏常驻出口', /data-plans-chip/.test(topSrc) && /PLANS_HTML/.test(topSrc));
-ok('预案顶栏按钮有读屏名', /aria-label="打开自动预案"/.test(topSrc));
+ok('预案顶栏按钮有读屏名', /aria-label="打开自动维护"/.test(topSrc));
 ok('预案顶栏按钮无角标不打扰', !/plans-chip.*noti-bell__n/.test(topSrc));
 ok('预案顶栏插入在铃铛防重 return 之前', /data-plans-chip[\s\S]{0,400}if \(bar\.querySelector\('\[data-noti-bell\]'\)\) return/.test(topSrc));
 ok('点击直达预案面板', /BF\.settingsUI\.open\('plans'\)/.test(topSrc));

@@ -49,7 +49,7 @@ BF.workerPool = (function () {
       if (!p) return;
       delete _pending[d.id];
       /* 三处完成路径（onmessage / _rejectAll / 超时兜底）都必须 end 掉 jobId，
-         漏任何一处，运维台「进程」页就会留下一条永不消失的残留任务。 */
+         漏任何一处，诊断「进程」页就会留下一条永不消失的残留任务。 */
       if (p.jobId && BF.jobs && BF.jobs.end) { try { BF.jobs.end(p.jobId); } catch (e) {} }
       if (p.cancel) { try { p.cancel(); } catch (e) {} }
       if (d.ok) p.resolve(d.chapters !== undefined ? d.chapters : (d.hits !== undefined ? d.hits : d.result));
@@ -61,7 +61,7 @@ BF.workerPool = (function () {
       var _deadOp = null;
       for (var k in _pool) { if (_pool[k] && _pool[k].w === w) { _pool[k].dead = true; _pool[k].w = null; _deadOp = k; } }
       /* 只 reject 这个 Worker 自己的 op：池是按 op 分开的，一个 split Worker 崩了
-         不该把同时在跑的 compress / search 任务一起判死（与超时路径同一口径）。 */
+         不该把同时在跑的 compress / search 任务一起判死（与超时路径同一规则）。 */
       try { w.terminate(); } catch (_) {}
       if (_deadOp) _rejectAllOp(_deadOp, new Error('Worker 异常：' + msg + '（已重建，下次调用自动恢复）'));
       else _rejectAll(new Error('Worker 异常：' + msg + '（已重建，下次调用自动恢复）'));
@@ -103,14 +103,14 @@ BF.workerPool = (function () {
     }
     var cancelFn = null;
     /* 任务元数据：进 _pending 时记下 op/大小/开始时间，并登记到 BF.jobs，
-       运维台「进程」页据此显示"谁在跑、跑了多久"。
+       诊断「进程」页据此显示"谁在跑、跑了多久"。
        _pending 本身是闭包私有，外部拿不到这些细节。 */
     var m = meta || {};
     var jobId = 0;
     /* search op 不登记 BF.jobs：
        search 是高频短命任务（书内/跨书搜索每批 6 章就一次，毫秒级完成），
        登记会让顶栏任务 chip 频繁闪动（begin→end）。split/compress/decompress 仍登记
-       （真正会跑秒级以上的重任务，运维台需要可见）。超时/完成路径对 jobId=0 天然跳过。 */
+       （真正会跑秒级以上的重任务，诊断需要可见）。超时/完成路径对 jobId=0 天然跳过。 */
     if (BF.jobs && BF.jobs.begin && (m.op || '?') !== 'search') {
       try { jobId = BF.jobs.begin(m.op || 'worker', { kind: 'worker', detail: m.detail || '' }); } catch (e) {}
     }
@@ -164,7 +164,7 @@ BF.workerPool = (function () {
   function syncFallback(text, opts) { return BF.library.splitChapters(text); }
   function poolSize() { return Object.keys(_pool).length; }
   function pendingCount() { return Object.keys(_pending).length; }
-  /* 各 op 池的存活状态：运维台「进程」页要能区分"池已建但Worker 死了"和"池正常" */
+  /* 各 op 池的存活状态：诊断「进程」页要能区分"池已建但Worker 死了"和"池正常" */
   function poolStatus() {
     return POOL_OPS.map(function (op) {
       var slot = _pool[op];
@@ -210,7 +210,7 @@ BF.bk = (function () {
   /* ================= 备份加密（PBKDF2 + AES-GCM，Web Crypto） =================
      注意：Web Crypto 仅在安全上下文可用（https / localhost / file://）。
      file:// 与现代 Chromium 的 file:// 均可用；但通过普通 http:// 内网 IP 访问时
-     crypto.subtle 为 undefined —— 此时加密导出自动降级为明文并提示，导入拒绝解密。
+     crypto.subtle 为 undefined —— 此时加密导出自动切换为明文并提示，导入拒绝解密。
      isSecureCtx 供开机提示与设置页标注用（见下）。 */
   function _hasCrypto() { return !!(window.crypto && window.crypto.subtle); }
   function isSecureCtx() {
@@ -226,9 +226,9 @@ BF.bk = (function () {
        若 file:// 下仍无 subtle（极老内核），要给出明确降级说明而非空字符串。 */
     let reason = '';
     if (!has) {
-      if (proto === 'file:') reason = '当前以 file:// 打开，但浏览器未提供 Web Crypto（需较新内核），加密备份不可用，将降级为明文';
-      else if (isLocal) reason = '当前为本地访问（' + proto + '//' + host + '），但浏览器未提供 Web Crypto，加密备份不可用，将降级为明文';
-      else reason = '当前以 ' + proto + '//' + host + ' 访问，非安全上下文（需 https 或 localhost），加密备份不可用，将降级为明文';
+      if (proto === 'file:') reason = '当前以 file:// 打开，浏览器不支持加密备份，将导出为明文';
+      else if (isLocal) reason = '当前为本地访问（' + proto + '//' + host + '），浏览器不支持加密备份，将导出为明文';
+      else reason = '当前以 ' + proto + '//' + host + ' 访问，非安全上下文（需 https 或 localhost），加密备份不可用，将导出为明文';
     }
     return { has, proto, host, isLocal, encrypted: has, reason: reason };
   }
@@ -283,7 +283,7 @@ BF.bk = (function () {
   /* SHA-256 强校验（轮12）：FNV-1a 只检出意外损坏、不抗篡改；加密备份尤其该带一个
      可对外核对的强摘要。用 Web Crypto，file:// 下无 subtle 时返回 null 并保留旧 checksum
      路径（向后兼容：老备份只有 checksum，新备份两者都有）。摘要对 data 序列化串求值，
-     与 _ckSum 同一口径——恢复侧核对的是同一份数据。 */
+     与 _ckSum 同一规则——恢复侧核对的是同一份数据。 */
   async function _sha256(data) {
     if (!_hasCrypto()) return null;
     try {
@@ -387,7 +387,7 @@ BF.bk = (function () {
     if (BF.store.lsSet(AUTO_KEY, list)) { _dropFiles(_overflow); return list.length; }
     if (BF.store.lsSet(AUTO_KEY, list.slice(0, 2))) {
       _dropFiles(_overflow.concat(list.slice(2)));
-      BF.noti.error('自动备份失败：存储空间已满。已保留最近 2 份，请到「基地」清理空间或关闭自动备份');
+      BF.noti.error('自动备份失败：存储空间已满。已保留最近 2 份，请到「统计与备份」清理空间或关闭自动备份');
       return 0;
     }
     if (BF.store.lsSet(AUTO_KEY, [bk])) {
@@ -395,7 +395,7 @@ BF.bk = (function () {
       /* 降级成内联 [bk] 后，清单里已无 _wroteName 的入口；本次刚写进 OPFS 的
          .bfbak 就成了没有清单指向的孤儿，只增不减。这里一并回收。 */
       if (_wroteName && BF.snap) { try { BF.snap.remove('auto', 'full', _wroteName); } catch (e) { BF.err.report('bk.orphan.remove', e); } }
-      BF.noti.error('自动备份失败：存储空间已满。已保留最近 1 份，请到「基地」清理空间或关闭自动备份');
+      BF.noti.error('自动备份失败：存储空间已满。已保留最近 1 份，请到「统计与备份」清理空间或关闭自动备份');
       return 0;
     }
     /* 三处出口全写失败：本次 OPFS 快照同样没有清单入口，回收避免孤儿。 */
@@ -497,7 +497,7 @@ BF.bk = (function () {
         }).then(function (ok) { res(ok === true); }).catch(function () { res(false); });
       } catch (e) {
         /* 询问框架不可用时保守拒绝 */
-        BF.noti.error('备份缺少校验和，完整性自检未通过，已取消恢复');
+        BF.noti.error('备份缺少校验和，完整性校验未通过，已取消恢复');
         res(false);
       }
     });
@@ -659,7 +659,7 @@ BF.bk = (function () {
           const _mig = await _askMigrate(bk);
           if (!_mig) return false;
         } else {
-          BF.noti.error('备份缺少校验和，完整性自检未通过，已取消恢复');
+          BF.noti.error('备份缺少校验和，完整性校验未通过，已取消恢复');
           return false;
         }
       }
@@ -816,9 +816,9 @@ BF.bk = (function () {
     }
     return new Promise(function (res) {
       BF.modal.custom('导出备份',
-        '<div style="font-size:13px;line-height:1.7;color:var(--text-dim);margin-bottom:16px">' +
+        '<div style="font-size:var(--fs-sm);line-height:1.7;color:var(--text-dim);margin-bottom:16px">' +
         '是否使用<b>口令加密</b>导出？<br/>' +
-        '<span style="color:var(--text-weak);font-size:12px">加密后导入需输入同一口令；明文为可直接查看的 JSON。</span><br/>' +
+        '<span style="color:var(--text-weak);font-size:var(--fs-xs)">加密后导入需输入同一口令；明文为可直接查看的 JSON。</span><br/>' +
         '<span class="dlg-warn">⚠️ 口令一旦丢失将无法解密恢复备份，且无法重置，请务必牢记。</span>' +
         /* 默认剥离密钥；勾选后备份将包含 AI 密钥与 PIN（仅限迁移到新设备，请妥善保管） */
         '<label class="dlg-check" style="margin-top:10px;color:var(--text-dim)">' +
@@ -882,7 +882,7 @@ BF.bk = (function () {
     /* danger-3 的确认不能只写着「不可恢复」四个字，要附可核实的数据。
        全库重置是三项真不可逆里唯一该在问前把真实数量摆出来的（书架 / 划线 /
        书签 / 便签 / 生词 / 自动备份都是同步可取的 LS 键）。verify 取到即逐类
-       计数 + 「✓ 后果已按当前数据核实」；取不到（异常）自动降级为「未核实」，
+       计数 + 「✓ 后果已按当前数据核实」；取不到（异常）自动切换为「未核实」，
        绝不带着假设问。 */
     return BF.ask.confirm({
       title: '重置全部',

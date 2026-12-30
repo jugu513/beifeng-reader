@@ -21,15 +21,15 @@ BF.err = (function () {
       while (_win.length && now - _win[0] > HEALTH_WINDOW) _win.shift();
       if (_win.length > HEALTH_RATE && now - _lastHealthWarn > HEALTH_COOLDOWN) {
         _lastHealthWarn = now;
-        try { BF.log && BF.log.warn('错误健康度：10 分钟内 ' + _win.length + ' 次异常（最近：' + (ctx || '?') + '），请到「运维台」面板查看运行日志'); } catch (_) {}
+        try { BF.log && BF.log.warn('错误健康度：10 分钟内 ' + _win.length + ' 次异常（最近：' + (ctx || '?') + '），请到「诊断」面板查看运行日志'); } catch (_) {}
         /* 有通知系统才提示，避免开机阶段 BF.noti 未就绪时抛错。
-           通知带上跳转入口：只说「去运维台查看」而界面上没有门，用户等于无路可走
+           通知带上跳转入口：只说「去诊断查看」而界面上没有门，用户等于无路可走
            。 */
         try {
           if (BF.noti && BF.noti.warn) {
             /* BF.noti 的参数名是 opts.action（单数），不是 actions 数组 */
-            BF.noti.warn('检测到较多异常（10 分钟 ' + _win.length + ' 次），建议在「运维台」查看日志', {
-              action: { label: '打开运维台', run: function () { BF.diag && BF.diag.open(); } },
+            BF.noti.warn('检测到较多异常（10 分钟 ' + _win.length + ' 次），建议在「诊断」查看日志', {
+              action: { label: '运行日志', run: function () { BF.diag && BF.diag.open(); } },
             });
           }
         } catch (_) {}
@@ -69,7 +69,7 @@ BF.err = (function () {
       /* 带上 msg：缺的是哪个能力全在 msg 里（boot.must 那条），只拼 ctx 用户读不懂 */
       /* F-09：内部标识（ctx，如 heal.orphans.meta）只进日志，不进面向用户的 toast */
       BF.noti.warn('后台处理遇到问题' + (msg ? '：' + String(msg).slice(0, 60) : '') + '（已记入日志）', {
-        action: { label: '打开运维台', run: function () { try { if (BF.workbench && BF.workbench.open) BF.workbench.open('diag'); else if (BF.diag && BF.diag.open) BF.diag.open(); } catch (e) {} } },
+        action: { label: '运行日志', run: function () { try { if (BF.workbench && BF.workbench.open) BF.workbench.open('diag'); else if (BF.diag && BF.diag.open) BF.diag.open(); } catch (e) {} } },
       });
     } catch (_) {}
   }

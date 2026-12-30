@@ -73,6 +73,7 @@ BF.app.sel = (function () {
     tr.setAttribute('aria-haspopup', 'listbox');
     tr.setAttribute('aria-expanded', 'false');
     tr.setAttribute('tabindex', '0');
+    if (sel.getAttribute && sel.getAttribute('aria-describedby')) tr.setAttribute('aria-describedby', sel.getAttribute('aria-describedby'));
     if (sel.id && document.getElementById(sel.id + '-lb')) tr.setAttribute('aria-labelledby', sel.id + '-lb');
     else {
       const nm = accessibleName(sel);

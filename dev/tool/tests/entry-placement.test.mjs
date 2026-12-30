@@ -30,7 +30,7 @@ T('更多菜单 shelf 用 extImport 过滤', /BF\.settings\.get\('extImport'\)/.
 
 /* ── 设置开关本身 ── */
 T('设置数据区含 extImport 开关（默认显示）', /_sel\('extImport', \[\['true', '显示入口（默认）'\], \['false', '隐藏入口'\]\]\)/.test(SRC));
-T('开关文案说明「关闭只隐藏入口，功能可用」', /关闭只隐藏入口，功能始终可用/.test(SRC));
+T('开关文案说明「关闭只隐藏入口，功能可用」', /关掉只隐藏首页快捷格 \/ 导入卡 \/ 更多菜单三处入口，功能始终可用/.test(SRC));
 
 /* ── 功能本身不受影响：命令表仍注册两条通道 ── */
 T('命令表保留 import.clipboard', /id: 'import\.clipboard'/.test(SRC));

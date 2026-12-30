@@ -38,7 +38,7 @@
   d.onClick('[data-go-home]', function () { BF.app.go('home'); });
   d.onClick('[data-open-drawer]', function (e) {
     /* 「目录」按钮按**入口**定栏：抽屉上次停在搜索/书签栏时再点它，开的也必须是目录。
-       过去这里只调 toggleDrawer，落点是「上次停留的那一栏」——按钮名与结果不符。
+       过去这里只调 toggleDrawer，位置是「上次停留的那一栏」——按钮名与结果不符。
        已经在目标栏且抽屉开着时再点才收起（开/合的开关语义留给同一栏）。 */
     const tab = (e.target.closest('[data-open-drawer]').dataset.openDrawer || '').trim() || 'toc';
     if (BF.sheet.isOpen('drawer') && BF.appState.drawerTabName === tab) BF.reader.closeDrawer();
@@ -204,7 +204,7 @@
     /* 等切章真的落地再定位：gotoChapter 是 async（要读 IDB + 解压 + 渲染），
        原先固定等 60ms 就调 gotoCharOffset——大章/慢存储时 DOM 还是上一章，
        定位落在旧正文上等于没动，用户回到第一条命中才发现「点了没反应」。
-       与书签/生词「回到原文」同一口径（Promise.resolve 包一层，两处返回类型不一）。 */
+       与书签/生词「回到原文」同一规则（Promise.resolve 包一层，两处返回类型不一）。 */
     BF.app.openBook(id).then(function () {
       return Promise.resolve(BF.reader.gotoChapter(ch));
     }).then(function () {
@@ -216,7 +216,7 @@
     }).catch(function (err) { BF.err.report('across-goto', err); });
   });
   d.onChange('[data-sort-books]', function (e) {
-    /* 排序选择写进设置：刷新后还在，DSL 与运维台也能读到当前排法 */
+    /* 排序选择写进设置：刷新后还在，DSL 与诊断也能读到当前排法 */
     try { BF.settings.set('shelfSort', String((e.target && e.target.value) || 'recent')); } catch (err) {}
     BF.app.renderBookshelf();
   });
@@ -333,7 +333,7 @@
     const rect = bar.getBoundingClientRect();
     const pct = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
     const idx = Math.min(b.totalChapters - 1, Math.floor(pct * b.totalChapters));
-    /* 跳转前记下当前阅读点（与顶栏百分比同一口径），提示里的「回到原进度」直接用它回跳 */
+    /* 跳转前记下当前阅读点（与顶栏百分比同一规则），提示里的「回到原进度」直接用它回跳 */
     let before = null;
     try { before = BF.reader.fracToPos(b, BF.reader.bookFrac(b, BF.reader.recFor(b))); } catch (err) { BF.err.report('progress.jumpBefore', err); }
     BF.reader.gotoChapter(idx);
@@ -394,7 +394,7 @@
     const _jump = BF.reader.gotoChapter(ch);
     /* 等切章真的落地再定位，不拿 120ms 当「应该切完了」：
        大章的正文是异步读的，固定延时会先在高亮旧 DOM 上做一次无效定位，
-       表现是「点了原文，位置没动」。与搜索结果那条同一口径（Promise.resolve 包一层，
+       表现是「点了原文，位置没动」。与搜索结果那条同一规则（Promise.resolve 包一层，
        gotoChapter 各分支返回类型不一）。 */
     if (!isNaN(off) && BF.reader.gotoCharOffset) {
       Promise.resolve(_jump).then(function () { BF.reader.gotoCharOffset(off, { highlight: true }); });

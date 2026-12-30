@@ -1,6 +1,6 @@
 /* ================= 25. 启动 ================= */
 
-/* 首启引导：仅在 K.ONBOARDED 未置位时显示三步浮条；点「不再显示」置位后永不再现。
+/* 新手引导：仅在 K.ONBOARDED 未置位时显示三步浮条；点「不再显示」置位后永不再现。
    三步分别跳到导入 / 阅读排版设置 / 朗读设置入口；监听器用 onclick 属性挂（每次覆盖不叠加）。
    force=true 由「再看一次引导」传入：跳过「书架已有书」的自动收起判据。 */
 BF.app.maybeOnboard = function (force) {
@@ -41,7 +41,7 @@ BF.app.maybeOnboard = function (force) {
         if (k === 'import') { if (BF.library && BF.library.pickAndImport) BF.library.pickAndImport(); }
         /* 没有现成文件也能开始：直接导入内置公版古文示例书并开卷。 */
         else if (k === 'sample') { if (BF.library && BF.library.importSample) BF.act.run('导入示例书', function () { return BF.library.importSample(); }, { once: true }); }
-        /* 一个动作一个落点：排版步直达统一面板本身，不再落到「阅读」分区迷宫；
+        /* 一个动作一个位置：排版步直达统一面板本身，不再落到「阅读」分区迷宫；
            朗读步直接开始朗读当前书，无书则提示先导入（不跳设置页）。 */
         else if (k === 'layout') { if (BF.settingsUI && BF.settingsUI.open) BF.settingsUI.open('readPanel'); }
         else if (k === 'tts') {

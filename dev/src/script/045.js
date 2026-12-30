@@ -140,7 +140,7 @@ BF.library.rebuildBookChapters = async function (bookId, opts) {
      绝不能带着 null 往下走：下面会先删旧章再清第三层，null 会让「少一章就取消」的
      守卫被短路，用户点「重新分章」就永久丢整本正文。与「少一章就取消」同档 fail-closed。 */
   if (!_snap) {
-    const _e = new Error('分章前取快照失败，已取消操作（正文未被改动）：可先从运维台导出备份，关闭其他标签页后重试');
+    const _e = new Error('分章前取快照失败，已取消操作（正文未被改动）：可先从诊断导出备份，关闭其他标签页后重试');
     _e.userMessage = _e.message;
     throw _e;
   }
@@ -148,7 +148,7 @@ BF.library.rebuildBookChapters = async function (bookId, opts) {
      删掉第三层就无法原样回滚——宁可取消，也不能报「没有被改动」实则少章。 */
   if (_snap && _snap.recs.length < (b.totalChapters || 0)) {
     const _miss = (b.totalChapters || 0) - _snap.recs.length;
-    const _err = new Error('这本书有 ' + _miss + ' 章正文读不到，无法保证可回滚，已取消分章更新（正文未被改动）。可先从运维台导出备份，重新导入后再分章');
+    const _err = new Error('这本书有 ' + _miss + ' 章正文读不到，无法保证可回滚，已取消分章更新（正文未被改动）。可先从诊断导出备份，重新导入后再分章');
     _err.userMessage = _err.message;
     throw _err;
   }
@@ -168,7 +168,7 @@ BF.library.rebuildBookChapters = async function (bookId, opts) {
       } catch (e2) {
         BF.err.report('rebuild.rollback', e2);
         BF.noti.error('重建失败且回滚也失败：' + ((e && e.message) || e) + '。这本书的正文可能已不完整，可从备份恢复',
-          { action: { label: '查看运维台', run: function () { try { if (BF.workbench && BF.workbench.open) BF.workbench.open('data'); } catch (e3) { BF.err.report('rebuild.toLog', e3); } } } });
+          { action: { label: '查看诊断', run: function () { try { if (BF.workbench && BF.workbench.open) BF.workbench.open('data'); } catch (e3) { BF.err.report('rebuild.toLog', e3); } } } });
       }
     } else {
       BF.err.report('rebuild.noSnap', e);

@@ -184,7 +184,7 @@ const CAP_CHECK = (() => {
   const stale = /在线朗读语音(在 file:\/\/ 下)?用不了|在线语音在 file:\/\/ 下用不了/;
   if (stale.test(visible) || stale.test(readme)) fail.push('用户可见文案仍含「file:// 下语音用不了」旧说法');
   const fileLine = s035.split('\n').find((l) => l.includes('msg.push') && l.includes('file://'));
-  if (!fileLine || !/所选引擎/.test(fileLine) || !/退回浏览器本地语音/.test(fileLine)) fail.push('file:// 警告未按引擎分别说明 / 缺降级兜底');
+  if (!fileLine || !/所选引擎/.test(fileLine) || !/自动退回浏览器语音/.test(fileLine)) fail.push('file:// 警告未按引擎分别说明 / 缺降级兜底');
   return { ok: fail.length === 0, fail };
 })();
 

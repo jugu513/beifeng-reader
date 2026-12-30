@@ -62,7 +62,7 @@ BF.modal = (function () {
       const done = function () { if (settled) return; settled = true; _hide(); res(); };
       _show(
         '<h3 class="u-sub-16" >' + BF.dom.esc(title) + '</h3>' +
-        '<div style="font-size:13px;line-height:1.7;color:var(--text-dim);margin-bottom:16px">' + _body + '</div>' +
+        '<div style="font-size:var(--fs-sm);line-height:1.7;color:var(--text-dim);margin-bottom:16px">' + _body + '</div>' +
         '<div class="u-row-end-8" >' +
         '<button class="btn btn-sm primary" data-modal-ok>确定</button>' +
         '</div>',
@@ -416,26 +416,26 @@ BF.ask = (function () {
 
       var tierBadge = '';
       if (ctx.tier >= 2) {
-        tierBadge = '<div style="font-size:12px;color:var(--danger-ink);margin-bottom:8px">⚠ ' + TIER_LABEL[ctx.tier] + '操作（' + ctx.tier + ' 档）</div>';
+        tierBadge = '<div style="font-size:var(--fs-xs);color:var(--danger-ink);margin-bottom:8px">⚠ ' + TIER_LABEL[ctx.tier] + '操作（' + ctx.tier + ' 档）</div>';
       }
       var verifiedLine = ctx.verified
-        ? '<div style="font-size:12px;color:var(--success-ink);margin-top:8px">✓ 后果已按当前数据核实</div>'
-        : '<div style="font-size:12px;color:var(--warning-ink);margin-top:8px">⚠ ' +
+        ? '<div style="font-size:var(--fs-xs);color:var(--success-ink);margin-top:8px">✓ 后果已按当前数据核实</div>'
+        : '<div style="font-size:var(--fs-xs);color:var(--warning-ink);margin-top:8px">⚠ ' +
           (ctx.tpl.missing ? '未能核实实际影响（占位符显示为 ?）' : '本次询问未附可核实的数据') +
           '，请按最坏情况评估后再决定</div>';
 
       var html =
-        '<div style="font-size:13px;line-height:1.7;color:var(--text-dim);margin-bottom:12px">' +
+        '<div style="font-size:var(--fs-sm);line-height:1.7;color:var(--text-dim);margin-bottom:12px">' +
         tierBadge + ctx.tpl.html + verifiedLine + '</div>' +
         (ctx.requireY
-          ? '<div class="u-mb-12" ><label for="ask-y" style="display:block;font-size:12px;color:var(--text-weak);margin-bottom:6px">密钥级操作须人工确认：请输入 <b>y</b>：</label>' +
+          ? '<div class="u-mb-12" ><label for="ask-y" style="display:block;font-size:var(--fs-xs);color:var(--text-weak);margin-bottom:6px">密钥级操作须人工确认：请输入 <b>y</b>：</label>' +
             '<input class="input u-w-full" id="ask-y" data-ask-y type="text" inputmode="latin" autocomplete="off" spellcheck="false" placeholder="y" />' +
-            '<div style="font-size:11px;color:var(--text-weak);margin-top:4px">未输入 y 时确认按钮保持禁用，回车视为取消。</div></div>'
+            '<div style="font-size:var(--fs-2xs);color:var(--text-weak);margin-top:4px">未输入 y 时确认按钮保持禁用，回车视为取消。</div></div>'
           : '') +
         (ctx.tier <= 1
           ? '<label class="dlg-check" style="margin-bottom:12px;color:var(--text-weak)">' +
             '<input type="checkbox" data-ask-nomore/> 不再询问' +
-            '<select class="input" data-ask-scope style="width:auto;padding:2px 6px;font-size:12px">' +
+            '<select class="input" data-ask-scope style="width:auto;padding:2px 6px;font-size:var(--fs-xs)">' +
             '<option value="once">本次</option>' +
             '<option value="session"' + (ctx.scope === 'session' ? ' selected' : '') + '>本次会话</option>' +
             '<option value="forever"' + (ctx.scope === 'forever' ? ' selected' : '') + '>永久</option>' +

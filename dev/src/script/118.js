@@ -54,7 +54,7 @@ BF.ai._askEntry = function (bookId) {
 BF.ai._askSave = function (bookId, entry) {
   const all = BF.store.lsGet(BF.store.K.AI_ASK_SESSIONS, {}) || {};
   all[bookId || BF.appState.currentBookId] = entry;
-  /* 与同文件 L30218/L30229 同键写入同一口径：写失败必须留痕。
+  /* 与同文件 L30218/L30229 同键写入同一规则：写失败必须留痕。
      裸 lsSet 在配额/异常时会抛断调用或静默丢失，界面却以为会话已存，重开即空。 */
   try { BF.store.lsSet(BF.store.K.AI_ASK_SESSIONS, all); } catch (e) { BF.err.report('ai.session.save', e); }
 };

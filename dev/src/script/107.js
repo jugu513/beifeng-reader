@@ -3,13 +3,13 @@
    而那个字段全库没有任何读取点。部分服务商不回 CORS 头、预检直接被拦 ——
    这些从页面**结构性发不出去**，密钥填对也没用，而界面把它们统一写成「需加速」，
    用户照着换密钥换网络都修不好。内置的讯飞 lite 就属于这一类：curl 能直连，
-   但页面发出的请求会被 CORS 拦下，需经本机转发器（设置里一键导出、启动后填地址）。
+   但页面发出的请求会被 CORS 拦下，需经本机转发（设置里一键导出、启动后填地址）。
    所以结论必须是可验证的探测，而不是写死在名单里的一句人话。
    这里把这件事变成可验证的探测 + 一条可锁的路由开关：
    · 探测＝从页面发一次 OPTIONS。真请求（带 Authorization + JSON）本来就要先过预检，
      所以预检通不通与真请求通不通是同一条判据，不需要凭据也不发正文；
    · 结果只在内存：服务商的 CORS 配置会变，落盘就是把过期结论当事实；
-   · 传输档 auto/direct/proxy 由用户定，代理指本机转发器（源码在 BF.ai.PROXY_SRC_FN，可导出）。 */
+   · 传输档 auto/direct/proxy 由用户定，代理指本机转发（源码在 BF.ai.PROXY_SRC_FN，可导出）。 */
 BF.net = (function () {
   const TTL = 5 * 60000;
   const _state = {};   /* origin -> {direct:boolean, at:ms}（内存态） */
@@ -40,12 +40,12 @@ BF.net = (function () {
     if (!_loopback(base) && !_remoteOk(base)) {
       /* 显式 proxy 档不能静默改直连（用户会看到莫名其妙的跨域失败，以为转发器坏了） */
       if (mode() === 'proxy') {
-        try { BF.noti && BF.noti.warn('转发地址不是本机回环地址，且未允许远程转发，已中止本次请求（避免把密钥发往第三方）。请改成 127.0.0.1 / localhost，或到设置里开启「允许非本机 https 转发」。'); } catch (e) {}
-        throw new Error('转发地址必须是回环地址（127.0.0.1 / localhost）；远程转发需在设置里显式允许且使用 https');
+        try { BF.noti && BF.noti.warn('转发地址不是本机地址，且未允许远程转发，已中止本次请求（避免把密钥发往第三方）。请改成 127.0.0.1 / localhost，或到设置里开启「允许远程转发」。'); } catch (e) {}
+        throw new Error('转发地址必须是本机地址（127.0.0.1 / localhost）；远程转发需在设置里显式允许且使用 https');
       }
       if (!_nonLoopWarned) {
         _nonLoopWarned = true;
-        try { BF.log && BF.log.warn('转发地址不是回环地址，已按直连处理（避免把密钥发往第三方）：' + base); } catch (e) {}
+        try { BF.log && BF.log.warn('转发地址不是本机地址，已按直连处理（避免把密钥发往第三方）：' + base); } catch (e) {}
       }
       return url;
     }

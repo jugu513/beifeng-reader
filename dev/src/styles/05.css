@@ -28,7 +28,7 @@ body.bw {
 
 /* ---- 按钮：主 CTA 去光晕；危险钮加粗 ---- */
 body.bw .btn.primary, body.bw .btn.primary:hover { box-shadow: none; }
-body.bw .btn.danger { font-weight: 700; }
+body.bw .btn.danger { font-weight: 600; }
 
 /* ---- 书封：生成式彩封整体灰度 ---- */
 body.bw .cover { filter: grayscale(1) contrast(1.06); }
@@ -79,7 +79,7 @@ body.bw #page-reader[data-rf="paper"] .reader-main h2 { color: var(--text); }
 body.bw .dwb-hl { filter: grayscale(1); }
 
 /* ---- 排版微调 ---- */
-body.bw .section-title { font-size: 12px; font-weight: 600; letter-spacing: .12em; color: var(--text-weak); }
+body.bw .section-title { font-size: var(--fs-xs); font-weight: 600; letter-spacing: .12em; color: var(--text-weak); }
 body.bw .topbar .brand { letter-spacing: 4px; }
 body.bw kbd { box-shadow: none; background: var(--bg-input); border-color: var(--text-weak); }
 

@@ -140,7 +140,7 @@ BF.noti = (function () {
         /* 超上限摘卡必须同步删 _live 键（第24轮）：只从 DOM 移除时，
            去重表里残留一个 parentNode=null 的陈旧_card 引用。批量导出几十本
            会连续触发摘卡，_live 键只增不减，长期运行累积泄漏。
-           与 remove() 里的清理同一口径，条件也一致（只删指向自身的键）。 */
+           与 remove() 里的清理同一规则，条件也一致（只删指向自身的键）。 */
         if (oldest._key && _live[oldest._key] === oldest) delete _live[oldest._key];
         if (oldest._removeFn) oldest._removeFn = null;
         if (oldest.parentNode) oldest.parentNode.removeChild(oldest);

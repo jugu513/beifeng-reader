@@ -24,13 +24,13 @@ BF.aiUI = (function () {
        各面板不各自编写「创建元素 + pk-panel 骨架 +
        close 按钮接线」；close 按钮带 data-panel-close 走文档级委托，
        Esc/焦点由 BF.sheet 浮层栈统一提供。 */
-    const _p = BF._panel('ai-center', _assistant ? 'AI 助手' : 'AI 研读中心', {
+    const _p = BF._panel('ai-center', _assistant ? 'AI 助手' : 'AI 研读', {
       cls: 'dlg-shell', cssText: '--dlg-w:' + (_assistant ? 'min(1180px,96vw)' : 'min(760px,94vw)') + (_assistant ? ';--dlg-maxh:92vh' : ''),   /* 助手模式铺到 96vw/92vh，Agent 对话与工具回执放得下 */
       bodyId: 'ai-center-body',
       bodyCss: 'padding:var(--sp-4);flex:0 1 auto',
     });
     /* 面板是复用的：已存在时工厂不会重写标题与宽度，这里补一次，保证从「研读」切到「助手」标题跟着变 */
-    try { if (_p.title) _p.title.textContent = _assistant ? 'AI 助手' : 'AI 研读中心'; } catch (e) {}
+    try { if (_p.title) _p.title.textContent = _assistant ? 'AI 助手' : 'AI 研读'; } catch (e) {}
     try { if (_p.el) { _p.el.style.setProperty('--dlg-w', _assistant ? 'min(1180px,96vw)' : 'min(760px,94vw)'); _p.el.style.setProperty('--dlg-maxh', _assistant ? '92vh' : '84vh'); } } catch (e) {}
     BF.sheet.open('ai-center', { render: render });
   }
@@ -63,7 +63,7 @@ BF.aiUI = (function () {
       /* 头部：左边是"在哪本书里问"，右边四枚入口（Agent / 历史 / 任务 / 新建）；
          任务卡是菜单里的一层，点开才出现。 */
       '<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">' +
-        '<div style="flex:1;min-width:0;font-size:13px;color:var(--text-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' +
+        '<div style="flex:1;min-width:0;font-size:var(--fs-sm);color:var(--text-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' +
           (b ? '《' + BF.dom.esc(b.title) + '》' : '未打开书（部分功能需先打开书）') + '</div>' +
         (_assistant ? '<span class="bk-tag">AGENT</span>' : '<button class="btn btn-xs" data-ai-agent title="Agent 模式：可调用本地工具（按书检索、算位置等）">Agent</button>') +
         '<button class="btn btn-xs" data-ai-history aria-expanded="false" aria-controls="ai-history-wrap" title="历史对话">历史</button>' +
@@ -71,7 +71,7 @@ BF.aiUI = (function () {
         '<button class="btn btn-xs" data-ai-new title="开一段新对话">新建</button>' +
       '</div>' +
       /* 状态收成一行：模型 · 就绪/去填密钥 · 排队/熔断（只在这两个时候多说一句） */
-      '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:10px;font-size:12px;color:var(--text-weak)">' +
+      '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:10px;font-size:var(--fs-xs);color:var(--text-weak)">' +
         '<span>' + BF.dom.esc(_modelLabel()) + '</span>' +
         '<span>·</span>' +
         (keyOk
@@ -80,9 +80,9 @@ BF.aiUI = (function () {
         (BF.settings.get('aiLock') ? '<span>· 密保已启用</span>' : '') +
         (_cw > 0 || _gw.failCount() || _gw.queueLength() ? '<span>·</span><span>' + _gwHtml + '</span>' : '') +
         /* 成本估算（#151）：有回答过才出现（默认不占位），估算口径见 BF.ai.costLabel */
-        (BF.ai.costLabel() ? '<span>·</span><span title="按内置价格表估算，非账单值；累计仅本次会话口径">' + BF.dom.esc(BF.ai.costLabel()) + '</span>' : '') +
+        (BF.ai.costLabel() ? '<span>·</span><span title="按内置价格表估算，非账单值；仅统计本次会话">' + BF.dom.esc(BF.ai.costLabel()) + '</span>' : '') +
       '</div>' +
-      (_assistant ? '<div class="pane-hint">AI 助手可调用本地工具：按书检索、跳章、记笔记、改设置等；写入类操作会先确认。</div>' : '') +
+      (_assistant ? '<div class="pane-hint">可检索、跳章、记笔记、改设置；写入前会确认。</div>' : '') +
       /* Agent 运行状态条：跑的时候有呼吸点与扫光，跑完留一句"已完成 · 用时"再自己收起 */
       '<div id="ai-agent-strip" hidden></div>' +
       /* 历史对话：默认收起，点头部「历史」展开（一列会话，按最后活动排序） */
@@ -102,7 +102,7 @@ BF.aiUI = (function () {
       '<button class="btn btn-xs" data-ai-rerun style="display:none">重新生成</button></div>' +
       /* 输入区：多行、Enter 发送 / Shift+Enter 换行；「发送」与「停止」同一行 */
       '<div id="ai-ask-row" style="position:sticky;bottom:-4px;background:var(--bg-panel);padding:8px 0 2px;display:flex;gap:6px;align-items:flex-end;margin:6px 0 0">' +
-      '<textarea id="ai-ask-input" class="input" rows="2" placeholder="' + (_assistant ? '让 AI 助手做事…（可检索、跳章、记笔记；Enter 执行）' : '问这本书…（Enter 发送 · Shift+Enter 换行）') + '" style="flex:1;resize:none;min-height:44px;max-height:160px;line-height:1.6" data-ai-ask></textarea>' +
+      '<textarea id="ai-ask-input" class="input" rows="2" placeholder="' + (_assistant ? '输入指令，Enter 发送' : '问这本书…（Enter 发送 · Shift+Enter 换行）') + '" style="flex:1;resize:none;min-height:44px;max-height:160px;line-height:1.6" data-ai-ask></textarea>' +
       '<button class="btn btn-sm primary" data-ai-ask-btn>' + (_assistant ? '执行' : '发送') + '</button></div>';
     const _aiBox = document.getElementById('ai-result');
     /* Agent 与普通对话的区分：顶部状态条（跑动中带呼吸点 + 扫光，完成后留一句用时）
@@ -144,13 +144,13 @@ BF.aiUI = (function () {
       const cur = BF.appState.currentBookId;
       const mine = notes.filter(function (n) { return n && (cur ? n.bookId === cur : true); }).slice(-20).reverse();
       if (!mine.length) { box.innerHTML = ''; return; }
-      box.innerHTML = '<details class="bf-fold" style="border:1px solid var(--border);border-radius:var(--r-card);padding:8px 12px;font-size:12.5px">' +
+      box.innerHTML = '<details class="bf-fold" style="border:1px solid var(--border);border-radius:var(--r-card);padding:8px 12px;font-size:var(--fs-sm)">' +
         '<summary style="cursor:pointer;color:var(--text-dim)">便签（' + mine.length + ' 条' + (cur ? ' · 本书' : '') + '，最多显示最近 20 条）</summary>' +
         '<div style="margin-top:6px;display:flex;flex-direction:column;gap:6px">' +
         mine.map(function (n) {
           return '<div style="display:flex;gap:8px;align-items:flex-start;line-height:1.6">' +
             '<div style="flex:1;color:var(--text-dim)">' + BF.dom.esc(n.text || '') +
-            '<span style="color:var(--text-weak);font-size:11px;margin-left:6px">' + (n.created ? new Date(n.created).toLocaleString('zh-CN') : '') + '</span></div>' +
+            '<span style="color:var(--text-weak);font-size:var(--fs-2xs);margin-left:6px">' + (n.created ? new Date(n.created).toLocaleString('zh-CN') : '') + '</span></div>' +
             '<button class="btn btn-xs" data-note-del="' + BF.dom.escAttr(n.id || '') + '" aria-label="删除便签">删</button></div>';
         }).join('') + '</div></details>';
       box.querySelectorAll('[data-note-del]').forEach(function (btn) {
@@ -237,7 +237,7 @@ BF.aiUI = (function () {
       const box = document.getElementById('ai-history-wrap');
       if (!box) return;
       const bid = BF.appState.currentBookId;
-      if (!bid) { box.innerHTML = '<div style="font-size:12px;color:var(--text-weak);padding:8px 2px">先打开一本书。历史对话按书归档。</div>'; return; }
+      if (!bid) { box.innerHTML = '<div style="font-size:var(--fs-xs);color:var(--text-weak);padding:8px 2px">先打开一本书。历史对话按书归档。</div>'; return; }
       const list = BF.ai.askSessions(bid).slice().sort(function (a, b) { return (b.at || 0) - (a.at || 0); });
       const act = BF.ai.askActive(bid);
       const ago = function (ts) {
@@ -248,7 +248,7 @@ BF.aiUI = (function () {
         try { const d = new Date(ts); return (d.getMonth() + 1) + '/' + d.getDate(); } catch (e) { return ''; }
       };
       box.innerHTML = '<div style="border:1px solid var(--border);border-radius:var(--r-card);overflow:hidden">' +
-        '<div style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--border);font-size:12px;color:var(--text-weak)">' +
+        '<div style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--border);font-size:var(--fs-xs);color:var(--text-weak)">' +
           '<span class="u-grow" >历史对话 · 本书</span>' +
           '<button class="btn btn-xs" data-sess-new>+ 新对话</button>' +
         '</div>' +
@@ -259,11 +259,11 @@ BF.aiUI = (function () {
             '<button class="btn btn-xs" data-sess="' + BF.dom.escAttr(s.id) + '"' + (on ? ' aria-current="true"' : '') +
               ' style="flex:1;min-width:0;text-align:left;border-color:' + (on ? 'var(--accent)' : 'transparent') + '" title="' + BF.dom.escAttr(s.title) + '">' +
               '<span style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + BF.dom.esc(s.title || '未命名') + '</span>' +
-              '<span style="display:block;font-size:11px;color:var(--text-weak);font-weight:400">' + ago(s.at) + (n ? ' · ' + n + ' 问' : ' · 空') + '</span>' +
+              '<span style="display:block;font-size:var(--fs-2xs);color:var(--text-weak);font-weight:400">' + ago(s.at) + (n ? ' · ' + n + ' 问' : ' · 空') + '</span>' +
             '</button>' +
             '<button class="btn btn-xs" data-sess-del="' + BF.dom.escAttr(s.id) + '" title="删除该对话" aria-label="删除对话">×</button>' +
           '</div>';
-        }).join('') : '<div style="padding:12px;font-size:12px;color:var(--text-weak)">还没有历史对话。问第一个问题就会出现在这里。</div>') +
+        }).join('') : '<div style="padding:12px;font-size:var(--fs-xs);color:var(--text-weak)">还没有历史对话。问第一个问题就会出现在这里。</div>') +
       '</div>';
       const hBtn = document.querySelector('[data-ai-history]');
       const hWrap = document.getElementById('ai-history-wrap');
@@ -301,8 +301,8 @@ BF.aiUI = (function () {
         /* 空态只留一个：说清"能问什么"，给三个一问就能用的例句；
            现成任务不在首屏堆着，点右上「任务」才展开。 */
         box.innerHTML = '<div style="padding:26px 8px 10px;text-align:center">' +
-          '<div style="font-size:14px;color:var(--text-dim);margin-bottom:6px">' + (bookId ? '问这本书的任何事' : '先打开一本书，或直接提问') + '</div>' +
-          '<div style="font-size:12px;color:var(--text-weak);margin-bottom:14px">回答会附书中出处；要现成任务点右上「任务」</div>' +
+          '<div style="font-size:var(--fs-md);color:var(--text-dim);margin-bottom:6px">' + (bookId ? '问这本书的任何事' : '先打开一本书，或直接提问') + '</div>' +
+          '<div style="font-size:var(--fs-xs);color:var(--text-weak);margin-bottom:14px">回答会附书中出处；要现成任务点右上「任务」</div>' +
           '<div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center">' +
           ['这一章讲了什么？', '梳理一下主要人物', '用三句话概括全书'].map(function (q) {
             return '<button class="btn btn-xs" data-ai-suggest="' + BF.dom.escAttr(q) + '">' + BF.dom.esc(q) + '</button>';
@@ -321,7 +321,7 @@ BF.aiUI = (function () {
       box.innerHTML = hist.map(function (m) {
         const isUser = m.role === 'user';
         return '<div style="display:flex;' + (isUser ? 'justify-content:flex-end' : 'justify-content:flex-start') + '">' +
-          '<div style="max-width:82%;padding:8px 12px;border-radius:12px;font-size:13px;line-height:1.6;word-break:break-word;' +
+          '<div style="max-width:82%;padding:8px 12px;border-radius:12px;font-size:var(--fs-sm);line-height:1.6;word-break:break-word;' +
           (isUser ? 'background:var(--accent);color:#fff' : 'background:var(--bg-input);color:var(--text-dim);border:1px solid var(--border)') + '">' +
           BF.dom.sanitize(BF.md ? BF.md.render(m.content) : BF.dom.esc(m.content)) + '</div></div>';
       }).join('');
@@ -531,7 +531,7 @@ BF.aiUI = (function () {
         /* 有引用但未定位：明示未命中，不静默失败；
            过短与真没找到要分级陈述，不混成一句 */
         box.innerHTML = res.hadQuotes
-          ? '<div style="color:var(--text-weak);font-size:11px;margin-top:4px">' +
+          ? '<div style="color:var(--text-weak);font-size:var(--fs-2xs);margin-top:4px">' +
             (res.tooShort ? '部分引用过短（归一化后少于 6 字）无法定位；其余引用未定位到原文（文本可能已改写或超出扫描范围）'
               : '引用未定位到原文（文本可能已改写或超出扫描范围）') + '</div>'
           : '';
@@ -672,7 +672,7 @@ BF.aiUI = (function () {
         _aiBusy = false;
         if (cardId === 'agent') _agentStrip(false);
         if (e && e.name === 'AbortError') {
-          _aiBox.insertAdjacentHTML('beforeend', '<div style="color:var(--text-weak);font-size:12px;margin-top:6px">（已停止）</div>');
+          _aiBox.insertAdjacentHTML('beforeend', '<div style="color:var(--text-weak);font-size:var(--fs-xs);margin-top:6px">（已停止）</div>');
         } else {
           _aiBox.innerHTML = '<div class="u-danger-ink" >失败：' + BF.dom.esc(e.message || '') + '</div>';
         }
@@ -702,7 +702,7 @@ BF.aiUI = (function () {
           const inp = document.getElementById('ai-ask-input');
           const q = inp ? inp.value.trim() : '';
           if (BF.settings.get('aiImportEnhance') === false && !q) {
-            BF.noti.info('可以先在输入框写下你的偏好（例：按适合睡前读来聚），再点这张卡');
+            BF.noti.info('先在输入框写下偏好（例：适合睡前读），再点这张卡');
           }
           BF.smart.aiGather({ question: q });
           return;
@@ -763,7 +763,7 @@ BF.aiUI = (function () {
     if (agentBtn) agentBtn.addEventListener('click', function () {
       const inp = document.getElementById('ai-ask-input');
       const q = inp ? inp.value.trim() : '';
-      if (!q) { if (inp) inp.focus(); BF.noti.info('先在输入框写下要交给 Agent 的问题'); return; }
+      if (!q) { if (inp) inp.focus(); BF.noti.info('先在输入框写下问题'); return; }
       if (inp) { inp.value = ''; try { inp.style.height = ''; } catch (e) {} }
       _run('agent', { question: q });
     });
@@ -823,7 +823,7 @@ BF.aiUI = (function () {
        复用 aiUI 的渲染与结果区，AI 失败/无 key 时给出可见提示，不静默。 */
     try { BF.aiUI.open(); } catch (e) { BF.err.report('runExplain.open', e); }
     const box = document.getElementById('ai-result');
-    if (box) box.innerHTML = '<div style="color:var(--text-weak);font-size:12px">正在解析选中内容…</div>';
+    if (box) box.innerHTML = '<div style="color:var(--text-weak);font-size:var(--fs-xs)">正在解析选中内容…</div>';
     const txt = String(text || '').trim();
     if (!txt) { if (box) box.innerHTML = '<div class="u-danger-ink" >没有可解析的选中文本</div>'; return; }
     BF.ai.runCard('explain', { content: txt }).then(function (content) {
@@ -901,7 +901,7 @@ BF.annAcross = (function () {
        不能按 (it.ch || 0) + 1 误呈「第1章」 */
     const chLabel = (typeof it.ch === 'number')
       ? '第' + (it.ch + 1) + '章' : '（未定位）';
-    return '<div style="padding:6px 8px;border:1px solid var(--border);border-radius:var(--r-sm);font-size:12px;margin-bottom:4px">' +
+    return '<div style="padding:6px 8px;border:1px solid var(--border);border-radius:var(--r-sm);font-size:var(--fs-xs);margin-bottom:4px">' +
       '<div class="u-row-between-6" >' +
       '<span class="u-accent-11-fixed" >[' + it.type + ']</span>' +
       '<span class="u-ellipsis-main" >' + BF.dom.esc(it.text) + '</span>' +
@@ -912,7 +912,7 @@ BF.annAcross = (function () {
       /* 标签徽章。无标签时整段不渲染，不留空占位行 */
       ((it.tags && it.tags.length)
         ? '<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px">' + it.tags.map(function (tg) {
-            return '<span style="display:inline-block;padding:1px 6px;border-radius:999px;font-size:10px;line-height:1.6;color:var(--accent-ink);background:color-mix(in srgb, var(--accent) 14%, transparent)">' + BF.dom.esc(tg) + '</span>';
+            return '<span style="display:inline-block;padding:1px 6px;border-radius:999px;font-size:var(--fs-2xs);line-height:1.6;color:var(--accent-ink);background:color-mix(in srgb, var(--accent) 14%, transparent)">' + BF.dom.esc(tg) + '</span>';
           }).join('') + '</div>'
         : '') + '</div>';
   }
@@ -992,7 +992,7 @@ BF.annAcross = (function () {
       });
       listHtml = groups.map(function (g) {
         return '<div style="margin-bottom:10px">' +
-          '<div style="font-size:12px;color:var(--text-dim);margin-bottom:4px">《' + BF.dom.esc(g.title) + '》 <b class="u-accent-ink" >' + g.list.length + '</b> 条</div>' +
+          '<div style="font-size:var(--fs-xs);color:var(--text-dim);margin-bottom:4px">《' + BF.dom.esc(g.title) + '》 <b class="u-accent-ink" >' + g.list.length + '</b> 条</div>' +
           g.list.map(function (e) { return _row(e.it, e.i); }).join('') + '</div>';
       }).join('');
     }
@@ -1043,7 +1043,7 @@ BF.annAcross = (function () {
 
 /* 注册命令 */
 BF.commands.register({ id: 'ai.assistant', label: 'AI 助手', keywords: 'ai 助手 agent 代理 工具', cat: 'AI', run: function () { BF.aiUI.open({ agent: true }); } });
-BF.commands.register({ id: 'ai.center', label: 'AI 研读中心', keywords: 'ai 研读 阅读中心', cat: 'AI', run: function () { BF.aiUI.open(); } });
+BF.commands.register({ id: 'ai.center', label: 'AI 研读', keywords: 'ai 研读 阅读中心', cat: 'AI', run: function () { BF.aiUI.open(); } });
 BF.commands.register({ id: 'ai.exportAskMd', label: '导出问书记录（Markdown）', keywords: 'export 导出 问书 对话 记录 md markdown 聊天', cat: 'AI', run: function () { BF.ai.exportAskHistory(null, 'md'); } });
 BF.commands.register({ id: 'ai.exportAskJson', label: '导出问书记录（JSON）', keywords: 'export 导出 问书 对话 记录 json 原始', cat: 'AI', run: function () { BF.ai.exportAskHistory(null, 'json'); } });
 

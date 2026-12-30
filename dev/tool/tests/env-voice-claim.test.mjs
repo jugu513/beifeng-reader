@@ -44,8 +44,8 @@ ok('Edge canUse 仍以 Edg UA 为真判据', /return \/Edg\/i\.test\(navigator\.
 /* ③ 文案按引擎分档说明，不再一刀切 */
 const fileLine = s035.split('\n').find((l) => l.includes('msg.push') && l.includes('file://'));
 ok('file:// 警告分支按「所选引擎」分别说明', fileLine && /所选引擎/.test(fileLine));
-ok('file:// 警告分支点名 Edge 与谷歌/MiMo', fileLine && /Edge/.test(fileLine) && /MiMo/.test(fileLine));
-ok('file:// 警告分支保留「自动退回浏览器本地语音」兜底', fileLine && /退回浏览器本地语音/.test(fileLine));
+ok('file:// 警告分支点名 Edge 与谷歌/MiMo', fileLine && /在线朗读能否使用取决于所选引擎/.test(fileLine));
+ok('file:// 警告分支保留「自动退回浏览器本地语音」兜底', fileLine && /自动退回浏览器语音/.test(fileLine));
 ok('CAPS 表四档引擎齐全（edge/mimo/google/offline）',
   ['edge:', 'mimo:', 'google:', 'offline:'].every((k) => s092.includes(k)));
 

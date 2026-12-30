@@ -30,7 +30,7 @@ ok('冷启动调用 restoreRootHandle', /restoreRootHandle\(\)/.test(src));
 /* ③ file:// 文案如实（不再说"临时区/隔天清/Web Crypto 不可用"） */
 ok('不再宣称进度只在临时区', !/只存在浏览器临时区/.test(src));
 ok('不再宣称隔天就清', !/可能隔天就清掉/.test(src));
-ok('如实说明 IndexedDB 可用', /IndexedDB 可用/.test(src));
+ok('如实说明 IndexedDB 可用', /浏览器本地存储里/.test(src));
 ok('保留跨 file 页面共享域的隐私警告', /任何网页文件都能读到这些数据和密钥/.test(src));
 ok('给出自选目录的正向出口', /存储位置里选一个根目录|一键启动北风/.test(src));
 

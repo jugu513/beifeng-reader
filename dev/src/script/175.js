@@ -324,7 +324,7 @@ BF.enh.v4 = (function () {
          它是 84 个「能点但没有名字」的元素：读屏只能念出「未命名项」，
          日期与分钟数本来就写在这里，报出来即可。
          tabindex 交给下面的游标规则，不在每格写 0 —— 逐格 84 个 Tab 位
-         会把首页其余部分推到 90 次按键之外；数据网格按「一个落点 + 方向键」走。 */
+         会把首页其余部分推到 90 次按键之外；数据网格按「一个位置 + 方向键」走。 */
       return '<i class="l' + level(sec) + '" role="button" tabindex="-1" title="' + tip + '" aria-label="' + BF.dom.escAttr(tip) + '" data-heat-date="' + k + '"></i>';
     });
     let html = '<div class="v4-heat">';
@@ -343,9 +343,9 @@ BF.enh.v4 = (function () {
     heatCursor(box);
     return true;
   }
-  /* 数据网格的键盘流线：整张图只占一个 Tab 落点，方向键在格间移游标（roving tabindex）。
+  /* 数据网格的键盘流线：整张图只占一个 Tab 位置，方向键在格间移游标（roving tabindex）。
      DOM 是「12 列 × 每列 7 天」，列内 index = c*7 + r，所以上下 ±1、左右 ±7。
-     落点给最后一格（今天），因为开图时想看的是今天读了多久。
+     位置给最后一格（今天），因为开图时想看的是今天读了多久。
      回车/空格由全局 a11y 委托（认 data-heat-date）转成 click，这里不重复实现。 */
   function heatCursor(box) {
     const all = box.querySelectorAll('[data-heat-date]');
@@ -396,12 +396,12 @@ BF.enh.v4 = (function () {
     const rows = readBooks.length ? readBooks.map(function (b) {
       const bm = Math.round((min * ((bt[b.id] || 0) / (totalBt || 1))));
       return '<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px solid var(--border)">' +
-        '<span style="color:var(--text);font-size:12px">' + BF.dom.esc(b.title) + '</span>' +
-        '<span class="u-row-6-center" ><span style="color:var(--text-weak);font-size:11px">' + (bm > 0 ? '约 ' + bm + ' 分钟' : '—') + '</span>' +
+        '<span style="color:var(--text);font-size:var(--fs-xs)">' + BF.dom.esc(b.title) + '</span>' +
+        '<span class="u-row-6-center" ><span style="color:var(--text-weak);font-size:var(--fs-2xs)">' + (bm > 0 ? '约 ' + bm + ' 分钟' : '—') + '</span>' +
         '<button class="btn btn-xs" data-heat-open="' + BF.dom.escAttr(b.id) + '">继续读</button></span></div>';
-    }).join('') : '<div style="color:var(--text-weak);font-size:12px;padding:4px 0">当天没有阅读记录</div>';
+    }).join('') : '<div style="color:var(--text-weak);font-size:var(--fs-xs);padding:4px 0">当天没有阅读记录</div>';
     BF.modal.alert(dateKey + ' 阅读明细',
-      '<div style="line-height:1.8;font-size:13px;color:var(--text-dim)">' +
+      '<div style="line-height:1.8;font-size:var(--fs-sm);color:var(--text-dim)">' +
         '当日阅读：<b class="u-accent-ink" >' + min + ' 分钟</b> · 新增标注：<b>' + marks + '</b> 条' +
         '<div style="margin-top:8px;border-top:1px solid var(--border);padding-top:6px">' + rows + '</div></div>', { html: true });
   }

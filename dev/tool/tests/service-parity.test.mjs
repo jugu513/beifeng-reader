@@ -174,7 +174,7 @@ if (ref) {
   ok('矩阵基线：Host 伪造 403 / Origin 伪造 403 / 坏键 400 / ETag 冲突 409 / 无令牌 ctl 401 / 带令牌 200',
     ref.badHost === 403 && ref.badOrigin === 403 && ref.badKey === 400 && ref.etagConflict === 409 && ref.ctlNoTok === 401 && ref.ctlTok === 200,
     JSON.stringify(ref));
-  ok('A5 SSRF：12 个攻击目标全部 502', ref.ssrf.split(',').every((c) => c === '502'), ref.ssrf);
+  ok('A5 SSRF：12 个攻击目标全部 403', ref.ssrf.split(',').every((c) => c === '403'), ref.ssrf);
   for (const k of ['sh Python', 'bat Python', 'bat Node']) {
     const o = res[k];
     if (o) {

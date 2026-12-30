@@ -1,4 +1,4 @@
-/* ================= A1c. 本机转发器源码（页面里永不执行，只用于导出） =================
+/* ================= A1c. 本机转发源码（页面里永不执行，只用于导出） =================
    为什么长在这儿：个别服务商不回 CORS 头，浏览器里再怎么写都发不出去（见 BF.net），
    必须由一个页面之外的进程代跑一次 HTTP。单文件形态下没有随包文件，只能让程序自己
    把脚本导出给用户。写成 async 函数而不是字符串字面量，有三条实在的好处：
@@ -99,20 +99,20 @@ BF.ai.PROXY_SRC_FN = async function () {
       done(502, { ok: false, error: msg });
     });
   });
-  server.on('error', function (e) { console.log('启动失败：' + (e && e.code === 'EADDRINUSE' ? '端口 ' + PORT + ' 已被占用（可能已经开着一个转发器）' : e.message)); process.exit(1); });
+  server.on('error', function (e) { console.log('启动失败：' + (e && e.code === 'EADDRINUSE' ? '端口 ' + PORT + ' 已被占用（可能已有一个本机转发在运行）' : e.message)); process.exit(1); });
   server.listen(PORT, '127.0.0.1', function () {
-    console.log('北风本机转发器已启动：http://127.0.0.1:' + PORT);
+    console.log('北风本机转发已启动：http://127.0.0.1:' + PORT);
     console.log('保持本窗口开着，回到北风「设置 → AI 服务」填这个地址并点「探测各服务商」。按 Ctrl+C 停止。');
   });
 };
 /* 导出成品：函数原文外层包一对括号再自执行 —— 匿名函数声明放在语句位置是
    语法错误（Function statements require a function name），必须当表达式求值。 */
 BF.ai.proxySource = function () {
-  return '/* 北风本机转发器 · 由「设置 → AI 服务 → 导出转发脚本（Node 版）」生成\n' +
+  return '/* 北风本机转发 · 由「设置 → AI 服务 → 导出转发脚本（Node 版）」生成\n' +
     '   用法：node beifeng-proxy.mjs [端口]（默认 8792，只监听 127.0.0.1）\n' +
     '   它只代跑一次 HTTP 请求并补 CORS 头，不存正文、不存凭据、不受理非本机来源。 */\n' +
     '(' + String(BF.ai.PROXY_SRC_FN) + '\n)();\n';
 };
 BF.ai.proxyBat = function () {
-  return '@echo off\r\nrem 北风本机转发器：双击启动，关掉本窗口即停止\r\ncd /d "%~dp0"\r\nnode beifeng-proxy.mjs\r\npause\r\n';
+  return '@echo off\r\nrem 北风本机转发：双击启动，关掉本窗口即停止\r\ncd /d "%~dp0"\r\nnode beifeng-proxy.mjs\r\npause\r\n';
 };

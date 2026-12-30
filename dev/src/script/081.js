@@ -30,7 +30,7 @@ BF.findInPage = (function () {
     if (_scanT) { clearTimeout(_scanT); _scanT = null; }
     const b = document.createElement('div');
     b.id = 'bf-find-box';
-    b.innerHTML = '<input id="bf-find-input" placeholder="在章内查找..." style="width:180px" class="input"/><span id="bf-find-count" style="font-size:11px;color:var(--text-weak);min-width:40px;white-space:nowrap"></span><button class="btn btn-xs" data-find="prev" aria-label="上一处匹配" title="上一处匹配">↑</button><button class="btn btn-xs" data-find="next" aria-label="下一处匹配" title="下一处匹配">↓</button><button class="btn btn-xs" data-find="close" aria-label="关闭查找" title="关闭查找">×</button>';
+    b.innerHTML = '<input id="bf-find-input" placeholder="在章内查找..." style="width:180px" class="input"/><span id="bf-find-count" style="font-size:var(--fs-2xs);color:var(--text-weak);min-width:40px;white-space:nowrap"></span><button class="btn btn-xs" data-find="prev" aria-label="上一处匹配" title="上一处匹配">↑</button><button class="btn btn-xs" data-find="next" aria-label="下一处匹配" title="下一处匹配">↓</button><button class="btn btn-xs" data-find="close" aria-label="关闭查找" title="关闭查找">×</button>';
     document.body.appendChild(b);
     const input = b.querySelector('#bf-find-input');
     input.focus();

@@ -17,7 +17,7 @@ BF.app.setView = function (v) {
    照着旧行号改会改错地方。例如：
      grep -n "BF.app._doDelete" / "BF.app.batchAction" / "BF.app.toggleStar" */
 BF.app.toggleStar = function (id) {
-  /* 渲染放 mutate 完成之后（与批量收藏同一口径）：
+  /* 渲染放 mutate 完成之后（与批量收藏同一规则）：
      回调是异步入队的，写在回调里等于在写回之前重渲染，
      读到的还是旧值 —— 点完收藏卡面不亮，得等下一次渲染才跟上。 */
   BF.store.mutate(BF.store.K.BOOKS_META, function (arr) {
@@ -169,7 +169,7 @@ BF.app._doDelete = async function (id) {
     catch (e) { _failed++; BF.log.warn('删除前读取章节表失败（正文可能残留）：' + (e && e.message)); }
     for (const cid of toDel) { try { await BF.store.idbDelete(BF.store.K.CHAPTERS, cid); } catch (e) { _failed++; BF.log.warn('删除章节失败（残留 ' + cid + '）：' + (e && e.message)); } }
     try { await BF.store.idbDelete(BF.store.K.CHAPTER_TITLES, id); } catch (e) { _failed++; BF.log.warn('删除章节目录失败（残留 ' + id + '）：' + (e && e.message)); }
-    /* 正文的第三个落点：OPFS 分批文件。IDB 与 LS 都清了，分批目录不清就是「删了书、正文还在」，
+    /* 正文的第三个位置：OPFS 分批文件。IDB 与 LS 都清了，分批目录不清就是「删了书、正文还在」，
        失败批次接进 OPFS 的那些章尤其如此 —— 孤儿扫描看不见它（清单来自 IDB 索引）。 */
     try { if (!await BF.library._dropOpfsBook(id)) _failed++; } catch (e) { _failed++; BF.log.warn('清理 OPFS 分批正文失败（残留 books/' + id + '）：' + (e && e.message)); }
     /* 这本书的朗读音频缓存也清掉：缓存键带 bookId，删书后那段音频不该留在磁盘上 */
@@ -205,7 +205,7 @@ BF.app._doDelete = async function (id) {
     try { if ((await BF.store.ugcDelBook(id)) === false) _failed++; } catch (e) { _failed++; BF.log.warn('清理 IDB 标注副本失败（' + id + '）：' + (e && e.message)); }
     /* 整书正文副本（OPFS books/<id>/body.txt，或降级时 kv 的 body:<id>）也随书删掉：
        只清章节表的话，这份整本副本没有任何界面入口，只会一直占着磁盘。
-       计入 failed 与其它级联同一口径 —— 清不掉要让调用方知道，不能谎报删干净。
+       计入 failed 与其它级联同一规则 —— 清不掉要让调用方知道，不能谎报删干净。
        delBookFiles 现在按每层真删结果返回 ok，返回 false 即某层未删净。 */
     try { if ((await BF.store.delBookFiles(id)) === false) _failed++; } catch (e) { _failed++; BF.log.warn('清理整书正文副本失败（' + id + '）：' + (e && e.message)); }
     BF.store.lsRemove(BF.store.K.SCROLL_ + id);
@@ -401,8 +401,8 @@ BF.trash = (function () {
        那是回执与事实不符，残留数据在界面上无处可寻。 */
     const _r = await BF.app._doDelete(String(it.meta.id));
     if (!_r || _r.ok !== true) {
-      BF.noti.warn('《' + BF.dom.esc(titleOf(it.meta)) + '》删除未完成：有 ' + ((_r && _r.failed) || 1) + ' 步清理失败，残留数据会在下次启动时自动清理，原因见运维台。',
-        { action: { label: '查看运维台', run: function () { try { if (BF.workbench && BF.workbench.open) BF.workbench.open('logs'); } catch (e) { BF.err.report('trash.purgeToLog', e); } } } });
+      BF.noti.warn('《' + BF.dom.esc(titleOf(it.meta)) + '》删除未完成：有 ' + ((_r && _r.failed) || 1) + ' 步清理失败，残留数据会在下次启动时自动清理，原因见诊断。',
+        { action: { label: '查看诊断', run: function () { try { if (BF.workbench && BF.workbench.open) BF.workbench.open('logs'); } catch (e) { BF.err.report('trash.purgeToLog', e); } } } });
     } else {
       BF.noti.success('已彻底删除《' + BF.dom.esc(titleOf(it.meta)) + '》');
     }
@@ -440,8 +440,8 @@ BF.trash = (function () {
        失败那本的正文会留在库里（下次启动由 BF.heal.repairOrphans 收走），
        但用户有权知道这一本没删干净、以及去哪儿看原因。 */
     if (failed.length) {
-      BF.noti.warn('回收站清空未完成：成功 ' + n + ' 本，失败 ' + failed.length + ' 本。失败那本的残留章节会在下次启动时自动清理，原因见运维台。',
-        { action: { label: '查看运维台', run: function () { try { if (BF.workbench && BF.workbench.open) BF.workbench.open('logs'); } catch (e) { BF.err.report('trash.emptyToLog', e); } } } });
+      BF.noti.warn('回收站清空未完成：成功 ' + n + ' 本，失败 ' + failed.length + ' 本。失败那本的残留章节会在下次启动时自动清理，原因见诊断。',
+        { action: { label: '查看诊断', run: function () { try { if (BF.workbench && BF.workbench.open) BF.workbench.open('logs'); } catch (e) { BF.err.report('trash.emptyToLog', e); } } } });
     } else {
       BF.noti.success('回收站已清空，彻底删除 ' + n + ' 本');
     }
@@ -570,7 +570,7 @@ BF.app.batchAction = function (act) {
     BF.shelf.openPicker(_sel);
   } else if (act === 'gather') {
     const _sel = [...BF.appState.selectedBooks];
-    if (!_sel.length) { BF.noti.warn('先勾选几本书，AI 才知道该按什么氛围聚会'); return; }
+    if (!_sel.length) { BF.noti.warn('先勾选几本书，再按氛围分组'); return; }
     if (BF.smart && BF.smart.aiGather) BF.smart.aiGather({ bookIds: _sel });
     else BF.noti.warn('AI 聚会不可用');
   } else if (act === 'tag') {

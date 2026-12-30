@@ -46,7 +46,7 @@ BF.store = (function () {
        不塞进 BOOKS_META —— 改组不该重写整本元数据（那里有 87 处读取）。 */
     SHELF_GROUPS: 'shelf_groups',
     SHELF_ITEMS: 'shelf_group_items',
-    ONBOARDED: 'onboarded',   /* 首启引导是否已完成（一次性标记，走 K 表不散写字面键名） */
+    ONBOARDED: 'onboarded',   /* 新手引导是否已完成（一次性标记，走 K 表不散写字面键名） */
     FOCUS_CYCLES: 'focus_cycles',  /* 番茄钟今日完成轮数（日→轮），与 focus_daily 同构 */
     /* IndexedDB store 名 */
     CHAPTERS: 'chapters',
@@ -85,7 +85,7 @@ BF.store = (function () {
      坏键会把 corrupt 区自己撑爆（并连带把配额告警喂成假高）。每键一槽、每会话只出声一次。 */
   const _isolated = new Set();
   /* corrupt 区每键一槽存原值：整份写得下就存整份，写不下才截断。
-     副本形状保持「键 → 原值字符串」，运维台与导出路径照旧读它。 */
+     副本形状保持「键 → 原值字符串」，诊断与导出路径照旧读它。 */
   function _isolate(k, raw) {
     let c;
     try { c = JSON.parse(localStorage.getItem(PREFIX + K.CORRUPT) || '{}'); } catch (e) { c = {}; }
@@ -99,7 +99,7 @@ BF.store = (function () {
     return false;
   }
   /* 损坏进入时间另存一份并行键（corrupt 主键 + '_t'），不改 c[k] 的「键 → 原值字符串」形状：
-     运维台与导出路径都按这个形状读 c[k]，新增字段只能另起一份映射。 */
+     诊断与导出路径都按这个形状读 c[k]，新增字段只能另起一份映射。 */
   function _corruptTouch(k) {
     let t;
     try { t = JSON.parse(localStorage.getItem(PREFIX + K.CORRUPT + '_t') || '{}'); } catch (e) { t = {}; }
@@ -276,7 +276,7 @@ BF.store = (function () {
     }
     return out;
   }
-  /* ================= 占用与配额（基地与运维台共用同一份口径） =================
+  /* ================= 占用与配额（基地与诊断共用同一份口径） =================
      diag 逐键遍历 localStorage 并硬编码 'bf_' 前缀；base 与 diag 都调这里的单一实现，
      显示单位各自决定（base 用 MB 两位小数、diag 用自适应单位），数值只此一处计算。 */
 
@@ -799,7 +799,7 @@ BF.store = (function () {
      动态前缀键（SCROLL_/PROGRESS_）与独立字符串键（perbook_prefs 等）不入库副本。
      SETTINGS 必须排除：它不是 UGC，而是一份装着密钥载体的配置表
      （aiApiKey / mimoApiKey / pinHash / pinSalt / pinLock / aiLock 都住在这个对象里）。
-     镜像进 IDB 等于给密钥多加一个落点——恢复默认、_secretGate 写、备份剥离
+     镜像进 IDB 等于给密钥多加一个位置——恢复默认、_secretGate 写、备份剥离
      三条删除路径全都只认 localStorage 那一份，副本就成了删不掉的明文；
      而 IDB 对同源脚本可读，比 localStorage 还多一份暴露面。 */
   const _UGC_EXCLUDE = new Set([K.AI_SUMMARY_CACHE, K.CORRUPT, K.NAV_HIST, K.SEARCH_HIST, K.IMPORT_HIST, K.UI_EXPAND, K.LOG, K.AUTOBACKUPS, K.TTS_SESSION, K.CHAPTERS, K.CHAPTER_TITLES, K.SETTINGS]);
@@ -1223,7 +1223,7 @@ BF.store = (function () {
         for (const r of arr) { const b = r && r.bookId; if (!b) continue; (byBook[b] = byBook[b] || []).push(r); }
         for (const b in byBook) { try { await idbUGCSet(k, b, byBook[b]); } catch (e) {} }
       }
-      try { if (BF.log && BF.log.info) BF.log.info('存储迁移：UGC 已镜像至 IDB（' + kinds.length + ' 类）'); } catch (e) {}
+      try { if (BF.log && BF.log.info) BF.log.info('存储迁移：内容已复制到 IndexedDB（' + kinds.length + ' 类）'); } catch (e) {}
     } catch (e) { BF.err.report('store.migrateUgcToIdb', e); }
   }
   /* 按类别懒迁移（C 面板「立即迁移此区」）：照 migrateUgcToIdb 形态——读旧区、写新区、
@@ -1233,7 +1233,7 @@ BF.store = (function () {
   async function migrateCategory(category) {
     const out = { category: category, moved: 0, failed: 0, skipped: false };
     if (category !== 'body') { out.skipped = true; return out; }
-    /* P4：三目标 idb/opfs/ls（松绑 C-3 后 LS 也是合法落点，受 allocOf 尺寸闸门约束）。 */
+    /* P4：三目标 idb/opfs/ls（松绑 C-3 后 LS 也是合法位置，受 allocOf 尺寸闸门约束）。 */
     const target = allocOf('body');
     const toLv = target === 'ls' ? 'ls' : target === 'idb' ? 'idb' : 'opfs';
     if (toLv === 'idb' && !window.indexedDB) { out.skipped = true; return out; }
@@ -1264,10 +1264,10 @@ BF.store = (function () {
   /* ===== P3 + Agent：存储面板聚合 + 最优方案规划器 ============================
      storagePanel()：把每类的后端/条目数/占用/可否迁移/是否承重聚成一份，UI 直接渲染。
      planStorage()：纯只读规划器，读设备能力 + 配额水位 + 各类占用，按下面的硬规则算出
-       每类最优落点与理由。绝不写盘、绝不改设置——应用方案由 Agent 工具 applyStoragePlan
+       每类最优位置与理由。绝不写盘、绝不改设置——应用方案由 Agent 工具 applyStoragePlan
        走授权通道（showAdvice）让用户勾选批准后才落 storageAlloc/mirrorKeys。 */
   const _CAT_LABEL = { body: '正文', chapters: '章节缓存', audio: '朗读音频缓存', aiSummary: 'AI 摘要缓存', chunkIdx: '问书索引' };
-  const _MODE_LABEL = { auto: '自动（现状）', idb: 'IndexedDB', opfs: 'OPFS 文件', ls: '本地存储 LS', legacy: '原层' };
+  const _MODE_LABEL = { auto: '自动（现状）', idb: '数据库存储', opfs: '文件存储', ls: '本地缓存', legacy: '原层' };
   const _MIRROR_LABEL = { bookmarks: '书签', highlights: '划线', notes: '便签', vocab: '生词', reading_state: '阅读进度', perbook_prefs: '随书偏好' };
   /* 每类条目数：能便宜拿到就拿，拿不到给 null（UI 显示「—」，不编造数字）。 */
   async function _catCount(cat) {
@@ -1297,7 +1297,7 @@ BF.store = (function () {
     return null;
   }
   function _catBackendLabel(cat) {
-    if (MIRROR_CATEGORIES.indexOf(cat) >= 0) return '本地存储 LS（主存）';
+    if (MIRROR_CATEGORIES.indexOf(cat) >= 0) return '本地缓存（主存）';
     return _MODE_LABEL[allocOf(cat)] || allocOf(cat);
   }
   function storagePanel() {
@@ -1314,7 +1314,7 @@ BF.store = (function () {
     (MIRROR_CATEGORIES || []).forEach(function (cat) {
       rows.push({
         key: cat, label: _MIRROR_LABEL[cat] || cat,
-        backend: mirrorOf(cat) ? 'LS + IDB 镜像' : '本地存储 LS（仅主存）',
+        backend: mirrorOf(cat) ? '本地缓存 + 数据库副本' : '本地缓存（仅主存）',
         migratable: false, critical: true, count: null
       });
     });
@@ -1342,56 +1342,56 @@ BF.store = (function () {
     const bodyBytes = estimateCatBytes('body') || _EST_PER_BOOK;
     if (originTight && lsFits(_EST_PER_BOOK) && lsFree > 0) {
       alloc.body = 'ls';
-      reasons.body = '正文约 ' + _kb(bodyBytes) + '，IDB/OPFS 仅剩 ' + _kb(originFree) + '，LS 还余 ' + _kb(lsFree) + ' → 建议落 LS（单本 ' + _kb(_EST_PER_BOOK) + ' 装得下，尺寸闸门放行）';
+      reasons.body = '正文约 ' + _kb(bodyBytes) + '，数据库与文件存储仅剩 ' + _kb(originFree) + '，本地缓存还余 ' + _kb(lsFree) + ' → 建议改用本地缓存（单本约 ' + _kb(_EST_PER_BOOK) + '，装得下）';
     } else if (hasOpfs) {
       alloc.body = 'opfs';
-      reasons.body = '正文约 ' + _kb(bodyBytes) + '，OPFS 不占 IDB/localStorage 配额（余 ' + _kb(originFree) + '），现有路径 books/<id>/body.txt 无需改动';
+      reasons.body = '正文约 ' + _kb(bodyBytes) + '，文件存储不占数据库与缓存配额（剩余 ' + _kb(originFree) + '）';
     } else if (hasIdb) {
       alloc.body = 'idb';
-      reasons.body = 'OPFS 不可用、LS 余 ' + _kb(lsFree) + ' 不足以安全承载正文，正文退到 IndexedDB（余 ' + _kb(originFree) + '）';
+      reasons.body = '文件存储不可用、本地缓存余 ' + _kb(lsFree) + ' 不足，正文放在数据库存储（剩余 ' + _kb(originFree) + '）';
     } else {
       alloc.body = 'auto';
-      reasons.body = 'OPFS/IndexedDB 均不可用且 LS 余 ' + _kb(lsFree) + '，维持现状自动回落';
+      reasons.body = '文件存储与数据库存储都不可用，本地缓存余 ' + _kb(lsFree) + '，维持现状';
     }
 
     /* 章节 chapters：IDB 索引最快；IDB/OPFS 吃紧且 LS 装得下 → ls；否则按可用性。 */
     if (originTight && lsFits(_EST_PER_BOOK) && lsFree > 0) {
       alloc.chapters = 'ls';
-      reasons.chapters = '章节缓存可重建，IDB/OPFS 仅剩 ' + _kb(originFree) + '、LS 余 ' + _kb(lsFree) + ' → 建议落 LS 泄洪';
-    } else if (hasIdb) { alloc.chapters = 'idb'; reasons.chapters = '章节按 bookId 索引查询，IndexedDB 的 bk 索引最快且是现有主读层（origin 余 ' + _kb(originFree) + '）'; }
-    else if (hasOpfs) { alloc.chapters = 'opfs'; reasons.chapters = 'IndexedDB 不可用，章节退到 OPFS 分批文件（origin 余 ' + _kb(originFree) + '）'; }
-    else { alloc.chapters = 'auto'; reasons.chapters = '无可用异步后端且 LS 余 ' + _kb(lsFree) + '，维持现状'; }
+      reasons.chapters = '章节缓存可重建，数据库与文件存储仅剩 ' + _kb(originFree) + '、本地缓存余 ' + _kb(lsFree) + ' → 建议改用本地缓存';
+    } else if (hasIdb) { alloc.chapters = 'idb'; reasons.chapters = '章节按书索引查询最快（剩余 ' + _kb(originFree) + '）'; }
+    else if (hasOpfs) { alloc.chapters = 'opfs'; reasons.chapters = '数据库存储不可用，章节改用文件存储（剩余 ' + _kb(originFree) + '）'; }
+    else { alloc.chapters = 'auto'; reasons.chapters = '没有可用的异步存储，本地缓存余 ' + _kb(lsFree) + '，维持现状'; }
 
     /* 音频 audio：可重建的大块缓存，优先 OPFS 释放配额；吃紧且 LS 装得下 → ls。 */
     if (originTight && lsFits(_EST_PER_BOOK) && lsFree > 0) {
       alloc.audio = 'ls';
-      reasons.audio = '朗读音频可重建，IDB/OPFS 仅剩 ' + _kb(originFree) + '、LS 余 ' + _kb(lsFree) + ' → 建议落 LS 泄洪';
-    } else if (hasOpfs) { alloc.audio = 'opfs'; reasons.audio = '朗读音频可重建且体积大，放 OPFS 释放配额（origin 余 ' + _kb(originFree) + '）'; }
-    else if (hasIdb) { alloc.audio = 'idb'; reasons.audio = 'OPFS 不可用，音频退到 IndexedDB（余 ' + _kb(originFree) + '，可重建）'; }
-    else { alloc.audio = 'auto'; reasons.audio = '无可用异步后端且 LS 余 ' + _kb(lsFree) + '，维持现状'; }
+      reasons.audio = '朗读音频可重建，数据库与文件存储仅剩 ' + _kb(originFree) + '、本地缓存余 ' + _kb(lsFree) + ' → 建议改用本地缓存';
+    } else if (hasOpfs) { alloc.audio = 'opfs'; reasons.audio = '朗读音频可重建且体积大，放文件存储释放配额（剩余 ' + _kb(originFree) + '）'; }
+    else if (hasIdb) { alloc.audio = 'idb'; reasons.audio = '文件存储不可用，音频放在数据库存储（剩余 ' + _kb(originFree) + '，可重建）'; }
+    else { alloc.audio = 'auto'; reasons.audio = '没有可用的异步存储，本地缓存余 ' + _kb(lsFree) + '，维持现状'; }
 
     /* AI 摘要 aiSummary：可重建、小、同步读。origin 紧就外迁 IDB 腾 LS；LS 空且 origin 空就留 LS。 */
     const sumBytes = estimateCatBytes('aiSummary') || 0;
     if (originTight && hasIdb) {
       alloc.aiSummary = 'idb';
-      reasons.aiSummary = '存储水位 ' + level + '、IDB/OPFS 余 ' + _kb(originFree) + '，把约 ' + _kb(sumBytes) + ' 的可重建 AI 摘要挪出 localStorage，给关键数据腾空间';
+      reasons.aiSummary = '存储空间 ' + level + '、文件存储余 ' + _kb(originFree) + '，把约 ' + _kb(sumBytes) + ' 的 AI 摘要移出本地缓存';
     } else {
       alloc.aiSummary = 'ls';
-      reasons.aiSummary = 'AI 摘要约 ' + _kb(sumBytes) + '、可重建且为同步读，LS 余 ' + _kb(lsFree) + '，留 localStorage 零迁移成本';
+      reasons.aiSummary = 'AI 摘要约 ' + _kb(sumBytes) + '，本地缓存余 ' + _kb(lsFree) + '，保留在本地缓存';
     }
 
     /* 问书索引 chunkIdx：只有 IDB 实现。 */
     alloc.chunkIdx = 'idb';
-    reasons.chunkIdx = '问书索引目前只有 IndexedDB 实现（带淘汰，origin 余 ' + _kb(originFree) + '），无其它可选后端';
+    reasons.chunkIdx = '问书索引放在数据库存储（剩余 ' + _kb(originFree) + '）';
 
     /* 承重键镜像：IDB 余量足且水位正常才留镜像；紧张则关（主存恒 LS 不受影响）。 */
     const mirror = {};
     MIRROR_CATEGORIES.forEach(function (k) {
       mirror[k] = !tight && (!hasIdb || originFree >= 16 * 1024 * 1024);
       reasons[k] = (mirror[k]
-        ? ('IDB 余 ' + _kb(originFree) + '，保留 durable 镜像更耐久')
-        : ('水位 ' + level + ' 或 IDB 余 ' + _kb(originFree) + ' 不足，暂关镜像省空间'))
-        + '；主存恒 localStorage 同步读，数据安全不受影响';
+        ? ('数据库存储剩余 ' + _kb(originFree) + '，保存一份副本')
+        : ('存储空间 ' + level + ' 或剩余空间不足，暂不保存副本'))
+        + '；本地缓存中的数据不受影响';
     });
     return {
       alloc: alloc, mirror: mirror, reasons: reasons,
@@ -1400,12 +1400,12 @@ BF.store = (function () {
         lsFreeBytes: lsFree, originFreeBytes: originFree,
         lsPct: budget.ls.pct, originPct: budget.origin.pct
       },
-      summary: '已按各区剩余容量规划：LS 余 ' + _kb(lsFree) + '（' + budget.ls.pct.toFixed(0) + '% 已用）、IDB/OPFS 余 ' + _kb(originFree) +
-        '（' + budget.origin.pct.toFixed(0) + '% 已用，水位 ' + level + '）→ 正文→' + _MODE_LABEL[alloc.body] +
+      summary: '已按剩余空间生成方案：本地存储余 ' + _kb(lsFree) + '（' + budget.ls.pct.toFixed(0) + '% 已用）、IDB/OPFS 余 ' + _kb(originFree) +
+        '（' + budget.origin.pct.toFixed(0) + '% 已用）→ 正文→' + _MODE_LABEL[alloc.body] +
         '、章节→' + _MODE_LABEL[alloc.chapters] + '、音频→' + _MODE_LABEL[alloc.audio] +
         '、AI摘要→' + _MODE_LABEL[alloc.aiSummary] + '、索引→' + _MODE_LABEL[alloc.chunkIdx] +
-        '；承重键镜像' + (MIRROR_CATEGORIES.every(function (k) { return mirror[k]; }) ? '全部保留' : '部分关闭') +
-        '。装不下的大内容自动回落 IDB/OPFS，承重键主存恒本地存储。'
+        '；固定保存项副本' + (MIRROR_CATEGORIES.every(function (k) { return mirror[k]; }) ? '全部保留' : '部分关闭') +
+        '。空间不足时自动使用 IndexedDB 或文件存储，书签、笔记等始终保存在本地存储。'
     };
   }
   /* 遗键自愈：'kv' 里 '__buf.' 前缀的键是早期双缓冲写法留下的冗余副本，
@@ -1444,7 +1444,7 @@ BF.store = (function () {
     return Promise.resolve().then(async function () {
       try { if (BF.fsync && BF.fsync.init) await BF.fsync.init(); } catch (e) {}
       const m = selectBackend();
-      try { if (BF.log && BF.log.info) BF.log.info('存储后端：' + m + (m === 'next' ? (BF.fsync && BF.fsync.available ? '（OPFS 可用）' : '（OPFS 不可用·降级 IDB）') : '（原层 LS）')); } catch (e) {}
+      try { if (BF.log && BF.log.info) BF.log.info('存储后端：' + m + (m === 'next' ? (BF.fsync && BF.fsync.available ? '（OPFS 可用）' : '（使用 IndexedDB）') : '（原层 LS）')); } catch (e) {}
       /* UGC→IDB 启动回填与 '__buf.' 遗键清理都不放在这里：谁先打开 IDB，
          openDB 的 onsuccess 就发 idb:up，而消费方要到启动流程末尾才注册——
          抢在前面发事件，每次冷启动都会刷一条「bus.emit 无监听」告警。

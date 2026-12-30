@@ -1044,7 +1044,7 @@ BF.shareReport = {
       return true;
     } catch (e) {
       BF.err.report('shareReport.aiWish', e);
-      BF.noti.warn('AI 寄语暂不可用（需联网或本机转发器）；报告照常使用：' + ((e && e.message) || '未知错误'));
+      BF.noti.warn('AI 寄语暂不可用（需联网或本机转发）；报告照常使用：' + ((e && e.message) || '未知错误'));
       return false;
     } finally {
       if (btn) { btn.disabled = false; btn.textContent = '生成 AI 寄语'; }
@@ -1277,7 +1277,7 @@ BF.recipes = {
 BF.library.copyBookmarklet = async function () {
   try {
     if (!/^https?:$/.test(location.protocol)) {
-      BF.noti.warn('剪藏书签只能在在线版或启动器页面复制（file:// 没有可接收的地址）');
+      BF.noti.warn('剪藏书签只能在在线版或北风页面复制（file:// 没有可接收的地址）');
       return false;
     }
     const base = location.href.split('#')[0].split('?')[0];
@@ -1322,12 +1322,12 @@ BF.library.copyBookmarklet = async function () {
 })();
 
 /* Cloudflare Worker 版 AI 转发器模板（不联网、不自动部署，导出 .js 由用户自己贴到
-   Cloudflare 控制台并部署到自己的账号）。协议与既有本机转发器一致：POST ?to=<目标>，
+   Cloudflare 控制台并部署到自己的账号）。协议与既有本机转发一致：POST ?to=<目标>，
    只转发白名单内的 https AI 服务商；可填 TOKEN，转发地址写成 ?token=xxx。 */
-BF.ai.WORKER_TEMPLATE = `/* 北风 AI 转发器 · Cloudflare Worker 版
+BF.ai.WORKER_TEMPLATE = `/* 北风 AI 转发 · Cloudflare Worker 版
    部署：Cloudflare Dashboard → Workers & Pages → 新建 Worker → 粘贴本文件 → 部署。
    用法：把 Worker 地址（如 https://beifeng-ai.你的子域.workers.dev）填到
-   北风「设置 → AI 服务 → 本机转发地址」，并打开「允许非本机 https 转发」。
+   北风「设置 → AI 服务 → 本机转发地址」，并打开「允许远程转发」。
    安全：仅转发白名单内的 https AI 服务商；如需限制他人使用，把 TOKEN 改成
    一串随机字符，并把转发地址写成 https://xxx.workers.dev/?token=那串字符。
    注意：密钥与正文会经过你自己的 Worker，不再受本机回环保护。 */
@@ -1375,7 +1375,7 @@ export default {
 BF.ai.exportWorker = async function () {
   try {
     const ok = await BF.download('beifeng-worker.js', new Blob([BF.ai.WORKER_TEMPLATE], { type: 'text/javascript;charset=utf-8' }));
-    if (ok) BF.noti.success('已导出 Cloudflare Worker 模板：在 Cloudflare 控制台部署后，把地址填回「本机转发地址」并允许非本机 https 转发');
+    if (ok) BF.noti.success('已导出 Cloudflare Worker 模板：在 Cloudflare 控制台部署后，把地址填回「本机转发地址」并允许远程转发');
     return !!ok;
   } catch (e) { BF.err.report('ai.exportWorker', e); BF.noti.error('导出 Worker 模板失败'); return false; }
 };
@@ -1431,7 +1431,7 @@ BF.library.exportLightPack = async function (bookId, opts) {
   opts = opts || {};
   try {
     if (!/^https?:$/.test(location.protocol)) {
-      BF.noti.warn('当前为 file:// 打开，无法抓取页面；请在在线版或启动器中生成轻读包');
+      BF.noti.warn('当前为 file:// 打开，无法抓取页面；请在在线版或北风窗口中生成轻读包');
       return false;
     }
     const books = BF.store.lsGetArray(BF.store.K.BOOKS_META, []) || [];
@@ -1562,7 +1562,7 @@ BF.library.importLightPack = async function (pack, opts) {
 BF.library.openTransfer = async function (bookId) {
   try {
     if (!BF.ctl || !BF.ctl.available || !BF.ctl.available() || !BF.ctl.transfer) {
-      BF.noti.warn('扫码传书需通过本地服务（启动北风）打开；在线版可用「生成轻读包」分享');
+      BF.noti.warn('扫码传书需用「北风.exe」打开；在线版可用「生成轻读包」分享');
       return false;
     }
     const ok = await BF.library.exportLightPack(bookId, { skipDownload: true });
@@ -1714,7 +1714,7 @@ BF.migrate = (function () {
       const st = BF.disk && BF.disk.status && BF.disk.status();
       if (st && st.mode === 'dir' && st.dataDir) return '数据目录：' + st.dataDir + '（绿色版可直接把整个 data/ 目录拷到新版同位置）。';
     } catch (e) { BF.err.report('migrate.diskLine', e); }
-    return '当前数据存在浏览器里；换机用下面的搬家包，或用启动器打开启用目录镜像。';
+    return '当前数据存在浏览器里；换机用下面的搬家包，或用 北风.exe 打开保存到 data/ 目录。';
   }
   function _summary(bk) {
     const K = BF.store.K, d = bk && bk.data;

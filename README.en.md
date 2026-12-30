@@ -25,7 +25,7 @@ Select a sentence to render a cinnabar-sealed reading card locally; at year's en
 | Way to open | Link |
 |---|---|
 | Web app | [Open it online](https://jugu513.github.io/beifeng-reader/); on an empty shelf, click "先读示例书" (read the sample book) |
-| Windows native desktop | [Portable zip](https://github.com/jugu513/beifeng-reader/releases/latest/download/V0.1.0-Preview-Windows-Desktop-Portable.zip), unzip and double-click `北风.exe` (~110 MB); or [installer](https://github.com/jugu513/beifeng-reader/releases/latest/download/V0.1.0-Preview-Windows-Desktop-Setup.exe) (~81 MB), standalone Electron window, no browser needed |
+| Windows native desktop | [Tauri portable zip](https://github.com/jugu513/beifeng-reader/releases/latest/download/V0.1.0-Preview-Windows-Green-Portable-Tauri.zip), unzip and double-click `北风.exe` (~14 MB, WebView2 required), standalone window |
 | Windows lightweight portable | [`V0.1.0-Preview-Windows-Green-Portable.zip`](https://github.com/jugu513/beifeng-reader/releases/latest/download/V0.1.0-Preview-Windows-Green-Portable.zip), unzip and double-click `一键启动北风.bat` (bundled Python runtime, 12 MB) |
 | Single file | [`北风V0.1.0-Preview.html`](https://github.com/jugu513/beifeng-reader/releases/latest/download/V0.1.0-Preview.html) (also published as `V0.1.0-Preview.html`), open it in any modern browser |
 | macOS / Linux | [`V0.1.0-Preview-macOS-Linux-Green-Portable.zip`](https://github.com/jugu513/beifeng-reader/releases/latest/download/V0.1.0-Preview-macOS-Linux-Green-Portable.zip), unzip, then `chmod +x 启动北风.sh && ./启动北风.sh` |
@@ -94,8 +94,7 @@ These tools cover different needs. Beifeng focuses on one thing: one file you ca
 
 | Platform | Asset | Notes |
 |---|---|---|
-| Windows, native desktop portable | `V0.1.0-Preview-Windows-Desktop-Portable.zip` | Unzip and double-click `北风.exe`; bundles Chromium (~110 MB), no registry writes, data in `data/` beside the exe |
-| Windows, native desktop installer | `V0.1.0-Preview-Windows-Desktop-Setup.exe` | Standalone Electron window; bundles Chromium (~81 MB), no browser or Python needed; data in `%LOCALAPPDATA%\北风` |
+| Windows, native desktop portable (Tauri) | `V0.1.0-Preview-Windows-Green-Portable-Tauri.zip` | Unzip and double-click `北风.exe`; uses system WebView2 (~14 MB), no registry writes, data in `data/` |
 | Windows, lightweight portable (recommended) | `V0.1.0-Preview-Windows-Green-Portable.zip` | Portable, bundled Python runtime, no registry writes (12 MB) |
 | Windows | `V0.1.0-Preview-Windows-Setup.exe` | Lightweight launcher installer to `%LOCALAPPDATA%\北风\` (1 MB) |
 | macOS / Linux | `V0.1.0-Preview-macOS-Linux-Green-Portable.zip` | Portable, zero dependencies beyond system `python3` |
@@ -107,9 +106,9 @@ All packages embed the same `北风V0.1.0-Preview.html`. The native desktop buil
 
 ```bash
 md5sum 北风V0.1.0-Preview.html
-# expected: 7fb565478a2fb95c5bdac3f2210b4953
+# expected: 6d34e6ca92efb5b372a5f195f6e21dea
 wc -lc 北风V0.1.0-Preview.html
-# expected: 60157 lines / 3691667 bytes
+# expected: 60413 lines / 3704085 bytes
 ```
 
 On Windows, double-click `校验文件.bat`; it compares the file against the official MD5. The repository-root `北风V0.1.0-Preview.html` and `index.html` are byte-identical.

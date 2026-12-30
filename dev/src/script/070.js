@@ -416,7 +416,7 @@ BF.reader.gotoChapter = async function (idx, opts) {
   const _frac = opts && typeof opts.frac === 'number' ? Math.min(1, Math.max(0, opts.frac)) : null;
   if (_frac != null && wrap) {
     /* 分页态：把 frac 落成页码。原先只写 scrollTop，而分页容器不滚动（max=0），
-       拖进度条选到章中 60% 仍然停在章首第 1 页 —— 拖动反馈与落点两张皮。 */
+       拖进度条选到章中 60% 仍然停在章首第 1 页 —— 拖动反馈与位置两张皮。 */
     if (BF.reader.pageModeActive && BF.reader.pageModeActive()) {
       const _pgs = BF.reader.state.pkPages || [];
       if (_pgs.length > 1) {

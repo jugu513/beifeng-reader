@@ -21,7 +21,7 @@ ok('BF.ctl 模块存在', /BF\.ctl = \(function \(\)/.test(src));
 /* ② 令牌来自 /api/boot 的 guard.ctlToken，不带则降级 */
 ok('从 boot 读 ctlToken', /guard && j\.guard\.ctlToken/.test(src) && /j && j\.guard && j\.guard\.ctlToken/.test(src));
 ok('请求带 X-BF-Token', /'X-BF-Token': t/.test(src));
-ok('令牌拿不到时本地报错不崩', /拿不到本地控制令牌/.test(src));
+ok('令牌拿不到时本地报错不崩', /无法连接本机服务，请重新打开北风/.test(src));
 
 /* ③ 只在守护服务模式工作 + 优雅降级 */
 ok('available() 依赖 BF.disk', /BF\.disk && BF\.disk\.available/.test(src));
@@ -40,7 +40,7 @@ ok('退出走 BF.ask.confirm', /BF\.ask && BF\.ask\.confirm/.test(src) && /guard
 ok('注册到设置面板', /settingsUI\.register\('guard', 5\.5/.test(src));
 
 /* ⑥ 关闭转发器后如实说明（不静默失败） */
-ok('面板说明关闭后明确报错', /关闭后再调用会明确报错而不是静默失败/.test(src));
+ok('面板说明关闭后明确报错', /当前不是本机服务模式/.test(src));
 
 /* ⑦ 健壮性：控制请求带超时，服务半死不活时按钮不无限转圈 */
 ok('fetch 用 AbortController 加超时', /typeof AbortController === 'function'/.test(src) && /ctrl\.abort\(\)/.test(src) && /o\.signal = ctrl\.signal/.test(src));

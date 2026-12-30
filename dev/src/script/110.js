@@ -135,8 +135,8 @@ BF.ai.gateway = (function () {
      改道目标必须自带密钥；没有内置密钥，这条路径默认不会发生。 */
   const _FAIL_DEGRADE = 3;
   let _degradedTo = null;   /* 降级后的 provider id（降级中）；null = 未降级 */
-  let _refusalLogged = false;   /* 「已关闭自动降级」只留一条日志，避免每次失败刷一条 */
-  /* 自动降级会把用户正文改道到另一家服务商——
+  let _refusalLogged = false;   /* 「已关闭自动切换」只留一条日志，避免每次失败刷一条 */
+  /* 自动切换会把用户正文改道到另一家服务商——
      连续失败时替用户做这个决定可以，但必须给「拒绝」的出口，且拒绝要
      持久化（设置项 aiAutoDegrade）。缺省/true = 允许降级。 */
   function _autoDegradeOn() { return BF.settings.get('aiAutoDegrade') !== false; }
@@ -148,7 +148,7 @@ BF.ai.gateway = (function () {
          不把正文改道第三方。只记一次 warn，之后静默（日志仍全量）。 */
       if (!_refusalLogged) {
         _refusalLogged = true;
-        BF.log.warn('AI 网关连续失败，但自动降级已关闭：保持原服务商，正文不会改道第三方');
+        BF.log.warn('AI 服务连续失败，自动切换已关闭，仍使用原服务商。');
       }
       return;
     }
@@ -173,7 +173,7 @@ BF.ai.gateway = (function () {
     if (!next) {
       if (!_refusalLogged) {
         _refusalLogged = true;
-        BF.log.warn('AI 网关需要换服务商，但没有可用的备用：其余几家要么没有密钥、要么在浏览器里不可直连（未配本机转发）——不改道、直接报错');
+        BF.log.warn('AI 服务连续失败，但没有可用的备用服务商。');
       }
       return;
     }
@@ -183,22 +183,22 @@ BF.ai.gateway = (function () {
        新换的那家从零开始，出错那家的熔断窗口继续生效（它确实坏了）。 */
     /* 降级即把后续对话改道目标服务商的内置通道——通知必须写明
        数据出口变化，不让用户在不知情下把正文送往第三方；并给「拒绝降级」
-       出口：点一下即撤回当次降级 + 持久关闭自动降级。 */
-    BF.log.warn('AI 网关连续失败，自动降级切换服务商：' + cur + ' → ' + next.id + '（后续请求经其内置通道）');
+       出口：点一下即撤回当次降级 + 持久关闭自动切换。 */
+    BF.log.warn('AI 服务连续失败，已切换服务商：' + cur + ' → ' + next.id);
     BF.noti.warn('AI 服务商 ' + (BF.ai.PROVIDERS.find(function (p) { return p.id === cur; }) || {}).name +
-      ' 连续失败，已自动切换 ' + next.name + '（后续对话将经 ' + next.name + ' 的内置通道处理）', {
-      action: { label: '拒绝降级', run: function () { refuseDegrade(); } },
+      ' 连续失败，已切换到 ' + next.name + '（后续对话将使用该服务商）', {
+      action: { label: '拒绝切换', run: function () { refuseDegrade(); } },
     });
   }
   /* 「拒绝并停用降级」出口：撤回已发生的降级、持久关闭
-     自动降级。之后失败直接报错——用户明确选择「不把正文改道第三方」时，
+     自动切换。之后失败直接报错——用户明确选择「不把正文改道第三方」时，
      静默继续降级比失败更糟。在途请求已发出的无法追回，提示里如实说明。 */
   function refuseDegrade() {
     try { BF.settings.set('aiAutoDegrade', false); } catch (e) { BF.err && BF.err.report('ai.refuseDegrade', e); }
     _degradedTo = null;
     _resetGate();
-    BF.log.warn('用户拒绝 AI 自动降级：已切回原服务商，后续失败将直接提示（不再把正文改道第三方）');
-    if (BF.noti && BF.noti.info) BF.noti.info('已拒绝自动降级：后续请求仍走原服务商，失败会直接提示，不会把正文改道第三方');
+    BF.log.warn('已拒绝切换：已切回原服务商，后续失败会直接提示。');
+    if (BF.noti && BF.noti.info) BF.noti.info('已拒绝切换，后续仍使用原服务商，失败会直接提示。');
   }
   function _effectiveProvider() {
     if (_degradedTo) {
@@ -335,8 +335,8 @@ BF.ai.gateway = (function () {
           _policyRetried = true;
           if (!_forceProxy && BF.net.noteBlocked(_target)) {
             _forceProxy = true;
-            /* 自动预案留痕：直连被浏览器跨域策略挡下，已自动改走本机转发重试。
-               用户不用懂 CORS，但值得在「设置→自动预案」看到系统替他做了什么。 */
+            /* 自动维护留痕：直连被浏览器跨域策略挡下，已自动改走本机转发重试。
+               用户不用懂 CORS，但值得在「设置→自动维护」看到系统替他做了什么。 */
             try { if (BF.plans && BF.plans.note) BF.plans.note('ai-reroute', 'AI 线路切换', '直连被拦，已自动改走本机转发', true); } catch (e) {}
             return 'reroute';
           }
@@ -344,7 +344,7 @@ BF.ai.gateway = (function () {
         netPolicy = true;
         return 'break';
       }
-      /* AI 请求注册进程：运维台可见且可中止（_jobId 已在函数级声明） */
+      /* AI 请求注册进程：诊断可见且可中止（_jobId 已在函数级声明） */
       function _jobEndOk() { if (_jobId) { try { BF.jobs.end(_jobId); } catch (e) {} _jobId = null; } }
       function _jobFail(err) { if (_jobId) { try { BF.jobs.fail(_jobId, err); } catch (e) {} _jobId = null; } }
       try {
@@ -462,7 +462,7 @@ BF.ai.gateway = (function () {
             const _httpErr = new Error(_final);
             /* 4xx 里的四类是「重发必然同样失败、换家也救不了」：请求体裁错、密钥无效、
                没权限、端点/模型不存在。以前只抛普通 Error，于是这把错密钥会被重试到
-               3 次、计入连续失败、把熔断打开，还会触发自动降级——把正文改道另一家。
+               3 次、计入连续失败、把熔断打开，还会触发自动切换——把正文改道另一家。
                现在打标：不重试（__bfNoRetry 已有约定）、不计熔断也不降级（__bfNoDegrade）。
                超时 408 / 限流 429 / 5xx 仍是瞬时错误，保留重试、计数与降级。 */
             if (res.status === 400 || res.status === 401 || res.status === 403 || res.status === 404) {

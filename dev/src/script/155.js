@@ -10,15 +10,15 @@ BF.enh.showBookInfo = function (id) {
   const esc = function (v) { return BF.dom.escAttr(v || ''); };
 
   BF.modal.custom('书籍信息 · 可编辑',
-    '<div style="line-height:2.0;font-size:13px;color:var(--text-dim)">' +
+    '<div style="line-height:2.0;font-size:var(--fs-sm);color:var(--text-dim)">' +
     '<div>章节：' + (b.totalChapters || 0) + ' 章 · 大小：' + (b.size ? BF.util.fmtBytes(b.size) : '—') + ' · 字数：' + (b.statsUnknown ? '未知' : BF.util.fmtNum(b.wordCount || 0)) + '</div>' +
     '<div>进度：' + ((b.currentChapter || 0) + 1) + '/' + (b.totalChapters || 1) + ' 章 · 收藏：' + (b.starred ? '★' : '—') + (b.pinned ? ' · 置顶' : '') + '</div>' +
     '<div>导入：' + (b.importedAt ? new Date(b.importedAt).toLocaleString('zh-CN') : '—') + ' · 最近读：' + (b.lastRead ? new Date(b.lastRead).toLocaleString('zh-CN') : '—') + '</div>' +
-    '<div>便签：' + (function () { try { return (BF.store.lsGetArray(BF.store.K.NOTES, []) || []).filter(n => n && n.bookId === id).length; } catch (e) { return 0; } })() + ' 条（AI 研读中心可查看）</div>' +
+    '<div>便签：' + (function () { try { return (BF.store.lsGetArray(BF.store.K.NOTES, []) || []).filter(n => n && n.bookId === id).length; } catch (e) { return 0; } })() + ' 条（AI 研读可查看）</div>' +
     '<div class="u-mt-10" >书名：<input class="input u-w-full-mt4" id="bi-title" maxlength="' + MAX_TITLE + '" value="' + esc(b.title) + '"/></div>' +
     '<div class="u-mt-6" >作者：<input class="input u-w-full-mt4" id="bi-author" maxlength="' + MAX_AUTHOR + '" value="' + esc(b.author) + '" placeholder="作者（可选）"/></div>' +
     '<div class="u-mt-6" >标签：<input class="input u-w-full-mt4" id="bi-tags" value="' + esc(tagStr) + '" placeholder="多个标签用空格分隔"/></div>' +
-    '<div id="bi-msg" role="status" aria-live="polite" style="min-height:16px;margin-top:6px;font-size:11px;color:var(--danger-ink)"></div>' +
+    '<div id="bi-msg" role="status" aria-live="polite" style="min-height:16px;margin-top:6px;font-size:var(--fs-2xs);color:var(--danger-ink)"></div>' +
     '</div>' +
     '<div class="dlg-foot">' +
     '<button class="btn btn-sm" data-modal-cancel>取消</button>' +

@@ -1,11 +1,11 @@
 /* ================= BB. 基地（base）：数据资产管理 =================
    约束：备份写入必须 await 并按返回值反馈，失败不能报「已生成自动备份」；
-     占用统计不各写一份，基地与运维台各自 lsGet 同样几个 store key 就会漂移；
+     占用统计不各写一份，基地与诊断各自 lsGet 同样几个 store key 就会漂移；
      样式走类，随四套主题与窄屏自适应。
 
-   职责边界（与运维台互斥，不各做一半）：
+   职责边界（与诊断互斥，不各做一半）：
      基地 BF.base   —— 「我的数据」：有多少、占多大、能不能救回来。用户视角。
-     运维台 BF.diag —— 「程序状态」：日志、进程、能力、任务。开发视角。
+     诊断 BF.diag —— 「程序状态」：日志、进程、能力、任务。开发视角。
    两侧都调 BF.store.usage / BF.store.quota 取同一份算法，不各算各的。
 
    4 个 tab：总览 / 备份 / 存储 / 环境
@@ -29,7 +29,7 @@ BF.base = (function () {
   function dot(tone) { return '<span class="pane-dot' + (tone ? ' is-' + tone : '') + '"></span>'; }
 
   /* ============ 数据收集（与渲染分离） ============ */
-  /* 键名只在这里出现一次。运维台 collectOverview 也读同一批 key，
+  /* 键名只在这里出现一次。诊断 collectOverview 也读同一批 key，
      两边各写一遍 lsGet 就会漂移：新增一类数据要改两处、漏一处就出现
      「总览说 3 本书、存储页说 4 本」的矛盾。 */
   function collect() {
@@ -100,14 +100,14 @@ BF.base = (function () {
     });
     h += '</div>';
 
-    /* 交叉入口：统计与运维台是两套实现，
+    /* 交叉入口：统计与诊断是两套实现，
        这里给出双向入口，避免用户在两个面板间猜哪个是「数据」、哪个是「状态」。 */
     h += '<div class="pane-sec pane-sec-gap">相关面板</div>';
     h += '<div class="pane-rows">' +
       '<div class="pane-row"><span class="pane-row__k u-grow-auto" >阅读统计</span>' +
       '<span class="pane-row__v u-fixed-weak" >阅读时长与热力图</span>' +
       '<button class="btn btn-xs" data-base-go="stats">打开</button></div>' +
-      '<div class="pane-row"><span class="pane-row__k u-grow-auto" >运维台</span>' +
+      '<div class="pane-row"><span class="pane-row__k u-grow-auto" >诊断</span>' +
       '<span class="pane-row__v u-fixed-weak" >运行日志 · 任务 · 能力</span>' +
       '<button class="btn btn-xs" data-base-go="diag">打开</button></div>' +
       '</div>';
@@ -166,14 +166,14 @@ BF.base = (function () {
   /* ============ 视图 3：存储 ============ */
   function viewStorage(d) {
     const u = d.usage;
-    let h = '<div class="pane-sec">浏览器配额</div>';
+    let h = '<div class="pane-sec">存储配额</div>';
     h += '<div class="pane-rows" id="base-quota"><div class="pane-empty">读取中…</div></div>';
 
     h += '<div class="pane-sec pane-sec-gap">本地数据占用' +
       '<span class="pane-sec__act"><span class="u-meta-11" >共 ' + fmtBytes(u.total) +
       (u.skippedTotal ? '（不含备份与日志 ' + fmtBytes(u.skippedTotal) + '）' : '') + '</span></span></div>';
     if (u.failed) {
-      h += '<div class="pane-empty">无法读取 localStorage（可能被浏览器禁用或处于隐私模式）</div>';
+      h += '<div class="pane-empty">无法读取本地存储（可能被浏览器禁用或处于隐私模式）</div>';
     } else if (!u.rows.length) {
       h += '<div class="pane-empty">尚无本地数据</div>';
     } else {
@@ -197,7 +197,7 @@ BF.base = (function () {
       if (u.rows.length > MAX_LIST) {
         h += '<div class="pane-hint">共 ' + u.rows.length + ' 个键，按占用倒序只列前 ' + MAX_LIST + ' 个。条宽按当前最大值归一化。</div>';
       }
-      h += '<div class="pane-hint">正文与索引在 IndexedDB / OPFS，不在本地存储明细里；「书籍正文」一行 = 来源合计 − 本地存储，含浏览器缓存，按估算看。</div>';
+      h += '<div class="pane-hint">正文与索引不在此明细里；「书籍正文」一行按估算显示，含浏览器缓存。</div>';
     }
 
     /* 写入健康（可靠性三档·第③档）：BF.store.wstats 的会话口径逐键账本。
@@ -220,7 +220,7 @@ BF.base = (function () {
 
     h += '<div class="pane-sec pane-sec-gap">清理与重置</div>';
     h += '<div class="base-acts">' +
-      '<button class="base-act" data-base-a="repair">数据修复<small>体检书籍元数据与阅读记录</small></button>' +
+      '<button class="base-act" data-base-a="repair">数据修复<small>检查书籍元数据与阅读记录</small></button>' +
       '<button class="base-act" data-base-a="cache">清空缓存<small>清 AI 缓存与历史（可重建），<b>不碰自动备份</b></small></button>' +
       '<button class="base-act is-danger" data-base-a="backups">删除自动备份<small><b>删除后无法找回</b>，恢复数据的最后保险</small></button>' +
       '<button class="base-act is-danger" data-base-a="reset">重置全部数据<small>清空所有本地数据，不可撤销</small></button>' +
@@ -239,7 +239,7 @@ BF.base = (function () {
       '<span class="base-env__k">备份加密</span><span class="base-env__v">' + (cd.encrypted ? '可用（AES-GCM + PBKDF2）' : '不可用，将导出明文') +
       (cd.encrypted ? '' : '<small class="base-env__note">' + esc(cd.reason) + '</small>') + '</span></div>' +
       '<div class="base-env">' + dot('ok') +
-      '<span class="base-env__k">访问方式</span><span class="base-env__v is-mono" style="font-size:11px">' +
+      '<span class="base-env__k">访问方式</span><span class="base-env__v is-mono" style="font-size:var(--fs-2xs)">' +
       esc(cd.proto + '//' + cd.host) + (cd.isLocal ? '（本地）' : '（远程）') + '</span></div>' +
       '<div class="base-env">' + dot('ok') +
       '<span class="base-env__k">自动备份</span><span class="base-env__v">' +
@@ -270,8 +270,8 @@ BF.base = (function () {
         '<span class="pane-row__v u-weak" >' + esc(c.detail || '') + '</span></div>';
     }).join('') : '<div class="pane-empty">探测失败</div>') + '</div>';
     h += '<div class="pane-hint">可用 ' + caps.ok + ' / ' + caps.total + ' 项。' +
-      (caps.degraded ? '标黄项在当前访问方式下不可用，通常有降级路径，不影响基本阅读。' : '全部可用。') +
-      ' 检测逻辑与运维台「存储」页同源（BF.caps）。</div>';
+      (caps.degraded ? '标黄项在当前访问方式下不可用，通常有替代方式，不影响基本阅读。' : '全部可用。') +
+      ' 检测逻辑与诊断「存储」页同源（BF.caps）。</div>';
     return h;
   }
 
@@ -319,7 +319,7 @@ BF.base = (function () {
     if (keys.length) h += '<span class="pane-sec__act"><button class="btn btn-xs" data-base-a="exportCorrupt">导出隔离区</button></span>';
     h += '</div>';
     if (!keys.length) {
-      h += '<div class="pane-empty">没有损坏数据。存储里的数据被读坏时，原文会备份到这里，再把该项重置为默认值。</div>';
+      h += '<div class="pane-empty">没有损坏数据。数据读取失败时，原文会备份到这里，并将该项恢复默认。</div>';
       return h;
     }
     h += '<div class="pane-hint">这些键的原文被读坏，已备份到隔离区、原键已重置为默认值。导出文件已脱敏（移除密钥 / PIN 等），但<b>这份文件可能仍含敏感内容，不要发给别人</b>。</div>';
@@ -511,7 +511,7 @@ BF.base = (function () {
         parts.push('书籍元数据：修复 ' + b.fixed + ' 本' + (b.dropped ? '，剔除 ' + b.dropped + ' 条异常' : ''));
         parts.push('阅读记录：清理 ' + d.fixed + ' 条');
         if (q) parts.push('存储占用 ' + q.pct.toFixed(0) + '%');
-        BF.noti.success('体检完成 · ' + parts.join(' · '));
+        BF.noti.success('检查完成 · ' + parts.join(' · '));
       } else if (kind === 'reshelf') {
         /* 反馈由 BF.heal.restoreShelf 自己发（恢复几本、几本字数无从还原），
            这里只负责重画，不再叠第二条提示。 */
@@ -576,7 +576,7 @@ BF.base = (function () {
 })();
 
 /* 基地交互：全部走事件委托。
-   与运维台同理——备份/存储页会整块重渲染，绑在元素上的监听器会丢。 */
+   与诊断同理——备份/存储页会整块重渲染，绑在元素上的监听器会丢。 */
 (function () {
   document.addEventListener('click', function (e) {
     const t = e.target;

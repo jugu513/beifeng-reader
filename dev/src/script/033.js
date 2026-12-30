@@ -54,7 +54,7 @@ BF.theme = {
     /* 界面方案轴（data-ui）：classic（默认）=当前界面，属性不落，现有规则原样生效；
        gazette=「刊 / GAZETTE」印刷编辑风，10.css 里全部规则以
        body[data-ui="gazette"] 作用域，只在此时匹配。第三根正交轴，与色板/材质互不写同一属性。
-       落点必须在 body 上（与 10.css 选择器一致），默认不落属性即零影响。 */
+       位置必须在 body 上（与 10.css 选择器一致），默认不落属性即零影响。 */
     const _ui = BF.settings.get('uiStyle');
     if (_ui === 'gazette') document.body.setAttribute('data-ui', 'gazette');
     else document.body.removeAttribute('data-ui');
@@ -74,7 +74,7 @@ BF.theme = {
     document.body.classList.toggle('no-sb', !!BF.settings.get('hideScrollbar'));
     document.body.classList.toggle('simple', !!BF.settings.get('simpleMode'));
     document.body.classList.toggle('sb-reading-only', !!BF.settings.get('showScrollbarReadingOnly'));
-    /* 窄屏朗读栏是否收起读数：视图开关同一落点，CSS 只在 ≤420px 里消费这个 class */
+    /* 窄屏朗读栏是否收起读数：视图开关同一位置，CSS 只在 ≤420px 里消费这个 class */
     document.body.classList.toggle('tts-compact', !!BF.settings.get('ttsCompactNarrow'));
     /* 黑白简约（实验）：结构层样式只认这个类；灰度令牌在下方强调色之后注入 */
     document.body.classList.toggle('bw', !!BF.settings.get('bwMode'));
@@ -82,7 +82,7 @@ BF.theme = {
     document.body.classList.toggle('a-line', !!BF.settings.get('aLineMode'));
     /* 开发者模式类：工作台入口已移除，此类现仅作自定义样式/脚本的挂载点 */
     document.body.classList.toggle('devtools', !!BF.settings.get('devTools'));
-    /* 界面口味：与上面三个视图开关同一落点，令牌写在 html 上，
+    /* 界面细节：与上面三个视图开关同一位置，令牌写在 html 上，
        所有口味规则只认 html[data-taste~="id"]，关掉一条即整条退回原样。 */
     if (BF.taste && BF.taste.apply) BF.taste.apply();
     /* 强调色应用：每色三档（夜墨 / 宣纸 / 素·霁冷瓷），无纸鸢档。
@@ -90,9 +90,9 @@ BF.theme = {
        浅色档下金色文字会消失。
        这里同时写两档：底色档压暗以承住 --brand-fg 文字，文字档提亮以在浅底上可读。
        四色明度接近、彩度统一（% 上限），换强调色时整屏观感稳定。
-       落点必须是 body 内联：body.light 作用域自己也声明 --accent ——
+       位置必须是 body 内联：body.light 作用域自己也声明 --accent ——
        元素自身声明覆盖继承值，写在 html 上浅色档下选择器一直是死的。
-       与色板令牌同落点，外观 > 强调色的优先级由机制保证，不依赖书写顺序。 */
+       与色板令牌同位置，外观 > 强调色的优先级由机制保证，不依赖书写顺序。 */
     const k = BF.settings.get('accent');
     const isPaletteLight = BF.skin.isFixedLight();   /* 素/霁：色板钉死浅轴，取冷瓷档 */
     const isLight = t === 'light';                  /* 浅色宣纸（含 system/夜间自动解出的浅） */

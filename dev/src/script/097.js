@@ -53,7 +53,7 @@ BF.tts.cache = (function () {
   }
   async function keyOf(eng, text) {
     /* 会话书号优先：朗读中切书时 appState 已经指向新书，缓存却还在给旧书音频记账。
-       start() 明确用 state.bookId 钉住会话，缓存必须同一口径。 */
+       start() 明确用 state.bookId 钉住会话，缓存必须同一规则。 */
     const raw = voiceSig(eng) + '|' + _bookId() + '|' + text;
     const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw));
     const arr = new Uint8Array(buf);

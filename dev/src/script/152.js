@@ -12,10 +12,10 @@ BF.topStatus = (function () {
     '<span class="focus-chip__time">25:00</span>' +
     '<span class="focus-chip__label">专注中</span>' +
     '<span class="focus-chip__bar u-w-full" ></span></button>';
-  /* 自动预案常驻出口：后台体检一直在跑，按项目自己的原则就该在顶栏有一处门。
+  /* 自动维护常驻出口：后台检查一直在跑，按项目自己的原则就该在顶栏有一处门。
      不放角标、不抢注意力——只是个安静的入口，想看系统替你做了什么时点开即可。 */
   const PLANS_HTML =
-    '<button class="btn btn-sm btn-icon plans-chip" data-plans-chip title="自动预案" aria-label="打开自动预案">' +
+    '<button class="btn btn-sm btn-icon plans-chip" data-plans-chip title="自动维护" aria-label="打开自动维护">' +
     BF.dom.ic('shield') + '</button>';
 
   const BELL_HTML =
@@ -52,7 +52,7 @@ BF.topStatus = (function () {
         if (spacer && spacer.parentNode) spacer.parentNode.insertBefore(tasksEl, spacer);
         else bar.appendChild(tasksEl);
       }
-      /* 自动预案入口：与 tasks/番茄钟一样必须在 bell 防重的 return 之前插入，
+      /* 自动维护入口：与 tasks/番茄钟一样必须在 bell 防重的 return 之前插入，
          否则静态顶栏已有铃铛时三处顶栏都插不上。自身防重按 data-plans-chip。 */
       if (!bar.querySelector('[data-plans-chip]')) {
         const pc = document.createElement('div');
@@ -122,8 +122,8 @@ BF.topStatus = (function () {
         ? '<button class="btn btn-xs u-ml-6" data-tasks-cancel="' + j.id + '" >取消</button>' : '';
       return '<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 2px;border-bottom:1px solid var(--border)">' +
         '<span class="u-text" >' + BF.dom.esc(j.label) + '</span>' +
-        '<span style="color:var(--text-weak);font-size:11px;flex-shrink:0">' + sec + 's' + cancel + '</span></div>' +
-        (j.detail ? '<div style="color:var(--text-weak);font-size:11px;padding:0 2px 4px">' + BF.dom.esc(j.detail) + '</div>' : '');
+        '<span style="color:var(--text-weak);font-size:var(--fs-2xs);flex-shrink:0">' + sec + 's' + cancel + '</span></div>' +
+        (j.detail ? '<div style="color:var(--text-weak);font-size:var(--fs-2xs);padding:0 2px 4px">' + BF.dom.esc(j.detail) + '</div>' : '');
     }).join('');
     body.querySelectorAll('[data-tasks-cancel]').forEach(function (btn) {
       btn.addEventListener('click', function () {
@@ -152,7 +152,7 @@ BF.topStatus = (function () {
     document.addEventListener('click', function (e) {
       const t = e.target;
       if (t.closest('[data-plans-chip]')) {
-        /* 直达自动预案面板；面板未注册（极老版本）时退回普通设置面板，不留死按钮 */
+        /* 直达自动维护面板；面板未注册（极老版本）时退回普通设置面板，不留死按钮 */
         try { BF.settingsUI.open('plans'); } catch (e) { try { BF.settingsUI.open(); } catch (e2) {} }
         return;
       }
@@ -170,7 +170,7 @@ BF.topStatus = (function () {
       if (t.closest('[data-focus-chip]')) { BF.wsUI.toggleFocus(); return; }
       /* 点击任务芯片 → 打开任务中心 */
       if (t.closest('[data-tasks-chip]')) { BF.topStatus.openTasks(); return; }
-      /* 点击保存失败提示条 → 打开基地的**存储**栏（引导清理空间）。
+      /* 点击保存失败提示条 → 统计与备份的**存储**栏（引导清理空间）。
          入口带栏位：不带就落在上次停留的那一栏，用户点的是「存储写不进去了」。 */
       if (t.closest('[data-savefail]')) { try { BF.base && BF.base.open && BF.base.open('storage'); } catch (e) {} }
     });
@@ -322,7 +322,7 @@ BF.selfPackage = (function () {
     try {
       try { BF.noti && BF.noti.info('正在打包，请稍候…', { silent: true }); } catch (e) {}   /* 过程话不入历史，见 downloadBook 同条注释 */
       /* 登记长任务（kind: io），进度经 setDetail 进任务详情——
-         顶栏任务芯片、工作台任务栏、运维台进程页都能看到百分比与已拉取数；
+         顶栏任务芯片、工作台任务栏、诊断进程页都能看到百分比与已拉取数；
          ctrl 让任务中心的「取消」按钮可中止（单元边界生效，与导入同一套做法）。 */
       if (BF.jobs && BF.jobs.begin) {
         try { jobId = BF.jobs.begin('导出自包含离线包', { kind: 'io', detail: '准备…', ctrl: ctrl }); } catch (e) {}
@@ -347,7 +347,7 @@ BF.selfPackage = (function () {
           '北风阅读器 · 自包含离线包\n\n' +
           '用法：解压后双击 index.html 即可阅读，无需联网、无需安装任何东西。\n' +
           '（若包内设置带着在线朗读引擎档，点「朗读」会尝试联网获取语音；纯本地阅读不受影响。）\n' +
-          '（浏览器可能提示"是否允许此页面读取本地文件"，选择"是"即可。）\n\n' +
+          '（单文件浏览器版可能提示"是否允许此页面读取本地文件"，选择"是"即可。）\n\n' +
           '包含内容：\n' +
           '  书籍：' + r.stats.books + ' 本\n' +
           '  正文总字数：约 ' + Math.round(r.stats.chars / 1000) + ' 千字\n' +
@@ -428,7 +428,7 @@ BF.enh.exportAllBooks = async function (asZip) {
   let _jobId = null;
   try { if (BF.jobs && BF.jobs.begin) _jobId = BF.jobs.begin(asZip ? '导出全部书籍（ZIP）' : '导出全部书籍（TXT）', { kind: 'io', ctrl: _ctrl, detail: '0 / ' + _n }); } catch (e0) { _jobId = null; }
   /* BF.jobs 只是进度/取消的可见性设施，它抛异常不该拖垮导出本身；
-     但静默吞掉就分不清「取消点了没生效」是运维台侧还是导出侧的问题，统一留一条 warn。 */
+     但静默吞掉就分不清「取消点了没生效」是诊断侧还是导出侧的问题，统一留一条 warn。 */
   const _jobWarn = function (what, e) { if (BF.log && BF.log.warn) BF.log.warn('导出任务的' + what + '调用失败：' + ((e && e.message) || e)); };
   const _step = function (done) { try { if (_jobId && BF.jobs && BF.jobs.setDetail) BF.jobs.setDetail(_jobId, done + ' / ' + _n); } catch (e) { _jobWarn('setDetail', e); } };
   BF.noti.info('正在导出 ' + _n + ' 本书...', { silent: true });   /* 过程话不入历史，见 downloadBook 同条注释 */
@@ -481,7 +481,7 @@ BF.enh.exportAllBooks = async function (asZip) {
       else BF.noti.error('没有书导出成功（可能都取消了保存）');
     }
     /* 取消要记成 aborted 而不是 done：任务中心的终态是给「这次跑成没跑成」的答案，
-       取消了却写「已完成」会让运维台/芯片读数与用户看到的结果相反。 */
+       取消了却写「已完成」会让诊断/芯片读数与用户看到的结果相反。 */
     if (_jobId && BF.jobs && BF.jobs.abort && _ctrl.aborted) { try { BF.jobs.abort(_jobId); } catch (e) { _jobWarn('abort', e); } _jobId = null; }
     if (_jobId && BF.jobs && BF.jobs.end) { try { BF.jobs.end(_jobId); } catch (e) { _jobWarn('end', e); } _jobId = null; }
   } catch (e) {

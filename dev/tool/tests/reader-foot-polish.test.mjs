@@ -16,7 +16,7 @@ t.check('章节指示仍可访问(aria-live)', /id="reader-chap-indicator"[^>]*a
 
 /* CSS：两个类都有定义，颜色走令牌 */
 t.check('muted 类定义', /\.reader-bottom \.muted \{ color: var\(--text-weak\)/.test(css));
-t.check('chap-ind 类定义', /\.reader-bottom \.chap-ind \{[^}]*font-size: 11px/.test(css));
+t.check('chap-ind 类定义', /\.reader-bottom \.chap-ind \{[^}]*font-size: var\(--fs-2xs\)/.test(css));
 
 /* 简约/深色主题对 reader-remain 的隐藏规则仍按 id 生效（没被 class 改动打断） */
 t.check('简约模式隐藏规则仍在', /body\.simple \.reader-bottom #reader-remain/.test(fs.readFileSync(path.join(ROOT, '..', 'dev', 'src', 'styles', '01.css'), 'utf8')));

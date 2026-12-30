@@ -80,7 +80,7 @@ BF.settings = (function () {
     bookInfoPanel: false,
     /* AI 总开关：关掉后网关不再发出任何请求（设置里明写这一点） */
     aiEnabled: true,
-    /* 界面口味：一条一个开关，默认全关（关掉即回到未加口味的样子）。
+    /* 界面细节：一条一个开关，默认全关（关掉即回到未加口味的样子）。
        真源是 BF.TASTE 那张登记表，设置行与 data-taste 令牌都由它生成。 */
     tasteTopline: false, tastePoster: false, tasteSpring: false, tasteStagger: false,
     tasteCountUp: false, tasteSlider: false, tasteCardEdge: false, tasteCoverLight: false,
@@ -135,7 +135,7 @@ BF.settings = (function () {
     keyReveal: 'ask',
     aiImportEnhance: false, aiAutoSplit: false, aiAutoTag: false,
     aiAutoDegrade: true,   /* 服务商连续失败时自动切换其内置通道（关则失败即提示，不把正文改道第三方） */
-    /* 传输档与本机转发：aiTransport=auto/direct/proxy、aiProxyBase=本机转发器地址、
+    /* 传输档与本机转发：aiTransport=auto/direct/proxy、aiProxyBase=本机转发地址、
        aiModelMode=回复结构档（auto / tools / plain，自动＝探测到支持才用工具调用）。
        三者都可手动锁，锁了就不再自动改。 */
     aiTransport: 'auto', aiProxyBase: '', aiProxyRemote: false, aiModelMode: 'auto',
@@ -158,7 +158,7 @@ BF.settings = (function () {
     goalIncludeFocus: false,   /* 阅读目标是否纳入专注时长（默认关——专注与阅读两回事，不混计） */
     sessionRestore: true,     /* 启动时恢复上次阅读的书籍（关闭则按 returnPage 落地） */
     /* 再次回到时打开的页面：shelf=书架 / home=主页。会话恢复优先；
-       未恢复阅读、且曲径未接管落点时，本档决定启动停在书架还是主页。 */
+       未恢复阅读、且曲径未接管位置时，本档决定启动停在书架还是主页。 */
     returnPage: 'shelf',
     shelfDensity: 'normal',   /* 书架密度三档 compact/normal/comfortable */
     /* 书架排序也进设置：原来它只活在 DOM 里，刷新一次就回到「最近阅读」，
@@ -178,7 +178,7 @@ BF.settings = (function () {
     wsSync: false,   /* 工作区同步：本地 LS 增量同步到 OPFS */
     askOnExport: true,   /* 导出备份时弹窗询问是否加密 */
     dslMode: 'terminal',   /* DSL 终端显示形态：terminal=命令行 / editor=脚本缓冲 */
-    dslPos: null,   /* DSL 终端窗口落点 {x,y}（视口左上角坐标）；null=按 CSS 居中 */
+    dslPos: null,   /* DSL 终端窗口位置 {x,y}（视口左上角坐标）；null=按 CSS 居中 */
     dslMax: false,  /* DSL 终端是否占满整屏（双击标题栏切换） */
     /* 终端界面语言：en（默认）/ zh。只管终端自己说的话——外壳、回执、会话提示；
        命令实现里的输出与 help 手册文本不随它变。 */
@@ -430,7 +430,7 @@ BF.settings = (function () {
     /* 底栏开关：就地把 TabBar 显隐重走一遍（幂等：只动 body class 与 hidden 属性）。
        当前页从 BF.appState 取，启动早期取不到按 home 兜底——sync 本身幂等。 */
     { name: 'tabbar', keys: ['hideTabBar'], run: function () { if (BF.shell && BF.shell.sync) BF.shell.sync((BF.appState && BF.appState.currentPage) || 'home'); } },
-    /* D2 开发者项开关：只重走 body class（与 theme.apply 同一落点），命令/数据不动 */
+    /* D2 开发者项开关：只重走 body class（与 theme.apply 同一位置），命令/数据不动 */
     { name: 'devtools', keys: ['devTools'], run: function () { document.body.classList.toggle('devtools', !!BF.settings.get('devTools')); } },
     /* 终端语言：即时生效——只重画终端面板的静态标签与徽章，不重建面板、不动日志 */
     { name: 'dslLang',
@@ -504,7 +504,7 @@ BF.settings = (function () {
     /* 转发地址被清空（任何路径：设置页 / DSL / 代码）⇒ 关掉「自动接入」标记，
        下次启动器启动不再回填，尊重用户「我不要代理」的选择。非空写入不动标记。 */
     if (k === 'aiProxyBase' && !String(_cv || '').trim()) _s.aiProxyAuto = 'off';
-    /* 视图类开关（隐藏滚动条 / 极简 / 仅阅读时显示 / 减少动效）的唯一落点在 BF.theme.apply，
+    /* 视图类开关（隐藏滚动条 / 极简 / 仅阅读时显示 / 减少动效）的唯一位置在 BF.theme.apply，
        而那一层过去只在换肤等路径被调用 ⇒ 从非设置面板入口改这四项，class 不跟着改，
        表现为「设置改了没反应」。改这几项就把应用视图重新走一遍（幂等：全是 toggle 与属性赋值）。 */
     _hotSchedule(k);

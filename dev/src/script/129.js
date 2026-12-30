@@ -78,8 +78,8 @@ BF.dsl = (function () {
     /* 工程模式不进命令一览、也不进 Tab 补全：它是给自己人用的运维入口
        （起本地预览与转发服务 + 导出可执行脚本），写在用户手册里等于把门牌挂出去。
        命令本身照常可用，help beifeng666 也照常给卡片；漂移自检仍把它算在表内。 */
-    { name: 'beifeng666', tab: '', usage: 'beifeng666', hidden: 1, desc: '进入工程模式并自动导出自包含启动器 bat（预览 / 转发器分别启动，无需 tool 目录）' },
-    { name: 'ops',      tab: 'ops ',     usage: 'ops bat|ping|off',   desc: '工程模式命令：重新导出 bat / 探活预览与转发器 / 退出模式', args: function () { return ['bat', 'ping', 'off']; } },
+    { name: 'beifeng666', tab: '', usage: 'beifeng666', hidden: 1, desc: '进入工程模式并自动导出本地工具脚本（预览 / 本机转发分别启动，无需 tool 目录）' },
+    { name: 'ops',      tab: 'ops ',     usage: 'ops bat|ping|off',   desc: '工程模式命令：重新导出脚本 / 检查预览与本机转发 / 退出模式', args: function () { return ['bat', 'ping', 'off']; } },
   ];
   const META_CMDS = [
     { name: 'js',    tab: 'js ',    usage: 'js <code>',      desc: '执行 JS（自动 await）' },
@@ -423,7 +423,7 @@ BF.dsl = (function () {
       batchDelete: function (ids) {
         /* 批量删除：走带确认的唯一入口 BF.app.deleteBooks。
            脚本不得绕过确认框清空书架，返回的 note 也不得承诺撤销得了；
-           这条与界面同标准，落点是回收站。 */
+           这条与界面同标准，位置是回收站。 */
         ids = (ids || []).filter(Boolean);
         if (!ids.length) return { ok: false, error: '未指定书籍 ID' };
         if (BF.app && BF.app.deleteBooks) return BF.app.deleteBooks(ids).then(function (done) {
@@ -1226,7 +1226,7 @@ BF.dsl = (function () {
     if (probe) { probe.net = -1; probe.loop = -1; }
     if ((tier || 'read') === 'read') {
       for (const re of _DSL_FORBID) {
-        /* exec 而不是 test：只有它能带回落点（这几个正则无 g 标志，
+        /* exec 而不是 test：只有它能带回位置（这几个正则无 g 标志，
            exec 不残留 lastIndex，可以安全复用同一个 re 对象）。 */
         const m = re.exec(src);
         if (!m) continue;
@@ -1245,7 +1245,7 @@ BF.dsl = (function () {
     const probe = {};
     const hits = _dslStaticCheck(code, tier, probe);
     if (!hits.length) return { ok: true, hits: [] };
-    /* 行号只在真的拿得到落点时才附上（拿不到就不加这个字段，
+    /* 行号只在真的拿得到位置时才附上（拿不到就不加这个字段，
        状态条那边就不会渲染成能点的按钮）。 */
     const _lineOf = function (i) {
       return (typeof i === 'number' && i >= 0) ? String(code || '').slice(0, i).split('\n').length : 0;
@@ -1306,7 +1306,7 @@ BF.dsl = (function () {
         fetch: deny('fetch'), XMLHttpRequest: deny('XMLHttpRequest'),
         localStorage: {
           getItem: _lsRead, setItem: denyWrite, removeItem: denyWrite, clear: denyWrite,
-          /* 键名枚举在只读档与 lsKeys 同一口径：装着密钥的键名不报出去。
+          /* 键名枚举在只读档与 lsKeys 同一规则：装着密钥的键名不报出去。
              返回 null 而不是跳过，下标不缩——否则第 i 个键会指到别的键上。 */
           key: function (i) { const n = real ? real.key(i) : null; return (n && blocked(n)) ? null : n; },
           length: real ? real.length : 0
@@ -1818,14 +1818,14 @@ BF.dsl = (function () {
         BF.ops.active = true;
         const _m = BF.ops.exportBat();
         return '工程模式已开启（提示符切到 bf://ops）。' + _m + '。' +
-          'bat 自包含（不依赖 tool 目录）：放到任意位置双击即可，有 Node 用 Node、没有走内嵌 Python。本地预览 8791 / 转发器 8792。' +
-          '再敲 ops ping 探活、ops off 退出模式。';
+          '脚本自包含（不依赖 tool 目录）：放到任意位置双击即可，有 Node 用 Node、没有走内嵌 Python。本地预览 8791 / 本机转发 8792。' +
+          '再敲 ops ping 检查、ops off 退出模式。';
       },
       ops: function () {
         const act = String(args[0] || '').toLowerCase();
         const O = BF.ops;
         if (!O.active) return '工程模式未开启：先输入 beifeng666（会切换模式并导出配套 bat）。';
-        if (!act || act === 'help') return 'ops bat 重新导出启动器 · ops ping 探活预览(8791)与转发器(8792) · ops off 退出工程模式';
+        if (!act || act === 'help') return 'ops bat 重新导出脚本 · ops ping 检查预览(8791)与本机转发(8792) · ops off 退出工程模式';
         if (act === 'bat') return O.exportBat();
         if (act === 'off') { O.active = false; return '已退出工程模式。'; }
         if (act === 'ping') {
@@ -1841,7 +1841,7 @@ BF.dsl = (function () {
           return Promise.all([_probe('http://127.0.0.1:' + O.SERVE_PORT + '/', true), _probe('http://127.0.0.1:' + O.PROXY_PORT + '/health', false)])
             .then(function (r) {
               return '本地预览 ' + O.SERVE_PORT + ': ' + (r[0] ? '在' : '不在') +
-                ' · 转发器 ' + O.PROXY_PORT + ': ' + (r[1] ? '在' : '不在') +
+                ' · 本机转发 ' + O.PROXY_PORT + ': ' + (r[1] ? '在' : '不在') +
                 ((!r[0] || !r[1]) ? '（不在的那项：跑 beifeng-tools.bat 即可，bat 自带引擎无需其他文件）' : '（都活着）');
             });
         }
@@ -1880,7 +1880,7 @@ BF.dsl = (function () {
         var _lv = _permLevel();
         var _g = _sGet(LS_GRANT, 0) || 0;
         var _left = (_lv !== 'read' && _g) ? Math.max(0, Math.ceil((PERM_TTL - (Date.now() - _g)) / 86400000)) : 0;
-        return '当前权限：' + _lv + (_left ? '（' + _left + ' 天后自动降级为只读）' : '') +
+        return '当前权限：' + _lv + (_left ? '（' + _left + ' 天后自动切换为只读）' : '') +
           '\n  perm data     应用数据写（书架/笔记/书签/划线/生词/普通设置）' +
           '\n  perm full     全局写入 + 写密钥' +
           '\n  perm secrets  读取密钥明文（独立授权，同时含 full 档全部写权限）' +
@@ -2138,7 +2138,7 @@ BF.dsl = (function () {
     const _hits = _dslStaticCheck(_src, _permLevel());
     if (_hits.length) return '脚本包含受限调用：' + _hits.join('、') + '（已阻止执行）';
     /* 5 秒时限由 _runBudget 管理：确认框占用期间顺延，不再当作等人的上限 */
-    /* 执行留痕：脚本运行写入 jobs（供运维台查看）。
+    /* 执行留痕：脚本运行写入 jobs（供诊断查看）。
        begin 必须放在「空行提前返回」之后：空行分支直接 return，走不到任何
        end/fail，任务条会永远停在「运行中」；放到这里则空行根本不产任务。 */
     let jid = null;
@@ -3096,8 +3096,8 @@ BF.tools = (function () {
   function viewFocus() {
     return '<div class="ws-hint u-copy-12" >番茄钟保持专注节奏：点「开始」计时，专注结束自动进入 5 分钟休息；可在设置里开启「专注时自动白噪音」。</div>' +
       '<div style="text-align:center;padding:10px 0">' +
-      '<div class="focus-time" id="focus-time" style="font-family:var(--mono);font-size:44px;font-weight:700">25:00</div>' +
-      '<div class="focus-label" id="focus-label" style="font-size:13px;color:var(--text-weak);margin:6px 0 14px">专注</div>' +
+      '<div class="focus-time" id="focus-time" style="font-family:var(--mono);font-size:44px;font-weight:600">25:00</div>' +
+      '<div class="focus-label" id="focus-label" style="font-size:var(--fs-sm);color:var(--text-weak);margin:6px 0 14px">专注</div>' +
       '<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">' +
       '<button class="btn btn-sm primary" id="focus-toggle" data-focus-toggle>开始</button>' +
       '<button class="btn btn-sm" data-focus-reset>重置</button>' +
@@ -3145,7 +3145,7 @@ BF.tools = (function () {
        引擎 / 专注联动），密钥边界声明固定在
        面板顶部，随两栏重绘常驻。程序内置的是免费档
        官方 AI（讯飞 lite），自填密钥才谈得上「交出密钥」。 */
-    const notice = '<div style="font-size:11px;color:var(--warning-ink);line-height:1.6;margin:0 0 8px">程序内置「北风内置」免费档；自行填写的密钥只存本机设置，导出设置或备份即等于交出密钥。</div>';
+    const notice = '<div style="font-size:var(--fs-2xs);color:var(--warning-ink);line-height:1.6;margin:0 0 8px">程序内置「北风内置」免费档；自行填写的密钥只存本机设置，导出设置或备份即等于交出密钥。</div>';
     if (S.sec === 'noise') {
       body.innerHTML = notice + viewNoise();
     } else {
@@ -3177,10 +3177,10 @@ BF.tools = (function () {
 
 /* ============================================================
    工作台面板（五面板合一） ====================
-   基地（数据资产）/ 运维台 / 阅读统计 / 通知中心 / 后台任务
+   基地（数据资产）/ 诊断 / 阅读统计 / 通知中心 / 后台任务
    合为「工作台」一枚大面板：
    左侧栏导航七栏 —— 数据 / 日志 / 进程 / 诊断 / 统计 / 任务 / 通知。
-   运维台的「日志」「进程」升为顶级栏，其余子页（概览 / 存储 / 工具）
+   诊断的「日志」「进程」升为顶级栏，其余子页（概览 / 存储 / 工具）
    收进「诊断」栏；基地的四个子页（总览 / 备份 / 存储 / 环境）整体进
    「数据」栏。视图函数仍在 BF.base / BF.diag 内（render 改为
    栏内容函数），此处只负责骨架与栏间调度。 */
@@ -3206,7 +3206,7 @@ BF.workbench = (function () {
     el.className = 'pk-panel';
     el.innerHTML =
       '<header class="pk-panel__head"><span class="pk-panel__title">工作台</span>' +
-      /* 头部健康胶囊与版本：原运维台头部件（全局信号，随栏保留） */
+      /* 头部健康胶囊与版本：原诊断头部件（全局信号，随栏保留） */
       '<span class="diag-hpill u-pointer" id="diag-health" data-diag-tabgo="logs" title="错误健康度（点击查看日志）" ><i></i><span>检测中…</span></span>' +
       '<span class="diag-hpill" title="当前版本">V' + esc(BF.version || '') + '</span>' +
       '<div class="pk-panel__actions"><button class="pk-panel__close" data-wb-close data-panel-close aria-label="关闭">' + BF.dom.ICON_CLOSE + '</button></div></header>' +
@@ -3258,15 +3258,15 @@ BF.workbench = (function () {
       acts = '<button class="btn btn-sm primary" data-base-a="backup">立即备份</button>' +
         '<button class="btn btn-sm" data-base-a="export">导出备份</button>';
     } else if (S.sec === 'diag') {
-      /* 图标与标签取自 BF.diag 导出（单源），与运维台底栏一致 */
+      /* 图标与标签取自 BF.diag 导出（单源），与诊断底栏一致 */
       acts = '<button class="btn btn-sm" data-diag-t="repair">' + (BF.diag && BF.diag.ICON_FIX || '') + '数据修复</button>' +
-        '<button class="btn btn-sm" data-diag-gobase="overview">' + (BF.diag && BF.diag.ICON_BASE || '') + '打开基地</button>';
+        '<button class="btn btn-sm" data-diag-gobase="overview">' + (BF.diag && BF.diag.ICON_BASE || '') + '统计与备份</button>';
     }
     /* 诚实声明 + 统一 close 委托：底栏「关闭」带 data-panel-close
        走文档级委托，innerHTML 重绘后依然可点（就地绑监听会随重绘丢失）；
        声明常驻底栏。 */
     f.innerHTML = acts + '<span class="topbar-spacer"></span>' +
-      '<span style="font-size:11px;color:var(--warning-ink)">内置 API 密钥仅限本个人版本使用；导出/分享/上传即泄露</span>' +
+      '<span style="font-size:var(--fs-2xs);color:var(--warning-ink)">内置 API 密钥仅限本个人版本使用；导出/分享/上传即泄露</span>' +
       '<button class="btn btn-sm" data-wb-close data-panel-close>关闭</button>';
   }
 
@@ -3275,10 +3275,10 @@ BF.workbench = (function () {
     const body = document.getElementById('wb-body');
     if (!body) return;
     body.innerHTML =
-      '<div class="stats-nums" id="stats-nums" style="font-size:12px;color:var(--text-dim);margin-bottom:8px"></div>' +
+      '<div class="stats-nums" id="stats-nums" style="font-size:var(--fs-xs);color:var(--text-dim);margin-bottom:8px"></div>' +
       /* 热力窗口切换 + CSV 导出控件（激活态 aria-pressed，样式走 CSS 类） */
       '<div class="stat-ctrl">' +
-      '<h4 style="font-size:11px;color:var(--text-weak);margin:0" id="stat-days-title">近 14 天</h4>' +
+      '<h4 style="font-size:var(--fs-2xs);color:var(--text-weak);margin:0" id="stat-days-title">近 14 天</h4>' +
       '<div class="stat-ctrl__btns">' +
       '<button class="btn btn-xs stat-range-btn" data-stat-range="14" aria-pressed="true">14 天</button>' +
       '<button class="btn btn-xs stat-range-btn" data-stat-range="30" aria-pressed="false">30 天</button>' +
@@ -3289,10 +3289,10 @@ BF.workbench = (function () {
       '<div id="goal-display" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border)"></div>' +
       /* 今日专注块骨架（内容由 BF.statsPanel 渲染） */
       '<div id="stat-focus" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border)"></div>' +
-      '<h4 style="font-size:11px;color:var(--text-weak);margin:12px 0 6px">各书阅读时长</h4>' +
+      '<h4 style="font-size:var(--fs-2xs);color:var(--text-weak);margin:12px 0 6px">各书阅读时长</h4>' +
       '<div id="stats-books"></div>' +
       /* 时长口径如实写明（回收站/彻底删除后的归属） */
-      '<div class="stat-scope">时长口径：书移入回收站后，历史时长仍计入总时长与按书列表；彻底删除后按书记录移除，已计入的日账与总时长不变。</div>';
+      '<div class="stat-scope">时长统计：书移入回收站后，历史时长仍计入总时长与按书列表；彻底删除后按书记录移除，已计入的日账与总时长不变。</div>';
     if (BF.statsPanel && BF.statsPanel.render) BF.statsPanel.render();
   }
 
@@ -3300,7 +3300,7 @@ BF.workbench = (function () {
   function renderTasks() {
     const body = document.getElementById('wb-body');
     if (!body) return;
-    body.innerHTML = '<div id="bf-tasks-body" style="font-size:12px;min-height:60px"></div>';
+    body.innerHTML = '<div id="bf-tasks-body" style="font-size:var(--fs-xs);min-height:60px"></div>';
     if (BF.topStatus && BF.topStatus.paintTasksBody) BF.topStatus.paintTasksBody();
   }
 

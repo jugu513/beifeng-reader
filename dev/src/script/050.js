@@ -11,7 +11,7 @@
  * 兼容读路 decompressSafe 四格式全认：标记 1/2（新）、'gz1:'（worker/旧长章）、
  *   无前缀纯 base64（旧短章）。全字符串形态——快照/备份 JSON、OPFS 分批文件
  *   序列化路径零改动、完全向后兼容。
- * 环境：无 CompressionStream 时自动降级为标记 1 明文（仍比旧 base64 省 25%，正确性优先） */
+ * 环境：无 CompressionStream 时自动切换为标记 1 明文（仍比旧 base64 省 25%，正确性优先） */
 BF.lz = (function () {
   const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
   const TAG_PLAIN = '\u0001';   /* 标记 1：后随 Latin-1 串 = 原始 UTF-8 字节 */
@@ -123,8 +123,8 @@ BF.lz = (function () {
        （仍比旧 base64 省约 25%——Latin-1 串 1 字符 = 1 字节。） */
     if (!compress._plainNoticed && text.length > 102400) {
       compress._plainNoticed = true;
-      BF.log && BF.log.warn('此浏览器无 CompressionStream，正文按明文直存（体积约为压缩后的 3–4 倍）');
-      try { BF.noti.info('这个浏览器不支持正文压缩，书库会多占约三四倍空间；换较新的浏览器能省下来'); } catch (e) { BF.err.report('lz.plainNotice', e); }
+      BF.log && BF.log.warn('浏览器不支持正文压缩，体积约为压缩后的 3–4 倍');
+      try { BF.noti.info('浏览器不支持正文压缩，书库会多占约三四倍空间；换较新的浏览器可省下空间'); } catch (e) { BF.err.report('lz.plainNotice', e); }
     }
     return TAG_PLAIN + bytesToLatin1(new TextEncoder().encode(text));
   }

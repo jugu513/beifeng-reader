@@ -73,7 +73,7 @@ cat > "$PYF" <<'PYEOF'
 """
 import sys, os, re, json, tempfile, ssl, socket, ipaddress, hmac, subprocess, platform, time, threading, hashlib, html as _htmlmod
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import urlsplit, parse_qs, urlparse
+from urllib.parse import urlsplit, parse_qs, urlparse, urljoin
 
 # 说明：令牌生成用 os.urandom，比较用 hmac.compare_digest，二者都不依赖 random 模块。
 # Windows embeddable Python 未带独立 _random.pyd（3.12 已静态编译进 dll），
@@ -87,6 +87,14 @@ MAX_BODY = 256 * 1024 * 1024
 PROXY_MAX = 25 * 1024 * 1024
 BAD_SUFFIX = re.compile(r'\.(local|internal|localhost|test)$', re.I)
 FWD_HDR = re.compile(r'^(authorization|api-key|content-type|accept|accept-language)$', re.I)
+UNSAFE_CTYPE = re.compile(r'^(text/html|application/xhtml\+xml|image/svg\+xml|text/xml|application/xml|text/javascript|application/javascript|application/x-javascript)\b', re.I)
+
+def _safe_ctype(ct):
+    """代理回传的 content-type 不允许是可在本应用源执行的类型。"""
+    ct = (ct or 'application/octet-stream').strip()
+    if UNSAFE_CTYPE.match(ct):
+        return 'text/plain; charset=utf-8'
+    return ct
 
 # ---- 本地控制令牌：随包目录持久化，只让同源页面拿到 ----
 TOKEN_FILE = os.path.join(APP_DIR, '.bfctl-token')
@@ -105,6 +113,10 @@ def _load_or_make_token():
         with os.fdopen(fd, 'w', encoding='utf-8') as f:
             f.write(t); f.flush(); os.fsync(f.fileno())
         os.replace(tmp, TOKEN_FILE)
+        try:
+            os.chmod(TOKEN_FILE, 0o600)
+        except Exception:
+            pass
     except Exception:
         pass
     return t
@@ -124,7 +136,7 @@ SRV = None  # serve_forever 的实例，供 /api/ctl/quit 优雅关停
 # ---- 隔空传书：显式触发才起的临时只读局域网服务（主服务仍只绑 127.0.0.1） ----
 # 手机与电脑同一 Wi-Fi，扫页面上的二维码即可打开；每个链接随机 token、15 分钟过期。
 # 只提供 GET /t/<token>，不列目录、不接受写入；不改变主服务的回环访问边界。
-XFER = {'srv': None, 'port': 0, 'items': {}}
+XFER = {'srv': None, 'port': 0, 'items': {}, 'idle_since': 0.0}
 XFER_LOCK = threading.Lock()
 def _lan_ip():
     try:
@@ -233,6 +245,37 @@ class _XferHandler(BaseHTTPRequestHandler):
             except Exception:
                 pass
 
+def _xfer_reaper(srv):
+    """所有传书链接过期后自动关掉局域网监听，不在后台长期开放 0.0.0.0。"""
+    while True:
+        time.sleep(20)
+        with XFER_LOCK:
+            if XFER['srv'] is not srv:
+                return
+            now = time.time()
+            for k in [k for k, v in XFER['items'].items() if now - v['at'] > 900]:
+                XFER['items'].pop(k, None)
+            if XFER['items']:
+                XFER['idle_since'] = 0.0
+                continue
+            if XFER['idle_since'] == 0.0:
+                XFER['idle_since'] = now
+                continue
+            if now - XFER['idle_since'] < 60:
+                continue
+            XFER['srv'] = None
+            XFER['port'] = 0
+            XFER['idle_since'] = 0.0
+        try:
+            srv.shutdown()
+        except Exception:
+            pass
+        try:
+            srv.server_close()
+        except Exception:
+            pass
+        return
+
 def _ensure_xfer_server():
     with XFER_LOCK:
         if XFER['srv'] is not None:
@@ -244,19 +287,35 @@ def _ensure_xfer_server():
             t.start()
             XFER['srv'] = srv
             XFER['port'] = srv.server_address[1]
+            XFER['idle_since'] = 0.0
+            threading.Thread(target=_xfer_reaper, args=(srv,), daemon=True).start()
             return XFER['port']
         except Exception:
             return 0
 
 # ---- 日志落盘（预案）：只记事件与报错，绝不记正文/凭据/令牌 ----
 LOG_FILE = os.path.join(APP_DIR, '北风服务.log')
+def _rotate_log():
+    try:
+        if os.path.exists(LOG_FILE):
+            try:
+                os.replace(LOG_FILE, LOG_FILE + '.1')
+            except Exception:
+                pass
+        with open(LOG_FILE, 'w', encoding='utf-8') as f:
+            f.write('%s (日志已自动轮转，上一份见 北风服务.log.1)\n' % time.strftime('%Y-%m-%d %H:%M:%S'))
+        return True
+    except Exception:
+        return False
 def log_event(msg):
     try:
         try:
             big = os.stat(LOG_FILE).st_size > 200 * 1024  # 封顶，避免无限涨
         except Exception:
             big = False
-        with open(LOG_FILE, 'w' if big else 'a', encoding='utf-8') as f:
+        if big:
+            _rotate_log()
+        with open(LOG_FILE, 'a', encoding='utf-8') as f:
             f.write('%s %s\n' % (time.strftime('%Y-%m-%d %H:%M:%S'), str(msg)[:300]))
     except Exception:
         pass
@@ -320,11 +379,23 @@ def _chk_token():
 def _fix_token():
     global CTL_TOKEN
     try:
+        # 幂等：令牌文件还在且非空就复用，不重新生成。
+        # 否则手动「立即体检一次」会换掉令牌，页面手里缓存的旧令牌立刻 401。
+        if os.path.exists(TOKEN_FILE):
+            with open(TOKEN_FILE, 'r', encoding='utf-8') as f:
+                t = f.read().strip()
+            if t:
+                CTL_TOKEN = t
+                return True
         t = os.urandom(16).hex()
         fd, tmp = tempfile.mkstemp(prefix='.bfctl-', dir=APP_DIR)
         with os.fdopen(fd, 'w', encoding='utf-8') as f:
             f.write(t); f.flush(); os.fsync(f.fileno())
         os.replace(tmp, TOKEN_FILE)
+        try:
+            os.chmod(TOKEN_FILE, 0o600)
+        except Exception:
+            pass
         # 同步内存真源：旧版只改磁盘，CTL_TOKEN 仍是旧值 → 磁盘/内存令牌永久分歧，
         # 页面拿到新令牌调 /api/ctl/quit 返 401（P2-4）。必须一并更新全局变量。
         CTL_TOKEN = t
@@ -341,11 +412,12 @@ def _chk_log():
 
 def _fix_log():
     try:
-        with open(LOG_FILE, 'w', encoding='utf-8') as f:
-            f.write('%s (日志已自动轮转)\n' % time.strftime('%Y-%m-%d %H:%M:%S'))
-        return True
+        # 幂等：只有真的超过阈值才轮转，手动体检不会平白截断日志
+        if os.stat(LOG_FILE).st_size <= 180 * 1024:
+            return True
     except Exception:
-        return False
+        return True
+    return _rotate_log()
 
 # 预案⑤：内存态计数异常膨胀（长期不重启时防御性归零，不影响功能）
 def _chk_counters():
@@ -353,8 +425,10 @@ def _chk_counters():
 
 def _fix_counters():
     with ST_LOCK:
-        ST.proxy_calls = 0
-        ST.proxy_denied = 0
+        if ST.proxy_calls > 10_000_000:
+            ST.proxy_calls = 0
+        if ST.proxy_denied > 10_000_000:
+            ST.proxy_denied = 0
     return True
 
 # 登记表：巡检按序检查，命中即修；每次巡检至多跑完全部（成本低、幂等）
@@ -442,14 +516,20 @@ def _public_target(u):
     if not host or BAD_SUFFIX.search(host):
         raise ValueError('目标主机名被拒')
     try:
+        port = u.port or 443
+    except ValueError:
+        raise ValueError('目标端口无效')
+    if not (1 <= port <= 65535):
+        raise ValueError('目标端口无效')
+    try:
         lit = ipaddress.ip_address(host)
     except ValueError:
         lit = None
     if lit:
         if _is_private(host):
             raise ValueError('目标是内网/环回地址')
-        return host, host
-    infos = socket.getaddrinfo(host, 443, socket.AF_UNSPEC, socket.SOCK_STREAM)
+        return host, host, port
+    infos = socket.getaddrinfo(host, port, socket.AF_UNSPEC, socket.SOCK_STREAM)
     ips = []
     for fam, _, _, _, sa in infos:
         if sa[0] not in ips:
@@ -458,7 +538,7 @@ def _public_target(u):
         raise ValueError('目标解析不到地址')
     if any(_is_private(ip) for ip in ips):
         raise ValueError('目标解析到内网地址')
-    return host, ips[0]   # 钉住校验过的 IP，防 DNS 重绑定
+    return host, ips[0], port   # 钉住校验过的 IP，防 DNS 重绑定
 
 def resolve_data_dir():
     env = os.environ.get('BEIFENG_DATA_DIR')
@@ -494,10 +574,13 @@ def list_keys():
         pass
     return sorted(out)
 
+def etag_bytes(raw):
+    return '"' + hashlib.sha1(raw).hexdigest()[:16] + '"'
+
 def etag_of(path):
     try:
         with open(path, 'rb') as f:
-            return '"' + hashlib.sha1(f.read()).hexdigest()[:16] + '"'
+            return etag_bytes(f.read())
     except Exception:
         return None
 
@@ -574,40 +657,55 @@ class H(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(b)
     def _auth(self):
-        """控制接口鉴权：token 从 header 或 query 传，恒定时间比较。"""
-        q = parse_qs(urlsplit(self.path).query)
-        supplied = self.headers.get('X-BF-Token') or (q.get('token') or [''])[0]
+        """控制接口鉴权：令牌只从 X-BF-Token 头传，恒定时间比较。"""
+        supplied = self.headers.get('X-BF-Token') or ''
         if not supplied or not hmac.compare_digest(supplied.encode("utf-8"), CTL_TOKEN.encode("utf-8")):
             self._json(401, {'ok': False, 'error': '需要本地控制令牌'})
             return False
         return True
     def _guard(self):
-        """入站 Host/Origin 闸门：挡 DNS rebinding 与跨站写。
+        """入站 Host/Origin 闸门：挡 DNS rebinding 与跨站请求。
 
         只监听 127.0.0.1 并不能阻止恶意网页把域名解析到 127.0.0.1 再发请求；
-        Host 头是浏览器强制带上、脚本改不了的那一项，因此以它为准。
-        Origin 只在写方法上校验（GET 静态资源不带 Origin，不能一刀切）。
+        Host 头是浏览器强制带上、脚本改不了的那一项，因此以它为准，并且要求端口
+        与本服务一致（避免别的本地端口冒充）。Origin 只要出现就必须精确等于本服务源。
         """
         host = (self.headers.get('Host') or '').strip().lower()
-        hostname = host
-        if hostname.startswith('['):
-            hostname = hostname.split(']')[0] + ']'
+        if not host:
+            self._json(403, {'ok': False, 'error': 'forbidden host'})
+            return False
+        if host.startswith('['):
+            end = host.find(']')
+            if end < 0:
+                self._json(403, {'ok': False, 'error': 'forbidden host'})
+                return False
+            hostname = host[:end + 1]
+            rest = host[end + 1:]
+            port_s = rest[1:] if rest.startswith(':') else ''
+        elif ':' in host:
+            hostname, port_s = host.rsplit(':', 1)
         else:
-            hostname = hostname.rsplit(':', 1)[0] if hostname.count(':') == 1 else hostname
+            hostname, port_s = host, ''
         if hostname not in ('127.0.0.1', 'localhost', '::1', '[::1]'):
             self._json(403, {'ok': False, 'error': 'forbidden host'})
             return False
-        if self.command in ('POST', 'PUT', 'DELETE'):
-            origin = (self.headers.get('Origin') or '').strip()
-            if origin:
-                from urllib.parse import urlsplit as _us
-                try:
-                    oh = _us(origin).hostname or ''
-                except Exception:
-                    oh = '?'
-                if oh not in ('127.0.0.1', 'localhost', '::1'):
-                    self._json(403, {'ok': False, 'error': 'forbidden origin'})
-                    return False
+        if port_s:
+            if not port_s.isdigit() or int(port_s) != PORT:
+                self._json(403, {'ok': False, 'error': 'forbidden host'})
+                return False
+        elif PORT != 80:
+            self._json(403, {'ok': False, 'error': 'forbidden host'})
+            return False
+        origin = (self.headers.get('Origin') or '').strip().lower()
+        if origin:
+            allowed = {
+                'http://127.0.0.1:%d' % PORT,
+                'http://localhost:%d' % PORT,
+                'http://[::1]:%d' % PORT,
+            }
+            if origin not in allowed:
+                self._json(403, {'ok': False, 'error': 'forbidden origin'})
+                return False
         return True
 
     def _ctl(self, method, url, qs):
@@ -635,6 +733,8 @@ class H(BaseHTTPRequestHandler):
         if url == '/api/ctl/proxy' and method == 'POST':
             try:
                 n = int(self.headers.get('content-length') or 0)
+                if n < 0:
+                    raise ValueError('bad length')
                 raw = self.rfile.read(n) if n else b''
                 body = json.loads(raw.decode('utf-8') or '{}')
             except Exception:
@@ -648,6 +748,8 @@ class H(BaseHTTPRequestHandler):
         if url == '/api/ctl/transfer' and method == 'POST':
             try:
                 n = int(self.headers.get('content-length') or 0)
+                if n < 0:
+                    return self._json(400, {'ok': False, 'error': 'bad length'})
                 if n > MAX_BODY:
                     return self._json(413, {'ok': False, 'error': 'too large'})
                 raw = self.rfile.read(n) if n else b''
@@ -667,6 +769,7 @@ class H(BaseHTTPRequestHandler):
                 for k in [k for k, v in XFER['items'].items() if now - v['at'] > 900]:
                     XFER['items'].pop(k, None)
                 XFER['items'][tid] = {'name': name, 'kind': kind, 'body': content.encode('utf-8'), 'at': now}
+                XFER['idle_since'] = 0.0
             port = _ensure_xfer_server()
             if not port:
                 return self._json(500, {'ok': False, 'error': '局域网传书服务启动失败（端口被占用或被防火墙拦截）'})
@@ -694,90 +797,200 @@ class H(BaseHTTPRequestHandler):
                 os._exit(0)                         # 兜底：确保进程一定退出
             threading.Thread(target=_do_quit, daemon=True).start()
             return
-        # 重启由启动器负责（守护服务自己退出，bat 的循环会拉起）——这里明确告知
-        if url == '/api/ctl/restart':
-            self._json(200, {'ok': True, 'msg': '请重新运行「一键启动北风.bat」；或由启动器自动拉起'})
-            return
         return self._json(404, {'ok': False, 'error': '未知控制命令'})
+    def _proxy_allowed(self):
+        """只允许同源页面脚本 fetch 使用代理，挡掉顶层导航/图片等跨源滥用。
+
+        同源 fetch：Sec-Fetch-Dest=empty、Mode=cors、Site=same-origin。
+        顶层导航（window.open / 点击链接）：Dest=document，直接拒绝。
+        """
+        dest = (self.headers.get('Sec-Fetch-Dest') or '').strip().lower()
+        mode = (self.headers.get('Sec-Fetch-Mode') or '').strip().lower()
+        site = (self.headers.get('Sec-Fetch-Site') or '').strip().lower()
+        if dest != 'empty':
+            return False
+        if mode not in ('cors', 'same-origin'):
+            return False
+        if site != 'same-origin':
+            return False
+        return True
     def _proxy(self, method, target):
-        """同源代理：把请求发给公网 https 目标，回传状态/正文；不记正文与凭据。"""
+        """同源代理：把请求发给公网 https 目标，流式回传状态/正文；不记正文与凭据。"""
         if not ST.proxy_enabled:
             with ST_LOCK:
                 ST.proxy_denied += 1
             return self._json(503, {'ok': False, 'error': '转发器已关闭（可在程序内重新开启）'})
+        if not self._proxy_allowed():
+            with ST_LOCK:
+                ST.proxy_denied += 1
+            return self._json(403, {'ok': False, 'error': '转发器只接受本页脚本请求'})
+        started = False
+        host = '?'
         try:
-            u = urlparse(target)
-            host, ip = _public_target(u)
-            n = int(self.headers.get('content-length') or 0)
+            n = 0
+            try:
+                n = int(self.headers.get('content-length') or 0)
+            except Exception:
+                raise ValueError('Content-Length 无效')
+            if n < 0:
+                raise ValueError('Content-Length 无效')
             if n > PROXY_MAX:
                 raise ValueError('请求体超过上限')
             body = self.rfile.read(n) if n and method not in ('GET', 'HEAD') else None
             fwd = {k: v for k, v in self.headers.items() if FWD_HDR.match(k)}
-            fwd['Host'] = u.netloc
             ctx = ssl.create_default_context()
             ctx.check_hostname = True
             ctx.verify_mode = ssl.CERT_REQUIRED
-            path = u.path or '/'
-            if u.query:
-                path += '?' + u.query
-            with socket.create_connection((ip, 443), timeout=30) as sock:
-                sock.settimeout(60)  # 单块读超时：挂起的目标不会拖死这条线程
-                with ctx.wrap_socket(sock, server_hostname=host) as ssock:
-                    lines = ['%s %s HTTP/1.1' % (method, path)]
-                    for k, v in fwd.items():
-                        lines.append('%s: %s' % (k, v))
-                    lines += ['Content-Length: %d' % len(body or b''), 'Connection: close', '', '']
-                    ssock.sendall('\r\n'.join(lines).encode('utf-8') + (body or b''))
-                    chunks = []
-                    total = 0
-                    while True:
-                        c = ssock.recv(65536)
+            cur_url = target
+            cur_method = method
+            cur_body = body
+            hops = 0
+            while True:
+                u = urlparse(cur_url)
+                host, ip, port = _public_target(u)
+                path = u.path or '/'
+                if u.query:
+                    path += '?' + u.query
+                host_hdr = ('[' + host + ']') if ':' in host else host
+                if port != 443:
+                    host_hdr += ':%d' % port
+                hdr = dict(fwd)
+                hdr['Host'] = host_hdr
+                hdr['Connection'] = 'close'
+                lines = ['%s %s HTTP/1.1' % (cur_method, path)]
+                for k, v in hdr.items():
+                    lines.append('%s: %s' % (k, v))
+                lines.append('Content-Length: %d' % len(cur_body or b''))
+                lines.append('')
+                lines.append('')
+                sock = socket.create_connection((ip, port), timeout=30)
+                ssock = None
+                try:
+                    sock.settimeout(180)  # 流式读取：单块停顿上限，避免挂死线程
+                    ssock = ctx.wrap_socket(sock, server_hostname=host)
+                    ssock.sendall('\r\n'.join(lines).encode('utf-8') + (cur_body or b''))
+                    buf = b''
+                    while b'\r\n\r\n' not in buf:
+                        c = ssock.recv(8192)
                         if not c:
                             break
-                        chunks.append(c)
-                        total += len(c)          # O(1) 累加，替代 sum() 的 O(n²) 重算
-                        if total > PROXY_MAX:
-                            raise ValueError('响应体超过上限')
-                    raw = b''.join(chunks)
-            with ST_LOCK:
-                ST.proxy_calls += 1
-            head, _, resp_body = raw.partition(b'\r\n\r\n')
-            hlines = head.split(b'\r\n')
-            try:
-                status = int(hlines[0].split()[1])
-            except Exception:
-                status = 502
-            ctype = 'application/octet-stream'
-            for ln in hlines[1:]:
-                if ln.lower().startswith(b'content-type:'):
-                    ctype = ln.split(b':', 1)[1].strip().decode('latin-1')
+                        buf += c
+                        if len(buf) > 128 * 1024:
+                            raise ValueError('响应头过大')
+                    head, sep, rest = buf.partition(b'\r\n\r\n')
+                    if not sep:
+                        raise ValueError('目标响应不完整')
+                    hlines = head.split(b'\r\n')
+                    try:
+                        status = int(hlines[0].split()[1])
+                    except Exception:
+                        status = 502
+                    # 代理内部跟随重定向（最多 3 跳），每跳都重新做 https + 公网校验
+                    if status in (301, 302, 303, 307, 308) and hops < 3:
+                        loc = None
+                        for ln in hlines[1:]:
+                            if ln.lower().startswith(b'location:'):
+                                loc = ln.split(b':', 1)[1].strip().decode('latin-1')
+                                break
+                        if loc:
+                            nxt = urljoin(cur_url, loc)
+                            hops += 1
+                            if status == 303 or (status in (301, 302) and cur_method not in ('GET', 'HEAD')):
+                                cur_method = 'GET'
+                                cur_body = None
+                            cur_url = nxt
+                            continue
+                    ctype = 'application/octet-stream'
+                    cenc = None
+                    chunked = False
+                    clen = None
+                    for ln in hlines[1:]:
+                        low = ln.lower()
+                        if low.startswith(b'content-type:'):
+                            ctype = ln.split(b':', 1)[1].strip().decode('latin-1')
+                        elif low.startswith(b'content-encoding:'):
+                            cenc = ln.split(b':', 1)[1].strip().decode('latin-1')
+                        elif low.startswith(b'transfer-encoding:') and b'chunked' in low:
+                            chunked = True
+                        elif low.startswith(b'content-length:'):
+                            try:
+                                clen = int(ln.split(b':', 1)[1].strip())
+                            except Exception:
+                                clen = None
+                    ctype = _safe_ctype(ctype)
+                    with ST_LOCK:
+                        ST.proxy_calls += 1
+                    self.send_response(status)
+                    self.send_header('content-type', ctype)
+                    if cenc:
+                        self.send_header('content-encoding', cenc)
+                    if chunked:
+                        self.send_header('transfer-encoding', 'chunked')
+                    elif clen is not None and clen >= 0:
+                        self.send_header('content-length', str(clen))
+                    self.send_header('connection', 'close')
+                    self.send_header('cache-control', 'no-store')
+                    self.send_header('x-content-type-options', 'nosniff')
+                    self.send_header('x-frame-options', 'DENY')
+                    self.send_header('referrer-policy', 'no-referrer')
+                    self.send_header('content-security-policy', "default-src 'none'; sandbox")
+                    self.end_headers()
+                    started = True
+                    self.close_connection = True
+                    if cur_method != 'HEAD':
+                        if clen is not None and not chunked:
+                            remaining = clen
+                            if rest and remaining > 0:
+                                part = rest[:remaining]
+                                self.wfile.write(part)
+                                self.wfile.flush()
+                                remaining -= len(part)
+                            while remaining > 0:
+                                c = ssock.recv(min(65536, remaining))
+                                if not c:
+                                    break
+                                self.wfile.write(c)
+                                self.wfile.flush()
+                                remaining -= len(c)
+                        else:
+                            if rest:
+                                self.wfile.write(rest)
+                                self.wfile.flush()
+                            while True:
+                                c = ssock.recv(65536)
+                                if not c:
+                                    break
+                                self.wfile.write(c)
+                                self.wfile.flush()
                     break
-            if any(ln.lower() == b'transfer-encoding: chunked' for ln in hlines[1:]):
-                try:
-                    out = bytearray(); rest = resp_body
-                    while rest:
-                        sz_line, _, rest = rest.partition(b'\r\n')
-                        sz = int(sz_line.split(b';')[0], 16)
-                        if sz == 0:
-                            break
-                        out += rest[:sz]; rest = rest[sz + 2:]
-                    resp_body = bytes(out)
-                except Exception:
-                    pass
-            self.send_response(status)
-            self.send_header('content-type', ctype)
-            self.send_header('content-length', str(len(resp_body)))
-            self.end_headers()
-            if method != 'HEAD':
-                self.wfile.write(resp_body)
+                finally:
+                    if ssock is not None:
+                        try:
+                            ssock.close()
+                        except Exception:
+                            pass
+                    else:
+                        try:
+                            sock.close()
+                        except Exception:
+                            pass
+        except (BrokenPipeError, ConnectionResetError):
+            return
         except Exception as e:
             msg = str(e)[:200]
-            host = urlparse(target).hostname or '?'
+            try:
+                host = urlparse(target).hostname or host
+            except Exception:
+                pass
             print('代理被拒：' + host + ' · ' + msg)
             log_event('代理失败 ' + host + ' · ' + msg)
             # 内部解释器错误（如 [Errno 11001] getaddrinfo failed）不外泄给页面，
             # 只回通用文案（P3-1）；细节留在控制台与日志里供排障。
-            self._json(502, {'ok': False, 'error': '无法连接目标服务（请检查地址与网络）'})
+            if not started:
+                try:
+                    self._json(502, {'ok': False, 'error': '无法连接目标服务（请检查地址与网络）'})
+                except Exception:
+                    pass
     def do_OPTIONS(self):
         self.send_response(204)
         self.send_header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
@@ -821,15 +1034,14 @@ class H(BaseHTTPRequestHandler):
                 key = m.group(1)
                 fp = os.path.join(DATA_DIR, key + '.json')
                 try:
-                    with open(fp, 'r', encoding='utf-8') as f:
-                        b = f.read().encode('utf-8')
+                    with open(fp, 'rb') as f:
+                        b = f.read()
                 except Exception:
                     return self._json(404, {'ok': False, 'error': 'not found'})
                 self.send_response(200)
                 self.send_header('content-type', 'application/json; charset=utf-8')
                 self.send_header('cache-control', 'no-store')
-                et = etag_of(fp)
-                if et: self.send_header('ETag', et)
+                self.send_header('ETag', etag_bytes(b))
                 self.send_header('content-length', str(len(b)))
                 self.end_headers()
                 self.wfile.write(b)
@@ -866,7 +1078,7 @@ class H(BaseHTTPRequestHandler):
             return self._json(400, {'ok': False, 'error': 'invalid json'})
         if not atomic_write(fp, body):
             return self._json(500, {'ok': False, 'error': 'write failed'})
-        return self._json(200, {'ok': True, 'key': key, 'etag': etag_of(fp)})
+        return self._json(200, {'ok': True, 'key': key, 'etag': etag_bytes(body.encode('utf-8'))})
     def _delete(self, url):
         m = re.match(r'^/api/data/([A-Za-z0-9][A-Za-z0-9_-]{0,63})$', url)
         if not m:

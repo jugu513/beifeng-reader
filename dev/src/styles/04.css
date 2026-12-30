@@ -9,7 +9,7 @@
 .v4-heat i.l2{background:color-mix(in srgb,var(--accent) 42%,transparent)}
 .v4-heat i.l3{background:color-mix(in srgb,var(--accent) 65%,transparent)}
 .v4-heat i.l4{background:var(--accent)}
-.v4-heat-tip{font-size:11px;color:var(--text-weak);margin-top:6px;font-variant-numeric:tabular-nums}
+.v4-heat-tip{font-size:var(--fs-2xs);color:var(--text-weak);margin-top:6px;font-variant-numeric:tabular-nums}
 /* 工作台「近 14 天」柱条。原状：.stat-days .d 一条规则都没有，
    计算样式 background 为透明、宽度由 flex 拉伸——整条 14 天渲染成看不见的一片。
    四级色阶与 12 周热力图共用 --accent 混叠阶梯，保证跨皮肤都读得出差别
@@ -25,19 +25,19 @@
 /* 统计栏控件行 / 口径说明（收编行内 style，给内联样式留余量） */
 .stat-ctrl { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin: 10px 0 6px; }
 .stat-ctrl__btns { display: flex; gap: 4px; }
-.stat-scope { font-size: 11px; color: var(--text-weak); margin-top: 8px; line-height: 1.6; }
+.stat-scope { font-size: var(--fs-2xs); color: var(--text-weak); margin-top: 8px; line-height: 1.6; }
 /* 周/月自然周期汇总行（轮12） */
-.stat-periods { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 8px; font-size: 11px; color: var(--text-dim); }
+.stat-periods { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 8px; font-size: var(--fs-2xs); color: var(--text-dim); }
 .stat-periods span { font-variant-numeric: tabular-nums; }
 /* 专注栏「今日完成 N 轮」统计行 */
-.focus-cycles { font-size: 12px; color: var(--text-weak); margin-top: 10px; text-align: center; }
+.focus-cycles { font-size: var(--fs-xs); color: var(--text-weak); margin-top: 10px; text-align: center; }
 /* ===== 书卡进度百分比 ===== */
 .book-card .info{position:relative}
-.v4-pct{position:absolute;right:10px;bottom:8px;font-size:10px;font-family:var(--mono);
+.v4-pct{position:absolute;right:10px;bottom:8px;font-size:var(--fs-2xs);font-family:var(--mono);
   color:var(--text-weak);font-variant-numeric:tabular-nums;pointer-events:none}
 .book-card:hover .v4-pct{color:var(--accent-ink)}
 /* ===== 阅读底栏：全书进度芯片 ===== */
-.v4-chip{font-family:var(--mono);font-size:11px;color:var(--text-weak);
+.v4-chip{font-family:var(--mono);font-size:var(--fs-2xs);color:var(--text-weak);
   white-space:nowrap;font-variant-numeric:tabular-nums;cursor:default}
 .v4-chip b{color:var(--text-dim);font-weight:600}
 /* ===== 快捷键速查面板 ===== */
@@ -50,32 +50,32 @@
   padding:var(--sp-5);transform:translateY(8px) scale(.98);transition:transform var(--dur-base) var(--ease-out)}
 .v4-cheat-mask.show .v4-cheat-box{transform:none}
 .v4-cheat-box h3{font-family:var(--serif);font-size:17px;margin-bottom:4px}
-.v4-cheat-sub{font-size:11.5px;color:var(--text-weak);margin-bottom:var(--sp-4)}
+.v4-cheat-sub{font-size:var(--fs-xs);color:var(--text-weak);margin-bottom:var(--sp-4)}
 .v4-cheat-grid{display:grid;grid-template-columns:1fr 1fr;gap:2px 24px}
 @media (max-width:560px){.v4-cheat-grid{grid-template-columns:1fr}}
-.v4-cheat-g{font-size:11px;font-weight:600;color:var(--accent-ink);letter-spacing:.08em;
+.v4-cheat-g{font-size:var(--fs-2xs);font-weight:600;color:var(--accent-ink);letter-spacing:.08em;
   margin:var(--sp-3) 0 var(--sp-1);grid-column:1/-1}
 .v4-cheat-row{display:flex;align-items:center;justify-content:space-between;gap:10px;
   padding:5px 0;border-bottom:1px dashed color-mix(in srgb,var(--border) 70%,transparent);
-  font-size:12.5px;color:var(--text-dim)}
-.v4-cheat-row kbd{white-space:nowrap;font-size:10.5px}
+  font-size:var(--fs-sm);color:var(--text-dim)}
+.v4-cheat-row kbd{white-space:nowrap;font-size:var(--fs-2xs)}
 /* 速查搜索/计数/手势标记（轮13） */
-.v4-cheat-search{width:100%;height:32px;margin:2px 0 8px;padding:0 10px;font-size:12.5px;
+.v4-cheat-search{width:100%;height:32px;margin:2px 0 8px;padding:0 10px;font-size:var(--fs-sm);
   border:1px solid var(--border);border-radius:var(--r-sm);background:var(--bg-input);color:var(--text)}
-.v4-cheat-cnt{font-size:11px;color:var(--text-weak);grid-column:1/-1;margin:2px 0 4px}
-.v4-cheat-empty{font-size:12px;color:var(--text-weak);padding:14px 4px;grid-column:1/-1;text-align:center}
-.v4-cheat-hint{font-size:10.5px;color:var(--accent-ink);white-space:nowrap;
+.v4-cheat-cnt{font-size:var(--fs-2xs);color:var(--text-weak);grid-column:1/-1;margin:2px 0 4px}
+.v4-cheat-empty{font-size:var(--fs-xs);color:var(--text-weak);padding:14px 4px;grid-column:1/-1;text-align:center}
+.v4-cheat-hint{font-size:var(--fs-2xs);color:var(--accent-ink);white-space:nowrap;
   border:1px solid var(--border);border-radius:var(--r-full);padding:1px 6px}
 body.reduce-motion .v4-cheat-box{transition:none}
 
 /* 独立统计 / 通知面板骨架（工作台拆解后自带外壳，不再借工作台七栏容器） */
-.stat-nums{font-size:12px;color:var(--text-dim);margin-bottom:8px}
+.stat-nums{font-size:var(--fs-xs);color:var(--text-dim);margin-bottom:8px}
 .stat-days{display:flex;gap:3px;align-items:flex-end;height:60px}
 .stat-block{margin-top:12px;padding-top:10px;border-top:1px solid var(--border)}
 .stat-block--tight{margin-top:10px;padding-top:8px}
-.stat-h4{font-size:11px;color:var(--text-weak);margin:12px 0 6px}
-.stat-h4--tight{font-size:11px;color:var(--text-weak);margin:0}
-.stat-first-hint{font-size:12px;color:var(--text-weak);line-height:1.6;margin-top:10px;padding:10px 12px;
+.stat-h4{font-size:var(--fs-2xs);color:var(--text-weak);margin:12px 0 6px}
+.stat-h4--tight{font-size:var(--fs-2xs);color:var(--text-weak);margin:0}
+.stat-first-hint{font-size:var(--fs-xs);color:var(--text-weak);line-height:1.6;margin-top:10px;padding:10px 12px;
   border:1px dashed var(--border);border-radius:var(--r-sm);background:var(--bg-input)}
 .noti-clear{display:flex;gap:6px;margin-top:8px}
 

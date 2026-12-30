@@ -106,7 +106,7 @@ BF.notes = (function () {
         list.splice(Math.min(ix, list.length), 0, cur);
         save(list);
         if (wasEditing === id) _editing = id;
-        /* 便签的三个可见面：编辑器 / 标注中心 / AI 研读中心便签折叠区；
+        /* 便签的三个可见面：编辑器 / 标注中心 / AI 研读便签折叠区；
            哪块开着重画哪块，全关着时下次打开自然带最新数据 */
         ['bf-notes', 'ann-across', 'ai-center'].forEach(function (pid) {
           try { if (BF.sheet && BF.sheet.rerender) BF.sheet.rerender(pid); } catch (e) {}
@@ -127,7 +127,7 @@ BF.notes = (function () {
         html:
           '<header class="pk-panel__head"><span class="pk-panel__title">便签</span>' +
           '<div class="pk-panel__actions">' +
-          '<input id="bn-q" class="input" placeholder="搜索便签…" style="width:180px;height:28px;font-size:12px" data-bn-q>' +
+          '<input id="bn-q" class="input" placeholder="搜索便签…" style="width:180px;height:28px;font-size:var(--fs-xs)" data-bn-q>' +
           '<button class="btn btn-xs" data-bn-new>+ 新建</button>' +
           '<button class="pk-panel__close" data-bn-close data-panel-close aria-label="关闭">' + BF.dom.ICON_CLOSE + '</button>' +
           '</div></header>' +
@@ -187,7 +187,7 @@ BF.notes = (function () {
     const left =
       '<div style="width:270px;flex:none;border-right:1px solid var(--border);display:flex;flex-direction:column;min-height:0">' +
         '<div style="padding:8px;border-bottom:1px solid var(--border);display:flex;flex-direction:column;gap:6px">' +
-          '<select class="select" data-bn-book style="width:100%;height:28px;font-size:12px">' +
+          '<select class="select" data-bn-book style="width:100%;height:28px;font-size:var(--fs-xs)">' +
             '<option value="">全部书籍（' + all().length + '）</option>' +
             books.map(function (b) { return '<option value="' + BF.dom.escAttr(b.id) + '"' + (_book === b.id ? ' selected' : '') + '>' + BF.dom.esc(b.t) + '</option>'; }).join('') +
           '</select>' +
@@ -201,15 +201,15 @@ BF.notes = (function () {
         '</div>' +
         '<div style="flex:1;overflow-y:auto">' +
           (list.length ? orderedList.map(function (n) {
-            if (n.__group) return '<div data-bn-grouphead style="padding:6px 10px;background:var(--bg-input);color:var(--text-weak);font-size:11px;font-weight:600;position:sticky;top:0;z-index:1">' + BF.dom.esc(n.__group) + '</div>';
+            if (n.__group) return '<div data-bn-grouphead style="padding:6px 10px;background:var(--bg-input);color:var(--text-weak);font-size:var(--fs-2xs);font-weight:600;position:sticky;top:0;z-index:1">' + BF.dom.esc(n.__group) + '</div>';
             const on = _editing === n.id;
             const snip = String(n.text || '').replace(/\s+/g, ' ').slice(0, 60);
             return '<div data-bn-open="' + BF.dom.escAttr(n.id) + '" style="padding:8px 10px;border-bottom:1px solid var(--border);cursor:pointer;' +
               (on ? 'background:var(--bg-input);' : '') + '">' +
-              '<div style="font-size:12.5px;color:var(--text);font-weight:' + (n.title ? '600' : '400') + ';overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' +
+              '<div style="font-size:var(--fs-sm);color:var(--text);font-weight:' + (n.title ? '600' : '400') + ';overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' +
                 BF.dom.esc(n.title || snip || '（空便签）') + '</div>' +
-              (n.title && snip ? '<div style="font-size:11px;color:var(--text-weak);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px">' + BF.dom.esc(snip) + '</div>' : '') +
-              '<div style="font-size:10px;color:var(--text-weak);margin-top:3px;display:flex;gap:6px;align-items:center">' +
+              (n.title && snip ? '<div style="font-size:var(--fs-2xs);color:var(--text-weak);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px">' + BF.dom.esc(snip) + '</div>' : '') +
+              '<div style="font-size:var(--fs-2xs);color:var(--text-weak);margin-top:3px;display:flex;gap:6px;align-items:center">' +
                 '<span>' + BF.dom.esc(bookTitle(n.bookId)) + '</span>' +
                 tagsOf(n).slice(0, 3).map(function (t) { return '<span>#' + BF.dom.esc(t) + '</span>'; }).join('') +
                 '<span class="u-ml-auto" >' + new Date(n.updated || n.created || Date.now()).toLocaleDateString('zh-CN') + '</span>' +
@@ -222,17 +222,17 @@ BF.notes = (function () {
 
     const right = cur
       ? '<div style="flex:1;min-width:0;display:flex;flex-direction:column;padding:12px;gap:8px">' +
-          '<input id="bn-title" class="input" data-bn-title placeholder="标题（可留空）" value="' + BF.dom.escAttr(cur.title || '') + '" style="height:30px;font-size:13.5px;font-weight:600">' +
+          '<input id="bn-title" class="input" data-bn-title placeholder="标题（可留空）" value="' + BF.dom.escAttr(cur.title || '') + '" style="height:30px;font-size:var(--fs-sm);font-weight:600">' +
           '<div class="u-row-6-center" >' +
-            '<input id="bn-tags" class="input" data-bn-tags placeholder="标签，逗号分隔" value="' + BF.dom.escAttr(tagsOf(cur).join(', ')) + '" style="flex:1;height:26px;font-size:12px">' +
+            '<input id="bn-tags" class="input" data-bn-tags placeholder="标签，逗号分隔" value="' + BF.dom.escAttr(tagsOf(cur).join(', ')) + '" style="flex:1;height:26px;font-size:var(--fs-xs)">' +
             (cur.bookId && cur.bookId === BF.appState.currentBookId && BF.appState.currentPage === 'reader'
               ? '<button class="btn btn-xs" data-bn-locate title="在正文中定位">定位</button>' : '') +
             '<button class="btn btn-xs" data-bn-jump title="打开关联书籍">打开书</button>' +
             '<button class="btn btn-xs u-danger-ink" data-bn-del >删除</button>' +
           '</div>' +
-          '<textarea id="bn-text" data-bn-text placeholder="写点什么…" style="flex:1;min-height:200px;resize:vertical;font-size:13px;line-height:1.75;padding:10px;border:1px solid var(--border);border-radius:var(--r-card);background:var(--bg-input);color:var(--text);font-family:var(--sans)">' + BF.dom.esc(cur.text || '') + '</textarea>' +
-          '<div id="bn-preview" data-bn-preview style="flex:1;min-height:200px;overflow-y:auto;display:none;font-size:13px;line-height:1.75;padding:10px;border:1px solid var(--border);border-radius:var(--r-card);background:var(--bg-input);color:var(--text)"></div>' +
-          '<div style="display:flex;gap:8px;align-items:center;font-size:11px;color:var(--text-weak)">' +
+          '<textarea id="bn-text" data-bn-text placeholder="写点什么…" style="flex:1;min-height:200px;resize:vertical;font-size:var(--fs-sm);line-height:1.75;padding:10px;border:1px solid var(--border);border-radius:var(--r-card);background:var(--bg-input);color:var(--text);font-family:var(--sans)">' + BF.dom.esc(cur.text || '') + '</textarea>' +
+          '<div id="bn-preview" data-bn-preview style="flex:1;min-height:200px;overflow-y:auto;display:none;font-size:var(--fs-sm);line-height:1.75;padding:10px;border:1px solid var(--border);border-radius:var(--r-card);background:var(--bg-input);color:var(--text)"></div>' +
+          '<div style="display:flex;gap:8px;align-items:center;font-size:var(--fs-2xs);color:var(--text-weak)">' +
             '<button class="btn btn-xs" data-bn-prev-toggle>预览</button>' +
             '<span data-bn-saved>' + (cur.updated ? '已保存 ' + new Date(cur.updated).toLocaleTimeString('zh-CN') : '未修改') + '</span>' +
             '<span class="u-ml-auto" data-bn-cnt>' + String(cur.text || '').length + ' 字</span>' +
@@ -366,7 +366,7 @@ BF.workshop = (function () {
         catch (e) {
           BF.err.report('workshop.idb', e);
           if (!BF.library.__lsFallback(id, chapters)) { BF.noti.error('正文入库失败'); return; }
-          BF.noti.warn('IndexedDB 不可用，已回退本地存储');
+          BF.noti.warn('浏览器存储不可用，已回退本地存储');
         }
         /* 部分批次失败（腾退续写后仍败）：回执口径出声，不上抛（同导入三通道） */
         if (_putRc && _putRc.failed > 0) {
@@ -389,9 +389,9 @@ BF.workshop = (function () {
       }
     };
     BF.modal.custom('文本制作书籍',
-      '<div style="font-size:12px;color:var(--text-weak);margin-bottom:6px">粘贴小说/文档文本，自动分章入库。书名默认为首行（可改）。</div>' +
+      '<div style="font-size:var(--fs-xs);color:var(--text-weak);margin-bottom:6px">粘贴小说/文档文本，自动分章入库。书名默认为首行（可改）。</div>' +
       '<input class="input" id="wk-title" style="width:100%;margin-bottom:8px" placeholder="书名（默认取首行）"/>' +
-      '<textarea class="input" id="wk-text" style="width:100%;min-height:180px;font-size:12px;line-height:1.6;resize:vertical" placeholder="在此粘贴文本..."></textarea>' +
+      '<textarea class="input" id="wk-text" style="width:100%;min-height:180px;font-size:var(--fs-xs);line-height:1.6;resize:vertical" placeholder="在此粘贴文本..."></textarea>' +
       '<div class="dlg-foot">' +
       '<button class="btn btn-sm" data-modal-cancel>取消</button>' +
       '<button class="btn btn-sm primary" data-modal-ok>制作书籍</button>' +

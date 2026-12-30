@@ -74,7 +74,7 @@ BF.reader.showReviewCard = function () {
   function stat(label, value) {
     return '<div style="padding:8px 10px;border:1px solid var(--border);border-radius:var(--r-card);background:var(--bg-input)">' +
       '<div class="u-meta-11" >' + label + '</div>' +
-      '<div style="font-size:14px;color:var(--text);margin-top:2px">' + value + '</div></div>';
+      '<div style="font-size:var(--fs-md);color:var(--text);margin-top:2px">' + value + '</div></div>';
   }
   const fmtDT = function (ts) { return ts ? new Date(ts).toLocaleString('zh-CN') : '—'; };
   const fmtMin = function (m) {
@@ -83,10 +83,10 @@ BF.reader.showReviewCard = function () {
   const body = document.getElementById('book-review-body');
   body.innerHTML =
     '<div style="text-align:center;padding:2px 0 10px">' +
-      '<div style="font-size:17px;font-weight:700;color:var(--text)">《' + BF.dom.esc(d.title) + '》</div>' +
+      '<div style="font-size:17px;font-weight:600;color:var(--text)">《' + BF.dom.esc(d.title) + '》</div>' +
       '<div class="u-meta-11" >全书读完 · 数字全部来自数据层确认值</div>' +
     '</div>' +
-    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:13px">' +
+    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:var(--fs-sm)">' +
       stat('阅读天数', d.days + ' 天') +
       stat('阅读时长', fmtMin(d.minutes)) +
       stat('划线', d.hl + ' 条') +
@@ -98,7 +98,7 @@ BF.reader.showReviewCard = function () {
       stat('章节数', d.chapters + ' 章') +
       stat('字数', BF.util.fmtNum(d.words) + ' 字') +
     '</div>' +
-    '<div style="font-size:11px;color:var(--text-weak);margin-top:8px">阅读天数按本书有标注/阅读记录的日子统计（无记录的日子不计入）</div>' +
+    '<div style="font-size:var(--fs-2xs);color:var(--text-weak);margin-top:8px">阅读天数按本书有标注/阅读记录的日子统计（无记录的日子不计入）</div>' +
     '<div style="display:flex;gap:8px;justify-content:center;margin-top:12px">' +
       '<button class="btn btn-sm" data-rc-marks>回顾我的标注</button>' +
       '<button class="btn btn-sm primary" data-rc-export>导出本书笔记</button>' +

@@ -72,7 +72,7 @@ BF.epub = {
     let ds;
     try { ds = new DecompressionStream('deflate-raw'); }
     catch (e) {
-      throw new Error('当前浏览器不支持 EPUB/DOCX/CBZ 所需的 deflate-raw 解压；请升级 Chrome/Edge 103+、Firefox 113+ 或 Safari 16.4+ 后重试');
+      throw new Error('当前浏览器不支持 EPUB/DOCX/CBZ 所需的解压能力，请升级浏览器后重试');
     }
     const stream = new Blob([bytes]).stream().pipeThrough(ds);
     return new Response(stream).arrayBuffer().then(function (ab) { return new Uint8Array(ab); });

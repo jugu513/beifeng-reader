@@ -106,7 +106,7 @@ BF.statsPanel = (function () {
         /* 与阅读周计同一个窗口实现（BF.stats.windowSum），不再手抄第二份判据 */
         fWeek = Math.round(BF.stats.windowSum(fd, 7) / 60);
       } catch (e) { BF.log && BF.log.warn('store.专注日账读取失败，今日/本周专注会显示为 0 分钟：' + (e && e.message)); }
-      sf.innerHTML = '<div style="font-size:12px;color:var(--text-dim);display:flex;justify-content:space-between;padding:3px 0">' +
+      sf.innerHTML = '<div style="font-size:var(--fs-xs);color:var(--text-dim);display:flex;justify-content:space-between;padding:3px 0">' +
         '<span>今日专注</span><span class="u-mono" >' + fToday + ' 分钟' +
         (fWeek > 0 ? ' · 本周 ' + fWeek + ' 分钟' : '') +
         /* 目标纳入专注关闭时如实标注口径，避免用户误以为
@@ -174,7 +174,7 @@ BF.statsPanel = (function () {
       '<div class="stat-block stat-block--tight" id="stat-focus"></div>' +
       '<h4 class="stat-h4">各书阅读时长</h4>' +
       '<div id="stats-books"></div>' +
-      '<div class="stat-scope">时长口径：书移入回收站后，历史时长仍计入总时长与按书列表；彻底删除后按书记录移除，已计入的日账与总时长不变。</div>';
+      '<div class="stat-scope">时长统计：书移入回收站后，历史时长仍计入总时长与按书列表；彻底删除后按书记录移除，已计入的日账与总时长不变。</div>';
     render();
   }
   return { render, setRange, exportCsv, shell: shell, renderPanel: renderPanel };

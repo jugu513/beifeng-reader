@@ -2,7 +2,7 @@
 BF.sheet = (function () {
   const _open = new Set();
   /* 浮层栈：open 压栈、close 出栈，Esc 关栈顶。
-     运维台/基地/帮助/DSL 等浮层的 Esc 关闭统一由 sheet 层兜底，
+     诊断/基地/帮助/DSL 等浮层的 Esc 关闭统一由 sheet 层兜底，
      启动区的 Escape 不必逐个点名处理。 */
   const _stack = [];
   /* 每个开着的层记住「自己是怎么开的」。这些事实必须只存在这里——

@@ -171,7 +171,7 @@ BF.bookActionsRefreshPickers = function () {
   if (BF.sheet && BF.sheet.isOpen && BF.sheet.isOpen('settings')) { try { BF.settingsUI.render(); } catch (e) { BF.err.report('bookActions.settingsRender', e); } }
 };
 
-/* 书架布局状态（列表 / 密度）的唯一落点：只切网格类，不碰卡片内容。
+/* 书架布局状态（列表 / 密度）的唯一位置：只切网格类，不碰卡片内容。
    设置里改密度、设置广播都走这里——改一个开关不该让整架书重画一遍。 */
 BF.app.syncShelfLayout = function () {
   const grid = document.getElementById('books-grid');

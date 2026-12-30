@@ -65,12 +65,12 @@ BF.pluginCenter = (function () {
         : '<button class="btn btn-xs" data-plugin-toggle="' + esc(m.id) + '" style="min-width:56px">' + (on ? '禁用' : '启用') + '</button>';
       const cfg = BF.modules.getConfig(m.id);
       const cfgBtn = cfg && Object.keys(cfg).length
-        ? '<span style="font-size:11px;color:var(--text-weak);margin-left:6px">已配置</span>'
+        ? '<span style="font-size:var(--fs-2xs);color:var(--text-weak);margin-left:6px">已配置</span>'
         : '';
       return '<div class="setting-row" style="display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--border)">' +
         '<span style="flex:0 0 22px;display:inline-flex;align-items:center;justify-content:center">' + iconFor(m.id) + '</span>' +
         '<div class="u-grow-min" >' +
-          '<div style="font-size:13px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(m.name || m.id) + '</div>' +
+          '<div style="font-size:var(--fs-sm);color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(m.name || m.id) + '</div>' +
           '<div class="u-meta-11" >' + esc(m.desc || '') + ' <span class="u-op-60" >v' + esc(m.version || '1.0') + '</span></div>' +
         '</div>' +
         '<div style="flex:0 0 auto;display:flex;align-items:center;gap:6px">' + cfgBtn + toggleBtn + '</div>' +
@@ -94,7 +94,7 @@ BF.pluginCenter = (function () {
         : '')
       : '<div class="cmdk-empty" style="padding:16px 0">没有同时具备 ' + esc(_filter.map(function (t) { return (BF.modules.TAG_CN || {})[t] || t; }).join(' + ')) + ' 的扩展</div>';
     return '<div class="settings-section u-mb-16" ><h4 class="u-title-14" >插件</h4>' +
-      '<div style="font-size:11px;color:var(--text-weak);margin-bottom:8px">共 ' + all.length + ' 个扩展' +
+      '<div style="font-size:var(--fs-2xs);color:var(--text-weak);margin-bottom:8px">共 ' + all.length + ' 个扩展' +
       (_filter.length ? ' · 筛选出 <b class="u-accent-ink" >' + mods.length + '</b> 个（需同时具备所选标签）' : ' · 核心不可禁用 · 功能扩展可启停（立即生效）') +
       (!_filter.length && !expanded && hidden > 0 ? ' · 已折叠，仅显示常用 ' + shown.length + ' 个' : '') +
       '</div>' + head + body + '</div>';
@@ -216,17 +216,17 @@ BF.commands.register({
 BF.settingsUI.TITLES = {
   appearance: '外观', reading: '阅读', shelf: '书架', parse: '解析', tts: '语音', ai: 'AI 服务',
   terminal: '终端',
-  data: '数据', help: '帮助', hotkeys: '快捷键自定义', plugins: '扩展管理',
+  data: '数据', help: '帮助', hotkeys: '快捷键', plugins: '扩展',
   /* changelog 必须在册：缺登记会把该分区标题直接渲染成英文原名，
      与同级其余中文分区不一致。 */
   changelog: '更新日志',
   /* taste / onboard 同病同修 —— 导航与概览标题会回退成英文原名。 */
-  taste: '界面口味', onboard: '首启引导',
+  taste: '界面细节', onboard: '新手引导',
   /* 界面分区：换骨架项（界面方案/黑白简约/曲径/A线）住这里。 */
-  experimental: '界面',
+  experimental: '界面方案',
   readPanel: '阅读设置',
   /* 内部 id 直出：guard / plans 两个分区标题原来显示英文原名。 */
-  guard: '安全与授权', plans: '存储与预案',
+  guard: '本机服务', plans: '自动维护',
 };
 /* 概览卡摘要：超过两项只留前两项，后面收成「等 N 项」。
    界面这类卡原来一行塞五个开关状态，扫一眼读不完，也没法比较。 */
@@ -242,7 +242,7 @@ BF.settingsUI._groupLabel = function (title, count, open) {
   return title + ' · ' + count + ' 项' + (open ? ' ▾' : ' ▸');
 };
 /* 不单独出现在导航与概览里的分区：入口已并入别处。
-   界面口味 / 界面并入「外观」详情页的分段切换；首启引导并入「帮助」。 */
+   界面细节 / 界面并入「外观」详情页的分段切换；新手引导并入「帮助」。 */
 BF.settingsUI.HIDDEN_SECS = { taste: 1, experimental: 1, onboard: 1 };
 /* 设置概览分组：把平铺的分区按使用频率归成四组，概览卡与左侧导航共用这张表。
    只做视觉分组与折叠，不删分区、不合并渲染逻辑，下钻与缓存机制完全不动。
@@ -250,7 +250,7 @@ BF.settingsUI.HIDDEN_SECS = { taste: 1, experimental: 1, onboard: 1 };
    collapsed 的组默认收起，状态记在 UI_EXPAND（瞬态，不进备份）。 */
 BF.settingsUI.GROUPS = [
   { title: '外观与阅读', secs: ['appearance', 'reading', 'shelf'] },
-  { title: '语音与问答', secs: ['tts', 'ai'] },
+  { title: '语音与 AI', secs: ['tts', 'ai'] },
   { title: '数据与工具', secs: ['data', 'guard', 'plans'] },
   { title: '高级', collapsed: true, secs: ['parse', 'terminal', 'hotkeys', 'plugins', 'changelog'] },
   { title: '帮助', secs: ['help'] },
@@ -287,7 +287,7 @@ BF.settingsUI._showNumHint = function (el, clamped, over) {
   if (!hint) {
     hint = document.createElement('span');
     hint.setAttribute('data-num-hint', '');
-    hint.style.cssText = 'font-size:11px;margin-left:6px;color:var(--warning-ink);flex:none';
+    hint.style.cssText = 'font-size:var(--fs-2xs);margin-left:6px;color:var(--warning-ink);flex:none';
     el.parentNode.appendChild(hint);
   }
   hint.textContent = '超出可用范围，已按' + over + '夹到 ' + clamped;
@@ -340,6 +340,17 @@ function _collectKeys(elm, secId) {
       var rowEl = n.closest ? n.closest('.setting-row') : null;
       var labEl = rowEl && rowEl.querySelector('label');
       if (labEl && !labEl.getAttribute('for')) labEl.setAttribute('for', n.id);
+      /* 行下说明关联到控件：读屏聚焦时把「这一项怎么用」一起念出来 */
+      var hintEl = rowEl && rowEl.nextElementSibling && rowEl.nextElementSibling.classList &&
+        rowEl.nextElementSibling.classList.contains('setting-row__hint') ? rowEl.nextElementSibling : null;
+      if (hintEl) {
+        if (!hintEl.id) hintEl.id = n.id + '-hint';
+        if (!n.getAttribute('aria-describedby')) n.setAttribute('aria-describedby', hintEl.id);
+        /* 下拉被自绘触发器接管后焦点落在 trigger 上，说明也要挂到它那里 */
+        try {
+          if (n.__bfTrigger && !n.__bfTrigger.getAttribute('aria-describedby')) n.__bfTrigger.setAttribute('aria-describedby', hintEl.id);
+        } catch (e) {}
+      }
     }
     if (_isSecretKey(k) && n.tagName === 'INPUT') _decorateSecretRow(n, k);
   });
@@ -460,7 +471,7 @@ function _decorateSecretRow(input, k) {
     lock.className = 'pane-hint';
     lock.setAttribute('role', 'status');
     lock.setAttribute('data-copy-out', k);
-    lock.textContent = '已配备免费模型，开箱即用，无需填写';
+    lock.textContent = '内置免费模型，无需填写';
     input.insertAdjacentElement('afterend', lock);
     return;
   }
@@ -502,6 +513,7 @@ BF.settingsUI._putCache = function (id, node) {
   BF.settingsUI._dirty[id] = false;
 };
 BF.settingsUI.markDirty = function (key) {
+  BF.settingsUI._setIndex = null;
   var secs = BF.settingsUI._keys[key];
   if (secs && secs.length) {
     for (var i = 0; i < secs.length; i++) BF.settingsUI._dirty[secs[i]] = true;
@@ -520,7 +532,7 @@ BF.settingsUI.summary = function (id) {
        字体走设置行的同一组选项，服务商走能力表。 */
     const _FF = { sans: '无衬线', serif: '衬线', kai: '楷体' };
     if (id === 'appearance') return '外观：' + BF.skin.label(BF.skin.get()) + ' · 字号 ' + (BF.settings.get('fontSize') || 17);
-    if (id === 'taste') { var n = (BF.TASTE || []).filter(function (t) { return BF.settings.get(t.key) === 'true' || BF.settings.get(t.key) === true; }).length; return '已开启 ' + n + ' 项界面口味'; }
+    if (id === 'taste') { var n = (BF.TASTE || []).filter(function (t) { return BF.settings.get(t.key) === 'true' || BF.settings.get(t.key) === true; }).length; return '已开启 ' + n + ' 项界面细节'; }
     if (id === 'experimental') { var _SK = { default: '朱砂书卷', apple: 'Apple 系', mixed: '混搭' }; return '界面方案：' + ((BF.uiStyle && BF.uiStyle.label(BF.uiStyle.get())) || '经典') + ' · 风格：' + (_SK[BF.settings.get('skinStyle')] || '朱砂书卷') + ' · 黑白简约：' + (BF.settings.get('bwMode') ? '开' : '关') + ' · 曲径：' + (BF.settings.get('qjMode') ? '开' : '关'); }
     if (id === 'reading') return '字号 ' + (BF.settings.get('fontSize') || 17) + ' · 行距 ' + (BF.settings.get('lineHeight') || 1.95) + ' · ' + (_FF[BF.settings.get('fontFamily')] || _FF.serif);
     if (id === 'shelf') return '书架快捷方式';
@@ -536,7 +548,7 @@ BF.settingsUI.summary = function (id) {
     }
     if (id === 'ai') {
       /* 未显式选过服务商时摘要不应显示「未选」：运行时本就回落到内置通道，
-         摘要按同一口径回落到内置 provider 名，避免与详情里的已选项自相矛盾。 */
+         摘要按同一规则回落到内置 provider 名，避免与详情里的已选项自相矛盾。 */
       const _pid = BF.settings.get('aiProvider') || 'xinghuo';
       const _p = (BF.ai && BF.ai.providers ? BF.ai.providers() : []).find(function (x) { return x.id === _pid; });
       return '服务商 ' + (_p ? _p.name : '未选') + ' · 模型 ' + (BF.settings.get('aiModel') || '默认');
@@ -545,17 +557,17 @@ BF.settingsUI.summary = function (id) {
     /* 本机服务：摘要直接说在线/未启动，别让卡片空着——新手卡在这一格最容易以为功能没装。 */
     if (id === 'guard') {
       var on = !!(BF.ctl && BF.ctl.available && BF.ctl.available());
-      return '本机服务：' + (on ? '在线 · 转发与巡检已接管' : '未启动 · 双击启动北风');
+      return '本机服务：' + (on ? '在线 · AI 转发已开启' : '未启动 · 请重新打开北风');
     }
-    /* 自动预案：给条数与最近一次结果，卡面就能看出它是不是一直在干活。 */
+    /* 自动维护：给条数与最近一次结果，卡面就能看出它是不是一直在干活。 */
     if (id === 'plans') {
       var h = (BF.plans && BF.plans.history ? BF.plans.history() : []) || [];
-      return '已记录 ' + h.length + ' 条 · 后台自动体检';
+      return '已记录 ' + h.length + ' 条 · 后台自动检查';
     }
     /* 终端：定位类分区，一句话说清它能干什么，不摆 ASCII 参数。 */
     if (id === 'terminal') return 'DSL 终端 · 本地脚本与命令';
     if (id === 'help') return '版本 ' + (BF.VERSION_DISPLAY || '');
-    if (id === 'onboard') return '首启引导';
+    if (id === 'onboard') return '新手引导';
     if (id === 'hotkeys') return '快捷键重绑';
     if (id === 'plugins') return (BF.modules && BF.modules.list ? BF.modules.list().length : 0) + ' 个扩展';
   } catch (e) {}
@@ -665,6 +677,9 @@ BF.settingsUI.render = function (opt) {
      用户每敲一个字框就被清空、多字查询永远打不完整——这类下钻传 keepSearch:true
      跳过复位（搜索框在 header、不在 b 内，跳过即原样保留输入与焦点）。 */
   const keepSearch = !!(opt && opt.keepSearch);
+  /* R4：分区重渲染/切换后旧索引可能过期（新增说明、选项解释、插件列表都会变），
+     下次搜索重建；keepSearch 的搜索下钻不失效，避免每敲一个字重建全部索引。 */
+  if (!keepSearch) BF.settingsUI._setIndex = null;
   if (!keepSearch) {
     try {
       const _si = document.getElementById('settings-search');
@@ -682,12 +697,12 @@ BF.settingsUI.render = function (opt) {
       back.innerHTML = '← 返回设置';
       back.addEventListener('click', function () { BF.settingsUI.render({ mode: mode }); });
       b.appendChild(back);
-      /* 外观类三分区合并入口：外观 / 界面口味 / 界面 共用这一页，用分段片切换。
+      /* 外观类三分区合并入口：外观 / 界面细节 / 界面 共用这一页，用分段片切换。
          三个分区仍各自渲染、各自缓存，只是不在概览与导航里单列。 */
       if (detail === 'appearance' || detail === 'taste' || detail === 'experimental') {
         const seg = document.createElement('div');
         seg.className = 'settings-seg';
-        [['appearance', '外观'], ['taste', '界面口味'], ['experimental', '界面']].forEach(function (it) {
+        [['appearance', '外观'], ['taste', '界面细节'], ['experimental', '界面方案']].forEach(function (it) {
           const sb = document.createElement('button');
           sb.type = 'button';
           sb.className = 'settings-seg__btn';
@@ -887,7 +902,7 @@ BF.settingsUI.render = function (opt) {
       host.className = 'set-sec-placeholder';
       host.setAttribute('data-sec', sec.id);
       host.innerHTML = '<div class="settings-section" style="margin-bottom:16px;opacity:.55">' +
-        '<h4 style="font-size:14px;margin-bottom:6px;color:var(--text-dim)">' + BF.dom.esc(title) + '</h4>' +
+        '<h4 style="font-size:var(--fs-md);margin-bottom:6px;color:var(--text-dim)">' + BF.dom.esc(title) + '</h4>' +
         '<div class="u-meta-11" >向下滚动加载本节…</div></div>';
       b.appendChild(host);
       if (!io) {
@@ -1004,6 +1019,7 @@ BF.settingsUI.rerender = function (secId) {
   if (!host) return false;
   const sec = (BF.settingsUI.sections || []).filter(function (x) { return x.id === secId; })[0];
   if (!sec) return false;
+  BF.settingsUI._setIndex = null;
   try {
     try { BF.settingsUI._curSec = secId; host.innerHTML = sec.render(); } finally { BF.settingsUI._curSec = null; }
     const node = host.firstElementChild;
@@ -1057,24 +1073,58 @@ BF.settingsUI._jumpToSec = function (secId) {
 };
 /* 设置项搜索：从各分区渲染结果抽 <label> 文本建 label→分区 id 索引（DOMParser 解码，
    构建与消费保持一致），输入即定位到首个命中的分区。索引一次构建终身复用。 */
+/* 旧术语别名：界面改叫法后，用户仍可能按旧词搜（体检 / 预案 / OPFS / 镜像…），
+   命中时展开成新词再匹配，避免「搜旧词找不到刚改名的项」。 */
+BF.settingsUI.SEARCH_ALIASES = {
+  '体检': '检查', '巡检': '检查', '自检': '检查', '探活': '检查',
+  '预案': '自动维护', 'opfs': '文件存储', '镜像': '副本',
+  '转发器': '本机转发', '回环': '本机', '首启': '新手引导',
+  '口味': '界面细节', '偏好设置': '设置', '运维台': '诊断'
+};
+BF.settingsUI._expandQuery = function (k) {
+  const out = [k];
+  if (!k) return out;
+  try {
+    Object.keys(BF.settingsUI.SEARCH_ALIASES).forEach(function (old) {
+      const o = old.toLowerCase();
+      if (k.indexOf(o) >= 0) {
+        const to = String(BF.settingsUI.SEARCH_ALIASES[old]).toLowerCase();
+        const nk = k.split(o).join(to);
+        if (out.indexOf(nk) < 0) out.push(nk);
+        if (out.indexOf(to) < 0) out.push(to);
+      }
+    });
+  } catch (e) {}
+  return out;
+};
 BF.settingsUI._buildSetIndex = function () {
   if (BF.settingsUI._setIndex) return;
-  const idx = [], secMap = {}, seen = new Set();
+  const idx = [], secs = [], seen = new Set();
+  const add = function (txt, secId) {
+    const l = String(txt == null ? '' : txt).replace(/\s+/g, ' ').trim();
+    if (!l) return;
+    const key = secId + '|' + l;
+    if (seen.has(key)) return;
+    seen.add(key); idx.push(l); secs.push(secId);
+  };
   (BF.settingsUI.sections || []).forEach(function (sec) {
     try {
       const html = sec.render ? sec.render() : '';
       const _doc = new DOMParser().parseFromString('<div>' + html + '</div>', 'text/html');
-      _doc.querySelectorAll('label').forEach(function (lbl) {
-        const l = (lbl.textContent || '').trim();
-        if (!l) return;
-        if (!seen.has(l)) { seen.add(l); idx.push(l); secMap[l] = sec.id; }
+      /* 行标签 + 行下说明 + 选项完整解释（短标签之外的括号内容）+ 显式 data-search */
+      _doc.querySelectorAll('label').forEach(function (lbl) { add(lbl.textContent, sec.id); });
+      _doc.querySelectorAll('.setting-row__hint, .taste-note, .settings-intro, .bf-set-hint, [data-search]').forEach(function (el) {
+        add(el.getAttribute('data-search') || el.textContent, sec.id);
+      });
+      _doc.querySelectorAll('option[data-full], option[title]').forEach(function (o) {
+        add(o.getAttribute('data-full') || o.getAttribute('title'), sec.id);
       });
     } catch (e) {}
   });
   BF.settingsUI._setIndex = idx;
   /* 小写形与索引同步预生成一次——每次按键都对全标签现算 toLowerCase 会拖慢输入 */
   BF.settingsUI._setIndexLow = idx.map(function (l) { return l.toLowerCase(); });
-  BF.settingsUI._setSec = secMap;
+  BF.settingsUI._setSec = secs;
 };
 /* R3-B：设置搜索无匹配时把内容区整体替换为空态卡（图标 + 文案 + 清除按钮）；
    有匹配 / 空查询时恢复内容区。设置行本体 DOM 不动，只切 #settings-body 与空态卡的 hidden
@@ -1108,14 +1158,21 @@ BF.settingsUI._wireSearch = function () {
     BF.settingsUI._buildSetIndex();
     /* 先算命中，再决定要不要跳分区：空查询也必须走完下面的还原路径，
        否则上一轮收起来的行永远回不来（早退是这条最容易犯的错）。 */
-    /* 先按设置项标签命中，命不中再按分区中文名命中 */
+    /* 先按设置项索引命中（含说明、选项解释与旧术语别名），命不中再按分区中文名命中 */
+    const ks = BF.settingsUI._expandQuery(k);
     let secId = null;
-    for (let i = 0; i < BF.settingsUI._setIndexLow.length; i++) {
-      if (BF.settingsUI._setIndexLow[i].includes(k)) { secId = BF.settingsUI._setSec[BF.settingsUI._setIndex[i]]; break; }
+    for (let qi = 0; qi < ks.length && !secId; qi++) {
+      const q = ks[qi];
+      if (!q) continue;
+      for (let i = 0; i < BF.settingsUI._setIndexLow.length; i++) {
+        if (BF.settingsUI._setIndexLow[i].includes(q)) { secId = BF.settingsUI._setSec[i]; break; }
+      }
     }
     if (!secId) {
       const T = BF.settingsUI.TITLES || {};
-      (BF.settingsUI.sections || []).forEach(function (sec) { if (!secId && (T[sec.id] || '').toLowerCase().includes(k)) secId = sec.id; });
+      (BF.settingsUI.sections || []).forEach(function (sec) {
+        if (!secId && ks.some(function (q) { return (T[sec.id] || '').toLowerCase().includes(q); })) secId = sec.id;
+      });
     }
     /* 概览模式下：命中即下钻到该分区详情，空查询还原（概览无 .setting-row，不走下方行过滤） */
     if (BF.settingsUI._renderMode === 'overview') {
@@ -1138,8 +1195,18 @@ BF.settingsUI._wireSearch = function () {
     const rows = Array.prototype.slice.call(document.querySelectorAll('.settings-section .setting-row'));
     let hits = 0;
     rows.forEach(function (row) {
-      const on = !k || String(row.textContent || '').toLowerCase().indexOf(k) >= 0;
+      const hintEl = row.nextElementSibling && row.nextElementSibling.classList && row.nextElementSibling.classList.contains('setting-row__hint') ? row.nextElementSibling : null;
+      /* 行内文本 + 下拉选项的完整解释（短标签之外的括号内容）+ 显式 data-search：
+         与 _buildSetIndex 收录范围保持一致，否则按选项解释命中分区后行会被全筛掉。 */
+      let extra = '';
+      try {
+        row.querySelectorAll('option').forEach(function (o) { extra += ' ' + (o.getAttribute('data-full') || '') + ' ' + (o.getAttribute('data-desc') || ''); });
+        row.querySelectorAll('[data-search]').forEach(function (el) { extra += ' ' + (el.getAttribute('data-search') || ''); });
+      } catch (e) {}
+      const text = (String(row.textContent || '') + extra + (hintEl ? ' ' + String(hintEl.textContent || '') : '')).toLowerCase();
+      const on = !k || ks.some(function (q) { return text.indexOf(q) >= 0; });
       row.classList.toggle('is-filtered', !on);
+      if (hintEl) hintEl.classList.toggle('is-filtered', !on);
       if (on) hits++;
     });
     if (secId) BF.settingsUI._jumpToSec(secId);
@@ -1162,7 +1229,7 @@ BF.settingsUI._wireSearch = function () {
   }
 };
 /* 顶栏齿轮 / 微读栏 / 更多菜单点「设置」是再点一次收起；
-   带 secId 的调用（搜索设置项、运维台里的「直达设置开关」）是导航，仍走 open()。 */
+   带 secId 的调用（搜索设置项、诊断里的「直达设置开关」）是导航，仍走 open()。 */
 BF.settingsUI.toggle = function () {
   if (BF.sheet.closable('settings')) { BF.sheet.close('settings'); return false; }
   BF.settingsUI.open(); return true;   /* open() 里那记按需健康探针不能绕掉 */

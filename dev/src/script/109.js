@@ -1,10 +1,10 @@
 /* ================= 北风工程模式（终端 beifeng666） =================
-   输入 beifeng666 进入工程模式：自动导出配套启动器 beifeng-tools.bat，
+   输入 beifeng666 进入工程模式：自动导出配套脚本 beifeng-tools.bat，
    提示符切到 C:\beifeng\ops，解锁 ops 命令（bat / ping / off）。
-   bat 的职责：在本机起「本地预览服务（现读母本，8791）」与「本机转发器（8792）」。
+   bat 的职责：在本机起「本地预览服务（现读母本，8791）」与「本机转发（8792）」。
    bat 自包含：不依赖 tool 目录或任何外部脚本，两个引擎都内嵌在 bat 尾部自解出——
    有 Node → 内嵌 Node 引擎（serve：现读母本、pre/ 白名单；
-             proxy：本机转发器的正主逻辑）；
+             proxy：本机转发的正主逻辑）；
    无 Node → Python 兜底引擎（stdlib only，行为同上）。
    bat 只带运行所需的两份引擎，测试工具不进来。
    bat 全文由母本生成（batSource）：端口、路径约定只在这里写一份。
@@ -25,15 +25,15 @@ BF.ops = {
        漏了就让用户拿不到母本。占位符化之后版本名只有 001.js 一处真源。 */
     return String.raw`@echo off
 rem ============================================================
-rem 北风 - 本地工具启动器（由北风终端 beifeng666 命令导出）
+rem 北风 - 本地工具脚本（由北风终端 beifeng666 命令导出）
 rem 自包含：不依赖任何外部脚本，引擎内嵌在本文件尾部。
-rem   有 Node → 自解出内嵌 Node 引擎（预览=现读母本；转发器=正主逻辑）
+rem   有 Node → 自解出内嵌 Node 引擎（预览=现读母本；本机转发=代理逻辑）
 rem   无 Node → 自解出 Python 兜底引擎（stdlib only）
 rem 放置：任意位置双击即可；它会自动找旁边的母本，找不到会让你拖进来。
 rem ============================================================
 setlocal
 chcp 65001 >nul
-title 北风 · 本地工具启动器
+title 北风 · 本地工具
 set "SELF=%~f0"
 
 rem ---- 定位母本：bat 旁边找一轮，找不到让用户拖进来 ----
@@ -102,9 +102,9 @@ if errorlevel 1 exit /b 1
 :menu
 echo.
 echo ====== 北风 · 本地工具（自包含版） ======
-echo  [1] 全部启动：本地预览 8791 + 转发器 8792（端口被占自动顺延，看引擎窗口）
+echo  [1] 全部启动：本地预览 8791 + 本机转发 8792（端口被占自动顺延，看引擎窗口）
 echo  [2] 仅本地预览   http://127.0.0.1:8791/
-echo  [3] 仅本机转发器 http://127.0.0.1:8792/
+echo  [3] 仅本机转发 http://127.0.0.1:8792/
 echo  [0] 退出
 set "CH="
 set /p CH=选择:
@@ -130,11 +130,11 @@ exit /b 0
 
 :start_proxy
 if defined NODE (
-  start "北风转发器" cmd /k node "%NODEF%" proxy 8792
+  start "北风本机转发" cmd /k node "%NODEF%" proxy 8792
 ) else (
-  start "北风转发器(py兜底)" cmd /k %PY% "%PYF%" proxy 8792
+  start "北风本机转发(py兜底)" cmd /k %PY% "%PYF%" proxy 8792
 )
-echo 已请求启动转发器（窗口：北风转发器）。回北风「设置 → AI 服务」填本机地址并点「探测本机转发」。
+echo 已请求启动本机转发（窗口：北风本机转发）。回北风「设置 → AI 服务」填本机地址并点「探测各服务商」。
 echo 8792 被占用时引擎自动顺延，填进设置里的端口以引擎窗口第一行为准。
 exit /b 0
 
@@ -178,11 +178,11 @@ if not exist "%PYF%" (
 exit /b 0
 
 ::NODE_ENGINE_BELOW
-/* 北风内嵌 Node 引擎（由 beifeng-tools.bat 自解出；行为与本地预览服务、本机转发器一致）
+/* 北风内嵌 Node 引擎（由 beifeng-tools.bat 自解出；行为与本地预览服务、本机转发一致）
    用法：node bf_node_tools.mjs serve <母本> [起始端口]  |  proxy [起始端口]
    serve：每次请求现读母本按 text/html 返回（母本即真相，无副本）；只绑 127.0.0.1；
           pre/ 下的留档文件按白名单正则放行（basename 吃掉穿越）。
-   proxy：本机转发器，安全边界与正主一致——只听 127.0.0.1、只受理本机来源/null、
+   proxy：本机转发，安全边界与正主一致——只听 127.0.0.1、只受理本机来源/null、
           目标限 https 且解析必须公网、连接钉 IP 防 DNS 重绑定、不落日志。 */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -327,7 +327,7 @@ function cmdProxy() {
     }
   });
   listen(server, start, 'proxy').then((p) => {
-    console.log('北风本机转发器(Node) 已启动：http://127.0.0.1:' + p);
+    console.log('北风本机转发(Node) 已启动：http://127.0.0.1:' + p);
     console.log('保持本窗口开着，回到北风「设置 → AI 服务」填这个地址并点「探测本机转发」。按 Ctrl+C 停止。');
   });
 }
@@ -534,7 +534,7 @@ def cmd_proxy():
             pass
 
     httpd = socketserver.ThreadingTCPServer((HOST, port), H)
-    print("北风本机转发器(py兜底) -> http://%s:%d" % (HOST, port))
+    print("北风本机转发(py兜底) -> http://%s:%d" % (HOST, port))
     print("保持本窗口开着, 回北风设置-AI服务填该地址并点探测。Ctrl+C 停止。")
     httpd.serve_forever()
 
@@ -642,7 +642,7 @@ BF.ai.proxyBatNoNode = function () {
   return '@echo off\r\n' +
     'chcp 65001 >nul\r\n' +
     'cd /d "%~dp0"\r\n' +
-    'echo 北风本机转发器 · 免安装版（用系统自带 PowerShell，不需要 Node）\r\n' +
+    'echo 北风本机转发 · 免安装版（用系统自带 PowerShell，不需要 Node）\r\n' +
     'echo 只监听 127.0.0.1，且只转发到导出时选定的那一家服务商；其余目标一律 403。\r\n' +
     'echo 凭据与正文都不写日志。关闭本窗口即停止。\r\n' +
     'echo.\r\n' +

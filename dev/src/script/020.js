@@ -272,7 +272,7 @@ BF.modules = (function () {
     modal: ['界面', '面板'], dialog: ['界面', '面板'], hotkeys: ['快捷键'],
     commands: ['命令'],
     dsl: ['DSL', '工具'], dslUI: ['DSL', '工具', '界面'], workshop: ['工具'], util: ['工具'],
-    stats: ['统计'], statsPanel: ['统计', '界面'], diag: ['运维', '工具'], base: ['运维', '工具'],
+    stats: ['统计'], statsPanel: ['统计', '界面'], diag: ['诊断', '工具'], base: ['诊断', '工具'],
     bk: ['数据', '备份'], backup: ['数据', '备份'], download: ['数据'], zip: ['数据'],
     lz: ['数据', '压缩'], workerPool: ['性能'], perf: ['性能'], enh: ['性能', '阅读'],
     smart: ['性能'], log: ['运维'], err: ['运维'], health: ['运维'],

@@ -23,7 +23,7 @@
       const next = Object.assign({}, tbl); next[cat] = val;
       BF.settings.set('storageAlloc', next);
       const eff = BF.store.allocOf ? BF.store.allocOf(cat) : val;
-      BF.noti.info('存储落点已改：' + (val === 'auto' ? '回到默认' : val) + '（当前生效 ' + eff + '），新写入落新区；旧书仍可读' + (val === eff ? '' : '；该环境不支持所选后端，已按现状生效'));
+      BF.noti.info('存储位置已改：' + (val === 'auto' ? '回到默认' : val) + '（当前生效 ' + eff + '），新写入落新区；旧书仍可读' + (val === eff ? '' : '；该环境不支持所选后端，已按现状生效'));
       return;
     }
     const mirEl = t.closest('[data-mirror]');
@@ -32,7 +32,7 @@
       let mk = {}; try { mk = BF.settings.get('mirrorKeys') || {}; } catch (e) { mk = {}; }
       const next = Object.assign({}, mk); next[cat] = on;
       BF.settings.set('mirrorKeys', next);
-      BF.noti.info((on ? '已为' : '已取消') + '这一类的 IndexedDB 镜像（本地存储主存不变）');
+      BF.noti.info((on ? '已为' : '已取消') + '额外保存一份 IndexedDB 副本（本地存储仍为主）');
       return;
     }
     /* 滚动条三态（S2）：一个选择映射回两个既有键，避免两个语义交叉的开关。
@@ -55,6 +55,7 @@
       if (v === 'true') v = true;
       else if (v === 'false') v = false;
       BF.settings.set(name, v);
+      try { BF.settingsUI._syncOptDesc(setEl); } catch (e) {}
       /* 桌面通知：开启时补授权链（未授权则请求） */
       if (name === 'desktopNoti' && v === true && 'Notification' in window && Notification.permission === 'default') {
         try { Notification.requestPermission(); } catch (e) {}
@@ -234,7 +235,7 @@
     }
     if (t.closest('[data-ai-models]')) {
       /* 拉一次模型目录填进输入框的 datalist：拿到真名单再挑，别让用户凭记忆敲名字。
-         用的是当前服务商 / 端点 / 密钥（先落库再拉，跟校验 Token 同一口径）；只读不送正文。 */
+         用的是当前服务商 / 端点 / 密钥（先落库再拉，跟校验 Token 同一规则）；只读不送正文。 */
       const btn = t.closest('[data-ai-models]');
       const out = document.getElementById('ai-models-out');
       const dl = document.getElementById('ai-model-list');
@@ -389,16 +390,16 @@
       return;
     }
     /* 这两枚是入口按钮（名字就是面板本身）→ 再点一次收起。
-       面板层互斥，所以面板里那颗「打开基地 / 打开运维台」不冲突：
-       它所在的 panel 正开着时，基地 / 运维台必然没开，切换等价于打开。
-       基地 / 运维台是两块独立的运维面板，直接走各自的 toggle，不经转发器。
+       面板层互斥，所以面板里那颗「统计与备份 / 运行日志」不冲突：
+       它所在的 panel 正开着时，基地 / 诊断必然没开，切换等价于打开。
+       基地 / 诊断是两块独立的运维面板，直接走各自的 toggle，不经转发器。
        toggle() 不带栏位：回到上次停留的那一栏。
-       「设置·数据」里的旧名按钮照原样保留 —— 多处报错文案写着「见运维台」，
-       那两个名字必须有落点。 */
+       「设置·数据」里的旧名按钮照原样保留 —— 多处报错文案写着「见诊断」，
+       那两个名字必须有位置。 */
     if (t.closest('[data-open-base]')) { if (BF.base) BF.base.toggle(); return; }
     if (t.closest('[data-open-diag]')) { if (BF.diag) BF.diag.toggle(); return; }
     if (t.closest('[data-open-help]')) { if (BF.help) BF.help.toggle(); return; }
-    if (t.closest('[data-onboard-reset]')) { try { BF.store.lsSet(BF.store.K.ONBOARDED, 0); BF.app.maybeOnboard(true); BF.noti.success('已重新显示首启引导'); } catch (e) { BF.err.report('onboard.reset', e); } return; }
+    if (t.closest('[data-onboard-reset]')) { try { BF.store.lsSet(BF.store.K.ONBOARDED, 0); BF.app.maybeOnboard(true); BF.noti.success('已重新显示新手引导'); } catch (e) { BF.err.report('onboard.reset', e); } return; }
     if (t.closest('[data-edit-prompts]')) { if (BF.ai.promptEditor) BF.ai.promptEditor.open(); return; }
     /* 可达性探测与本机转发脚本导出。探测＝从本页发 OPTIONS 预检，与真请求同一条
        判据，不带凭据也不送正文；探测结果只进内存 + 这一行文字，不落存储。 */
@@ -466,6 +467,6 @@
 })();
 
 /* ============================================================
-   北风 · diag 域：备份恢复 / 数据自愈 / 运维台
+   北风 · diag 域：备份恢复 / 数据自愈 / 诊断
    ============================================================ */
 

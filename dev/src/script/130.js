@@ -250,10 +250,10 @@ BF.dslUI = (function () {
      面板骨架（静态部分只建一次，事件全走面板级委托）
      ============================================================ */
 
-  /* ---------- 窗口手感：标题栏拖动 + 落点记忆 + 双击整屏 ----------
+  /* ---------- 窗口手感：标题栏拖动 + 位置记忆 + 双击整屏 ----------
      存档只有两件事：dslPos（窗口左上角的视口坐标）与 dslMax（整屏）。
-     落点与 CSS 的居中 transform 互斥 —— 有显式落点就把 transform 关掉
-     改用 left/top；整屏态同理必须清掉内联落点，否则 CSS 的 left:0/top:0
+     位置与 CSS 的居中 transform 互斥 —— 有显式位置就把 transform 关掉
+     改用 left/top；整屏态同理必须清掉内联位置，否则 CSS 的 left:0/top:0
      输给内联样式，「最大化」只改了尺寸没改位置。
      起点用 getBoundingClientRect 现算（它含 transform 效果，与视觉一致），
      所以切到显式定位的那一帧窗口不会跳。 */
@@ -266,7 +266,7 @@ BF.dslUI = (function () {
       y: Math.min(Math.max(p.y, 0), Math.max(DRAG_KEEP, window.innerHeight - DRAG_KEEP)),
     };
   }
-  /* 存档优先判 dslMax；其次落点必须还在当前视口内（换过屏幕 / 缩过窗口
+  /* 存档优先判 dslMax；其次位置必须还在当前视口内（换过屏幕 / 缩过窗口
      就当作越界，回 CSS 居中），否则用户会面对一个「开着但看不见」的面板。 */
   function _applyWinState(el) {
     if (!el) return;
@@ -288,7 +288,7 @@ BF.dslUI = (function () {
         el.style.left = c.x + 'px'; el.style.top = c.y + 'px'; el.style.transform = 'none';
         return;
       }
-      /* 存档落点已不在当前视口（拔外接屏等），回中并提示 */
+      /* 存档位置已不在当前视口（拔外接屏等），回中并提示 */
       try { if (BF.noti && BF.noti.info) BF.noti.info(T('outPosReset')); } catch (e) {}
     }
     el.style.left = ''; el.style.top = ''; el.style.transform = '';
@@ -1012,7 +1012,7 @@ BF.dslUI = (function () {
   function toggle() {
     const el = ensure();
     render();
-    /* 落点/整屏态每次开窗都按存档重摆一遍：面板节点是常驻的（ensure 只建
+    /* 位置/整屏态每次开窗都按存档重摆一遍：面板节点是常驻的（ensure 只建
        一次），期间设置可能被备份导入或别的入口改过。 */
     _applyWinState(el);
     /* 打开后聚焦编辑器；更多菜单/热键/AI 联动共用这一个入口 */

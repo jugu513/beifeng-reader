@@ -35,7 +35,7 @@ BF.heal = (function () {
     }
     if (fixed) {
       /* 接住 lsSet 返回值：配额满/存储异常时写入静默失败，原来仍记「清理 N 条」，
-         体检回执据此显示「阅读记录：清理 N 条」——用户以为清了，刷新后异常记录还在。
+         检查回执据此显示「阅读记录：清理 N 条」——用户以为清了，刷新后异常记录还在。
          写失败就如实报 fixed=0 并告警，不谎报。 */
       if (BF.store.lsSet(BF.store.K.DAILY, daily)) {
         BF.log.warn('数据检查：清理 ' + fixed + ' 条异常每日统计记录');
@@ -98,7 +98,7 @@ BF.heal = (function () {
     /* 归属扫描走索引，不搬正文。一条章节记录揣着整段压缩正文，全表 getAll 在十万段
        量级是十几秒（实测 13 万段 14.9s），而它过去在启动链路上每次都跑一遍。
        这里只需要两件事：库里有哪些书（索引键去重，请求数=书数）、某本书有哪些段（索引取主键）。
-       读失败一律不往下删 —— 与旧版同一口径：读不到不等于没有。
+       读失败一律不往下删 —— 与旧版同一规则：读不到不等于没有。
        bookId 缺失的旧记录进不了索引，也就不会被判成孤儿删掉：宁可留一点认不出主人的残留。
        mode='force' 是人在数据页看过数并点头的那一次，要把键取全；
        平时只为"要不要扣住"判断，超过上限即停，不做无谓的全表游走。 */
@@ -126,7 +126,7 @@ BF.heal = (function () {
       orphanTs.push({ id: k });
       if (orphanTs.length > keyCap) break;
     }
-    /* 正文的第三层落点：OPFS 分批目录。IDB 的 bk 索引看不见它 ——
+    /* 正文的第三层位置：OPFS 分批目录。IDB 的 bk 索引看不见它 ——
        一本书若整本走了分批（IDB 全挂的那次导入），owners 里根本没有它，
        只按 IDB 判孤儿就会出现「书架清空了、正文还在磁盘上」。
        列一层目录名与 ids 取差集才认得出这一类残留。 */
@@ -339,9 +339,9 @@ BF.heal = (function () {
     if (_running) return _running;
     _running = _runOnce().then(function (r) {
       _running = null;
-      /* 自动预案留痕：数据体检这一轮已跑完（看门狗按阈值也会触发这里）。
-         用户到「设置→自动预案」能看到系统确实做过体检，而不是悄悄跑完。 */
-      try { if (BF.plans && BF.plans.note) BF.plans.note('data-heal', '数据体检', '本轮数据体检已完成', true); } catch (e) {}
+      /* 自动维护留痕：数据检查这一轮已跑完（看门狗按阈值也会触发这里）。
+         用户到「设置→自动维护」能看到系统确实做过检查，而不是悄悄跑完。 */
+      try { if (BF.plans && BF.plans.note) BF.plans.note('data-heal', '数据检查', '本轮数据检查已完成', true); } catch (e) {}
       return r;
     }, function (e) { _running = null; throw e; });
     return _running;
@@ -365,7 +365,7 @@ BF.heal = (function () {
     try { if (BF.store.selectBackend && BF.store.selectBackend() === 'next' && window.indexedDB) await BF.store.migrateUgcToIdb(); } catch (e) { BF.err.report('heal.ugcMigrate', e); }
     try { if (BF.store._cleanupLegacyBufferKeys) await BF.store._cleanupLegacyBufferKeys(); } catch (e) { BF.err.report('heal.legacyBufKeys', e); }
     try { await offerShelfRestore(); } catch (e) { BF.err.report('heal.offerRestore', e); }
-    /* 分组归属只自检不自动删（与标注侧同一口径）：引用了不存在的组/书就告警，
+    /* 分组归属只自检不自动删（与标注侧同一规则）：引用了不存在的组/书就告警，
        删与不删交给用户 —— 自动删等于用户不知情时数据消失。 */
     try { BF.shelf.audit(); } catch (e) { BF.err.report('heal.shelf', e); }
     try { BF.store.quotaCheck(); } catch (e) { BF.log && BF.log.warn('storage.配额检查失败：' + (e && e.message)); }

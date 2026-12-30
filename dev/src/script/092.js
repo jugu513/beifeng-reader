@@ -59,8 +59,8 @@ BF.tts.CAPS = {
         BF.settingsUI._row('Edge 版本号', '<input type="text" value="' + BF.dom.escAttr(BF.settings.get('edgeSecVer') || '') + '" class="input u-grow" data-set-text="edgeSecVer" placeholder="留空用内置 2-143.0.3650.75；Token 对但一直 403 时可填浏览器真实版本"/>') +
         /* 服务端时间轴是 Edge 一档的能力（MiMo 与浏览器语音不回词边界），
            所以这一行跟着 Edge 走，不放在通用「朗读节奏」里承诺做不到的事。 */
-        BF.settingsUI._row('按服务端时间轴高亮', BF.settingsUI._sel('ttsSentenceBoundary', [['false', '关闭（默认）'], ['true', '开启（逐词跟随服务端边界）']])) +
-        '<div class="pane-hint">Edge 语音只能在本机的 Edge 浏览器里用；在 Chrome / Firefox 下这一档不可用，会自动落到浏览器语音。选它朗读＝把当前正文发给微软；不想外发就把引擎策略设成「浏览器语音」。</div>';
+        BF.settingsUI._row('按服务端时间轴高亮', BF.settingsUI._sel('ttsSentenceBoundary', [['false', '关闭（默认）'], ['true', '开启（按服务端时间轴逐词高亮）']])) +
+        '<div class="pane-hint">Edge 语音在桌面版可用，单文件浏览器版需用 Edge。朗读时会把当前正文发给微软；不想外发请选「浏览器语音」。</div>';
     },
     timeline: function () { return !!BF.settings.get('ttsSentenceBoundary'); },
     timelineFor: function (t) { return (BF.tts.edge.timelineFor && BF.tts.edge.timelineFor(t)) || null; },
@@ -106,7 +106,7 @@ BF.tts.CAPS = {
         BF.settingsUI._row('MiMo API Key', '<input type="password" value="' + BF.dom.escAttr(mimoKey) + '" class="input u-grow" data-set-text="mimoApiKey" id="set-mimoApiKey" placeholder="sk-..."/>') +
         BF.settingsUI._row('MiMo 音色', '<select class="select u-grow" data-set="ttsMimoVoice" >' + mimoSel + '</select>') +
         BF.settingsUI._row('MiMo 格式', BF.settingsUI._sel('ttsMimoFormat', [['wav', 'WAV'], ['mp3', 'MP3']])) +
-        '<div class="pane-hint">密钥只存在这台机器的设置里，朗读时直接把当前正文发给 MiMo 接口；不想外发就把引擎策略设成「浏览器语音」。</div>';
+        '<div class="pane-hint">密钥只保存在本机；朗读时会把当前正文发给 MiMo。不想外发请选「浏览器语音」。</div>';
     },
     cacheKeyOf: function () { return 'mimo|' + BF.tts.mimo.voiceId() + '|' + BF.tts.mimo.format(); },
     /* MiMo 现在不回词/句边界：timeline 返回 false，界面就不承诺逐词跟随 */
@@ -131,8 +131,8 @@ BF.tts.CAPS = {
     cfgTitle: '谷歌翻译朗读（免费）',
     cfgKeys: ['ttsGoogleOn'],
     cfgRows: function () {
-      return BF.settingsUI._row('启用谷歌翻译朗读', BF.settingsUI._sel('ttsGoogleOn', [['true', '开启（免费、无需密钥）'], ['false', '关闭']])) +
-        '<div class="pane-hint">用谷歌翻译的公开朗读接口（client=tw-ob），无需密钥。在 Chrome 下可用，走本机转发绕过跨域；绿色版会自动填转发地址。注意这是非官方接口，谷歌可能随时限流或变更，不保证稳定；音色由服务端决定、不可选。朗读时当前正文会发给谷歌。</div>';
+      return BF.settingsUI._row('启用谷歌翻译朗读', BF.settingsUI._sel('ttsGoogleOn', [['true', '开启（免费，无需密钥）'], ['false', '关闭']])) +
+        '<div class="pane-hint">使用谷歌翻译的公开朗读接口（client=tw-ob），无需密钥。桌面版会自动走本机转发；单文件浏览器版在 Chrome / Edge 下可用。这是非官方接口，可能随时限流或变更；音色由服务端决定。朗读时当前正文会发给谷歌。</div>';
     },
     timeline: function () { return false; },
     timelineFor: function () { return null; },
@@ -154,7 +154,7 @@ BF.tts.CAPS = {
         const zh = vs.filter(function (v) { return /^zh/i.test(v.lang); });
         const pool = zh.length ? zh : vs;
         const cur = ((BF.tts.offline.voice && BF.tts.offline.voice()) || {}).name || '';
-        if (!pool.length) return '<span class="pane-hint">还没读到本机语音（浏览器仍在加载）；点「试听」会重读一次列表</span>';
+        if (!pool.length) return '<span class="pane-hint">正在读取本机语音；点「试听」可重新读取</span>';
         const opts = pool.map(function (v) {
           return '<option value="' + BF.dom.escAttr(v.name) + '"' + (v.name === cur ? ' selected' : '') + '>' +
             BF.dom.esc(v.name) + (v.localService === false ? '（要联网）' : '') + '</option>';
@@ -217,7 +217,7 @@ BF.tts.forcedEngine = function () {
   return eng && BF.tts.CAPS[eng] ? eng : null;
 };
 /* 阶梯里第一个「浏览器代管播放」的档位 = 回落终点。
-   原来回落点写死 offline；再加一档本机引擎时，那个写死的名字会挡住它。 */
+   原来回位置写死 offline；再加一档本机引擎时，那个写死的名字会挡住它。 */
 BF.tts.nativeEngine = function () {
   for (const e of BF.tts.LADDER) {
     const c = BF.tts.CAPS[e];
@@ -571,7 +571,7 @@ BF.tts.stab = (function () {
   function tempUse(eng) {
     _tempEngine = eng;
     BF.log.info('TTS 临时改用：' + EN[eng] + '（内存态，仅本次播放生效，设置未改）');
-    /* 自动预案留痕：朗读引擎临时降级是系统替用户做的决定，记一笔让用户可见。 */
+    /* 自动维护留痕：朗读引擎临时降级是系统替用户做的决定，记一笔让用户可见。 */
     try { if (BF.plans && BF.plans.note) BF.plans.note('tts-fallback', '朗读降级', '临时改用' + EN[eng] + '（仅本次，设置未改）', true); } catch (e) {}
   }
   function clearTemp() { _tempEngine = null; }
@@ -792,7 +792,7 @@ BF.tts.stab = (function () {
         : '✗ TTS 不可用';
       const tip = (st.playing && engName) ? ('当前出声引擎：' + engName)
         : health === 'ok' ? ''
-        : health === 'limited' ? '部分朗读引擎暂不可用，已自动降级'
+        : health === 'limited' ? '部分朗读引擎暂不可用，已自动切换'
         : '所有朗读引擎不可用';
       if (label) { label.textContent = txt; label.title = tip; }
       const playCap = CAPS[st.engine];

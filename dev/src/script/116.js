@@ -71,7 +71,7 @@ BF.ai.tools = {
        实际停在书籍信息章（假成功）。三处一起修：
          ① 章号解析认「12 / 12章 / 第12章 / 十二 / 第三」；
          ② 按 chapNo 同口径换算原始索引（伪章/信息块占 idx 0 但不占章号，B2）；
-         ③ await 跳转并读实际落点回执；与请求不一致时如实写明差值，便于模型纠正。 */
+         ③ await 跳转并读实际位置回执；与请求不一致时如实写明差值，便于模型纠正。 */
     const _book = BF.reader.state.book;
     if (!_book) return '未打开书，无法跳转';
     const _total = _book.totalChapters || 0;
@@ -100,7 +100,7 @@ BF.ai.tools = {
     if (!t0.trim()) return '笔记内容为空，未添加';
     const ok = await BF.ask.confirm({
       title: '确认执行：写入便签',
-      body: 'AI 助手要把下面这段记成便签（写入后可在标注中心删除）：<br/>' + BF.dom.esc(t0.slice(0, 200)),
+      body: '将以下内容写入便签（可在标注中心删除）：<br/>' + BF.dom.esc(t0.slice(0, 200)),
       confirmText: '写入便签', danger: 1, op: 'agent.addNote', extent: '便签 1 条',
     });
     if (!ok) return '用户未批准写入便签，这条没有保存（请勿在回答里声称已记下）';
@@ -153,7 +153,7 @@ BF.ai.tools = {
       const lines = Object.keys(p.reasons).map(function (k) { return '· ' + k + '：' + p.reasons[k]; });
       return p.summary + '\n\n逐项理由：\n' + lines.join('\n') +
         '\n\n注意：这只是推荐方案，尚未修改任何设置。若用户认可，再调用 [[tool:applyStoragePlan]] 让用户逐项勾选确认。' +
-        '方案按各区剩余容量泄洪：装得下的内容往有余量的区导、装不下的大内容回落 IDB/OPFS；承重键主存恒本地存储只配镜像。';
+        '方案按各区剩余空间调整：装得下的内容放到有余量的位置，装不下的大内容使用 IndexedDB 或文件存储；书签、笔记等始终保存在本地存储。';
     } catch (e) { return '生成存储方案失败：' + (e && e.message || e); }
   },
   applyStoragePlan: function () {
@@ -521,7 +521,7 @@ BF.ai.tools = {
     const map = {
       '设置': 'settings', settings: 'settings', '通知': 'noti', noti: 'noti', '通知中心': 'noti',
       '工作台': 'workbench', workbench: 'workbench', '基地': 'base', base: 'base', '数据': 'base',
-      '运维台': 'diag', diag: 'diag', '诊断': 'diag', '帮助': 'help', help: 'help',
+      '诊断': 'diag', diag: 'diag', '诊断': 'diag', '帮助': 'help', help: 'help',
       'AI中心': 'ai', ai: 'ai', '终端': 'terminal', terminal: 'terminal', dsl: 'terminal',
       '便签': 'notes', notes: 'notes', '标注中心': 'ann', ann: 'ann'
     };
@@ -977,9 +977,9 @@ BF.ai.showAdvice = function (items, opts) {
            整行只剩 `<div class="adv-row">NaN`，复选框与文案全部消失。 */
         '<input type="checkbox" class="bf-check" data-adv-pick="' + i + '" aria-label="' + BF.dom.escAttr(it.spec.cn) + '"/>' +
         '<span class="u-grow-min" >' +
-          '<span style="display:block;font-size:13px;color:var(--text)">' + BF.dom.esc(it.spec.cn) +
-            ' <code style="opacity:.55;font-size:11px">' + BF.dom.esc(it.k) + '</code></span>' +
-          '<span style="display:block;font-size:11px;color:var(--text-weak)">' +
+          '<span style="display:block;font-size:var(--fs-sm);color:var(--text)">' + BF.dom.esc(it.spec.cn) +
+            ' <code style="opacity:.55;font-size:var(--fs-2xs)">' + BF.dom.esc(it.k) + '</code></span>' +
+          '<span style="display:block;font-size:var(--fs-2xs);color:var(--text-weak)">' +
             '当前 ' + BF.dom.esc(BF.ai.settingValueLabel(it.k)) + ' → 建议 ' + BF.dom.esc(BF.ai.settingValueLabel(it.k, it.v)) +
           '</span>' +
         '</span></div>';
@@ -993,9 +993,9 @@ BF.ai.showAdvice = function (items, opts) {
       BF.err.report('ai.showAdvice', new Error('渲染断言失败：advice rows 缺少 data-adv-pick'));
     }
     const body =
-      '<div style="font-size:12px;color:var(--text-dim);margin-bottom:10px;line-height:1.6">' +
-        BF.dom.esc(opts.reason || '阅读助手想调整以下设置，请挑选你认可的项。') +
-        '<br><span class="u-weak" >未勾选的一律不会改动。</span></div>' +
+      '<div style="font-size:var(--fs-xs);color:var(--text-dim);margin-bottom:10px;line-height:1.6">' +
+        BF.dom.esc(opts.reason || 'AI 建议调整以下设置，请选择要应用的项。') +
+        '<br><span class="u-weak">未勾选的项不会改动。</span></div>' +
       '<div id="adv-list" style="max-height:44vh;overflow:auto">' + rows + '</div>' +
       '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px;flex-wrap:wrap">' +
         '<button class="btn btn-sm" data-bk-cancel>全部拒绝</button>' +
@@ -1032,7 +1032,7 @@ BF.ai.showAdvice = function (items, opts) {
     };
     /* 无操作时自动按「拒绝」收场：弹窗不能无限期挂着把 Agent 流程卡死 */
     const timer = setTimeout(function () { finish(null); }, BF.CONFIG.AGENT_ADVICE_TTL);
-    const dismiss = BF.modal.custom(opts.title || '助手想调整这些设置', body, function (box) {
+    const dismiss = BF.modal.custom(opts.title || 'AI 建议修改设置', body, function (box) {
       box.querySelector('[data-adv-all]').onclick = function () { finish(items.map(function (_, i) { return i; })); };
       box.querySelector('[data-adv-picked]').onclick = function () { finish(picked()); };
       box.querySelector('[data-bk-cancel]').onclick = function () { finish(null); };
@@ -1148,7 +1148,7 @@ BF.ai.showStoragePlan = function () {
     const ctx = plan.context;
     const MODE = { auto: '自动', idb: 'IndexedDB', opfs: 'OPFS', ls: '本地存储', legacy: '原层' };
     const CAT = { body: '正文', chapters: '章节缓存', audio: '朗读音频缓存', aiSummary: 'AI 摘要缓存', chunkIdx: '问书索引',
-      bookmarks: '书签镜像', highlights: '划线镜像', notes: '便签镜像', vocab: '生词镜像', reading_state: '阅读进度镜像', perbook_prefs: '随书偏好镜像' };
+      bookmarks: '书签副本', highlights: '划线副本', notes: '便签副本', vocab: '生词副本', reading_state: '阅读进度副本', perbook_prefs: '随书偏好副本' };
     /* 构造逐项：alloc 项写 storageAlloc[cat]，mirror 项写 mirrorKeys[cat]。
        每项带 kind/key/target，勾选后在 finish 里按 kind 分别落到两个对象表。 */
     const items = [];
@@ -1158,7 +1158,7 @@ BF.ai.showStoragePlan = function () {
     (BF.store.MIRROR_CATEGORIES || []).forEach(function (cat) {
       items.push({ kind: 'mirror', key: cat, cur: BF.store.mirrorOf(cat), target: plan.mirror[cat], label: CAT[cat] || cat, why: plan.reasons[cat] || '' });
     });
-    const fmt = function (v) { return v === true ? '留镜像' : v === false ? '不留镜像' : (MODE[v] || String(v)); };
+    const fmt = function (v) { return v === true ? '保存副本' : v === false ? '不保存副本' : (MODE[v] || String(v)); };
     const rows = items.map(function (it, i) {
       return '<div class="adv-row bf-sp-itemrow" data-sp-row="' + i + '">' +
         '<input type="checkbox" class="bf-check" data-sp-pick="' + i + '" aria-label="' + BF.dom.escAttr(it.label) + '"/>' +
@@ -1173,12 +1173,7 @@ BF.ai.showStoragePlan = function () {
       BF.err.report('ai.showStoragePlan', new Error('渲染断言失败：方案行缺少 data-sp-pick'));
     }
     const body =
-      '<div class="bf-sp-plantip">' +
-        '助手按各区剩余容量（本地存储余 ' + Math.round((ctx.lsFreeBytes || 0) / 1024) + ' KB / IndexedDB·OPFS 余 ' + Math.round((ctx.originFreeBytes || 0) / 1024) + ' KB' +
-        '，水位 ' + BF.dom.esc(ctx.quotaLevel) + '）生成了下面的最优方案。能装下的往空区导，装不下的大内容回落。请勾选你认可的项；<b>未勾选的一律不改</b>。' +
-        '<br>承重键只决定是否额外留 IndexedDB 镜像，<b>主存始终在本地存储同步读，不受影响</b>。' +
-        '<br>应用后不会自动搬迁旧数据；如需把已有内容搬到新区，请到「设置 → 数据 → 存储分配」点「立即迁移」。' +
-        '<br><span class="bf-sp-plannote">正文可进本地存储，但仅限单本装得下时（尺寸闸门自动兜底，绝不超 5MB 撞假成功）；问书索引只有 IndexedDB 一种实现。</span></div>' +
+      '<div class="bf-sp-plantip">根据剩余空间生成方案，勾选后应用。应用后不会自动搬迁旧数据；需要迁移请到「设置 → 数据 → 存储分配」点「立即迁移」。</div>' +
       '<div id="sp-list" class="bf-sp-splist">' + rows + '</div>' +
       '<div class="bf-sp-planbar">' +
         '<button class="btn btn-sm" data-sp-cancel>全部拒绝</button>' +
@@ -1276,7 +1271,7 @@ BF.ai.agentSystemPrompt = function (bookName, level) {
     ['回收站撤销', 'listTrash、restoreTrash(id或书名)、purgeTrash(id)、emptyTrash、undo、undoCount'],
     ['外观设置场景', 'cycleTheme、setTheme(名称)、listThemes、applyScene(名称)、listScenes、adviseSettings(键=值)、getSettings、fontUp、fontDown、lineHeightUp、lineHeightDown、toggleFocus、toggleNoise、toggleStats'],
     ['朗读工具面板', 'speak、stopSpeak、pauseSpeak、resumeSpeak、ttsStatus、getStats、autoScrollToggle、openPanel(settings/noti/workbench/base/diag/help/ai/terminal/notes/ann)、chapterManager、openTrash'],
-    ['存储规划', 'planStorage（只读，规划正文等各类内容的最优落点并给出理由，不写盘）、applyStoragePlan（把规划交给用户逐项勾选授权后才写入；未勾选不改；不自动搬迁旧数据）'],
+    ['存储规划', 'planStorage（只读，规划正文等各类内容的最优位置并给出理由，不写盘）、applyStoragePlan（把规划交给用户逐项勾选授权后才写入；未勾选不改；不自动搬迁旧数据）'],
   ];
   const groupText = G.map(function (g) { return '【' + g[0] + '】' + g[1]; }).join('\n');
   return '你是《' + (bookName || '当前书') + '》的阅读助手，可以调用本地工具完成几乎所有用户在界面上能做的操作。' +
@@ -1288,8 +1283,8 @@ BF.ai.agentSystemPrompt = function (bookName, level) {
     '用户明确要求改设置时必须调用 adviseSettings（不要只回答「已调整」）；只有回执出现「已允许并应用」才能说已修改。' +
     '可建议的键有：' + adviceKeys + '。' +
     '如果用户问「正文该放哪」「怎么分配存储最合理」「帮我优化存储」，用 [[tool:planStorage]] 生成方案（只读、不改动），' +
-    '把各类落点与理由讲给用户听；用户明确认可后再用 [[tool:applyStoragePlan]] 弹窗让他逐项勾选授权。' +
-    'planStorage/applyStoragePlan 遵守红线：正文绝不进纯本地存储、承重键主存恒本地存储只配镜像，应用后旧数据不会自动搬迁。' +
+    '把各类位置与理由讲给用户听；用户明确认可后再用 [[tool:applyStoragePlan]] 弹窗让他逐项勾选授权。' +
+    'planStorage/applyStoragePlan 遵守规则：正文不放入纯本地存储，书签、笔记等始终保存在本地存储；应用后旧数据不会自动搬迁。' +
     '这只是建议，会弹窗让用户勾选授权，用户可能全部拒绝；' +
     '在收到「已应用」之前，回答不得声称设置已改好或方案已生效。' +
     '删除书籍、清空回收站、彻底删除、恢复备份、重新分章等破坏操作与导入导出都会沿用界面原有的确认框/文件框，' +
@@ -1558,7 +1553,7 @@ BF.ai.agentRun = async function (messages, opt) {
     if (!_appliedWrites &&
         /(已|已经|已为你|已帮你)[^。\n]{0,16}(改|调|设|换|应用|更新)/.test(s) &&
         /(字号|字体|行高|行距|主题|语速|音量|设置|外观)/.test(s)) {
-      return s + '\n\n（说明：这一轮没有实际写入设置。要真正生效，请直接说「把字号改成 22」这类指令，我会弹确认框。）';
+      return s + '\n\n（这一轮没有写入设置；请直接说「把字号改成 22」这类指令，确认后生效。）';
     }
     return s;
   };

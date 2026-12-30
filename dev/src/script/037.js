@@ -12,7 +12,7 @@ BF.app.skeleton = function (el, n, kind) {
   n = Math.max(1, Math.min(Number(n) || 6, 24));
   if (kind === 'row') {
     /* new Array(n).join(x) 只会拼出 n-1 份 ⇒ 要 6 行给 5 行。
-       与下面 card 分支的 for 计数同一口径。 */
+       与下面 card 分支的 for 计数同一规则。 */
     el.innerHTML = new Array(n + 1).join('<div class="skeleton skeleton-row"></div>');
     return;
   }

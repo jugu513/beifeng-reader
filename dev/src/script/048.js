@@ -91,7 +91,7 @@ BF.library.resplitBook = async function (bookId) {
           } catch (e2) {
             BF.err.report('resplit.rollback', e2);
             BF.noti.error('重新分章失败且回滚也失败：' + ((e && e.message) || e) + '。这本书的正文可能已不完整，可从备份恢复',
-              { action: { label: '查看运维台', run: function () { try { if (BF.workbench && BF.workbench.open) BF.workbench.open('data'); } catch (e3) { BF.err.report('resplit.toLog', e3); } } } });
+              { action: { label: '查看诊断', run: function () { try { if (BF.workbench && BF.workbench.open) BF.workbench.open('data'); } catch (e3) { BF.err.report('resplit.toLog', e3); } } } });
           }
         } else {
           BF.err.report('resplit.noSnap', e);

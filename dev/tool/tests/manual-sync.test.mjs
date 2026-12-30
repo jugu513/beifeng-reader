@@ -13,15 +13,15 @@ const t = makeTally();
 t.check('成品无「不含任何内置密钥」失实声明', !/程序不含任何内置 API 密钥|程序本身不内置任何密钥/.test(SRC));
 
 /* ② 手册如实声明内置免费 AI（统一「已配备免费模型」口径，不提凭据/加密） */
-t.check('手册声明北风内置免费模型', /已配备「北风内置」免费模型/.test(SRC) && /无需注册或填写/.test(SRC));
-t.check('手册不再提内置凭据/还原/加密', !/内置凭据|不显示、不提供复制|拿到文件的人仍可从代码还原/.test(SRC));
+t.check('手册声明北风内置免费模型', /已配备「北风内置」免费档/.test(SRC) && /无需注册或填写/.test(SRC));
+t.check('手册不再提内置凭据/还原/加密', !/不显示、不提供复制|拿到文件的人仍可从代码还原/.test(SRC));
 t.check('AI 助手入口已接线', /id: 'ai\.assistant'/.test(SRC) && /data-bwcmd="ai\.assistant"/.test(TPL) && /data-cmd="ai\.assistant"/.test(TPL));
-t.check('手册声明自填密钥边界', /自填密钥只存本机，导出设置或备份即等于交出密钥/.test(SRC));
+t.check('手册声明自填密钥边界', /自填密钥只存本机，导出设置或备份会包含密钥/.test(SRC));
 
 /* ③ 本批新增操作进手册 */
 t.check('手册：语速按书记忆', /语速每本书独立记忆/.test(SRC));
 t.check('手册：笔记过滤', /笔记页可按文字、类型或书名过滤/.test(SRC));
-t.check('手册：启动器数据镜像', /\.\/启动北风\.sh/.test(SRC));
+t.check('手册：启动器数据镜像', /程序目录的 <code>data\/<\/code> 文件夹/.test(SRC));
 t.check('手册：Ctrl+滚轮速查条目', /Ctrl\/⌘ \+ 滚轮/.test(SRC));
 
 /* ④ README 同步 */

@@ -44,7 +44,7 @@ BF.goal = (function () {
   function render() {
     const el = document.getElementById('goal-display');
     if (!el) return;
-    el.innerHTML = '<div style="font-size:13px">今日 ' + todayMin() + ' 分钟' +
+    el.innerHTML = '<div style="font-size:var(--fs-sm)">今日 ' + todayMin() + ' 分钟' +
       (noGoal() ? '（未设目标）' : ' / 目标 ' + get() + ' 分钟') + '</div>' +
       '<div style="height:6px;background:var(--bg-input);border-radius:3px;margin-top:6px;overflow:hidden"><div style="height:100%;width:' + pct() + '%;background:var(--accent);border-radius:3px"></div></div>';
   }

@@ -256,11 +256,11 @@ BF.reader.renderTOC = function (c) {
      会在其中一处漂移，错位就出在滚过缓冲区的行上。 */
   const rowHtml = function (r, y) {
     if (r.type === 'vol')
-      return '<div class="toc-vol" style="position:absolute;top:' + y + 'px;left:0;right:0;height:' + VOL + 'px;line-height:' + VOL + 'px;padding:0 10px;font-size:12px;color:var(--text-weak);box-sizing:border-box">' + BF.dom.esc(r.label) + '</div>';
+      return '<div class="toc-vol" style="position:absolute;top:' + y + 'px;left:0;right:0;height:' + VOL + 'px;line-height:' + VOL + 'px;padding:0 10px;font-size:var(--fs-xs);color:var(--text-weak);box-sizing:border-box">' + BF.dom.esc(r.label) + '</div>';
     if (r.type === 'info')
       /* 面板行没有章号：不带 data-goto-ch，进度条与「回到当前位置」都不会误把它当章节 */
-      return '<div class="drawer-item" data-info-panel="1" role="button" tabindex="0" aria-label="查看文首信息块原文" style="position:absolute;top:' + y + 'px;left:0;right:0;height:' + ROW + 'px;line-height:' + ROW + 'px;padding:0 10px;border-radius:var(--r-sm);cursor:pointer;font-size:13px;box-sizing:border-box;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--text-dim)">' + BF.dom.esc(r.label) + '</div>';
-    return '<div class="drawer-item" data-goto-ch="' + r.i + '" data-toc-title="' + BF.dom.escAttr(String(r.label).toLowerCase()) + '" style="position:absolute;top:' + y + 'px;left:0;right:0;height:' + ROW + 'px;line-height:' + ROW + 'px;padding:0 10px;border-radius:var(--r-sm);cursor:pointer;font-size:13px;box-sizing:border-box;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;' +
+      return '<div class="drawer-item" data-info-panel="1" role="button" tabindex="0" aria-label="查看文首信息块原文" style="position:absolute;top:' + y + 'px;left:0;right:0;height:' + ROW + 'px;line-height:' + ROW + 'px;padding:0 10px;border-radius:var(--r-sm);cursor:pointer;font-size:var(--fs-sm);box-sizing:border-box;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--text-dim)">' + BF.dom.esc(r.label) + '</div>';
+    return '<div class="drawer-item" data-goto-ch="' + r.i + '" data-toc-title="' + BF.dom.escAttr(String(r.label).toLowerCase()) + '" style="position:absolute;top:' + y + 'px;left:0;right:0;height:' + ROW + 'px;line-height:' + ROW + 'px;padding:0 10px;border-radius:var(--r-sm);cursor:pointer;font-size:var(--fs-sm);box-sizing:border-box;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;' +
       (r.i === cur ? 'color: var(--accent-ink);font-weight:600;background:var(--bg-input)' : 'color:var(--text-dim)') + '">' +
       BF.dom.esc(r.label) + '</div>';
   };
@@ -466,7 +466,7 @@ BF.reader.chapterManager = function () {
       render();
       await refreshTitles();
       BF.noti.success('已更新分章（' + chapters.length + ' 章）');
-    } catch (e) { BF.err.report('chapterManager.apply', e); BF.noti.error((e && e.userMessage) || '分章更新失败，见运维台'); }
+    } catch (e) { BF.err.report('chapterManager.apply', e); BF.noti.error((e && e.userMessage) || '分章更新失败，见诊断'); }
   };
   hbtns.querySelector('#cm-close').onclick = close;
   hbtns.querySelector('#cm-auto').onclick = async function () {
@@ -486,12 +486,12 @@ BF.reader.chapterManager = function () {
 BF.reader.renderSearch = function (c) {
   const hist = BF.store.lsGetArray(BF.store.K.SEARCH_HIST, []) || [];
   const histHtml = hist.length ? '<div style="margin:4px 0 8px"><span class="u-meta-11" >最近搜索：</span>' +
-    hist.map(function (h) { return '<span class="chip" data-search-hist="' + BF.dom.escAttr(h) + '" style="cursor:pointer;margin:2px;display:inline-block;padding:2px 8px;background:var(--bg-input);border-radius:10px;font-size:11px;color:var(--text-dim)">' + BF.dom.esc(h) + '</span>'; }).join('') + '</div>' : '';
+    hist.map(function (h) { return '<span class="chip" data-search-hist="' + BF.dom.escAttr(h) + '" style="cursor:pointer;margin:2px;display:inline-block;padding:2px 8px;background:var(--bg-input);border-radius:10px;font-size:var(--fs-2xs);color:var(--text-dim)">' + BF.dom.esc(h) + '</span>'; }).join('') + '</div>' : '';
   c.innerHTML = '<div style="display:flex;gap:6px;margin-bottom:8px">' +
     '<input class="input u-grow" id="search-input" placeholder="搜索当前书全文..." data-search-input/>' +
     '<button class="btn btn-sm" data-search-go style="flex:none">搜索</button></div>' +
     histHtml +
-    '<div id="search-results" style="font-size:12px;color:var(--text-weak);padding:4px 0">输入关键词后回车搜索</div>';
+    '<div id="search-results" style="font-size:var(--fs-xs);color:var(--text-weak);padding:4px 0">输入关键词后回车搜索</div>';
   /* 占位文案承诺「回车搜索」，输入框就必须绑 keydown Enter——
      只绑 onChange（失焦才触发）时回车毫无反应（元素每次 render 新建，无重复绑定）。 */
   const inp = c.querySelector('#search-input');
@@ -647,11 +647,11 @@ BF.reader.searchAll = (function () {
                   '</button>' +
                   '<div class="search-group__body"' + (gi === 0 ? '' : ' hidden') + '>' +
                   list.map(function (r) {
-                    return '<div class="drawer-item" data-goto-ch="' + r.idx + '"' + (typeof r.pos === 'number' ? ' data-goto-pos="' + r.pos + '"' : '') + ' data-goto-q="' + BF.dom.escAttr(q) + '" style="padding:6px 8px;border-radius:var(--r-sm);cursor:pointer;font-size:12px;color:var(--text-dim);border-bottom:1px solid var(--border)">' +
+                    return '<div class="drawer-item" data-goto-ch="' + r.idx + '"' + (typeof r.pos === 'number' ? ' data-goto-pos="' + r.pos + '"' : '') + ' data-goto-q="' + BF.dom.escAttr(q) + '" style="padding:6px 8px;border-radius:var(--r-sm);cursor:pointer;font-size:var(--fs-xs);color:var(--text-dim);border-bottom:1px solid var(--border)">' +
                       BF.reader.searchExcerpt(r.ctx, q) + '</div>';
                   }).join('') + '</div></div>';
               }).join('') +
-              (capped ? '<div style="padding:10px;color:var(--warning-ink);font-size:12px">命中已达 ' + SEARCH_CAP + ' 条并停止扫描，实际可能更多。请用更精确的关键词。</div>' : '');
+              (capped ? '<div style="padding:10px;color:var(--warning-ink);font-size:var(--fs-xs)">命中已达 ' + SEARCH_CAP + ' 条并停止扫描，实际可能更多。请用更精确的关键词。</div>' : '');
           }
           try {
             const hk = BF.store.K.SEARCH_HIST;
@@ -730,7 +730,7 @@ BF.reader.renderBookmarks = function (c) {
       /* 条目本身也带上偏移（data-goto-pos）：书签存的就是章内精确位置，
          点条目却只切章、落在章首，等于把存下来的坐标丢掉——
          委托那一处已经会按 pos 定位并高亮，这里只管把坐标交出去。 */
-      return '<div class="drawer-item"' + (_ch !== null ? ' data-goto-ch="' + _ch + '"' : '') + (_ch !== null && _off !== null ? ' data-goto-pos="' + _off + '"' : '') + ' style="padding:8px 10px;border:1px solid var(--border);border-radius:var(--r-sm);font-size:12px;cursor:pointer">' +
+      return '<div class="drawer-item"' + (_ch !== null ? ' data-goto-ch="' + _ch + '"' : '') + (_ch !== null && _off !== null ? ' data-goto-pos="' + _off + '"' : '') + ' style="padding:8px 10px;border:1px solid var(--border);border-radius:var(--r-sm);font-size:var(--fs-xs);cursor:pointer">' +
         '<div class="u-row-between-6" >' +
         '<span class="u-accent-ink" >第' + ((_ch !== null ? +_ch : 0) + 1) + '章</span>' +
         '<span class="u-row-4-fixed" >' +
@@ -745,7 +745,7 @@ BF.reader.HL_COLORS = ['yellow', 'green', 'blue', 'pink', 'orange', 'purple', 't
 BF.reader.HL_LABEL = { yellow: '黄色', green: '绿色', blue: '蓝色', pink: '粉色', orange: '橙色', purple: '紫色', teal: '青色', slate: '灰色' };
 BF.reader.renderNotes = function (c) {
   const notes = BF.store.lsGetArray(BF.store.K.HIGHLIGHTS, []).filter(x => x.bookId === BF.appState.currentBookId);
-  /* 顶部「便签」入口：没有它，便签只能在 AI 研读中心的折叠区看到，
+  /* 顶部「便签」入口：没有它，便签只能在 AI 研读的折叠区看到，
      抽屉里完全不可达。点它开独立编辑器。 */
   const head = '<div style="display:flex;align-items:center;gap:6px;margin-bottom:8px">' +
     '<button class="btn btn-xs" data-open-notes style="flex:1;justify-content:flex-start">' + BF.dom.ic('md') + ' 打开便签编辑器</button>' +
@@ -754,7 +754,7 @@ BF.reader.renderNotes = function (c) {
   c.innerHTML = head + '<div style="display:flex;flex-direction:column;gap:4px">' +
     notes.map(function (n) {
       const _ch = BF.dom.intAttr(n.chapterIdx), _off = BF.dom.intAttr(n.charOffset);
-      return '<div style="padding:8px 10px;border:1px solid var(--border);border-radius:var(--r-sm);font-size:12px">' +
+      return '<div style="padding:8px 10px;border:1px solid var(--border);border-radius:var(--r-sm);font-size:var(--fs-xs)">' +
         '<div class="u-row-between-6" >' +
         '<span class="pk-hl-' + BF.dom.esc(n.color || 'yellow') + '" style="padding:0 4px">' + BF.dom.esc((n.text || '').slice(0, 60)) + '</span>' +
         '<span class="u-row-4-fixed" >' +

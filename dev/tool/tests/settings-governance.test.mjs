@@ -37,9 +37,9 @@ ok('场景快捷键命令仍在（下拉不破坏命令）', /scene\.immersive/.
 
 /* ④ 分区更多折叠 */
 ok('_moreFold 辅助仍存在', /_moreFold\s*=\s*function/.test(full));
-ok('reading 区排版项收进"更多"（同源引导语在场）', /这些已收进阅读器的「快捷设置」/.test(full));
+ok('reading 区排版项收进"更多"（同源引导语在场）', /在阅读器「快捷设置」里调整，与此处同步/.test(full));
 ok('ai 区稳定性/目标收进更多', /更多 · 稳定性、自动化与目标/.test(full));
-ok('tts 区缓存体检/试听收进更多', /更多 · 缓存体检与试听/.test(full));
+ok('tts 区缓存体检/试听收进更多', /更多 · 缓存与试听/.test(full));
 ok('data 区会话隐私日志收进更多', /更多 · 会话、隐私与日志/.test(full));
 
 /* 内联 style 棘轮没被本轮新增突破：遥控器/场景都用外提类，无新增 style=" */

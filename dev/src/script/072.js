@@ -10,7 +10,7 @@ BF.reader.pageModeActive = function () {
   if (BF.reader.state && BF.reader.state.book && BF.reader.state.book.img) return false;
   return (BF.settings.get('readerMode') || 'scroll') === 'page';
 };
-/* 长段落在一页里的落点：从满页位置往回找最近的句末标点（回看 20% 宽度）。
+/* 长段落在一页里的位置：从满页位置往回找最近的句末标点（回看 20% 宽度）。
    找不到就正好切在满页处——宁可切在句中，也不能让这一页比视口高。 */
 BF.reader._paraCutAt = function (txt, maxChars) {
   const s = String(txt || '');

@@ -1,5 +1,5 @@
 /* ================= 14b. 曲径（实验界面 · qjMode）：多驿站式接管界面 =================
-   设置 → 实验 → 曲径界面 开启；开启后应用落在曲径（boot 落点 + nav.home /
+   设置 → 实验 → 曲径界面 开启；开启后应用落在曲径（boot 位置 + nav.home /
    「返回书架」都汇入），唯一出口在右上「出口」与设置里的本开关——关闭即整体还原。
    独立的一套：自有五站路由（今/架/迹/坊/笺）与切换动画、自绘书架与
    统计图；功能面仍走 BF.commands / BF.app /
@@ -273,8 +273,8 @@ BF.qj = (function () {
     const cards = [
       { cmd: 'nav.notes', ch: '笺', t: '便签本', d: '随手记，写作与摘抄的草稿区' },
       { cmd: 'ann.across', ch: '批', t: '划线与标注', d: '全部书的批注聚合一处' },
-      { cmd: 'ai.assistant', ch: '助', t: 'AI 助手 · Agent', d: '让 AI 调用本地工具完成操作' },
-      { cmd: 'ai.center', ch: '问', t: 'AI 问书 · 研读中心', d: '带着书提问，AI 替你翻' },
+      { cmd: 'ai.assistant', ch: '助', t: 'AI 助手', d: '可检索、跳章、记笔记、改设置' },
+      { cmd: 'ai.center', ch: '问', t: 'AI 研读', d: '围绕当前书提问' },
       { cmd: 'ai.prompts', ch: '令', t: '提示词预设', d: '编辑问书用的提示词' },
       { cmd: 'ai.exportAskMd', ch: '稿', t: '导出问书记录', d: '对话落成 Markdown 文件' },
       { cmd: 'across.open', ch: '检', t: '跨书全文检索', d: '在全库正文里找一句话' },

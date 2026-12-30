@@ -84,8 +84,8 @@ BF.ai.renderCards = function (container) {
       const pk = BF.ai.CARD_PROMPT_KEYS[c.id];
       const custom = pk && BF.ai.prompts[pk] !== BF.ai._promptDefaults[pk];
       return '<div class="ai-card" data-ai-card="' + c.id + '" style="padding:12px;border:1px solid var(--border);border-radius:var(--r-card);cursor:pointer;transition:all .15s">' +
-        '<div style="font-weight:600;font-size:13px">' + c.label + '</div>' +
-        '<div style="font-size:11px;color:var(--text-weak);margin-top:3px">' + c.desc + '</div>' +
+        '<div style="font-weight:600;font-size:var(--fs-sm)">' + c.label + '</div>' +
+        '<div style="font-size:var(--fs-2xs);color:var(--text-weak);margin-top:3px">' + c.desc + '</div>' +
         (pk ? '<button class="btn btn-xs ai-card__prompt" data-prompt-jump="' + BF.dom.escAttr(pk) + '">改提示词' + (custom ? '（已自定义）' : '') + '</button>' : '') + '</div>';
     }).join('') + '</div>';
   return cards;

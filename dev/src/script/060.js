@@ -119,7 +119,7 @@ BF.library.openAcrossSearch = function () {
         '<div class="pk-panel__body" style="display:flex;flex-direction:column;gap:8px;min-height:0">' +
         '<div id="across-hist" class="across-hist"></div>' +
         '<div style="display:flex;gap:6px"><input class="input u-grow" id="across-q" placeholder="在所有书籍正文中搜索..." /><button class="btn btn-sm" data-across-go>搜索</button></div>' +
-        '<div id="across-results" style="font-size:12px;color:var(--text-weak);padding:4px 0;overflow-y:auto;flex:1;min-height:0" tabindex="0"></div></div>',
+        '<div id="across-results" style="font-size:var(--fs-xs);color:var(--text-weak);padding:4px 0;overflow-y:auto;flex:1;min-height:0" tabindex="0"></div></div>',
     });
     el = document.getElementById('bf-across-search');
     el.querySelector('[data-across-go]').addEventListener('click', function () { doAcross(); });
@@ -313,7 +313,7 @@ function renderAcross(res, q) {
       html += '<details class="bf-fold across-more"><summary>… 其余 ' + (g.hits.length - 15) + ' 处（点击展开）</summary>' + rest + '</details>';
     }
   });
-  box.innerHTML = '<div style="font-size:11px;color:var(--text-weak);margin-bottom:4px">' + (_anyTrunc ? ('已显示 ' + res.length + ' 处命中（部分书达单本上限 ' + _cap + '，可能更多）') : ('共 ' + res.length + ' 处命中')) + '（' + Object.keys(groups).length + ' 本书）</div>' + html;
+  box.innerHTML = '<div style="font-size:var(--fs-2xs);color:var(--text-weak);margin-bottom:4px">' + (_anyTrunc ? ('已显示 ' + res.length + ' 处命中（部分书达单本上限 ' + _cap + '，可能更多）') : ('共 ' + res.length + ' 处命中')) + '（' + Object.keys(groups).length + ' 本书）</div>' + html;
   /* 结果键盘导航（轮6）：↑↓ 在可见命中间移动游标、Enter 打开，先看结果再点鼠标不是必需。
      绑定只挂一次（box 常驻，innerHTML 反复覆盖不影响 listener），用标志守卫。 */
   if (!box.__navBound) {
