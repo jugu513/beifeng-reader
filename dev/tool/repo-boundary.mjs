@@ -113,7 +113,7 @@ if (fs.existsSync(distDir)) {
    绿色包 = 用户成品（走 Release）。两者定位不同：资产包塞进交付包，
    会让接手人拿到一份里外都是包的东西，也和「资产走 Release」的分发约定冲突。 */
 console.log('\n【B2】交付包不得嵌套发布资产');
-const delivPkgs = ['beifeng-full-project-0.1.0-preview.zip'];
+const delivPkgs = ['beifeng-source-delivery-0.1.0-preview.zip'];
 for (const dp of delivPkgs) {
   const abs = path.join(path.dirname(path.dirname(REPO)), dp);   /* 工作区根 = REPO 的上上级 */
   if (!fs.existsSync(abs)) { console.log('  · ' + dp + ' 不在本地（跳过）'); continue; }
