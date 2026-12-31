@@ -1,6 +1,6 @@
 # Beifeng
 
-An offline Chinese reader. The whole program is one ~3.6 MB HTML file you can double-click and read without a network. Bookshelf, reading, highlights and notes, read-aloud, reading cards, reading reports, Q&A and recipes are all in that file.
+An offline Chinese reader: one ~3.6 MB HTML file, double-click to read, no network needed. Bookshelf, highlights and notes, read-aloud, reading cards, reading reports, Q&A and recipes are all inside.
 
 [中文说明](README.md) · [One-page intro](docs/landing/index.html) · [Live demo](https://jugu513.github.io/beifeng-reader/)
 
@@ -17,11 +17,11 @@ An offline Chinese reader. The whole program is one ~3.6 MB HTML file you can do
 | macOS / Linux | [V0.1.0-Preview-macOS-Linux-Green-Portable.zip](https://github.com/jugu513/beifeng-reader/releases/latest/download/V0.1.0-Preview-macOS-Linux-Green-Portable.zip) | Unzip, then `chmod +x 启动北风.sh && ./启动北风.sh`, uses system python3 |
 | Source delivery | [beifeng-source-delivery-0.1.0-preview.zip](https://github.com/jugu513/beifeng-reader/releases/latest/download/beifeng-source-delivery-0.1.0-preview.zip) | Source without `.git`, for continuing development |
 
-All three Windows builds embed the same `北风V0.1.0-Preview.html`. The desktop build wraps it in Tauri 2 with system WebView2: a separate window, no registry writes, data in `data/` beside the exe. The portable build uses your browser and stays smaller.
+All three Windows builds embed the same `北风V0.1.0-Preview.html`. The desktop build uses Tauri 2 with system WebView2: a separate window, no registry writes, data in `data/` beside the exe. The portable build uses your browser and stays smaller.
 
 ## Using it
 
-Drag TXT, EPUB, PDF, MOBI, AZW3, PDB, PRC, DOCX, ODT, HTML, FB2, Markdown, RTF or CBZ onto the shelf. EPUB keeps its table of contents; DOCX, ODT, HTML, FB2 and Markdown split on headings. The reader has paginated and scrolling modes, font and margin controls, light / dark / paper / eye-care themes, accent colours, vertical text and grayscale. On an empty shelf, "先读示例书" loads five public-domain Chinese classics.
+Drag TXT, EPUB, PDF, MOBI, AZW3, PDB, PRC, DOCX, ODT, HTML, FB2, Markdown, RTF or CBZ onto the shelf. EPUB keeps its table of contents; DOCX, ODT, HTML, FB2 and Markdown split on headings. The reader has paginated and scrolling modes, font, line height and margin controls, light / dark / paper / eye-care themes, accent colours, vertical text and grayscale. On an empty shelf, "先读示例书" loads five public-domain Chinese classics.
 
 Select text to highlight, annotate, bookmark or save to the vocabulary list, or click "卡片" to render a reading card (3:4 portrait, 1:1 square, 16:9 wide; title, chapter, cinnabar seal and your note, drawn locally). The shelf menu exports a "light pack": one book with highlights, notes and progress as a single HTML file you can send to a friend; annotations merge when the book id matches. Over the same Wi-Fi, "扫码传书" gives your phone a read-only link that expires after 15 minutes.
 
@@ -33,7 +33,7 @@ Select text to highlight, annotate, bookmark or save to the vocabulary list, or 
 |---|---|
 | ![QR handoff](docs/screenshots/14-transfer.webp) | ![Recipe library](docs/screenshots/15-recipes.webp) |
 
-The "我的" page exports yearly / monthly reading reports and shelf-list posters from local records. "生成 AI 寄语" asks the built-in model to add one sentence based on aggregate numbers only (time, days, streaks, highlights, book count); skip it and the report stays offline. Read-aloud uses browser voices by default; online voices need a forwarder and your own credentials. The AI assistant and study panel can find books, summarise and answer questions; write operations ask first.
+The "我的" page exports yearly / monthly reading reports and shelf-list posters from local records. "生成 AI 寄语" asks the built-in model to add one sentence based on aggregate numbers only (time, days, streaks, highlights, book count); skip it and nothing goes online. Read-aloud uses browser voices by default; online voices need a forwarder and your own credentials. The AI assistant and study panel can find books, summarise and answer questions; write operations ask first.
 
 ![Feature tour](docs/screenshots/demo.gif)
 
@@ -49,7 +49,7 @@ There is no telemetry and no default outbound path for book text. Q&A sends only
 
 ## Interface
 
-Colour and layout are separate: themes and accent colours live under "外观", structural options under "界面", both in Settings → 外观. Two layout styles, "经典" and a print-editorial "刊 · GAZETTE", switch without restarting. A dropdown at the top of Settings applies scene presets. In the reader, "更多 → 快捷设置" opens a small panel for the common formatting options.
+Colour and layout are separate: themes and accent colours under "外观", structural options under "界面", both in Settings → 外观. Two layout styles, "经典" and a print-editorial "刊 · GAZETTE", switch without restarting. A dropdown at the top of Settings applies scene presets. In the reader, "更多 → 快捷设置" opens a small panel for common formatting options.
 
 | Shelf | Settings |
 |---|---|
@@ -76,9 +76,9 @@ The Windows desktop zip unpacks to:
   使用说明.md / README.md / LICENSE / THIRD-PARTY-NOTICES.md
 ```
 
-Requires Windows 10 1809+ / 11 and Microsoft Edge WebView2 Runtime (preinstalled on Windows 11 and most Windows 10). Nothing is written to the registry, no startup entry is added, and the bundled service exits with the window.
+Requires Windows 10 1809+ / 11 and Microsoft Edge WebView2 Runtime. Nothing is written to the registry, no startup entry is added, and the bundled service exits with the window.
 
-The lightweight zip has `一键启动北风.bat` and `诊断北风.bat` next to a `程序/` folder. Double-clicking the launcher clears download marks, starts the local service and opens the browser; the diagnostic script checks ports, runtime and logs. Downloads from a browser carry `Zone.Identifier` and trigger SmartScreen: either clear "Unblock" on the zip's Properties before extracting, or click "More info → Run anyway" on the first run.
+The lightweight zip has `一键启动北风.bat` and `诊断北风.bat` next to a `程序/` folder. Double-clicking the launcher clears download marks, starts the local service and opens the browser; the diagnostic script checks ports, runtime and logs. Downloads from a browser carry `Zone.Identifier` and trigger SmartScreen: clear "Unblock" on the zip's Properties before extracting, or click "More info → Run anyway" on first run.
 
 ## Verify
 
@@ -113,6 +113,12 @@ No cloud sync; copy `data/` or export a backup when switching devices. Opening t
 ## Feedback
 
 Open a [GitHub Issue](https://github.com/jugu513/beifeng-reader/issues/new) or email **bytelate@163.com** (also reachable from "我的 → 关于 → 联系作者" in the app). Include which build you used, OS and browser version, steps to reproduce and a screenshot if possible.
+
+## Tip jar
+
+If it helps, you can buy me a milk tea.
+
+<img src="docs/assets/收款码.png" alt="WeChat QR" width="200"> <img src="docs/assets/收款码-支付宝.jpg" alt="Alipay QR" width="200">
 
 ## License
 
