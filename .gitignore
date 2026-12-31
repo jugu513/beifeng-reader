@@ -42,6 +42,6 @@ Thumbs.db
 /weread-personal/
 
 # 桌面版构建中间产物与依赖（不入库；源码与打包脚本入库）
-desktop/node_modules/
-desktop/release/
-desktop/app/
+desktop/tauri/target/
+desktop/tauri/dist/
+desktop/tauri/gen/

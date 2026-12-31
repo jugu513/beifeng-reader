@@ -30,13 +30,13 @@ node tool/selfcheck.mjs --quick  # 日常自查，秒级
 | `pack.mjs` | `dist/北风V0.1.0-Preview-win.zip` 绿色免安装包（成品 + 4 个 bat + 图标 + README + LICENSE + 第三方声明） |
 | `pack-installer.mjs` + `installer.nsi` | `dist/北风V0.1.0-Preview-Setup.exe` Windows 安装包（每用户安装、快捷方式、卸载项） |
 | `pack-unix.mjs` | `dist/北风V0.1.0-Preview-unix.zip` macOS/Linux 绿色版（零依赖，只用系统 python3，~1 MB） |
-| `../desktop/build.mjs` | `dist/北风V0.1.0-Preview-Desktop-Setup.exe` Windows 原生桌面安装版（Electron，当前仅此一包） |
+| `pack-tauri.mjs` | `dist/北风V0.1.0-Preview-Desktop-Tauri.zip` Windows 原生桌面绿色版（Tauri 2 壳 + 自带 Python 运行时） |
 | `make-icon.py` | 根目录 `北风.ico`（从模板内联 favicon 同源 SVG 渲染，需 `librsvg2-bin` + Pillow） |
 | `release-manifest.mjs` | 发布资产清单：本地产物 ↔ Release 资源名的唯一对照表（`--md5` 附带各产物指纹），本地缺件即退出码 1 |
 
 发布时的资源名**照抄 `release-manifest.mjs` 的 `asset` 字段**，不要另起名：线上名是给人看的，必须自带形态信息（`Desktop` / `Green-Portable` / `Setup` / `Html`）。GitHub 的 Release 资源名不接受非 ASCII，中文名会被剥成空字符串。
 
-依赖：`zip`/`unzip`、`makensis`（apt 装 nsis）、`7z`（apt 装 p7zip-full，仅安装包验尸用）；`dist/` 不入库。三个打包脚本都会**先核对成品指纹再打包**，指纹写死在脚本顶部的 `EXPECT_MD5`——成品一改要同步四处：`pack.mjs`、`pack-installer.mjs`、根目录 `校验文件.bat`、`README.md`（selfcheck 的成品指纹闸门盯成品本身，但不会替你改这四处）。
+依赖：`zip`/`unzip`、`makensis`（apt 装 nsis）、`7z`（apt 装 p7zip-full，仅安装包验尸用）；`dist/` 不入库。四个打包脚本都会**先核对成品指纹再打包**，指纹写死在脚本顶部的 `EXPECT_MD5`——成品一改要同步四处：`pack.mjs`、`pack-installer.mjs`、根目录 `校验文件.bat`、`README.md`（selfcheck 的成品指纹闸门盯成品本身，但不会替你改这四处）。
 
 ## 闸门
 
