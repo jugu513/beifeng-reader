@@ -356,7 +356,7 @@ BF.selfPackage = (function () {
           '\n安全说明：本包已剥离全部 API Key，不会外传任何密钥。\n' +
           '导出时间：' + new Date().toLocaleString('zh-CN') + '\n') },
       ];
-      const blob = BF.zip.pack(files);
+      const blob = await BF.zip.packAsync(files);
       /* 保存可能被取消（BF.zip.save → BF.download 返回 false）：
          这时不能说「已导出」，否则界面上报成功、磁盘上没有这个包。 */
       const _saved = await BF.zip.save(blob, '北风离线包_' + new Date().toISOString().slice(0, 10) + '.zip');
@@ -460,7 +460,7 @@ BF.enh.exportAllBooks = async function (asZip) {
         BF.noti.info('已取消导出（ZIP）：未生成压缩包，已处理 ' + _built + ' / ' + _n + ' 本');
         return;
       }
-      const blob = BF.zip.pack(files);
+      const blob = await BF.zip.packAsync(files);
       const _saved = await BF.zip.save(blob, '北风书架-' + new Date().toISOString().slice(0, 10) + '.zip');
       if (_saved) BF.noti.success('已打包导出 ' + _n + ' 本书（ZIP）' + (_renamed ? '，同名 ' + _renamed + ' 本已加序号' : ''));
     } else {

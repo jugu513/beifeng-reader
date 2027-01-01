@@ -139,7 +139,7 @@ BF.ai.tools = {
   nextChapter: function () { BF.reader.nextChapter(); return '已下一章'; },
   prevChapter: function () { BF.reader.prevChapter(); return '已上一章'; },
   cycleTheme: function () { BF.theme.cycle(); return '已切换外观'; },
-  getStats: function () { return '今日阅读 ' + BF.stats.todayDisplay() + ' 分钟，累计 ' + (BF.stats.totalLabel ? BF.stats.totalLabel() : (BF.stats.total() + ' 小时')); },
+  getStats: function () { return '今日阅读 ' + BF.stats.todayInclFocus() + ' 分钟' + (BF.settings && BF.settings.get('goalIncludeFocus') ? '·含专注' : '') + '，累计 ' + (BF.stats.totalLabel ? BF.stats.totalLabel() : (BF.stats.total() + ' 小时')); },
   /* 建议通道入口：把 key=value 建议交给授权弹窗，落地与否由用户决定。
      返回 Promise，字符串是给模型看的答复（含用户实际批准了哪些）。 */
   adviseSettings: function (arg) { return BF.ai.adviseSettings(arg); },

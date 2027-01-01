@@ -14872,11 +14872,11 @@ BF.mineTab = (function () {
          连续天数也会算错。同一个数在统计面板和本页各算一份必然打架。 */
       let today = 0, streak = 0, totalTxt = '0 分钟';
       try {
-        today = BF.stats.todayDisplay();
+        today = BF.stats.todayInclFocus();
         streak = BF.stats.streak();
         totalTxt = BF.stats.totalLabel ? BF.stats.totalLabel() : (BF.stats.total() + ' 小时');
       } catch (e) { BF.err && BF.err.report('mineTab.stats', e); }
-      el.textContent = '藏书 ' + books + ' · 便签 ' + notes + ' · 今日 ' + today + ' 分 · 累计 ' + totalTxt + ' · 连续 ' + streak + ' 天';
+      el.textContent = '藏书 ' + books + ' · 便签 ' + notes + ' · 今日 ' + today + ' 分' + (BF.settings && BF.settings.get('goalIncludeFocus') ? '·含专注' : '') + ' · 累计 ' + totalTxt + ' · 连续 ' + streak + ' 天';
     }
     if (verEl) {
       const v = (typeof VERSION !== 'undefined') ? ('V' + VERSION) : 'V0.1.0-Preview';
@@ -15300,7 +15300,7 @@ BF.qj = (function () {
     } catch (e) { return null; }
   }
   function dailyMap() { return (BF.store && BF.store.lsGet) ? (BF.store.lsGet(BF.store.K.DAILY, {}) || {}) : {}; }
-  function todayMin() { return (BF.stats && BF.stats.todayDisplay) ? BF.stats.todayDisplay() : 0; }
+  function todayMin() { return (BF.stats && BF.stats.todayInclFocus) ? BF.stats.todayInclFocus() : 0; }
   function goalMin() { return BF.settings.num('readGoal', 30); }
   function greeting() {
     const h = new Date().getHours();
@@ -15393,7 +15393,7 @@ BF.qj = (function () {
           '<div class="qj-ring"><svg viewBox="0 0 120 120">' +
             '<circle class="qj-ring__bg" cx="60" cy="60" r="' + R + '"></circle>' +
             '<circle class="qj-ring__fg" cx="60" cy="60" r="' + R + '" stroke-dasharray="' + C.toFixed(1) + '" stroke-dashoffset="' + (C * (1 - p)).toFixed(1) + '"></circle>' +
-          '</svg><div class="qj-ring__num"><b>' + tm + '</b><small>今日 · 分</small></div></div>' +
+          '</svg><div class="qj-ring__num"><b>' + tm + '</b><small>今日 · 分' + (BF.settings && BF.settings.get('goalIncludeFocus') ? '·含专注' : '') + '</small></div></div>' +
           '<div class="qj-ringbox__stats">' +
             '<div class="r"><span>目标</span><b>' + goal + ' 分</b></div>' +
             '<div class="r"><span>连续</span><b>' + streak + ' 天</b></div>' +
@@ -15487,7 +15487,7 @@ BF.qj = (function () {
 
     return stnHTML('ji') +
       '<div class="qj-nums">' +
-        '<div class="qj-num"><b>' + tm + '<small>分</small></b><span>今日</span></div>' +
+        '<div class="qj-num"><b>' + tm + '<small>分</small></b><span>今日' + (BF.settings && BF.settings.get('goalIncludeFocus') ? '·含专注' : '') + '</span></div>' +
         '<div class="qj-num"><b>' + weekMin + '<small>分</small></b><span>近 7 天</span></div>' +
         '<div class="qj-num"><b>' + totalTxt + '</b><span>累计</span></div>' +
         '<div class="qj-num"><b>' + streak + '<small>天</small></b><span>连续</span></div>' +
@@ -15594,7 +15594,7 @@ BF.qj = (function () {
   function refreshTrail() {
     try {
       const tm = todayMin(), goal = goalMin();
-      const t = $('qj-trail-today'); if (t) t.textContent = '今日 ' + tm + ' 分';
+      const t = $('qj-trail-today'); if (t) t.textContent = '今日 ' + tm + ' 分' + (BF.settings && BF.settings.get('goalIncludeFocus') ? '·含专注' : '');
       const g = $('qj-trail-goal'); if (g) g.textContent = '目标 ' + goal + ' 分';
       const x = $('qj-trail-x'); if (x) x.style.width = Math.round(Math.min(tm / (goal || 1), 1) * 100) + '%';
       const sk = $('qj-trail-streak'); if (sk) sk.textContent = '连续 ' + ((BF.stats && BF.stats.streak) ? BF.stats.streak() : 0) + ' 天';
@@ -15892,7 +15892,7 @@ BF.app.renderHome = function () {
   if (hs) {
     const daily = BF.store.lsGet(BF.store.K.DAILY, {});
     const todayKey = BF.stats ? BF.stats.todayKey() : '';
-    const todayMin = todayKey ? Math.round((daily[todayKey] || 0) / 60) : 0;
+    const todayMin = BF.stats.todayInclFocus ? BF.stats.todayInclFocus() : (todayKey ? Math.round((daily[todayKey] || 0) / 60) : 0);
     /* 总字数：书籍 size（字节）近似估算汉字数（UTF-8 中文 3 字节/字）
        优化：结果按「书籍数 + 各书 size 之和」做缓存键，命中则跳过 reduce。
        书籍增删改后键必然变化，缓存自动失效，无需手动清理。 */
@@ -15910,7 +15910,7 @@ BF.app.renderHome = function () {
     const streakN = BF.stats.streak ? BF.stats.streak() : 0;
     hs.innerHTML = '<span><span class="num" id="hs-books">' + books.length + '</span>书籍</span>' +
       '<span><span class="num" id="hs-words">' + BF.util.fmtNum(totalWords) + '</span>总字数</span>' +
-      '<span><span class="num" id="hs-today">' + todayMin + '</span>分钟今天</span>' +
+      '<span><span class="num" id="hs-today">' + todayMin + '</span>分钟今天' + (BF.settings && BF.settings.get('goalIncludeFocus') ? '·含专注' : '') + '</span>' +
       '<span><span class="num" id="hs-streak">' + streakN + '</span>天连续</span>';
     /* 数字变化 pop 动效 */
     if (old) {
@@ -21916,6 +21916,20 @@ BF.reader.dropDupTitlePara = function (paras, title) {
   return paras;
 };
 
+/* 首章版权页剥离：前 10 段命中「版权 / ISBN / 字数 / 开本 / 定价 / 版次…」≥ 2 项，
+   剥到最后一个命中段，至少留一段正文。只动显示层 paras，不动库正文与目录。 */
+BF.reader.stripCopyright = function (paras) {
+  if (!Array.isArray(paras) || paras.length < 3) return paras;
+  const RE = /版权|ISBN|字数|开本|定价|版次|印次|出版发行|书号|印刷|图书在版编目|CIP|著作权人|印张/i;
+  const head = paras.slice(0, 10);
+  let hits = 0, last = -1;
+  for (let i = 0; i < head.length; i++) {
+    if (RE.test(String(head[i] || ''))) { hits++; last = i; }
+  }
+  if (hits < 2 || last < 0 || last >= paras.length - 1) return paras;
+  return paras.slice(last + 1);
+};
+
 /* 章节元信息条（字数 / 约略阅读时长）。纯本地计算，零外部依赖。
    标注数需跨库查询，留待下一微步；此处先给「字数 + 时长」两信号。 */
 BF.reader.chapMeta = function (paras) {
@@ -21999,7 +22013,16 @@ BF.reader.loadChapter = async function (noFade) {
     BF.reader._settleChapter(idx);
     return;
   }
-  const paras = BF.reader.toParas(text, BF.reader.state.title);
+  let paras = BF.reader.toParas(text, BF.reader.state.title);
+  /* 已有首章标注时不剥，避免 data-vi 漂移 */
+  if (idx === 0 && BF.reader.stripCopyright) {
+    const _annKeys = [BF.store.K.HIGHLIGHTS, BF.store.K.NOTES, BF.store.K.BOOKMARKS].filter(Boolean);
+    const _hasAnn = _annKeys.some(function (k) {
+      const arr = BF.store.lsGet(k, []) || [];
+      return arr.some(function (x) { return x && (x.ch === 0 || x.chapter === 0); });
+    });
+    if (!_hasAnn) paras = BF.reader.stripCopyright(paras);
+  }
   BF.reader.state.paras = paras;
   /* 整章字符数开章算一次存缓存：进度/剩余时间两处若每帧 join('') 会重造数 MB 串 */
   /* 空章/异常分章会得到 paras=[]，reduce 无元素时返回初值 -1，下游 !=null 判空会采信负值。空章应为 0。 */
@@ -22914,6 +22937,8 @@ BF.reader.showReviewCard = function () {
   BF.sheet.open('book-review-card');
 };
 BF.reader.saveProgress = async function (force) {
+  /* 重排期间不写进度：中间帧的几何量还没落定，写进去会把锚点带偏 */
+  if (BF.reader._repaginating) return;
   const b = BF.reader.state.book;
   if (!b) return;
   /* 阅读进度走轻量键 bf_reading_state（书级），不再每 20s 全量重写 books_meta。
@@ -24117,6 +24142,71 @@ BF.reader._paraCutAt = function (txt, maxChars) {
   for (let i = maxChars - 1; i >= back; i--) { if (ends.indexOf(s.charAt(i)) >= 0) return i + 1; }
   return maxChars;
 };
+/* 页数缓存：按书、章、排版签名、视口、分段结构与锚点哈希。
+   只存页骨架 [i,o,c]，文字从 paras 现场还原；失败则重算。 */
+BF.reader._hashStr = function (s) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  return h.toString(16);
+};
+BF.reader._pageCacheKey = function (paras, vh, fs, lh, anchor) {
+  const app = BF.appState || {};
+  const sig = [
+    app.currentBookId || '', app.currentChapterIdx || 0,
+    vh, fs, lh, BF.reader._pageK || 1, BF.reader._chromeMeasured || 140,
+    BF.settings.num('paraSpacing', 1), (BF.settings.get ? BF.settings.get('readerMargin') : '') || '',
+    anchor ? (anchor.vi + ':' + anchor.vo) : ''
+  ].join('|');
+  let h = 0, chars = 0;
+  for (let i = 0; i < paras.length; i++) {
+    const p = String(paras[i] == null ? '' : paras[i]);
+    chars += p.length;
+    for (let j = 0; j < p.length; j++) h = (Math.imul(h ^ p.charCodeAt(j), 31) >>> 0);
+  }
+  return BF.reader._hashStr(sig + '|' + paras.length + '|' + chars + '|' + h.toString(16));
+};
+BF.reader._pageCacheGet = function (key, paras) {
+  try {
+    if (typeof localStorage === 'undefined') return null;
+    const raw = localStorage.getItem('bf_pages_' + key);
+    if (!raw) return null;
+    const skel = JSON.parse(raw);
+    if (!Array.isArray(skel) || !skel.length) return null;
+    return skel.map(function (pg) {
+      return pg.map(function (it, ix) {
+        const i = it[0], o = it[1] || 0, c = it[2] || 0;
+        const full = String(paras[i] == null ? '' : paras[i]);
+        const next = pg[ix + 1];
+        const end = (next && next[0] === i) ? (next[1] || 0) : full.length;
+        return { i: i, o: o, t: full.slice(o, end), c: c };
+      });
+    });
+  } catch (e) { return null; }
+};
+BF.reader._pageCacheSet = function (key, pages) {
+  try {
+    if (typeof localStorage === 'undefined') return;
+    const skel = pages.map(function (pg) {
+      return pg.map(function (it) { return [it.i, it.o || 0, it.c || 0]; });
+    });
+    const raw = JSON.stringify(skel);
+    if (raw.length > 120000) return;
+    const pref = 'bf_pages_';
+    localStorage.setItem(pref + key, raw);
+    /* 最多留 24 章 */
+    const keys = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.indexOf(pref) === 0) keys.push(k);
+    }
+    if (keys.length > 24) {
+      keys.sort(function (a, b) {
+        return (localStorage.getItem(a) || '').length - (localStorage.getItem(b) || '').length;
+      });
+      while (keys.length > 24) localStorage.removeItem(keys.shift());
+    }
+  } catch (e) { /* 配额满则重算 */ }
+};
 /* 分页切段：一处算法，renderPageMode 与 repaginate 共用。
    「每页固定 N 段」完全不计段长，一页实际高落在 2.6~6.6 屏之间，
    「一页」名不副实；字号、行高改了也只有切章才重算。
@@ -24127,7 +24217,12 @@ BF.reader._paraCutAt = function (txt, maxChars) {
    页里的每一项带三个字段：i=它来自 state.paras 的第几段、o=在这段里的起始字、
    t=这一页要显示的文字。段落空间（划线与搜索坐标用的那套偏移）仍然只认 paras，
    切开只发生在显示层，所以既有标注与搜索位置不会因为翻页规则改动而漂移。 */
-BF.reader._chunkPages = function (paras, vh, fs, lh) {
+BF.reader._chunkPages = function (paras, vh, fs, lh, cacheAnchor) {
+  const _ck = BF.reader._pageCacheKey ? BF.reader._pageCacheKey(paras, vh, fs, lh, cacheAnchor) : null;
+  if (_ck && BF.reader._pageCacheGet) {
+    const _hit = BF.reader._pageCacheGet(_ck, paras);
+    if (_hit) return _hit;
+  }
   const _chrome = BF.reader._chromeMeasured || 140;
   const avail = Math.max(fs * lh, vh - _chrome);
   const ps = BF.settings.num('paraSpacing', 1);
@@ -24164,6 +24259,7 @@ BF.reader._chunkPages = function (paras, vh, fs, lh) {
     used += h;
   }
   flush();
+  if (_ck && BF.reader._pageCacheSet) BF.reader._pageCacheSet(_ck, pages);
   return pages;
 };
 /* 从锚点起排：把 paras 在 (vi, vo) 处劈开，再走 _chunkPages。
@@ -24172,14 +24268,14 @@ BF.reader._chunkPages = function (paras, vh, fs, lh) {
    vi/vo 越界或缺失时原样返回，老数据照旧走 _chunkPages。 */
 BF.reader._chunkFromAnchor = function (paras, vh, fs, lh, anchor) {
   if (!anchor || typeof anchor.vi !== 'number' || anchor.vi < 0 || anchor.vi >= paras.length) {
-    return BF.reader._chunkPages(paras, vh, fs, lh);
+    return BF.reader._chunkPages(paras, vh, fs, lh, null);
   }
   const vi = anchor.vi;
   const full = String(paras[vi] == null ? '' : paras[vi]);
   const vo = Math.max(0, Math.min(full.length, Math.floor(Number(anchor.vo) || 0)));
   const tail = paras.slice(vi);
   tail[0] = full.slice(vo);
-  const pages = BF.reader._chunkPages(tail, vh, fs, lh);
+  const pages = BF.reader._chunkPages(tail, vh, fs, lh, anchor);
   if (vo > 0 && pages.length && pages[0].length && pages[0][0].i === 0) {
     pages[0][0].o = vo;
     pages[0][0].c = 1;
@@ -24274,12 +24370,20 @@ BF.reader.repaginate = function (force) {
   const _anchor = _op.length ? { vi: _op[0].i, vo: _op[0].o || 0 } : null;
   const vh = wrap.clientHeight || 600;
   const fs = Number(BF.prefs.resolve(BF.appState.currentBookId, 'fontSize', BF.settings.get('fontSize'))) || 16;
-  const pages = BF.reader._chunkFromAnchor(paras, vh, fs, BF.settings.num('lineHeight', 1.9), _anchor);
-  if (!pages.length) return false;
-  /* 锚点已是第 0 页首项：重排不回写位置，也不按新页号等比找页 */
-  BF.reader.state.pkPages = pages;
-  BF.reader.state.pkPageIdx = 0;
-  BF.reader.renderPage();
+  BF.reader._repaginating = true;
+  let pages = null;
+  try {
+    pages = BF.reader._chunkFromAnchor(paras, vh, fs, BF.settings.num('lineHeight', 1.9), _anchor);
+    if (!pages.length) return false;
+    /* 锚点已是第 0 页首项，不回写位置 */
+    BF.reader.state.pkPages = pages;
+    BF.reader.state.pkPageIdx = 0;
+    BF.reader.renderPage();
+  } finally {
+    BF.reader._repaginating = false;
+  }
+  /* 停手后写一次锚点进度 */
+  try { BF.reader.saveProgress(); } catch (e) { BF.err.report('reader.repaginate.saveProgress', e); }
   return true;
 };
 /* 模式对账：设置里的 readerMode 与阅读器当前的 state.mode 必须落在同一条线上。
@@ -24451,9 +24555,11 @@ BF.reader.renderPage = function () {
       }
     }
   } catch (e) { BF.err.report('renderPage.calib', e); }
-  /* 进度显示与滚动模式一致：全书章节进度（若显示「本章内页%」，两套算法互踩） */
-  BF.reader.updateProgress();
-  BF.reader.saveProgress();
+  /* 重排期间静默，停手后由 repaginate 写一次 */
+  if (!BF.reader._repaginating) {
+    BF.reader.updateProgress();
+    BF.reader.saveProgress();
+  }
 };
 /* ---- 分页模式单击翻页 ----
    左 1/3 → 上一页；右 1/3 → 下一页；中间 → 唤出/收起工具栏。
@@ -27751,6 +27857,17 @@ BF.stats = (function () {
      展示值 = 落盘 + 未落盘；专注是否并入是**目标设置**的选择（goalIncludeFocus），
      不混进通用展示。 */
   function todayDisplay() { return today() + pending(); }
+  /* 今日专注分钟，读 focus_daily（秒）。 */
+  function focusToday() {
+    try {
+      const fd = BF.store.lsGet(BF.store.K.FOCUS_DAILY, {}) || {};
+      return Math.round((fd[todayKey()] || 0) / 60);
+    } catch (e) { return 0; }
+  }
+  /* 今日时长：阅读（落盘 + 未落盘）+ 可选专注。各展示处共用。 */
+  function todayInclFocus() {
+    return todayDisplay() + ((BF.settings && BF.settings.get('goalIncludeFocus')) ? focusToday() : 0);
+  }
   /* 连续打卡：从今天（或昨天，若今天尚未阅读）往前数连续有阅读记录的天数 */
   function streak() {
     const s = BF.store.lsGet(BF.store.K.DAILY, {});
@@ -27837,7 +27954,7 @@ BF.stats = (function () {
     }
     return { sec: sec, days: days, activeDays: activeDays };
   }
-  return { todayKey, add, addBook, startReaderTimer, stopReaderTimer, _flush, today, todayDisplay, total, totalMinutes, totalLabel, pending, takePendingSec, streak, bestStreak, streakInfo, bookMin, bookList, windowSum, periodSum };
+  return { todayKey, add, addBook, startReaderTimer, stopReaderTimer, _flush, today, todayDisplay, focusToday, todayInclFocus, total, totalMinutes, totalLabel, pending, takePendingSec, streak, bestStreak, streakInfo, bookMin, bookList, windowSum, periodSum };
 })();
 
 /* ================= R15. 模块注册 ================= */
@@ -34946,7 +35063,7 @@ BF.ai.tools = {
   nextChapter: function () { BF.reader.nextChapter(); return '已下一章'; },
   prevChapter: function () { BF.reader.prevChapter(); return '已上一章'; },
   cycleTheme: function () { BF.theme.cycle(); return '已切换外观'; },
-  getStats: function () { return '今日阅读 ' + BF.stats.todayDisplay() + ' 分钟，累计 ' + (BF.stats.totalLabel ? BF.stats.totalLabel() : (BF.stats.total() + ' 小时')); },
+  getStats: function () { return '今日阅读 ' + BF.stats.todayInclFocus() + ' 分钟' + (BF.settings && BF.settings.get('goalIncludeFocus') ? '·含专注' : '') + '，累计 ' + (BF.stats.totalLabel ? BF.stats.totalLabel() : (BF.stats.total() + ' 小时')); },
   /* 建议通道入口：把 key=value 建议交给授权弹窗，落地与否由用户决定。
      返回 Promise，字符串是给模型看的答复（含用户实际批准了哪些）。 */
   adviseSettings: function (arg) { return BF.ai.adviseSettings(arg); },
@@ -38601,16 +38718,9 @@ BF.goal = (function () {
      专注时长并入，目标达成判定随之含专注。
      键经 K 表真源（BF.store.K.FOCUS_DAILY），
      不散写字面键名。 */
-  function _focusTodayMin() {
-    if (!BF.settings.get('goalIncludeFocus')) return 0;
-    try {
-      const fd = BF.store.lsGet(BF.store.K.FOCUS_DAILY, {}) || {};
-      const k = BF.stats.todayKey();
-      return Math.round((fd[k] || 0) / 60);
-    } catch (e) { return 0; }
-  }
-  /* 含尚未落盘的累计分钟，避免目标达成后要等 5 分钟 flush 才感知 */
-  function todayMin() { return BF.stats.todayDisplay() + _focusTodayMin(); }
+  function _focusTodayMin() { return BF.stats.focusToday(); }
+  /* 与底栏、统计栏、报告同口径 */
+  function todayMin() { return BF.stats.todayInclFocus(); }
   /* 目标为 0 = 不设目标。数值读法走 num() 时 0 会如实落进来
      （`parseInt(...)||30` 那种读法会把 0 当没设），这里必须跟着分叉：
      除 0 会得到 Infinity% 、check 也会立刻判「已达成」。 */
@@ -38635,7 +38745,7 @@ BF.goal = (function () {
   function render() {
     const el = document.getElementById('goal-display');
     if (!el) return;
-    el.innerHTML = '<div style="font-size:var(--fs-sm)">今日 ' + todayMin() + ' 分钟' +
+    el.innerHTML = '<div style="font-size:var(--fs-sm)">今日 ' + todayMin() + ' 分钟' + (BF.settings && BF.settings.get('goalIncludeFocus') ? '·含专注' : '') +
       (noGoal() ? '（未设目标）' : ' / 目标 ' + get() + ' 分钟') + '</div>' +
       '<div style="height:6px;background:var(--bg-input);border-radius:3px;margin-top:6px;overflow:hidden"><div style="height:100%;width:' + pct() + '%;background:var(--accent);border-radius:3px"></div></div>';
   }
@@ -38758,7 +38868,7 @@ BF.statsPanel = (function () {
       const _fmtH = function (sec) { return sec >= 3600 ? (Math.round(sec / 360) / 10) + 'h' : Math.round(sec / 60) + 'm'; };
       nums.innerHTML = '<div style="display:flex;gap:20px;flex-wrap:wrap"><div><span class="u-mono-20" >' + totalTxt + '</span> ' + totalUnit + '</div>' +
         '<div><span class="u-mono-20" >' + Math.round(weekSec / 60) + '</span> 分钟近7天</div>' +
-        '<div><span class="u-mono-20" >' + BF.stats.todayDisplay() + '</span> 分钟今天</div></div>' +
+        '<div><span class="u-mono-20" >' + BF.stats.todayInclFocus() + '</span> 分钟今天' + (BF.settings && BF.settings.get('goalIncludeFocus') ? '·含专注' : '') + '</div></div>' +
         '<div class="stat-periods" aria-label="连续阅读与自然周期汇总">' +
         '<span>当前连续 ' + _si.current + ' 天 · 最佳 ' + _si.best + ' 天</span>' +
         '<span>本周（自然周）' + _fmtH(_wk.sec) + ' · ' + _wk.activeDays + '/' + _wk.days + ' 天</span>' +
@@ -38767,7 +38877,7 @@ BF.statsPanel = (function () {
            不承诺"马上见效"，也不堆鼓励话术。有数据后自动消失。
            判据要含未落盘的 pending：落盘窗口是 5 分钟，刚开始读时 daily 还是空的，
            若只看 totalSec 会在同屏「今天 1 分钟」下错误显示「还没有阅读记录」。 */
-        (totalSec === 0 && Number(BF.stats.todayDisplay()) === 0 ? '<div class="stat-first-hint">还没有阅读记录。打开一本书读上几分钟，这里就会出现你的阅读时长、连续天数和热力图。</div>' : '');
+        (totalSec === 0 && Number(BF.stats.todayInclFocus()) === 0 ? '<div class="stat-first-hint">还没有阅读记录。打开一本书读上几分钟，这里就会出现你的阅读时长、连续天数和热力图。</div>' : '');
     }
     if (days) {
       const now = new Date();
@@ -38813,9 +38923,7 @@ BF.statsPanel = (function () {
       sf.innerHTML = '<div style="font-size:var(--fs-xs);color:var(--text-dim);display:flex;justify-content:space-between;padding:3px 0">' +
         '<span>今日专注</span><span class="u-mono" >' + fToday + ' 分钟' +
         (fWeek > 0 ? ' · 本周 ' + fWeek + ' 分钟' : '') +
-        /* 目标纳入专注关闭时如实标注口径，避免用户误以为
-           专注分钟在撑当日目标进度。空态（0 分钟）不标，留给空态文案。 */
-        (fToday > 0 && !BF.settings.get('goalIncludeFocus') ? ' · 未计入阅读目标' : '') +
+        (fToday > 0 ? (BF.settings.get('goalIncludeFocus') ? ' · 计入今日' : ' · 不计入目标') : '') +
         (fToday ? '' : '（开始一次番茄钟后统计）') + '</span></div>';
     }
     const bl = document.getElementById('stats-books');
@@ -40743,7 +40851,7 @@ BF.dsl = (function () {
         return '未知动作：' + what + '（可用 now / export）';
       },
       stats: function () {
-        return '今日 ' + BF.stats.todayDisplay() + ' 分钟 · 累计 ' + BF.stats.total() + ' 小时 · 连续 ' + BF.stats.streak() + ' 天';
+        return '今日 ' + BF.stats.todayInclFocus() + ' 分钟' + (BF.settings && BF.settings.get('goalIncludeFocus') ? '·含专注' : '') + ' · 累计 ' + BF.stats.total() + ' 小时 · 连续 ' + BF.stats.streak() + ' 天';
       },
       scene: function () {
         const names = Object.keys(BF.SCENES || {});
@@ -49573,10 +49681,8 @@ BF.enh.exportNotes = function (fmt) {
     .then(function (ok) { if (ok) BF.noti.success('笔记已导出（' + fmt.toUpperCase() + '）'); });
 };
 
-/* ================= ZIP 打包器（无依赖，store 不压缩） =================
-   自实现一个最小 ZIP writer（local header +
-   central directory + EOCD），仅 store 模式，CRC32 校验，单文件产出；
-   asZip 分支必须真的产出 ZIP，不能与 TXT 分支共用同一份代码。 */
+/* ================= ZIP 打包器 =================
+   pack 全 store；packAsync 文本走 deflate-raw，已压缩格式与 mimetype 仍 store。 */
 BF.zip = (function () {
   const CRC_T = (function () {
     const t = new Uint32Array(256);
@@ -49598,43 +49704,67 @@ BF.zip = (function () {
       date: (((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate()) & 0xFFFF,
     };
   }
-  /** files: [{ name: string, data: Uint8Array }] → Blob */
-  function pack(files) {
+  /* 已压缩格式一律 store */
+  const STORE_EXT = /\.(?:png|jpe?g|gif|webp|avif|bmp|ico|zip|7z|rar|gz|bz2|xz|mp3|m4a|mp4|ogg|opus|wav|woff2?|ttf|otf|eot|pdf|epub|mobi|azw3|cbz|cbr|djvu|exe|dll|so|dylib)$/i;
+  function _isText(name, data) {
+    if (name === 'mimetype' || STORE_EXT.test(name)) return false;
+    if (data.length < 256) return false;
+    /* 含 NUL 或控制字节视为二进制 */
+    const n = Math.min(data.length, 512);
+    let ctrl = 0;
+    for (let i = 0; i < n; i++) {
+      const c = data[i];
+      if (c === 0) return false;
+      if (c < 9 || (c > 13 && c < 32)) ctrl++;
+    }
+    return ctrl * 20 < n;
+  }
+  async function _deflate(data) {
+    if (typeof CompressionStream !== 'function') return null;
+    try {
+      const ds = new CompressionStream('deflate-raw');
+      const stream = new Blob([data]).stream().pipeThrough(ds);
+      const out = new Uint8Array(await new Response(stream).arrayBuffer());
+      return out.length < data.length ? out : null;
+    } catch (e) { return null; }
+  }
+  function _build(files, entries) {
     const enc = new TextEncoder();
     const now = new Date();
     const d = _dos(now);
     const body = [], central = [];
     let offset = 0;
-    files.forEach(function (f) {
+    files.forEach(function (f, ix) {
       const nameBytes = enc.encode(f.name);
-      const data = f.data instanceof Uint8Array ? f.data : new Uint8Array(0);
+      const e = entries[ix];
+      const data = e.data, method = e.method, csize = e.csize;
       const crc = crc32(data);
       const lh = new Uint8Array(30 + nameBytes.length);
       const lv = new DataView(lh.buffer);
       lv.setUint32(0, 0x04034b50, true);
-      lv.setUint16(4, 20, true); lv.setUint16(6, 0x0800, true); lv.setUint16(8, 0, true);  /* 20 / flags(UTF-8 名) / store */
+      lv.setUint16(4, 20, true); lv.setUint16(6, 0x0800, true); lv.setUint16(8, method, true);
       lv.setUint16(10, d.time, true); lv.setUint16(12, d.date, true);
       lv.setUint32(14, crc, true);
-      lv.setUint32(18, data.length, true); lv.setUint32(22, data.length, true);
+      lv.setUint32(18, csize, true); lv.setUint32(22, data.length, true);
       lv.setUint16(26, nameBytes.length, true); lv.setUint16(28, 0, true);
       lh.set(nameBytes, 30);
-      body.push(lh, data);
+      body.push(lh, e.raw);
 
       const ch = new Uint8Array(46 + nameBytes.length);
       const cv = new DataView(ch.buffer);
       cv.setUint32(0, 0x02014b50, true);
       cv.setUint16(4, 20, true); cv.setUint16(6, 20, true);
-      cv.setUint16(8, 0x0800, true); cv.setUint16(10, 0, true);   /* central 同样置 UTF-8 名标志，否则系统 unzip 按 CP437 解出乱码 */
+      cv.setUint16(8, 0x0800, true); cv.setUint16(10, method, true);
       cv.setUint16(12, d.time, true); cv.setUint16(14, d.date, true);
       cv.setUint32(16, crc, true);
-      cv.setUint32(20, data.length, true); cv.setUint32(24, data.length, true);
+      cv.setUint32(20, csize, true); cv.setUint32(24, data.length, true);
       cv.setUint16(28, nameBytes.length, true);
       cv.setUint16(30, 0, true); cv.setUint16(32, 0, true);
       cv.setUint16(34, 0, true); cv.setUint16(36, 0, true);
       cv.setUint32(38, 0, true); cv.setUint32(42, offset, true);
       ch.set(nameBytes, 46);
       central.push(ch);
-      offset += lh.length + data.length;
+      offset += lh.length + e.raw.length;
     });
     const centralSize = central.reduce(function (n, c) { return n + c.length; }, 0);
     const eocd = new Uint8Array(22);
@@ -49644,10 +49774,31 @@ BF.zip = (function () {
     ev.setUint32(12, centralSize, true); ev.setUint32(16, offset, true);
     return new Blob(body.concat(central, [eocd]), { type: 'application/zip' });
   }
+  /** files: [{ name: string, data: Uint8Array }] → Blob（同步全 store） */
+  function pack(files) {
+    return _build(files, files.map(function (f) {
+      const data = f.data instanceof Uint8Array ? f.data : new Uint8Array(0);
+      return { data: data, raw: data, method: 0, csize: data.length };
+    }));
+  }
+  /** 异步：文本 deflate-raw，已压缩格式与短文件 store；失败退回 store */
+  async function packAsync(files) {
+    const entries = [];
+    for (const f of files) {
+      const data = f.data instanceof Uint8Array ? f.data : new Uint8Array(0);
+      let raw = data, method = 0;
+      if (_isText(f.name, data)) {
+        const z = await _deflate(data);
+        if (z) { raw = z; method = 8; }
+      }
+      entries.push({ data: data, raw: raw, method: method, csize: raw.length });
+    }
+    return _build(files, entries);
+  }
   function save(blob, filename) {
     return BF.download(filename, blob);
   }
-  return { crc32, pack, save };
+  return { crc32, pack, packAsync, save };
 })();
 
 /* ================= 导出全部书籍（TXT 逐个 / ZIP 打包） ================= */
@@ -50017,7 +50168,7 @@ BF.selfPackage = (function () {
           '\n安全说明：本包已剥离全部 API Key，不会外传任何密钥。\n' +
           '导出时间：' + new Date().toLocaleString('zh-CN') + '\n') },
       ];
-      const blob = BF.zip.pack(files);
+      const blob = await BF.zip.packAsync(files);
       /* 保存可能被取消（BF.zip.save → BF.download 返回 false）：
          这时不能说「已导出」，否则界面上报成功、磁盘上没有这个包。 */
       const _saved = await BF.zip.save(blob, '北风离线包_' + new Date().toISOString().slice(0, 10) + '.zip');
@@ -50121,7 +50272,7 @@ BF.enh.exportAllBooks = async function (asZip) {
         BF.noti.info('已取消导出（ZIP）：未生成压缩包，已处理 ' + _built + ' / ' + _n + ' 本');
         return;
       }
-      const blob = BF.zip.pack(files);
+      const blob = await BF.zip.packAsync(files);
       const _saved = await BF.zip.save(blob, '北风书架-' + new Date().toISOString().slice(0, 10) + '.zip');
       if (_saved) BF.noti.success('已打包导出 ' + _n + ' 本书（ZIP）' + (_renamed ? '，同名 ' + _renamed + ' 本已加序号' : ''));
     } else {
@@ -56880,7 +57031,13 @@ BF.epub = {
       (buf[2] === 3 || buf[2] === 5 || buf[2] === 7));
   },
 
-  /* ── zip：从尾部找 EOCD → 遍历中央目录 → 按本地头切数据 ── */
+  /* ── UTF-8 标志优先，无标志按 GBK ── */
+  _zipName: function (bytes, flags) {
+    if (flags & 0x0800) return new TextDecoder('utf-8').decode(bytes);
+    try { return new TextDecoder('gbk').decode(bytes); }
+    catch (e) { return new TextDecoder('utf-8').decode(bytes); }
+  },
+  /* ── zip：EOCD → ZIP64 → 中央目录 → 本地头 ── */
   _unzip: async function (bytes) {
     const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     let eocd = -1;
@@ -56889,21 +57046,45 @@ BF.epub = {
       if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
     }
     if (eocd < 0) throw new Error('不是有效的 zip（找不到目录尾）');
-    const count = dv.getUint16(eocd + 10, true);
+    let count = dv.getUint16(eocd + 10, true);
     let p = dv.getUint32(eocd + 16, true);
-    const td = new TextDecoder('utf-8');
+    /* ZIP64：计数或偏移饱和时读 locator */
+    if (count === 0xFFFF || p === 0xFFFFFFFF) {
+      if (eocd >= 20 && dv.getUint32(eocd - 20, true) === 0x07064b50) {
+        const z64 = Number(dv.getBigUint64(eocd - 12, true));
+        if (z64 >= 0 && z64 + 56 <= bytes.length && dv.getUint32(z64, true) === 0x06064b50) {
+          count = Number(dv.getBigUint64(z64 + 32, true));
+          p = Number(dv.getBigUint64(z64 + 48, true));
+        }
+      }
+    }
+    if (!isFinite(count) || count > 100000 || p < 0 || p >= bytes.length) throw new Error('zip 目录偏移无效');
     const files = {};
     for (let n = 0; n < count; n++) {
       if (p + 46 > bytes.length || dv.getUint32(p, true) !== 0x02014b50) throw new Error('zip 中央目录损坏');
+      const flags = dv.getUint16(p + 8, true);
       const method = dv.getUint16(p + 10, true);
-      const csize = dv.getUint32(p + 20, true);
+      let csize = dv.getUint32(p + 20, true);
       const nameLen = dv.getUint16(p + 28, true);
       const extraLen = dv.getUint16(p + 30, true);
       const cmtLen = dv.getUint16(p + 32, true);
-      const lho = dv.getUint32(p + 42, true);
-      const name = td.decode(bytes.subarray(p + 46, p + 46 + nameLen));
+      let lho = dv.getUint32(p + 42, true);
+      const name = this._zipName(bytes.subarray(p + 46, p + 46 + nameLen), flags);
+      /* ZIP64 extra 0x0001 */
+      let ep = p + 46 + nameLen, eend = ep + extraLen;
+      while (ep + 4 <= eend) {
+        const hid = dv.getUint16(ep, true), hsz = dv.getUint16(ep + 2, true);
+        if (hid === 0x0001) {
+          let q = ep + 4, qend = Math.min(ep + 4 + hsz, eend);
+          if (csize === 0xFFFFFFFF && q + 8 <= qend) { csize = Number(dv.getBigUint64(q, true)); q += 8; }
+          if (lho === 0xFFFFFFFF && q + 8 <= qend) lho = Number(dv.getBigUint64(q, true));
+          break;
+        }
+        ep += 4 + hsz;
+      }
       if (lho + 30 > bytes.length || dv.getUint32(lho, true) !== 0x04034b50) throw new Error('zip 本地头损坏：' + name);
       const start = lho + 30 + dv.getUint16(lho + 26, true) + dv.getUint16(lho + 28, true);
+      if (start + csize > bytes.length) throw new Error('zip 数据越界：' + name);
       const comp = bytes.subarray(start, start + csize);
       if (method === 0) files[name] = comp;
       else if (method === 8) files[name] = await this._inflateRaw(comp);

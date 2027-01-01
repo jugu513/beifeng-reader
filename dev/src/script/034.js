@@ -44,7 +44,7 @@ BF.qj = (function () {
     } catch (e) { return null; }
   }
   function dailyMap() { return (BF.store && BF.store.lsGet) ? (BF.store.lsGet(BF.store.K.DAILY, {}) || {}) : {}; }
-  function todayMin() { return (BF.stats && BF.stats.todayDisplay) ? BF.stats.todayDisplay() : 0; }
+  function todayMin() { return (BF.stats && BF.stats.todayInclFocus) ? BF.stats.todayInclFocus() : 0; }
   function goalMin() { return BF.settings.num('readGoal', 30); }
   function greeting() {
     const h = new Date().getHours();
@@ -137,7 +137,7 @@ BF.qj = (function () {
           '<div class="qj-ring"><svg viewBox="0 0 120 120">' +
             '<circle class="qj-ring__bg" cx="60" cy="60" r="' + R + '"></circle>' +
             '<circle class="qj-ring__fg" cx="60" cy="60" r="' + R + '" stroke-dasharray="' + C.toFixed(1) + '" stroke-dashoffset="' + (C * (1 - p)).toFixed(1) + '"></circle>' +
-          '</svg><div class="qj-ring__num"><b>' + tm + '</b><small>今日 · 分</small></div></div>' +
+          '</svg><div class="qj-ring__num"><b>' + tm + '</b><small>今日 · 分' + (BF.settings && BF.settings.get('goalIncludeFocus') ? '·含专注' : '') + '</small></div></div>' +
           '<div class="qj-ringbox__stats">' +
             '<div class="r"><span>目标</span><b>' + goal + ' 分</b></div>' +
             '<div class="r"><span>连续</span><b>' + streak + ' 天</b></div>' +
@@ -231,7 +231,7 @@ BF.qj = (function () {
 
     return stnHTML('ji') +
       '<div class="qj-nums">' +
-        '<div class="qj-num"><b>' + tm + '<small>分</small></b><span>今日</span></div>' +
+        '<div class="qj-num"><b>' + tm + '<small>分</small></b><span>今日' + (BF.settings && BF.settings.get('goalIncludeFocus') ? '·含专注' : '') + '</span></div>' +
         '<div class="qj-num"><b>' + weekMin + '<small>分</small></b><span>近 7 天</span></div>' +
         '<div class="qj-num"><b>' + totalTxt + '</b><span>累计</span></div>' +
         '<div class="qj-num"><b>' + streak + '<small>天</small></b><span>连续</span></div>' +
@@ -338,7 +338,7 @@ BF.qj = (function () {
   function refreshTrail() {
     try {
       const tm = todayMin(), goal = goalMin();
-      const t = $('qj-trail-today'); if (t) t.textContent = '今日 ' + tm + ' 分';
+      const t = $('qj-trail-today'); if (t) t.textContent = '今日 ' + tm + ' 分' + (BF.settings && BF.settings.get('goalIncludeFocus') ? '·含专注' : '');
       const g = $('qj-trail-goal'); if (g) g.textContent = '目标 ' + goal + ' 分';
       const x = $('qj-trail-x'); if (x) x.style.width = Math.round(Math.min(tm / (goal || 1), 1) * 100) + '%';
       const sk = $('qj-trail-streak'); if (sk) sk.textContent = '连续 ' + ((BF.stats && BF.stats.streak) ? BF.stats.streak() : 0) + ' 天';

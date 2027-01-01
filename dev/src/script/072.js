@@ -21,6 +21,71 @@ BF.reader._paraCutAt = function (txt, maxChars) {
   for (let i = maxChars - 1; i >= back; i--) { if (ends.indexOf(s.charAt(i)) >= 0) return i + 1; }
   return maxChars;
 };
+/* 页数缓存：按书、章、排版签名、视口、分段结构与锚点哈希。
+   只存页骨架 [i,o,c]，文字从 paras 现场还原；失败则重算。 */
+BF.reader._hashStr = function (s) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  return h.toString(16);
+};
+BF.reader._pageCacheKey = function (paras, vh, fs, lh, anchor) {
+  const app = BF.appState || {};
+  const sig = [
+    app.currentBookId || '', app.currentChapterIdx || 0,
+    vh, fs, lh, BF.reader._pageK || 1, BF.reader._chromeMeasured || 140,
+    BF.settings.num('paraSpacing', 1), (BF.settings.get ? BF.settings.get('readerMargin') : '') || '',
+    anchor ? (anchor.vi + ':' + anchor.vo) : ''
+  ].join('|');
+  let h = 0, chars = 0;
+  for (let i = 0; i < paras.length; i++) {
+    const p = String(paras[i] == null ? '' : paras[i]);
+    chars += p.length;
+    for (let j = 0; j < p.length; j++) h = (Math.imul(h ^ p.charCodeAt(j), 31) >>> 0);
+  }
+  return BF.reader._hashStr(sig + '|' + paras.length + '|' + chars + '|' + h.toString(16));
+};
+BF.reader._pageCacheGet = function (key, paras) {
+  try {
+    if (typeof localStorage === 'undefined') return null;
+    const raw = localStorage.getItem('bf_pages_' + key);
+    if (!raw) return null;
+    const skel = JSON.parse(raw);
+    if (!Array.isArray(skel) || !skel.length) return null;
+    return skel.map(function (pg) {
+      return pg.map(function (it, ix) {
+        const i = it[0], o = it[1] || 0, c = it[2] || 0;
+        const full = String(paras[i] == null ? '' : paras[i]);
+        const next = pg[ix + 1];
+        const end = (next && next[0] === i) ? (next[1] || 0) : full.length;
+        return { i: i, o: o, t: full.slice(o, end), c: c };
+      });
+    });
+  } catch (e) { return null; }
+};
+BF.reader._pageCacheSet = function (key, pages) {
+  try {
+    if (typeof localStorage === 'undefined') return;
+    const skel = pages.map(function (pg) {
+      return pg.map(function (it) { return [it.i, it.o || 0, it.c || 0]; });
+    });
+    const raw = JSON.stringify(skel);
+    if (raw.length > 120000) return;
+    const pref = 'bf_pages_';
+    localStorage.setItem(pref + key, raw);
+    /* 最多留 24 章 */
+    const keys = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.indexOf(pref) === 0) keys.push(k);
+    }
+    if (keys.length > 24) {
+      keys.sort(function (a, b) {
+        return (localStorage.getItem(a) || '').length - (localStorage.getItem(b) || '').length;
+      });
+      while (keys.length > 24) localStorage.removeItem(keys.shift());
+    }
+  } catch (e) { /* 配额满则重算 */ }
+};
 /* 分页切段：一处算法，renderPageMode 与 repaginate 共用。
    「每页固定 N 段」完全不计段长，一页实际高落在 2.6~6.6 屏之间，
    「一页」名不副实；字号、行高改了也只有切章才重算。
@@ -31,7 +96,12 @@ BF.reader._paraCutAt = function (txt, maxChars) {
    页里的每一项带三个字段：i=它来自 state.paras 的第几段、o=在这段里的起始字、
    t=这一页要显示的文字。段落空间（划线与搜索坐标用的那套偏移）仍然只认 paras，
    切开只发生在显示层，所以既有标注与搜索位置不会因为翻页规则改动而漂移。 */
-BF.reader._chunkPages = function (paras, vh, fs, lh) {
+BF.reader._chunkPages = function (paras, vh, fs, lh, cacheAnchor) {
+  const _ck = BF.reader._pageCacheKey ? BF.reader._pageCacheKey(paras, vh, fs, lh, cacheAnchor) : null;
+  if (_ck && BF.reader._pageCacheGet) {
+    const _hit = BF.reader._pageCacheGet(_ck, paras);
+    if (_hit) return _hit;
+  }
   const _chrome = BF.reader._chromeMeasured || 140;
   const avail = Math.max(fs * lh, vh - _chrome);
   const ps = BF.settings.num('paraSpacing', 1);
@@ -68,6 +138,7 @@ BF.reader._chunkPages = function (paras, vh, fs, lh) {
     used += h;
   }
   flush();
+  if (_ck && BF.reader._pageCacheSet) BF.reader._pageCacheSet(_ck, pages);
   return pages;
 };
 /* 从锚点起排：把 paras 在 (vi, vo) 处劈开，再走 _chunkPages。
@@ -76,14 +147,14 @@ BF.reader._chunkPages = function (paras, vh, fs, lh) {
    vi/vo 越界或缺失时原样返回，老数据照旧走 _chunkPages。 */
 BF.reader._chunkFromAnchor = function (paras, vh, fs, lh, anchor) {
   if (!anchor || typeof anchor.vi !== 'number' || anchor.vi < 0 || anchor.vi >= paras.length) {
-    return BF.reader._chunkPages(paras, vh, fs, lh);
+    return BF.reader._chunkPages(paras, vh, fs, lh, null);
   }
   const vi = anchor.vi;
   const full = String(paras[vi] == null ? '' : paras[vi]);
   const vo = Math.max(0, Math.min(full.length, Math.floor(Number(anchor.vo) || 0)));
   const tail = paras.slice(vi);
   tail[0] = full.slice(vo);
-  const pages = BF.reader._chunkPages(tail, vh, fs, lh);
+  const pages = BF.reader._chunkPages(tail, vh, fs, lh, anchor);
   if (vo > 0 && pages.length && pages[0].length && pages[0][0].i === 0) {
     pages[0][0].o = vo;
     pages[0][0].c = 1;
@@ -178,12 +249,20 @@ BF.reader.repaginate = function (force) {
   const _anchor = _op.length ? { vi: _op[0].i, vo: _op[0].o || 0 } : null;
   const vh = wrap.clientHeight || 600;
   const fs = Number(BF.prefs.resolve(BF.appState.currentBookId, 'fontSize', BF.settings.get('fontSize'))) || 16;
-  const pages = BF.reader._chunkFromAnchor(paras, vh, fs, BF.settings.num('lineHeight', 1.9), _anchor);
-  if (!pages.length) return false;
-  /* 锚点已是第 0 页首项：重排不回写位置，也不按新页号等比找页 */
-  BF.reader.state.pkPages = pages;
-  BF.reader.state.pkPageIdx = 0;
-  BF.reader.renderPage();
+  BF.reader._repaginating = true;
+  let pages = null;
+  try {
+    pages = BF.reader._chunkFromAnchor(paras, vh, fs, BF.settings.num('lineHeight', 1.9), _anchor);
+    if (!pages.length) return false;
+    /* 锚点已是第 0 页首项，不回写位置 */
+    BF.reader.state.pkPages = pages;
+    BF.reader.state.pkPageIdx = 0;
+    BF.reader.renderPage();
+  } finally {
+    BF.reader._repaginating = false;
+  }
+  /* 停手后写一次锚点进度 */
+  try { BF.reader.saveProgress(); } catch (e) { BF.err.report('reader.repaginate.saveProgress', e); }
   return true;
 };
 /* 模式对账：设置里的 readerMode 与阅读器当前的 state.mode 必须落在同一条线上。
@@ -355,9 +434,11 @@ BF.reader.renderPage = function () {
       }
     }
   } catch (e) { BF.err.report('renderPage.calib', e); }
-  /* 进度显示与滚动模式一致：全书章节进度（若显示「本章内页%」，两套算法互踩） */
-  BF.reader.updateProgress();
-  BF.reader.saveProgress();
+  /* 重排期间静默，停手后由 repaginate 写一次 */
+  if (!BF.reader._repaginating) {
+    BF.reader.updateProgress();
+    BF.reader.saveProgress();
+  }
 };
 /* ---- 分页模式单击翻页 ----
    左 1/3 → 上一页；右 1/3 → 下一页；中间 → 唤出/收起工具栏。

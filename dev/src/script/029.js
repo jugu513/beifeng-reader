@@ -32,11 +32,11 @@ BF.mineTab = (function () {
          连续天数也会算错。同一个数在统计面板和本页各算一份必然打架。 */
       let today = 0, streak = 0, totalTxt = '0 分钟';
       try {
-        today = BF.stats.todayDisplay();
+        today = BF.stats.todayInclFocus();
         streak = BF.stats.streak();
         totalTxt = BF.stats.totalLabel ? BF.stats.totalLabel() : (BF.stats.total() + ' 小时');
       } catch (e) { BF.err && BF.err.report('mineTab.stats', e); }
-      el.textContent = '藏书 ' + books + ' · 便签 ' + notes + ' · 今日 ' + today + ' 分 · 累计 ' + totalTxt + ' · 连续 ' + streak + ' 天';
+      el.textContent = '藏书 ' + books + ' · 便签 ' + notes + ' · 今日 ' + today + ' 分' + (BF.settings && BF.settings.get('goalIncludeFocus') ? '·含专注' : '') + ' · 累计 ' + totalTxt + ' · 连续 ' + streak + ' 天';
     }
     if (verEl) {
       const v = (typeof VERSION !== 'undefined') ? ('V' + VERSION) : 'V0.1.0-Preview';

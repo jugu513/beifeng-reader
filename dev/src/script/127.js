@@ -54,7 +54,7 @@ BF.statsPanel = (function () {
       const _fmtH = function (sec) { return sec >= 3600 ? (Math.round(sec / 360) / 10) + 'h' : Math.round(sec / 60) + 'm'; };
       nums.innerHTML = '<div style="display:flex;gap:20px;flex-wrap:wrap"><div><span class="u-mono-20" >' + totalTxt + '</span> ' + totalUnit + '</div>' +
         '<div><span class="u-mono-20" >' + Math.round(weekSec / 60) + '</span> 分钟近7天</div>' +
-        '<div><span class="u-mono-20" >' + BF.stats.todayDisplay() + '</span> 分钟今天</div></div>' +
+        '<div><span class="u-mono-20" >' + BF.stats.todayInclFocus() + '</span> 分钟今天' + (BF.settings && BF.settings.get('goalIncludeFocus') ? '·含专注' : '') + '</div></div>' +
         '<div class="stat-periods" aria-label="连续阅读与自然周期汇总">' +
         '<span>当前连续 ' + _si.current + ' 天 · 最佳 ' + _si.best + ' 天</span>' +
         '<span>本周（自然周）' + _fmtH(_wk.sec) + ' · ' + _wk.activeDays + '/' + _wk.days + ' 天</span>' +
@@ -63,7 +63,7 @@ BF.statsPanel = (function () {
            不承诺"马上见效"，也不堆鼓励话术。有数据后自动消失。
            判据要含未落盘的 pending：落盘窗口是 5 分钟，刚开始读时 daily 还是空的，
            若只看 totalSec 会在同屏「今天 1 分钟」下错误显示「还没有阅读记录」。 */
-        (totalSec === 0 && Number(BF.stats.todayDisplay()) === 0 ? '<div class="stat-first-hint">还没有阅读记录。打开一本书读上几分钟，这里就会出现你的阅读时长、连续天数和热力图。</div>' : '');
+        (totalSec === 0 && Number(BF.stats.todayInclFocus()) === 0 ? '<div class="stat-first-hint">还没有阅读记录。打开一本书读上几分钟，这里就会出现你的阅读时长、连续天数和热力图。</div>' : '');
     }
     if (days) {
       const now = new Date();
@@ -109,9 +109,7 @@ BF.statsPanel = (function () {
       sf.innerHTML = '<div style="font-size:var(--fs-xs);color:var(--text-dim);display:flex;justify-content:space-between;padding:3px 0">' +
         '<span>今日专注</span><span class="u-mono" >' + fToday + ' 分钟' +
         (fWeek > 0 ? ' · 本周 ' + fWeek + ' 分钟' : '') +
-        /* 目标纳入专注关闭时如实标注口径，避免用户误以为
-           专注分钟在撑当日目标进度。空态（0 分钟）不标，留给空态文案。 */
-        (fToday > 0 && !BF.settings.get('goalIncludeFocus') ? ' · 未计入阅读目标' : '') +
+        (fToday > 0 ? (BF.settings.get('goalIncludeFocus') ? ' · 计入今日' : ' · 不计入目标') : '') +
         (fToday ? '' : '（开始一次番茄钟后统计）') + '</span></div>';
     }
     const bl = document.getElementById('stats-books');

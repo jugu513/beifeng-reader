@@ -115,6 +115,20 @@ BF.reader.dropDupTitlePara = function (paras, title) {
   return paras;
 };
 
+/* 首章版权页剥离：前 10 段命中「版权 / ISBN / 字数 / 开本 / 定价 / 版次…」≥ 2 项，
+   剥到最后一个命中段，至少留一段正文。只动显示层 paras，不动库正文与目录。 */
+BF.reader.stripCopyright = function (paras) {
+  if (!Array.isArray(paras) || paras.length < 3) return paras;
+  const RE = /版权|ISBN|字数|开本|定价|版次|印次|出版发行|书号|印刷|图书在版编目|CIP|著作权人|印张/i;
+  const head = paras.slice(0, 10);
+  let hits = 0, last = -1;
+  for (let i = 0; i < head.length; i++) {
+    if (RE.test(String(head[i] || ''))) { hits++; last = i; }
+  }
+  if (hits < 2 || last < 0 || last >= paras.length - 1) return paras;
+  return paras.slice(last + 1);
+};
+
 /* 章节元信息条（字数 / 约略阅读时长）。纯本地计算，零外部依赖。
    标注数需跨库查询，留待下一微步；此处先给「字数 + 时长」两信号。 */
 BF.reader.chapMeta = function (paras) {
@@ -198,7 +212,16 @@ BF.reader.loadChapter = async function (noFade) {
     BF.reader._settleChapter(idx);
     return;
   }
-  const paras = BF.reader.toParas(text, BF.reader.state.title);
+  let paras = BF.reader.toParas(text, BF.reader.state.title);
+  /* 已有首章标注时不剥，避免 data-vi 漂移 */
+  if (idx === 0 && BF.reader.stripCopyright) {
+    const _annKeys = [BF.store.K.HIGHLIGHTS, BF.store.K.NOTES, BF.store.K.BOOKMARKS].filter(Boolean);
+    const _hasAnn = _annKeys.some(function (k) {
+      const arr = BF.store.lsGet(k, []) || [];
+      return arr.some(function (x) { return x && (x.ch === 0 || x.chapter === 0); });
+    });
+    if (!_hasAnn) paras = BF.reader.stripCopyright(paras);
+  }
   BF.reader.state.paras = paras;
   /* 整章字符数开章算一次存缓存：进度/剩余时间两处若每帧 join('') 会重造数 MB 串 */
   /* 空章/异常分章会得到 paras=[]，reduce 无元素时返回初值 -1，下游 !=null 判空会采信负值。空章应为 0。 */

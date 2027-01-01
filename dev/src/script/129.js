@@ -1743,7 +1743,7 @@ BF.dsl = (function () {
         return '未知动作：' + what + '（可用 now / export）';
       },
       stats: function () {
-        return '今日 ' + BF.stats.todayDisplay() + ' 分钟 · 累计 ' + BF.stats.total() + ' 小时 · 连续 ' + BF.stats.streak() + ' 天';
+        return '今日 ' + BF.stats.todayInclFocus() + ' 分钟' + (BF.settings && BF.settings.get('goalIncludeFocus') ? '·含专注' : '') + ' · 累计 ' + BF.stats.total() + ' 小时 · 连续 ' + BF.stats.streak() + ' 天';
       },
       scene: function () {
         const names = Object.keys(BF.SCENES || {});

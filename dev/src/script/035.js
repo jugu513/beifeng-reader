@@ -162,7 +162,7 @@ BF.app.renderHome = function () {
   if (hs) {
     const daily = BF.store.lsGet(BF.store.K.DAILY, {});
     const todayKey = BF.stats ? BF.stats.todayKey() : '';
-    const todayMin = todayKey ? Math.round((daily[todayKey] || 0) / 60) : 0;
+    const todayMin = BF.stats.todayInclFocus ? BF.stats.todayInclFocus() : (todayKey ? Math.round((daily[todayKey] || 0) / 60) : 0);
     /* 总字数：书籍 size（字节）近似估算汉字数（UTF-8 中文 3 字节/字）
        优化：结果按「书籍数 + 各书 size 之和」做缓存键，命中则跳过 reduce。
        书籍增删改后键必然变化，缓存自动失效，无需手动清理。 */
@@ -180,7 +180,7 @@ BF.app.renderHome = function () {
     const streakN = BF.stats.streak ? BF.stats.streak() : 0;
     hs.innerHTML = '<span><span class="num" id="hs-books">' + books.length + '</span>书籍</span>' +
       '<span><span class="num" id="hs-words">' + BF.util.fmtNum(totalWords) + '</span>总字数</span>' +
-      '<span><span class="num" id="hs-today">' + todayMin + '</span>分钟今天</span>' +
+      '<span><span class="num" id="hs-today">' + todayMin + '</span>分钟今天' + (BF.settings && BF.settings.get('goalIncludeFocus') ? '·含专注' : '') + '</span>' +
       '<span><span class="num" id="hs-streak">' + streakN + '</span>天连续</span>';
     /* 数字变化 pop 动效 */
     if (old) {

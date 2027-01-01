@@ -124,6 +124,17 @@ BF.stats = (function () {
      展示值 = 落盘 + 未落盘；专注是否并入是**目标设置**的选择（goalIncludeFocus），
      不混进通用展示。 */
   function todayDisplay() { return today() + pending(); }
+  /* 今日专注分钟，读 focus_daily（秒）。 */
+  function focusToday() {
+    try {
+      const fd = BF.store.lsGet(BF.store.K.FOCUS_DAILY, {}) || {};
+      return Math.round((fd[todayKey()] || 0) / 60);
+    } catch (e) { return 0; }
+  }
+  /* 今日时长：阅读（落盘 + 未落盘）+ 可选专注。各展示处共用。 */
+  function todayInclFocus() {
+    return todayDisplay() + ((BF.settings && BF.settings.get('goalIncludeFocus')) ? focusToday() : 0);
+  }
   /* 连续打卡：从今天（或昨天，若今天尚未阅读）往前数连续有阅读记录的天数 */
   function streak() {
     const s = BF.store.lsGet(BF.store.K.DAILY, {});
@@ -210,6 +221,6 @@ BF.stats = (function () {
     }
     return { sec: sec, days: days, activeDays: activeDays };
   }
-  return { todayKey, add, addBook, startReaderTimer, stopReaderTimer, _flush, today, todayDisplay, total, totalMinutes, totalLabel, pending, takePendingSec, streak, bestStreak, streakInfo, bookMin, bookList, windowSum, periodSum };
+  return { todayKey, add, addBook, startReaderTimer, stopReaderTimer, _flush, today, todayDisplay, focusToday, todayInclFocus, total, totalMinutes, totalLabel, pending, takePendingSec, streak, bestStreak, streakInfo, bookMin, bookList, windowSum, periodSum };
 })();
 

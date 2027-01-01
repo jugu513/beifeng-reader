@@ -32,7 +32,13 @@ BF.epub = {
       (buf[2] === 3 || buf[2] === 5 || buf[2] === 7));
   },
 
-  /* ── zip：从尾部找 EOCD → 遍历中央目录 → 按本地头切数据 ── */
+  /* ── UTF-8 标志优先，无标志按 GBK ── */
+  _zipName: function (bytes, flags) {
+    if (flags & 0x0800) return new TextDecoder('utf-8').decode(bytes);
+    try { return new TextDecoder('gbk').decode(bytes); }
+    catch (e) { return new TextDecoder('utf-8').decode(bytes); }
+  },
+  /* ── zip：EOCD → ZIP64 → 中央目录 → 本地头 ── */
   _unzip: async function (bytes) {
     const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     let eocd = -1;
@@ -41,21 +47,45 @@ BF.epub = {
       if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
     }
     if (eocd < 0) throw new Error('不是有效的 zip（找不到目录尾）');
-    const count = dv.getUint16(eocd + 10, true);
+    let count = dv.getUint16(eocd + 10, true);
     let p = dv.getUint32(eocd + 16, true);
-    const td = new TextDecoder('utf-8');
+    /* ZIP64：计数或偏移饱和时读 locator */
+    if (count === 0xFFFF || p === 0xFFFFFFFF) {
+      if (eocd >= 20 && dv.getUint32(eocd - 20, true) === 0x07064b50) {
+        const z64 = Number(dv.getBigUint64(eocd - 12, true));
+        if (z64 >= 0 && z64 + 56 <= bytes.length && dv.getUint32(z64, true) === 0x06064b50) {
+          count = Number(dv.getBigUint64(z64 + 32, true));
+          p = Number(dv.getBigUint64(z64 + 48, true));
+        }
+      }
+    }
+    if (!isFinite(count) || count > 100000 || p < 0 || p >= bytes.length) throw new Error('zip 目录偏移无效');
     const files = {};
     for (let n = 0; n < count; n++) {
       if (p + 46 > bytes.length || dv.getUint32(p, true) !== 0x02014b50) throw new Error('zip 中央目录损坏');
+      const flags = dv.getUint16(p + 8, true);
       const method = dv.getUint16(p + 10, true);
-      const csize = dv.getUint32(p + 20, true);
+      let csize = dv.getUint32(p + 20, true);
       const nameLen = dv.getUint16(p + 28, true);
       const extraLen = dv.getUint16(p + 30, true);
       const cmtLen = dv.getUint16(p + 32, true);
-      const lho = dv.getUint32(p + 42, true);
-      const name = td.decode(bytes.subarray(p + 46, p + 46 + nameLen));
+      let lho = dv.getUint32(p + 42, true);
+      const name = this._zipName(bytes.subarray(p + 46, p + 46 + nameLen), flags);
+      /* ZIP64 extra 0x0001 */
+      let ep = p + 46 + nameLen, eend = ep + extraLen;
+      while (ep + 4 <= eend) {
+        const hid = dv.getUint16(ep, true), hsz = dv.getUint16(ep + 2, true);
+        if (hid === 0x0001) {
+          let q = ep + 4, qend = Math.min(ep + 4 + hsz, eend);
+          if (csize === 0xFFFFFFFF && q + 8 <= qend) { csize = Number(dv.getBigUint64(q, true)); q += 8; }
+          if (lho === 0xFFFFFFFF && q + 8 <= qend) lho = Number(dv.getBigUint64(q, true));
+          break;
+        }
+        ep += 4 + hsz;
+      }
       if (lho + 30 > bytes.length || dv.getUint32(lho, true) !== 0x04034b50) throw new Error('zip 本地头损坏：' + name);
       const start = lho + 30 + dv.getUint16(lho + 26, true) + dv.getUint16(lho + 28, true);
+      if (start + csize > bytes.length) throw new Error('zip 数据越界：' + name);
       const comp = bytes.subarray(start, start + csize);
       if (method === 0) files[name] = comp;
       else if (method === 8) files[name] = await this._inflateRaw(comp);

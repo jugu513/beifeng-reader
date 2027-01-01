@@ -10,16 +10,9 @@ BF.goal = (function () {
      专注时长并入，目标达成判定随之含专注。
      键经 K 表真源（BF.store.K.FOCUS_DAILY），
      不散写字面键名。 */
-  function _focusTodayMin() {
-    if (!BF.settings.get('goalIncludeFocus')) return 0;
-    try {
-      const fd = BF.store.lsGet(BF.store.K.FOCUS_DAILY, {}) || {};
-      const k = BF.stats.todayKey();
-      return Math.round((fd[k] || 0) / 60);
-    } catch (e) { return 0; }
-  }
-  /* 含尚未落盘的累计分钟，避免目标达成后要等 5 分钟 flush 才感知 */
-  function todayMin() { return BF.stats.todayDisplay() + _focusTodayMin(); }
+  function _focusTodayMin() { return BF.stats.focusToday(); }
+  /* 与底栏、统计栏、报告同口径 */
+  function todayMin() { return BF.stats.todayInclFocus(); }
   /* 目标为 0 = 不设目标。数值读法走 num() 时 0 会如实落进来
      （`parseInt(...)||30` 那种读法会把 0 当没设），这里必须跟着分叉：
      除 0 会得到 Infinity% 、check 也会立刻判「已达成」。 */
@@ -44,7 +37,7 @@ BF.goal = (function () {
   function render() {
     const el = document.getElementById('goal-display');
     if (!el) return;
-    el.innerHTML = '<div style="font-size:var(--fs-sm)">今日 ' + todayMin() + ' 分钟' +
+    el.innerHTML = '<div style="font-size:var(--fs-sm)">今日 ' + todayMin() + ' 分钟' + (BF.settings && BF.settings.get('goalIncludeFocus') ? '·含专注' : '') +
       (noGoal() ? '（未设目标）' : ' / 目标 ' + get() + ' 分钟') + '</div>' +
       '<div style="height:6px;background:var(--bg-input);border-radius:3px;margin-top:6px;overflow:hidden"><div style="height:100%;width:' + pct() + '%;background:var(--accent);border-radius:3px"></div></div>';
   }

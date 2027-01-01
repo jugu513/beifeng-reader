@@ -115,6 +115,8 @@ BF.reader.showReviewCard = function () {
   BF.sheet.open('book-review-card');
 };
 BF.reader.saveProgress = async function (force) {
+  /* 重排期间不写进度：中间帧的几何量还没落定，写进去会把锚点带偏 */
+  if (BF.reader._repaginating) return;
   const b = BF.reader.state.book;
   if (!b) return;
   /* 阅读进度走轻量键 bf_reading_state（书级），不再每 20s 全量重写 books_meta。

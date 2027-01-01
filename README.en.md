@@ -84,9 +84,9 @@ The lightweight zip has `一键启动北风.bat` and `诊断北风.bat` next to 
 
 ```bash
 md5sum 北风V0.1.0-Preview.html
-# expected: ccd04c0b14e2e536451ee723f30fbc4d
+# expected: 1eb2d67b7745194b1ac5cb1e29903905
 wc -lc 北风V0.1.0-Preview.html
-# expected: 60704 lines / 3721429 bytes
+# expected: 60885 lines / 3729947 bytes
 ```
 
 The repository-root `北风V0.1.0-Preview.html` and `index.html` are byte-identical.
