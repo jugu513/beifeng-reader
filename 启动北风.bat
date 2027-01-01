@@ -695,10 +695,21 @@ def resolve_data_dir():
     return os.path.join(APP_DIR, 'data'), 'default'
 
 DATA_DIR, DATA_SOURCE = resolve_data_dir()
+DATA_ERROR = ''
+def _write_data_marker():
+    marker = os.path.join(DATA_DIR, '.bf-data')
+    with open(marker, 'w', encoding='utf-8') as f:
+        json.dump({'app': 'beifeng', 'kind': 'data', 'version': '0.1.0-Preview'}, f, ensure_ascii=False, indent=2)
+    probe = os.path.join(DATA_DIR, '.probe-' + str(os.getpid()))
+    with open(probe, 'w', encoding='utf-8') as f:
+        f.write('ok')
+    os.unlink(probe)
+
 try:
     os.makedirs(DATA_DIR, exist_ok=True)
-except Exception:
-    pass
+    _write_data_marker()
+except Exception as e:
+    DATA_ERROR = str(e)
 
 def list_keys():
     out = []
@@ -1245,6 +1256,9 @@ class H(BaseHTTPRequestHandler):
     def do_DELETE(self): self._safe('DELETE')
 
 if __name__ == '__main__':
+    if DATA_ERROR:
+        print('[X] 数据目录不可写：%s。把整个文件夹移到 D 盘后重试。' % DATA_ERROR)
+        sys.exit(3)
     # daemon_threads：退出时不等挂起的请求线程，避免 Ctrl+C / quit 卡住
     ThreadingHTTPServer.daemon_threads = True
     try:
@@ -1393,7 +1407,12 @@ function resolveDataDir() {
 }
 const resolved = resolveDataDir();
 const DATA_DIR = resolved.dir;
-try { fs.mkdirSync(DATA_DIR, { recursive: true }); } catch (e) {}
+try {
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+  fs.writeFileSync(path.join(DATA_DIR, '.bf-data'), JSON.stringify({ app: 'beifeng', kind: 'data', version: '0.1.0-Preview' }, null, 2) + '\n');
+  const _p = path.join(DATA_DIR, '.probe-' + process.pid);
+  fs.writeFileSync(_p, 'ok'); fs.unlinkSync(_p);
+} catch (e) { console.error('[X] 数据目录不可写：' + e.message + '。把整个文件夹移到 D 盘后重试。'); process.exit(3); }
 function listKeys() {
   const out = [];
   try { for (const f of fs.readdirSync(DATA_DIR)) { if (f.endsWith('.json') && KEY_RE.test(f.slice(0, -5))) out.push(f.slice(0, -5)); } } catch (e) {}
@@ -1593,7 +1612,12 @@ function Resolve-DataDir {
 }
 $dd = Resolve-DataDir
 $DATA_DIR = $dd[0]; $DATA_SOURCE = $dd[1]
-try { [IO.Directory]::CreateDirectory($DATA_DIR) | Out-Null } catch {}
+try {
+  [IO.Directory]::CreateDirectory($DATA_DIR) | Out-Null
+  [IO.File]::WriteAllText((Join-Path $DATA_DIR '.bf-data'), '{"app":"beifeng","kind":"data","version":"0.1.0-Preview"}' + [Environment]::NewLine)
+  $probe = Join-Path $DATA_DIR ('.probe-' + $PID)
+  [IO.File]::WriteAllText($probe, 'ok'); [IO.File]::Delete($probe)
+} catch { Write-Host ('[X] 数据目录不可写：' + $_.Exception.Message + '。把整个文件夹移到 D 盘后重试。'); exit 3 }
 function Get-Keys {
   $out = @()
   try { foreach ($f in [IO.Directory]::GetFiles($DATA_DIR, '*.json')) {

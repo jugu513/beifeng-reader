@@ -86,10 +86,13 @@ fn resolve_data_dir(exe_dir: &Path, app_dir: &Path) -> PathBuf {
 }
 
 fn check_data_dir(data_dir: &Path) -> Result<(), String> {
-    let app_data = data_dir.join("app-data");
-    fs::create_dir_all(&app_data).map_err(|e| format!("无法创建数据目录：{}", e))?;
-    let probe = app_data.join("write-probe");
-    fs::write(&probe, b"ok").map_err(|e| format!("数据目录不可写：{}\n请把北风文件夹放到可写位置（不要放在 Program Files 或只读介质）。", e))?;
+    fs::create_dir_all(data_dir).map_err(|e| format!("无法创建数据目录：{}", e))?;
+    let marker = data_dir.join(".bf-data");
+    fs::write(&marker, "{\"app\":\"beifeng\",\"kind\":\"data\",\"version\":\"0.1.0-Preview\"}\n")
+        .map_err(|e| format!("数据目录不可写：{}\n把整个文件夹移到 D 盘后重试。", e))?;
+    let probe = data_dir.join(".write-probe");
+    fs::write(&probe, b"ok")
+        .map_err(|e| format!("数据目录不可写：{}\n把整个文件夹移到 D 盘后重试。", e))?;
     let _ = fs::remove_file(&probe);
     Ok(())
 }

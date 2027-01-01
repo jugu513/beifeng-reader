@@ -496,10 +496,21 @@ def resolve_data_dir():
     return os.path.join(APP_DIR, 'data'), 'default'
 
 DATA_DIR, DATA_SOURCE = resolve_data_dir()
+DATA_ERROR = ''
+def _write_data_marker():
+    marker = os.path.join(DATA_DIR, '.bf-data')
+    with open(marker, 'w', encoding='utf-8') as f:
+        json.dump({'app': 'beifeng', 'kind': 'data', 'version': '0.1.0-Preview'}, f, ensure_ascii=False, indent=2)
+    probe = os.path.join(DATA_DIR, '.probe-' + str(os.getpid()))
+    with open(probe, 'w', encoding='utf-8') as f:
+        f.write('ok')
+    os.unlink(probe)
+
 try:
     os.makedirs(DATA_DIR, exist_ok=True)
-except Exception:
-    pass
+    _write_data_marker()
+except Exception as e:
+    DATA_ERROR = str(e)
 
 def list_keys():
     out = []
@@ -1046,6 +1057,9 @@ class H(BaseHTTPRequestHandler):
     def do_DELETE(self): self._safe('DELETE')
 
 if __name__ == '__main__':
+    if DATA_ERROR:
+        print('[X] 数据目录不可写：%s。把整个文件夹移到 D 盘后重试。' % DATA_ERROR)
+        sys.exit(3)
     # daemon_threads：退出时不等挂起的请求线程，避免 Ctrl+C / quit 卡住
     ThreadingHTTPServer.daemon_threads = True
     try:
