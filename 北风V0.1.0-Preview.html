@@ -41998,7 +41998,7 @@ BF.tools = (function () {
        引擎 / 专注联动），密钥边界声明固定在
        面板顶部，随两栏重绘常驻。程序内置的是免费档
        官方 AI（讯飞 lite），自填密钥才谈得上「交出密钥」。 */
-    const notice = '<div style="font-size:var(--fs-2xs);color:var(--warning-ink);line-height:1.6;margin:0 0 8px">程序内置「北风内置」免费档；自行填写的密钥只存本机设置，导出设置或备份即等于交出密钥。</div>';
+    const notice = '<div style="font-size:var(--fs-2xs);color:var(--warning-ink);line-height:1.6;margin:0 0 8px">程序内置「北风内置」免费档；自行填写的密钥只存本机设置，导出和备份默认不带，勾上「包含 AI 密钥与 PIN」才会带出。</div>';
     if (S.sec === 'noise') {
       body.innerHTML = notice + viewNoise();
     } else {
@@ -42119,7 +42119,7 @@ BF.workbench = (function () {
        走文档级委托，innerHTML 重绘后依然可点（就地绑监听会随重绘丢失）；
        声明常驻底栏。 */
     f.innerHTML = acts + '<span class="topbar-spacer"></span>' +
-      '<span style="font-size:var(--fs-2xs);color:var(--warning-ink)">内置 API 密钥仅限本个人版本使用；导出/分享/上传即泄露</span>' +
+      '<span style="font-size:var(--fs-2xs);color:var(--warning-ink)">内置 API 密钥仅限本个人版本使用；它写在程序里，谁都能取出来</span>' +
       '<button class="btn btn-sm" data-wb-close data-panel-close>关闭</button>';
   }
 
@@ -53931,9 +53931,9 @@ BF.help = (function () {
       '<p>阅读数据全部保存在本机；以下功能会联网并送出对应内容：AI（书名 + 取材段）、在线朗读（待读文本）、URL 导入、在线白噪音。其余功能不联网。</p>' +
       /* 免费模型说明：程序已配备「北风内置」免费档（讯飞 lite），开箱即用、无需注册或填写；
          要用别家或付费模型，需在「设置 → AI 服务」自行填写密钥，
-         自填密钥只存本机，导出/分享/上传设置或备份即等于交出密钥。
+         自填密钥只存本机，导出和备份默认剥离，勾上「包含 AI 密钥与 PIN」才会带出。
          手册是用户首次接触 AI 功能的入口，说明必须在此可见。 */
-      '<p class="u-warning-ink" >内置免费模型，无需密钥。要用其它服务商或付费模型，需在「设置 → AI 服务」填写密钥；自填密钥只存本机，导出设置或备份会包含密钥。</p>' +
+      '<p class="u-warning-ink" >内置免费模型，无需密钥。要用其它服务商或付费模型，需在「设置 → AI 服务」填写密钥；自填密钥只存本机，导出和备份默认剥离，勾上「包含 AI 密钥与 PIN」才会带出。</p>' +
       '<h4 id="help-sec-core" class="help-sec">核心功能</h4><ul>' +
       '<li><b>导入</b>：TXT 文件 / 剪贴板 / URL；支持自动分章与正则自定义分章。</li>' +
       '<li><b>阅读</b>：滚动 / 分页双模式；字号、行距、配色、朗读在阅读器「更多 → 快捷设置」（遥控器）里调最顺手，改了与设置面板同源同步；色温、阅读滤镜在设置→阅读调；场景预设用设置顶部的下拉套用。</li>' +

@@ -3145,7 +3145,7 @@ BF.tools = (function () {
        引擎 / 专注联动），密钥边界声明固定在
        面板顶部，随两栏重绘常驻。程序内置的是免费档
        官方 AI（讯飞 lite），自填密钥才谈得上「交出密钥」。 */
-    const notice = '<div style="font-size:var(--fs-2xs);color:var(--warning-ink);line-height:1.6;margin:0 0 8px">程序内置「北风内置」免费档；自行填写的密钥只存本机设置，导出设置或备份即等于交出密钥。</div>';
+    const notice = '<div style="font-size:var(--fs-2xs);color:var(--warning-ink);line-height:1.6;margin:0 0 8px">程序内置「北风内置」免费档；自行填写的密钥只存本机设置，导出和备份默认不带，勾上「包含 AI 密钥与 PIN」才会带出。</div>';
     if (S.sec === 'noise') {
       body.innerHTML = notice + viewNoise();
     } else {
@@ -3266,7 +3266,7 @@ BF.workbench = (function () {
        走文档级委托，innerHTML 重绘后依然可点（就地绑监听会随重绘丢失）；
        声明常驻底栏。 */
     f.innerHTML = acts + '<span class="topbar-spacer"></span>' +
-      '<span style="font-size:var(--fs-2xs);color:var(--warning-ink)">内置 API 密钥仅限本个人版本使用；导出/分享/上传即泄露</span>' +
+      '<span style="font-size:var(--fs-2xs);color:var(--warning-ink)">内置 API 密钥仅限本个人版本使用；它写在程序里，谁都能取出来</span>' +
       '<button class="btn btn-sm" data-wb-close data-panel-close>关闭</button>';
   }
 
