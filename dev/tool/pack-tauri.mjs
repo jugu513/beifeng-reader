@@ -25,7 +25,7 @@ const SHELL = path.join(TAURI, 'target', 'x86_64-pc-windows-gnu', 'release', 'be
 const WEBVIEW2 = path.join(TAURI, 'WebView2Loader.dll');
 const RUNTIME = path.join(PUB, '运行时', 'python');
 const STAGE = path.join(OUT_DIR, '.tauri-stage', '北风');
-const MD5 = '6d34e6ca92efb5b372a5f195f6e21dea';      /* 成品指纹，与 pack.mjs / README 同步 */
+const MD5 = '64c14293bfc2262e1bce5c3f4c7e7906';      /* 成品指纹，与 pack.mjs / README 同步 */
 
 const md5 = (p) => crypto.createHash('md5').update(fs.readFileSync(p)).digest('hex');
 const fail = (msg) => { console.error('✗ ' + msg); process.exit(1); };

@@ -86,9 +86,9 @@ Windows 桌面版解压后：
 
 ```bash
 md5sum 北风V0.1.0-Preview.html
-# 期望：6d34e6ca92efb5b372a5f195f6e21dea
+# 期望：64c14293bfc2262e1bce5c3f4c7e7906
 wc -lc 北风V0.1.0-Preview.html
-# 期望：60413 行 / 3704085 字节
+# 期望：60424 行 / 3704893 字节
 ```
 
 仓库根的 `北风V0.1.0-Preview.html` 和 `index.html` 字节一致。

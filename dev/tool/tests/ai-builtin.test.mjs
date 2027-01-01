@@ -32,8 +32,9 @@ ok('已移除 GitHub Models', !/GitHub Models/.test(src));
 const builtinLine = src.split('\n').find((l) => /BF\.ai\._BUILTIN\s*=/.test(l)) || '';
 ok('变换定义在场', /_BUILTIN\s*=\s*\(function/.test(builtinLine));
 /* 源码不得出现旧明文的任一切片（每段 ≤5 字符：形状扫描阈值是连续 6 位，这里用更严的整段禁出现）。
-   图标以 data:image/png;base64 内嵌，随机 base64 撞上 2 字符切片（如 Jh）属误报，扫描前先挖掉这类数据 URI。 */
-const OLD_SLICES = ['hSQ', 'Jh', 'LOUer', 'bTiBA', 'ZVKQz', 'NRfl', 'hwvrC', 'gpxpp', 'oheFz'];
+   图标以 data:image/png;base64 内嵌，随机 base64 撞上 2 字符切片（如 Jh）属误报，扫描前先挖掉这类数据 URI。
+   切片 'Jh' 另与官方音色 ID zh-TW-YunJheNeural 相撞，改用旧明文里同样连续的 'JhL'。 */
+const OLD_SLICES = ['hSQ', 'JhL', 'LOUer', 'bTiBA', 'ZVKQz', 'NRfl', 'hwvrC', 'gpxpp', 'oheFz'];
 const scanSrc = src.replace(/data:image\/[a-z+]+;base64,[A-Za-z0-9+/=]+/g, 'data:image/…');
 ok('源码无旧明文切片片段', OLD_SLICES.every((p) => !scanSrc.includes(p)), OLD_SLICES.filter((p) => scanSrc.includes(p)).join(',') || '无');
 ok('变换数据为数字数组（无明文串字面量）', /\[\s*\d+(?:\s*,\s*\d+)+\s*\]/.test(builtinLine));

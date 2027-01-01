@@ -45,10 +45,11 @@ BF.tts.edge = (function () {
     })();
     return _uaP;
   }
-  /* 音色表 = Edge 免费通道服务端实际开放的全部 zh-CN 音色（voices/list 实测，
-     2026-11-10）：共 8 个。Azure 文档里的多情感/风格音色（晓辰/晓涵/晓梦/晓睿/
-     晓双/云枫/云浩/云登）不在免费通道内，选中即 1007 Unsupported voice 并断开，
-     照文档抄表会踩坑；服务端扩音色时改这张表即可。 */
+  /* 音色表 = Edge 免费通道服务端实际开放的音色（voices/list 实测，2027-01-01）：
+     18 个 = zh-CN 8 个 + zh-TW 3 个 + zh-HK 3 个 + en-US 4 个，逐个合成出过音频。
+     Azure 文档里的多情感/风格音色（晓辰/晓涵/晓梦/晓睿/晓双/云枫/云浩/云登）不在
+     免费通道内，选中即 1007 Unsupported voice 并断开，照文档抄表会踩坑；
+     服务端扩音色时改这张表即可。 */
   const VOICES = [
     { id: 'zh-CN-XiaoxiaoNeural', display: '晓晓（女·温柔）' },
     { id: 'zh-CN-XiaoyiNeural', display: '晓伊（女·活泼）' },
@@ -58,6 +59,16 @@ BF.tts.edge = (function () {
     { id: 'zh-CN-YunxiaNeural', display: '云夏（男·少年）' },
     { id: 'zh-CN-liaoning-XiaobeiNeural', display: '晓北（女·东北）' },
     { id: 'zh-CN-shaanxi-XiaoniNeural', display: '晓妮（女·陕西）' },
+    { id: 'zh-TW-HsiaoChenNeural', display: '晓臻（女·台湾）' },
+    { id: 'zh-TW-HsiaoYuNeural', display: '晓雨（女·台湾）' },
+    { id: 'zh-TW-YunJheNeural', display: '云哲（男·台湾）' },
+    { id: 'zh-HK-HiuMaanNeural', display: '晓曼（女·粤语）' },
+    { id: 'zh-HK-HiuGaaiNeural', display: '晓佳（女·粤语）' },
+    { id: 'zh-HK-WanLungNeural', display: '云龙（男·粤语）' },
+    { id: 'en-US-EmmaMultilingualNeural', display: 'Emma（女·多语种）' },
+    { id: 'en-US-AndrewMultilingualNeural', display: 'Andrew（男·多语种）' },
+    { id: 'en-US-AriaNeural', display: 'Aria（女·美式英语）' },
+    { id: 'en-US-GuyNeural', display: 'Guy（男·美式英语）' },
   ];
   const VOICE_IDS = VOICES.map(function (v) { return v.id; });
   function canUse() {
