@@ -70,6 +70,52 @@ BF.reader._chunkPages = function (paras, vh, fs, lh) {
   flush();
   return pages;
 };
+/* 从锚点起排：把 paras 在 (vi, vo) 处劈开，再走 _chunkPages。
+   页内首项 o 补回 vo、标 c=1（续段不缩进），于是第 0 页首就是锚点那一行；
+   字号/窗口变化后重排仍落回同一字，不靠页码或比例换算。
+   vi/vo 越界或缺失时原样返回，老数据照旧走 _chunkPages。 */
+BF.reader._chunkFromAnchor = function (paras, vh, fs, lh, anchor) {
+  if (!anchor || typeof anchor.vi !== 'number' || anchor.vi < 0 || anchor.vi >= paras.length) {
+    return BF.reader._chunkPages(paras, vh, fs, lh);
+  }
+  const vi = anchor.vi;
+  const full = String(paras[vi] == null ? '' : paras[vi]);
+  const vo = Math.max(0, Math.min(full.length, Math.floor(Number(anchor.vo) || 0)));
+  const tail = paras.slice(vi);
+  tail[0] = full.slice(vo);
+  const pages = BF.reader._chunkPages(tail, vh, fs, lh);
+  if (vo > 0 && pages.length && pages[0].length && pages[0][0].i === 0) {
+    pages[0][0].o = vo;
+    pages[0][0].c = 1;
+  }
+  return pages;
+};
+/* 当前位置锚点：分页取页首项 (i,o)，滚动取视口顶部可见段的 (vi,vo)。
+   几何量在 saveProgress 的 await 之前取，隐藏态返回 null 由调用方沿用旧值。 */
+BF.reader._currentAnchor = function () {
+  const ch = BF.appState.currentChapterIdx;
+  if (BF.reader.pageModeActive && BF.reader.pageModeActive()) {
+    const pages = BF.reader.state.pkPages || [];
+    const it = (pages[BF.reader.state.pkPageIdx || 0] || [])[0];
+    return it ? { ch: ch, vi: it.i, vo: it.o || 0 } : null;
+  }
+  const wrap = document.getElementById('reader-wrap');
+  if (!wrap || wrap.offsetParent === null) return null;
+  const top = wrap.getBoundingClientRect().top;
+  const ps = document.querySelectorAll('#reader-main p[data-vi]');
+  for (let i = 0; i < ps.length; i++) {
+    const p = ps[i];
+    const r = p.getBoundingClientRect();
+    if (r.bottom <= top + 2) continue;
+    const vi = Number(p.getAttribute('data-vi'));
+    const base = Number(p.getAttribute('data-vo')) || 0;
+    const txt = p.textContent || '';
+    const cut = r.height > 0 ? Math.max(0, Math.min(1, (top - r.top) / r.height)) : 0;
+    const vo = base + Math.round(cut * txt.length);
+    return isFinite(vi) ? { ch: ch, vi: vi, vo: vo } : null;
+  }
+  return null;
+};
 BF.reader._pageMetrics = function (fs) {
   /* 每行字数按「段落盒子真实宽 ÷ 字号」算。
      以前用 reader-wrap 的客户宽扣 padding 反推，可阅读区还有一层页宽约束
@@ -129,20 +175,14 @@ BF.reader.repaginate = function (force) {
   /* 锚 = 当前页第一段是「全书第几段」（state.paras 的下标）。
      长段被切开后页内条目数不再等于段数，所以只能按条目带的源下标取锚。 */
   const _op = old[Math.min(BF.reader.state.pkPageIdx || 0, Math.max(0, old.length - 1))] || [];
-  const anchor = _op.length ? _op[0].i : 0;
+  const _anchor = _op.length ? { vi: _op[0].i, vo: _op[0].o || 0 } : null;
   const vh = wrap.clientHeight || 600;
   const fs = Number(BF.prefs.resolve(BF.appState.currentBookId, 'fontSize', BF.settings.get('fontSize'))) || 16;
-  const pages = BF.reader._chunkPages(paras, vh, fs, BF.settings.num('lineHeight', 1.9));
+  const pages = BF.reader._chunkFromAnchor(paras, vh, fs, BF.settings.num('lineHeight', 1.9), _anchor);
   if (!pages.length) return false;
-  let target = 0, found = -1;
-  for (let i = 0; i < pages.length && found < 0; i++) {
-    const it = pages[i] || [];
-    for (let j = 0; j < it.length; j++) { if (it[j].i === anchor) { found = i; break; } }
-  }
-  if (found >= 0) target = found;
-  else for (let i = 0; i < pages.length; i++) { const it = pages[i] || []; if (it.length && it[0].i <= anchor) target = i; }
+  /* 锚点已是第 0 页首项：重排不回写位置，也不按新页号等比找页 */
   BF.reader.state.pkPages = pages;
-  BF.reader.state.pkPageIdx = target;
+  BF.reader.state.pkPageIdx = 0;
   BF.reader.renderPage();
   return true;
 };
@@ -183,12 +223,17 @@ BF.reader.renderPageMode = function () {
   /* 阶段4：分页模式字号随书 */
   const fs = Number(BF.prefs.resolve(BF.appState.currentBookId, 'fontSize', BF.settings.get('fontSize'))) || 16;
   const lh = BF.settings.num('lineHeight', 1.9);
-  const pages = BF.reader._chunkPages(paras, vh, fs, lh);
+  /* 续读锚点优先：段+字符坐标，换字号/窗口后落到同一字。
+     没有 anchor 或越界才退回 PROGRESS_ 页码 / 滚动比例，老数据照旧。 */
+  const _rs = (BF.store.lsGet(BF.store.K.READING_STATE, {}) || {})[BF.appState.currentBookId] || {};
+  const _anchor = (_rs.anchor && _rs.anchor.ch === BF.appState.currentChapterIdx) ? _rs.anchor : null;
+  const pages = _anchor ? BF.reader._chunkFromAnchor(paras, vh, fs, lh, _anchor)
+    : BF.reader._chunkPages(paras, vh, fs, lh);
   BF.reader._lastPageSig = BF.reader._pageSig();
   BF.reader.state.pkPages = pages;
   const savedPage = BF.store.lsGet(BF.store.K.PROGRESS_ + BF.appState.currentBookId + '_' + BF.appState.currentChapterIdx, 0);
-  let pageIdx = (typeof savedPage === 'number' && savedPage >= 0 && savedPage < pages.length) ? savedPage : 0;
-  if (_fromScroll) {
+  let pageIdx = _anchor ? 0 : ((typeof savedPage === 'number' && savedPage >= 0 && savedPage < pages.length) ? savedPage : 0);
+  if (!_anchor && _fromScroll) {
     pageIdx = Math.min(pages.length - 1, Math.max(0, Math.floor(_scrollRatio * pages.length)));
   }
   BF.reader.state.pkPageIdx = pageIdx;

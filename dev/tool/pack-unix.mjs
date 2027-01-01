@@ -29,7 +29,7 @@ const FILES = [
   '北风.ico',        /* 图标：可自行拖到 Dock / 桌面 */
 ];
 /* 官方指纹：与 README、校验文件.bat、pack.mjs 保持一致；改成品必须同步。 */
-const EXPECT_MD5 = '08a2efc1c62418951d1b3a2d1a566c83';
+const EXPECT_MD5 = 'ccd04c0b14e2e536451ee723f30fbc4d';
 
 const md5 = (p) => crypto.createHash('md5').update(fs.readFileSync(p)).digest('hex');
 

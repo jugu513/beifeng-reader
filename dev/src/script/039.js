@@ -320,7 +320,7 @@ BF.library.shelfVisible = function () {
   let books = BF.library.mergeReadingState(BF.store.lsGetArray(BF.store.K.BOOKS_META, []));
   /* mergeReadingState 可能残留 null/非对象条目（corrupt 自愈边界），
      排序与取属性前先净化，避免空数组 / undefined 崩溃 */
-  books = (books || []).filter(function (b) { return b && typeof b === 'object' && b.id; });
+  books = (books || []).filter(function (b) { return b && typeof b === 'object' && b.id && !b.mergedInto; });
   if (BF.library.__tagFilter) books = books.filter(b => b && b.tags && b.tags.includes(BF.library.__tagFilter));
   /* 分组筛选读的是归属表（bookId → [groupId]），不读 BOOKS_META —— 视图层归属不该混进元数据 */
   if (BF.library.__groupFilter) {

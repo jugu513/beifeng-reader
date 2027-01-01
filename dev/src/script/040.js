@@ -486,6 +486,13 @@ BF.app.renderBookshelf = function (opts) {
         chips +
         '<div class="info"><div class="title" title="' + BF.dom.esc(t) + '">' + BF.dom.esc(t) + '</div>' +
         '<div class="meta">' + meta + '</div>' +
+        (Array.isArray(b.variants) && b.variants.length > 1
+          ? '<div class="variant-pills">' + b.variants.map(function (v) {
+              return '<button type="button" class="variant-pill' + (v.bookId === b.id ? ' on' : '') + '"' +
+                ' data-switch-variant="' + BF.dom.escAttr(v.bookId) + '" title="切换格式：' + BF.dom.escAttr(v.format) + '">' +
+                BF.dom.esc(String(v.format || '').toUpperCase()) + '</button>';
+            }).join('') + '</div>'
+          : '') +
         '<div class="bar"><div class="bar-fill" style="width:' + progress + '%"></div></div></div>' +
         '</div>';
     };

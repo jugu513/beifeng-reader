@@ -9501,6 +9501,9 @@ body[data-ui="gazette"] #settings[data-tts-engine="mimo"] [data-tts-group="edge"
 body[data-ui="gazette"] #settings-body.set-searching .tts-cgroup__body, body[data-ui="gazette"] #settings-body.set-searching .tts-cgroup[data-tts-group] { display:block !important; }@media print {
 body[data-ui="gazette"] #settings-body .tts-cgroup__body, body[data-ui="gazette"] #settings-body .settings-section .tts-cgroup[data-tts-group] { display:block !important; }}
 body[data-ui="gazette"] [hidden] { display: none !important; }
+.variant-pills{display:flex;gap:4px;flex-wrap:wrap;padding:4px 10px 0}
+.variant-pill{font-size:10px;line-height:1.4;padding:1px 6px;border-radius:4px;border:1px solid var(--border);background:transparent;color:var(--text-weak);cursor:pointer}
+.variant-pill.on{border-color:var(--accent);color:var(--accent)}
 </style>
   <!-- 任务38-A：左侧分区导航 + 内容两栏。导航是 #settings-body 的**兄弟**而非后代 ——
        #settings-body 必须继续是自己滚动的那一个容器（IntersectionObserver 的 root: b
@@ -16614,7 +16617,7 @@ BF.library.shelfVisible = function () {
   let books = BF.library.mergeReadingState(BF.store.lsGetArray(BF.store.K.BOOKS_META, []));
   /* mergeReadingState 可能残留 null/非对象条目（corrupt 自愈边界），
      排序与取属性前先净化，避免空数组 / undefined 崩溃 */
-  books = (books || []).filter(function (b) { return b && typeof b === 'object' && b.id; });
+  books = (books || []).filter(function (b) { return b && typeof b === 'object' && b.id && !b.mergedInto; });
   if (BF.library.__tagFilter) books = books.filter(b => b && b.tags && b.tags.includes(BF.library.__tagFilter));
   /* 分组筛选读的是归属表（bookId → [groupId]），不读 BOOKS_META —— 视图层归属不该混进元数据 */
   if (BF.library.__groupFilter) {
@@ -17124,6 +17127,13 @@ BF.app.renderBookshelf = function (opts) {
         chips +
         '<div class="info"><div class="title" title="' + BF.dom.esc(t) + '">' + BF.dom.esc(t) + '</div>' +
         '<div class="meta">' + meta + '</div>' +
+        (Array.isArray(b.variants) && b.variants.length > 1
+          ? '<div class="variant-pills">' + b.variants.map(function (v) {
+              return '<button type="button" class="variant-pill' + (v.bookId === b.id ? ' on' : '') + '"' +
+                ' data-switch-variant="' + BF.dom.escAttr(v.bookId) + '" title="切换格式：' + BF.dom.escAttr(v.format) + '">' +
+                BF.dom.esc(String(v.format || '').toUpperCase()) + '</button>';
+            }).join('') + '</div>'
+          : '') +
         '<div class="bar"><div class="bar-fill" style="width:' + progress + '%"></div></div></div>' +
         '</div>';
     };
@@ -17595,7 +17605,7 @@ BF.trash = (function () {
     });
     if (inHouse === false) { BF.noti.error('回收站写入失败，本次一本书都没动'); return 0; }
     const off = await BF.store.mutate(BF.store.K.BOOKS_META, function (arr) {
-      return (arr || []).filter(function (b) { return b && uniq.indexOf(String(b.id)) < 0; });
+      return BF.library.detachVariants(arr, uniq);
     });
     if (off === false) BF.log.warn('回收站：已入站但书架记录未摘除（写入失败），刷新后会同时出现在两处');
     if (uniq.indexOf(String(BF.store.lsGet(BF.store.K.LAST_BOOK, ''))) >= 0) BF.store.lsSet(BF.store.K.LAST_BOOK, null);
@@ -19410,7 +19420,7 @@ BF.library.importFiles = async function (files, batchOpts) {
     if (_dup) {
       const _goOn = await BF.library._askDup(_nm, _dup);
       if (!_goOn) { BF.noti.info('已取消导入《' + _nm + '》'); BF.library._setImporting(false); BF.library._importCtrl = null; return; }
-      _policy = 'import';
+      _policy = (_goOn === 'merge') ? 'merge' : 'import';
     }
   }
   let ok = 0, fail = 0, dup = 0; const fails = [];
@@ -19568,16 +19578,70 @@ BF.library.importSizeLimit = function (name) {
    确认框在 #modal-bg 里，必须在 openImport 之前调用，否则会被 #import-bg 进度层压住。 */
 BF.library._askDup = function (name, dupBook) {
   return new Promise(function (res) {
-    BF.ask.confirm({
-      title: '已存在同名书籍',
-      body: '<div style="line-height:1.9;font-size:var(--fs-sm);color:var(--text-dim)">' +
-        '书架已有《' + BF.dom.esc(name) + '》<br/>' +
-        '导入时间：' + BF.dom.esc(dupBook.importedAt ? new Date(dupBook.importedAt).toLocaleString('zh-CN') : '未知时间') + ' · 章节数：' + (dupBook.totalChapters || 0) + '<br/><br/>' +
-        '若这是修订版 / 精校版，可以选择「仍要导入」，将作为一本新书加入书架（不覆盖旧书）。</div>',
-      confirmText: '仍要导入',
-      cancelText: '取消',
-      danger: 1, force: true, op: 'book.importDup', facts: {},
-    }).then(function (ok) { res(!!ok); }).catch(function () { res(false); });
+    BF.modal.custom('已存在同名书籍',
+      '<div style="line-height:1.9;font-size:var(--fs-sm);color:var(--text-dim)">' +
+      '书架已有《' + BF.dom.esc(name) + '》<br/>' +
+      '导入时间：' + BF.dom.esc(dupBook.importedAt ? new Date(dupBook.importedAt).toLocaleString('zh-CN') : '未知时间') + ' · 章节数：' + (dupBook.totalChapters || 0) + '<br/><br/>' +
+      '若这是同一本书的另一格式，可「作为另一格式并入」，书架只留一张卡，格式之间可切换；修订版 / 精校版选「仍要导入」单列一本。</div>' +
+      '<div class="u-row-end-8">' +
+      '<button class="btn btn-sm" data-dup-cancel>取消</button>' +
+      '<button class="btn btn-sm" data-dup-merge>作为另一格式并入</button>' +
+      '<button class="btn btn-sm primary" data-dup-import>仍要导入</button></div>',
+      function (box, dismiss) {
+        const done = function (v) { dismiss(); res(v); };
+        box.querySelector('[data-dup-cancel]').onclick = function () { done(false); };
+        box.querySelector('[data-dup-merge]').onclick = function () { done('merge'); };
+        box.querySelector('[data-dup-import]').onclick = function () { done('import'); };
+      });
+  });
+};
+/* 同书多格式：主书挂 variants，从属书记 mergedInto（书架隐藏，正文与章节照常保留）。
+   质量分 EPUB 100 / MOBI 90 / TXT 80 / PDF 70，高者默认；不写 variants 的老书按单格式处理。 */
+BF.library.FORMAT_QUALITY = { epub: 100, mobi: 90, azw3: 90, txt: 80, pdf: 70, docx: 75, html: 72, fb2: 78, md: 76 };
+BF.library.formatOf = function (b) {
+  const s = String((b && (b.sourceFormat || b.format || b.filename)) || '');
+  const m = s.match(/\.([a-z0-9]+)$/i);
+  return (m ? m[1].toLowerCase() : String((b && b.category) || 'txt').toLowerCase());
+};
+/* 删除书时维护 variants：主书被删则提升第一个从属书，从属书被删则从主书 variants 摘除。 */
+BF.library.detachVariants = function (arr, ids) {
+  let a = (arr || []).filter(function (x) { return x && typeof x === 'object' && x.id; });
+  const gone = new Set((ids || []).map(String));
+  for (const id of gone) {
+    const main = a.find(function (x) { return String(x.id) === id; });
+    if (!main || !Array.isArray(main.variants)) continue;
+    const next = main.variants.map(function (v) {
+      return (v && String(v.bookId) !== id) ? a.find(function (x) { return String(x.id) === String(v.bookId); }) : null;
+    }).find(Boolean);
+    if (!next) continue;
+    delete next.mergedInto;
+    next.variants = main.variants.filter(function (v) { return v && String(v.bookId) !== id; });
+    a.forEach(function (x) { if (x.mergedInto && String(x.mergedInto) === id) x.mergedInto = next.id; });
+  }
+  a = a.filter(function (x) { return !gone.has(String(x.id)); });
+  a.forEach(function (x) {
+    if (Array.isArray(x.variants)) x.variants = x.variants.filter(function (v) { return v && !gone.has(String(v.bookId)); });
+    if (x.mergedInto && !a.some(function (y) { return String(y.id) === String(x.mergedInto); })) delete x.mergedInto;
+  });
+  return a;
+};
+BF.library.attachVariant = function (main, sub, fmt) {
+  if (!main || !sub || main.id === sub.id) return Promise.resolve(false);
+  const f0 = BF.library.formatOf(main), f1 = String(fmt || 'txt').toLowerCase();
+  const q = BF.library.FORMAT_QUALITY[f1] || 60;
+  return BF.store.mutate(BF.store.K.BOOKS_META, function (arr) {
+    const a = arr || [];
+    const m = a.find(function (x) { return x && x.id === main.id; });
+    const s = a.find(function (x) { return x && x.id === sub.id; });
+    if (!m || !s) return false;
+    const v = Array.isArray(m.variants) ? m.variants.slice()
+      : [{ format: f0, size: m.size || 0, quality: BF.library.FORMAT_QUALITY[f0] || 60, bookId: m.id }];
+    if (!v.some(function (x) { return x && x.bookId === sub.id; })) {
+      v.push({ format: f1, size: sub.size || 0, quality: q, bookId: sub.id });
+    }
+    m.variants = v;
+    s.mergedInto = main.id;
+    return a;
   });
 };
 BF.library.importFile = async function (file, opts) {
@@ -19622,6 +19686,7 @@ BF.library.importFile = async function (file, opts) {
        importFiles 已对单文件场景在 openImport 之前确认过；这里覆盖直接调用 importFile 的情况。 */
     const _goOn = await BF.library._askDup(name, dupBook);
     if (!_goOn) { BF.noti.info('已取消导入《' + name + '》'); return { status: 'dup' }; }
+    if (_goOn === 'merge') opts.dupPolicy = 'merge';
   }
   /* 重复书确认后检查中止 */
   if (_aborted()) return { status: 'aborted' };
@@ -19797,6 +19862,12 @@ BF.library.importFile = async function (file, opts) {
         if (ok) { BF.library._refreshShelves(true, 'render.afterEnrich'); }
       }).catch(function (e) { BF.err.report('import.enrich', e); });
     });
+  }
+  /* 作为另一格式并入：正文照常入库，chapter 与标注仍按各自 bookId 独立；
+     只在 books_meta 上建立 variants / mergedInto 关联，书架只出一张卡。 */
+  if (dupBook && opts.dupPolicy === 'merge') {
+    const ext = String(rawName).split('.').pop().toLowerCase();
+    try { await BF.library.attachVariant(dupBook, book, ext); } catch (e) { BF.err.report('import.attachVariant', e); }
   }
   return { status: 'ok', book: book };
 };
@@ -21564,7 +21635,7 @@ BF.reader.state = {
 };
 
 /* ================= R2. 打开书籍 ================= */
-BF.reader.openBook = async function (id) {
+BF.reader.openBook = async function (id, opts) {
   /* 记下打开前的显示状态（书 + 章），供下方防闪清除判定——
      换书/换章时阅读器 DOM 里留着的是旧内容，见下方防闪说明。 */
   const _prevBook = BF.appState.currentBookId;
@@ -21683,14 +21754,39 @@ BF.reader.openBook = async function (id) {
      失败不阻断开书：catch 里留 warn 并置空表，渲染退回纯章号定位。 */
   BF.library.getSidIndex(id).then(function (m) { BF.reader.state.sidIndex = m || {}; })
     .catch(function (e) { BF.reader.state.sidIndex = {}; BF.log && BF.log.warn('章节 sid 索引预取失败，划线将按原章号定位：' + (e && e.message)); });
-  await BF.reader.loadChapter(true);
+  try {
+    await BF.reader.loadChapter(true);
+  } catch (e) {
+    /* 主格式正文读失败自动换下一个可用格式，通知里说清换了什么 */
+    const _v = (b.variants || []).find(function (x) { return x && x.bookId && x.bookId !== id; });
+    if (_v && !(opts && opts.__variantFallback)) {
+      BF.noti.info('《' + (b.title || '') + '》' + String(BF.library.formatOf(b)).toUpperCase() + ' 打不开，已改用 ' + String(_v.format || '').toUpperCase());
+      return BF.reader.openBook(_v.bookId, Object.assign({}, opts, { __variantFallback: true }));
+    }
+    throw e;
+  }
   /* 这里只认「期间有没有新的开卷」：章渲染的 gen 在上面已经被 loadChapter
      自己推进过，拿它当开卷令牌会把每一次正常开卷都判成过期。 */
   if (_myOpen !== BF.reader.state.openSeq) return;
   if (!BF.reader.pageModeActive()) {
     const sv = BF.store.lsGet(BF.store.K.SCROLL_ + id, 0);
     const wrap = document.getElementById('reader-wrap');
-    if (wrap) wrap.scrollTop = (typeof sv === 'number' && sv >= 0 && sv < 1e7) ? sv : 0;
+    if (wrap) {
+      /* 滚动模式也认段+字符锚点：像素 scrollTop 字号一变就漂，
+         拿不到锚点段落（虚拟化窗口外、老数据）才退回旧像素值。 */
+      const a = _st.anchor;
+      let placed = false;
+      if (a && a.ch === BF.appState.currentChapterIdx && typeof a.vi === 'number') {
+        const el = document.querySelector('#reader-main p[data-vi="' + a.vi + '"]');
+        if (el) {
+          const h = el.offsetHeight || 0;
+          const cut = h > 0 && el.textContent ? Math.min(1, Math.max(0, (a.vo || 0) / el.textContent.length)) : 0;
+          wrap.scrollTop = Math.max(0, el.getBoundingClientRect().top - wrap.getBoundingClientRect().top + wrap.scrollTop + Math.round(h * cut));
+          placed = true;
+        }
+      }
+      if (!placed) wrap.scrollTop = (typeof sv === 'number' && sv >= 0 && sv < 1e7) ? sv : 0;
+    }
   }
   /* F-08b：存取消句柄——切章时撤掉尚未触发的续读提示，
      否则开卷 400ms 内用户就切章，旧提示会在切章后才冒出来。 */
@@ -21961,7 +22057,7 @@ BF.reader.loadChapter = async function (noFade) {
     /* 快路径 */
     const _meta = BF.reader.chapMeta(paras);
     rm.innerHTML = '<h2>' + BF.dom.esc(BF.reader.state.title) + '</h2>' + _meta +
-      paras.map(p => '<p>' + BF.dom.esc(p) + '</p>').join('') + ec;
+      paras.map((p, i) => '<p data-vi="' + i + '">' + BF.dom.esc(p) + '</p>').join('') + ec;
     BF.reader.applyHighlights();
   } else if (paras.length <= 2000) {
     /* 分片渲染：300 段/批 rAF */
@@ -22838,6 +22934,8 @@ BF.reader.saveProgress = async function (force) {
      隐藏态（offsetParent === null）取 null，沿用 _currentFrac 同一判据。 */
   const _wrapNow = document.getElementById('reader-wrap');
   const _scrollNow = (_wrapNow && _wrapNow.offsetParent !== null) ? _wrapNow.scrollTop : null;
+  /* 续读锚点：段+段内字符，和老字段并存，老数据照退 chapterFrac */
+  const _anchorNow = BF.reader._currentAnchor ? BF.reader._currentAnchor() : null;
   let _payload = null;
   try {
     const _ok = await BF.store.mutate(BF.store.K.READING_STATE, function (rs) {
@@ -22846,7 +22944,11 @@ BF.reader.saveProgress = async function (force) {
       /* 换章了但没取到滚动：旧分数属于上一章，不能搬过来 */
       const _frac = (_fracNow !== null) ? _fracNow
         : ((_prev.currentChapter === _curCh && typeof _prev.chapterFrac === 'number') ? _prev.chapterFrac : 0);
-      rs[b.id] = { currentChapter: _curCh, lastRead: Date.now(), chapterFrac: _frac };
+      const _anchor = (_anchorNow !== null) ? _anchorNow
+        : ((_prev.currentChapter === _curCh && _prev.anchor) ? _prev.anchor : null);
+      const _rec = { currentChapter: _curCh, lastRead: Date.now(), chapterFrac: _frac };
+      if (_anchor) _rec.anchor = _anchor;
+      rs[b.id] = _rec;
       _payload = rs;
       return rs;
     });
@@ -24064,6 +24166,52 @@ BF.reader._chunkPages = function (paras, vh, fs, lh) {
   flush();
   return pages;
 };
+/* 从锚点起排：把 paras 在 (vi, vo) 处劈开，再走 _chunkPages。
+   页内首项 o 补回 vo、标 c=1（续段不缩进），于是第 0 页首就是锚点那一行；
+   字号/窗口变化后重排仍落回同一字，不靠页码或比例换算。
+   vi/vo 越界或缺失时原样返回，老数据照旧走 _chunkPages。 */
+BF.reader._chunkFromAnchor = function (paras, vh, fs, lh, anchor) {
+  if (!anchor || typeof anchor.vi !== 'number' || anchor.vi < 0 || anchor.vi >= paras.length) {
+    return BF.reader._chunkPages(paras, vh, fs, lh);
+  }
+  const vi = anchor.vi;
+  const full = String(paras[vi] == null ? '' : paras[vi]);
+  const vo = Math.max(0, Math.min(full.length, Math.floor(Number(anchor.vo) || 0)));
+  const tail = paras.slice(vi);
+  tail[0] = full.slice(vo);
+  const pages = BF.reader._chunkPages(tail, vh, fs, lh);
+  if (vo > 0 && pages.length && pages[0].length && pages[0][0].i === 0) {
+    pages[0][0].o = vo;
+    pages[0][0].c = 1;
+  }
+  return pages;
+};
+/* 当前位置锚点：分页取页首项 (i,o)，滚动取视口顶部可见段的 (vi,vo)。
+   几何量在 saveProgress 的 await 之前取，隐藏态返回 null 由调用方沿用旧值。 */
+BF.reader._currentAnchor = function () {
+  const ch = BF.appState.currentChapterIdx;
+  if (BF.reader.pageModeActive && BF.reader.pageModeActive()) {
+    const pages = BF.reader.state.pkPages || [];
+    const it = (pages[BF.reader.state.pkPageIdx || 0] || [])[0];
+    return it ? { ch: ch, vi: it.i, vo: it.o || 0 } : null;
+  }
+  const wrap = document.getElementById('reader-wrap');
+  if (!wrap || wrap.offsetParent === null) return null;
+  const top = wrap.getBoundingClientRect().top;
+  const ps = document.querySelectorAll('#reader-main p[data-vi]');
+  for (let i = 0; i < ps.length; i++) {
+    const p = ps[i];
+    const r = p.getBoundingClientRect();
+    if (r.bottom <= top + 2) continue;
+    const vi = Number(p.getAttribute('data-vi'));
+    const base = Number(p.getAttribute('data-vo')) || 0;
+    const txt = p.textContent || '';
+    const cut = r.height > 0 ? Math.max(0, Math.min(1, (top - r.top) / r.height)) : 0;
+    const vo = base + Math.round(cut * txt.length);
+    return isFinite(vi) ? { ch: ch, vi: vi, vo: vo } : null;
+  }
+  return null;
+};
 BF.reader._pageMetrics = function (fs) {
   /* 每行字数按「段落盒子真实宽 ÷ 字号」算。
      以前用 reader-wrap 的客户宽扣 padding 反推，可阅读区还有一层页宽约束
@@ -24123,20 +24271,14 @@ BF.reader.repaginate = function (force) {
   /* 锚 = 当前页第一段是「全书第几段」（state.paras 的下标）。
      长段被切开后页内条目数不再等于段数，所以只能按条目带的源下标取锚。 */
   const _op = old[Math.min(BF.reader.state.pkPageIdx || 0, Math.max(0, old.length - 1))] || [];
-  const anchor = _op.length ? _op[0].i : 0;
+  const _anchor = _op.length ? { vi: _op[0].i, vo: _op[0].o || 0 } : null;
   const vh = wrap.clientHeight || 600;
   const fs = Number(BF.prefs.resolve(BF.appState.currentBookId, 'fontSize', BF.settings.get('fontSize'))) || 16;
-  const pages = BF.reader._chunkPages(paras, vh, fs, BF.settings.num('lineHeight', 1.9));
+  const pages = BF.reader._chunkFromAnchor(paras, vh, fs, BF.settings.num('lineHeight', 1.9), _anchor);
   if (!pages.length) return false;
-  let target = 0, found = -1;
-  for (let i = 0; i < pages.length && found < 0; i++) {
-    const it = pages[i] || [];
-    for (let j = 0; j < it.length; j++) { if (it[j].i === anchor) { found = i; break; } }
-  }
-  if (found >= 0) target = found;
-  else for (let i = 0; i < pages.length; i++) { const it = pages[i] || []; if (it.length && it[0].i <= anchor) target = i; }
+  /* 锚点已是第 0 页首项：重排不回写位置，也不按新页号等比找页 */
   BF.reader.state.pkPages = pages;
-  BF.reader.state.pkPageIdx = target;
+  BF.reader.state.pkPageIdx = 0;
   BF.reader.renderPage();
   return true;
 };
@@ -24177,12 +24319,17 @@ BF.reader.renderPageMode = function () {
   /* 阶段4：分页模式字号随书 */
   const fs = Number(BF.prefs.resolve(BF.appState.currentBookId, 'fontSize', BF.settings.get('fontSize'))) || 16;
   const lh = BF.settings.num('lineHeight', 1.9);
-  const pages = BF.reader._chunkPages(paras, vh, fs, lh);
+  /* 续读锚点优先：段+字符坐标，换字号/窗口后落到同一字。
+     没有 anchor 或越界才退回 PROGRESS_ 页码 / 滚动比例，老数据照旧。 */
+  const _rs = (BF.store.lsGet(BF.store.K.READING_STATE, {}) || {})[BF.appState.currentBookId] || {};
+  const _anchor = (_rs.anchor && _rs.anchor.ch === BF.appState.currentChapterIdx) ? _rs.anchor : null;
+  const pages = _anchor ? BF.reader._chunkFromAnchor(paras, vh, fs, lh, _anchor)
+    : BF.reader._chunkPages(paras, vh, fs, lh);
   BF.reader._lastPageSig = BF.reader._pageSig();
   BF.reader.state.pkPages = pages;
   const savedPage = BF.store.lsGet(BF.store.K.PROGRESS_ + BF.appState.currentBookId + '_' + BF.appState.currentChapterIdx, 0);
-  let pageIdx = (typeof savedPage === 'number' && savedPage >= 0 && savedPage < pages.length) ? savedPage : 0;
-  if (_fromScroll) {
+  let pageIdx = _anchor ? 0 : ((typeof savedPage === 'number' && savedPage >= 0 && savedPage < pages.length) ? savedPage : 0);
+  if (!_anchor && _fromScroll) {
     pageIdx = Math.min(pages.length - 1, Math.max(0, Math.floor(_scrollRatio * pages.length)));
   }
   BF.reader.state.pkPageIdx = pageIdx;
@@ -47598,10 +47745,110 @@ BF.bk = (function () {
         /* 否则保留 bk（内含内联 data 的极端兼容场景），继续走内联恢复 */
       }
     }
-    BF.ask.confirm({ title: '恢复备份', body: '确定恢复这份备份？当前数据将被覆盖。', confirmText: '恢复', danger: 2, op: 'backup.restore' })
+    BF.ask.confirm({ title: '替换全部数据', body: '用这份备份替换当前全部数据？当前数据会被覆盖；想保留本机内容请选「合并」。', confirmText: '替换全部', danger: 2, op: 'backup.restore' })
       .then(async function (ok) {
         if (ok) { const r = await _apply(bk); if (r !== false) BF.noti.success('已恢复备份'); }
       });
+  }
+  /* 合并恢复的数据规则：只并 UGC 白名单，设置与安全键一律跟机器走。
+     同 id 的书保留本机、笔记/书签/生词取新、日账取大、进度取 lastRead 新者；
+     同一备份导两次结果不变（幂等）。 */
+  const MERGE_ARR_LOCAL = [BF.store.K.BOOKS_META, BF.store.K.TRASH];
+  const MERGE_ARR_NEW = [BF.store.K.BOOKMARKS, BF.store.K.HIGHLIGHTS, BF.store.K.NOTES, BF.store.K.VOCAB];
+  const MERGE_ARR_UNION = [BF.store.K.AI_SESSIONS, BF.store.K.AI_ASK_SESSIONS];
+  const MERGE_MAX = [BF.store.K.DAILY, BF.store.K.FOCUS_DAILY, BF.store.K.BOOK_TIME];
+  function mergeData(cur, inc) {
+    const out = Object.assign({}, cur || {});
+    const ts = (x) => Number(x && (x.updatedAt || x.createdAt || x.at || x.time)) || 0;
+    const byId = (a, b, mode) => {
+      if (!Array.isArray(a)) a = [];
+      if (!Array.isArray(b)) b = [];
+      const map = new Map();
+      for (const x of a) if (x && x.id != null) map.set(x.id, x);
+      for (const x of b) {
+        if (!x || x.id == null) continue;
+        const old = map.get(x.id);
+        if (!old) map.set(x.id, x);
+        else if (mode === 'new' && ts(x) > ts(old)) map.set(x.id, x);
+      }
+      return [...map.values()];
+    };
+    for (const k of MERGE_ARR_LOCAL) if (Array.isArray(inc[k])) out[k] = byId(out[k], inc[k], 'local');
+    for (const k of MERGE_ARR_NEW) if (Array.isArray(inc[k])) out[k] = byId(out[k], inc[k], 'new');
+    for (const k of MERGE_ARR_UNION) if (Array.isArray(inc[k])) out[k] = byId(out[k], inc[k], 'local');
+    for (const k of MERGE_MAX) {
+      if (!inc[k] || typeof inc[k] !== 'object') continue;
+      const dst = (out[k] && typeof out[k] === 'object') ? Object.assign({}, out[k]) : {};
+      for (const d in inc[k]) dst[d] = Math.max(Number(dst[d]) || 0, Number(inc[k][d]) || 0);
+      out[k] = dst;
+    }
+    const rs = inc[BF.store.K.READING_STATE];
+    if (rs && typeof rs === 'object') {
+      const dst = (out[BF.store.K.READING_STATE] && typeof out[BF.store.K.READING_STATE] === 'object')
+        ? Object.assign({}, out[BF.store.K.READING_STATE]) : {};
+      for (const id in rs) {
+        const a = dst[id], b = rs[id];
+        if (!a || (Number(b && b.lastRead) || 0) > (Number(a.lastRead) || 0)) dst[id] = b;
+      }
+      out[BF.store.K.READING_STATE] = dst;
+    }
+    return out;
+  }
+  async function mergeApply(bk) {
+    if (typeof bk === 'string') { try { bk = JSON.parse(bk); } catch (e) { BF.noti.error('备份不是可解析的 JSON，已取消合并'); return false; } }
+    if (!bk || typeof bk !== 'object' || !bk.data || typeof bk.data !== 'object') {
+      BF.noti.error('备份形状不对，已取消合并'); return false;
+    }
+    if (bk.version != null && bk.version > 2) { BF.noti.error('备份版本过新，已取消合并'); return false; }
+    if (!bk.checksum || _ckSum(bk.data) !== bk.checksum) { BF.noti.error('备份校验和不匹配，已取消合并'); return false; }
+    if (bk.sha256 && _hasCrypto()) {
+      const h = await _sha256(bk.data);
+      if (h && h !== bk.sha256) { BF.noti.error('备份 SHA-256 不匹配，已取消合并'); return false; }
+    }
+    /* 导入前留底：合并只增不删，但留一份可回退的快照仍是底线 */
+    try { await autoNow('合并前'); } catch (e) { BF.err.report('bk.merge.preBackup', e); }
+    const cur = {};
+    for (const k of BF.store.lsKeys()) cur[k] = BF.store.lsGet(k, null);
+    const merged = mergeData(cur, bk.data);
+    /* 逐键写合并后的白名单键，不动设置/密钥/安全键 */
+    const keys = MERGE_ARR_LOCAL.concat(MERGE_ARR_NEW, MERGE_ARR_UNION, MERGE_MAX, [BF.store.K.READING_STATE]);
+    let failed = [];
+    for (const k of keys) {
+      if (merged[k] === undefined) continue;
+      if (!BF.store.lsSet(k, merged[k], { force: true })) failed.push(k);
+    }
+    if (failed.length) { BF.noti.error('合并不完整：写入失败 ' + failed.slice(0, 3).join('、')); return false; }
+    /* IDB 章节正文只补本机没有的书，不覆盖 */
+    if (bk.idb && bk.idb.chapters && bk.idb.chapters.length) {
+      try {
+        /* 按 bk 索引逐书查有无正文，不搬整张 chapters 表 */
+        const ids = new Set();
+        const books = Array.isArray(merged[BF.store.K.BOOKS_META]) ? merged[BF.store.K.BOOKS_META] : [];
+        for (const b of books) {
+          const ks = await BF.store.idbIndexKeys(BF.store.K.CHAPTERS, 'bk', IDBKeyRange.only(String(b.id))) || [];
+          if (ks.length) ids.add(String(b.id));
+        }
+        const add = bk.idb.chapters.filter((x) => x && !ids.has(String(x.bookId)));
+        if (add.length) await BF.store.idbPutAll(BF.store.K.CHAPTERS, add);
+      } catch (e) { BF.err.report('bk.merge.idb', e); }
+    }
+    BF.settings.load(); BF.theme.apply(); BF.app.renderHome(); BF.app.renderBookshelf();
+    BF.noti.success('已合并备份：本机数据保留，缺失内容与新笔记已补入');
+    return true;
+  }
+  async function mergeAt(i) {
+    const list = BF.store.lsGet(AUTO_KEY, []);
+    let bk = list[i];
+    if (!bk) { BF.noti.warn('备份不存在'); return; }
+    if (bk.file) {
+      try {
+        const _txt = await BF.snap.read('auto', 'full', bk.file);
+        if (_txt == null) throw new Error('snap.read null');
+        bk = JSON.parse(_txt);
+      } catch (e) { BF.noti.error('备份文件读取失败'); return; }
+    }
+    BF.ask.confirm({ title: '合并备份', body: '把这份备份并进当前数据？本机已有的书与笔记保留，只补缺失的和更新的，设置与密钥不变。', confirmText: '合并进来', danger: 1, op: 'backup.merge' })
+      .then(function (ok) { if (ok) mergeApply(bk); });
   }
   function delAt(i) {
     const list = BF.store.lsGet(AUTO_KEY, []);
@@ -47931,6 +48178,19 @@ BF.bk = (function () {
     /* _snapshot 已默认剥离密钥；withSecrets=true 时保留（迁移场景）。 */
     const bk = await _snapshot({ withSecrets: !!withSecrets, label: label });
     bk.type = 'export';
+    /* 备份包自带说明与清单，收包的人不用问发件人怎么恢复 */
+    bk.manifest = {
+      formatVersion: 2,
+      appVersion: 'V0.1.0-Preview',
+      createdAt: bk.at,
+      counts: { books: (bk.data && Array.isArray(bk.data[BF.store.K.BOOKS_META]) ? bk.data[BF.store.K.BOOKS_META].length : 0) },
+      includeBooks: !!(bk.idb && bk.idb.chapters && bk.idb.chapters.length),
+      withSecrets: !!withSecrets,
+    };
+    bk.readme = '北风备份说明\n' +
+      '一、包里有什么：书架、进度、划线、笔记、生词与日账；默认不含 AI 密钥与 PIN，章节正文随包时一并带上。\n' +
+      '二、怎么恢复：设置 → 数据 → 导入备份。想保留本机内容选「合并」，要整份替换选「替换全部」。\n' +
+      '三、恢复不了：先确认文件完整、口令正确；校验和不匹配说明文件损坏或改过，当前数据不会被写入。';
     if (label != null) {
       const _lb = String(label).replace(/[<>\r\n]/g, '').trim().slice(0, 24);
       if (_lb) bk.label = _lb;
@@ -48111,7 +48371,7 @@ BF.bk = (function () {
      applySilent   —— 静默恢复（跳过交互确认，保留校验和/形状/回滚/渲染）。 */
   const snapshotObject = function (withSecrets) { return _snapshot({ withSecrets: withSecrets !== false }); };
   const applySilent = function (bk) { return _apply(bk, { silent: true }); };
-  return { autoNow, list, listAsync, restoreAt, delAt, exportFull, exportWithAsk, importFile, resetAll, startAuto, _apply, _ckSum, _sha256, snapshotObject, applySilent, PRIV_KEYS, hasCrypto: _hasCrypto, isSecureCtx: isSecureCtx, cryptoDiagnosis: cryptoDiagnosis };
+  return { autoNow, list, listAsync, restoreAt, mergeAt, mergeApply, mergeData, delAt, exportFull, exportWithAsk, importFile, resetAll, startAuto, _apply, _ckSum, _sha256, snapshotObject, applySilent, PRIV_KEYS, hasCrypto: _hasCrypto, isSecureCtx: isSecureCtx, cryptoDiagnosis: cryptoDiagnosis };
 })();
 
 /* ================= D2. 数据自愈 ================= */
@@ -50695,7 +50955,8 @@ BF.base = (function () {
         return '<div class="base-bk">' + dot('ok') +
           '<span class="base-bk__t">' + esc(t) + (b.label ? ' <b class="bk-tag">' + esc(b.label) + '</b>' : '') +
           '<small>' + esc(b.type === 'export' ? '手动导出' : '自动') + bkBooks + ' · ' + size + (_isFile ? ' · 含章节正文(OPFS)' : (chN ? ' · 含 ' + chN + ' 章正文' : (b.idb === null ? ' · 正文没读到（别用它恢复全书）' : ' · 无章节正文'))) + (b.sha256 ? ' · SHA ' + esc(String(b.sha256).slice(0, 8)) : '') + '</small></span>' +
-          '<button class="btn btn-xs" data-base-restore="' + i + '">恢复</button>' +
+          '<button class="btn btn-xs" data-base-merge="' + i + '">合并</button>' +
+          '<button class="btn btn-xs" data-base-restore="' + i + '">替换全部</button>' +
           '<button class="btn btn-xs danger" data-base-delbk="' + i + '">删除</button></div>';
       }).join('') + '</div>';
       h += '<div class="pane-hint">最新一份在最上。恢复会<b>覆盖当前全部数据</b>，点「恢复」后仍需二次确认。' +
@@ -51124,6 +51385,11 @@ BF.base = (function () {
     if (!t.closest) return;
     const tab = t.closest('[data-base-tab]');
     if (tab) { BF.base.state.tab = tab.dataset.baseTab; BF.base.render(); return; }
+    if (t.closest('[data-base-merge]')) {
+      BF.bk.mergeAt(parseInt(t.closest('[data-base-merge]').dataset.baseMerge, 10));
+      setTimeout(function () { BF.base.render(); }, 300);
+      return;
+    }
     if (t.closest('[data-base-restore]')) {
       BF.bk.restoreAt(parseInt(t.closest('[data-base-restore]').dataset.baseRestore, 10));
       /* restoreAt 内部走 BF.ask 异步回调，恢复完成后自动 onChanged 触发重画；
@@ -53372,6 +53638,20 @@ BF.hotkeys = (function () {
   });
   d.onClick('[data-clipboard-import]', function () { BF.library.importClipboard(); });
   d.onClick('[data-url-import]', function () { BF.library.promptImportURL(); });
+  d.onClick('[data-switch-variant]', function (e) {
+    const id = e.target.closest('[data-switch-variant]').dataset.switchVariant;
+    if (id) BF.app.switchVariant(id);
+  });
+  BF.app.switchVariant = function (id) {
+    const books = BF.store.lsGetArray(BF.store.K.BOOKS_META, []) || [];
+    const b = books.find(function (x) { return x && x.id === id; });
+    if (!b) { BF.noti.warn('该格式已不存在'); return; }
+    if (!BF.appState.__variantWarned) {
+      BF.appState.__variantWarned = true;
+      BF.noti.info('换格式后旧标注按章对齐，可能错位');
+    }
+    BF.app.openBook(id);
+  };
   d.onClick('[data-open-book]', function (e) { BF.app.openBook(e.target.closest('[data-open-book]').dataset.openBook); });
   d.onClick('[data-toggle-select]', function (e) { BF.app.toggleSelect(e.target.closest('[data-toggle-select]').dataset.toggleSelect); });
   d.onClick('[data-book-menu]', function (e) {

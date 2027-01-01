@@ -153,7 +153,7 @@ BF.library.importFiles = async function (files, batchOpts) {
     if (_dup) {
       const _goOn = await BF.library._askDup(_nm, _dup);
       if (!_goOn) { BF.noti.info('已取消导入《' + _nm + '》'); BF.library._setImporting(false); BF.library._importCtrl = null; return; }
-      _policy = 'import';
+      _policy = (_goOn === 'merge') ? 'merge' : 'import';
     }
   }
   let ok = 0, fail = 0, dup = 0; const fails = [];
@@ -311,16 +311,70 @@ BF.library.importSizeLimit = function (name) {
    确认框在 #modal-bg 里，必须在 openImport 之前调用，否则会被 #import-bg 进度层压住。 */
 BF.library._askDup = function (name, dupBook) {
   return new Promise(function (res) {
-    BF.ask.confirm({
-      title: '已存在同名书籍',
-      body: '<div style="line-height:1.9;font-size:var(--fs-sm);color:var(--text-dim)">' +
-        '书架已有《' + BF.dom.esc(name) + '》<br/>' +
-        '导入时间：' + BF.dom.esc(dupBook.importedAt ? new Date(dupBook.importedAt).toLocaleString('zh-CN') : '未知时间') + ' · 章节数：' + (dupBook.totalChapters || 0) + '<br/><br/>' +
-        '若这是修订版 / 精校版，可以选择「仍要导入」，将作为一本新书加入书架（不覆盖旧书）。</div>',
-      confirmText: '仍要导入',
-      cancelText: '取消',
-      danger: 1, force: true, op: 'book.importDup', facts: {},
-    }).then(function (ok) { res(!!ok); }).catch(function () { res(false); });
+    BF.modal.custom('已存在同名书籍',
+      '<div style="line-height:1.9;font-size:var(--fs-sm);color:var(--text-dim)">' +
+      '书架已有《' + BF.dom.esc(name) + '》<br/>' +
+      '导入时间：' + BF.dom.esc(dupBook.importedAt ? new Date(dupBook.importedAt).toLocaleString('zh-CN') : '未知时间') + ' · 章节数：' + (dupBook.totalChapters || 0) + '<br/><br/>' +
+      '若这是同一本书的另一格式，可「作为另一格式并入」，书架只留一张卡，格式之间可切换；修订版 / 精校版选「仍要导入」单列一本。</div>' +
+      '<div class="u-row-end-8">' +
+      '<button class="btn btn-sm" data-dup-cancel>取消</button>' +
+      '<button class="btn btn-sm" data-dup-merge>作为另一格式并入</button>' +
+      '<button class="btn btn-sm primary" data-dup-import>仍要导入</button></div>',
+      function (box, dismiss) {
+        const done = function (v) { dismiss(); res(v); };
+        box.querySelector('[data-dup-cancel]').onclick = function () { done(false); };
+        box.querySelector('[data-dup-merge]').onclick = function () { done('merge'); };
+        box.querySelector('[data-dup-import]').onclick = function () { done('import'); };
+      });
+  });
+};
+/* 同书多格式：主书挂 variants，从属书记 mergedInto（书架隐藏，正文与章节照常保留）。
+   质量分 EPUB 100 / MOBI 90 / TXT 80 / PDF 70，高者默认；不写 variants 的老书按单格式处理。 */
+BF.library.FORMAT_QUALITY = { epub: 100, mobi: 90, azw3: 90, txt: 80, pdf: 70, docx: 75, html: 72, fb2: 78, md: 76 };
+BF.library.formatOf = function (b) {
+  const s = String((b && (b.sourceFormat || b.format || b.filename)) || '');
+  const m = s.match(/\.([a-z0-9]+)$/i);
+  return (m ? m[1].toLowerCase() : String((b && b.category) || 'txt').toLowerCase());
+};
+/* 删除书时维护 variants：主书被删则提升第一个从属书，从属书被删则从主书 variants 摘除。 */
+BF.library.detachVariants = function (arr, ids) {
+  let a = (arr || []).filter(function (x) { return x && typeof x === 'object' && x.id; });
+  const gone = new Set((ids || []).map(String));
+  for (const id of gone) {
+    const main = a.find(function (x) { return String(x.id) === id; });
+    if (!main || !Array.isArray(main.variants)) continue;
+    const next = main.variants.map(function (v) {
+      return (v && String(v.bookId) !== id) ? a.find(function (x) { return String(x.id) === String(v.bookId); }) : null;
+    }).find(Boolean);
+    if (!next) continue;
+    delete next.mergedInto;
+    next.variants = main.variants.filter(function (v) { return v && String(v.bookId) !== id; });
+    a.forEach(function (x) { if (x.mergedInto && String(x.mergedInto) === id) x.mergedInto = next.id; });
+  }
+  a = a.filter(function (x) { return !gone.has(String(x.id)); });
+  a.forEach(function (x) {
+    if (Array.isArray(x.variants)) x.variants = x.variants.filter(function (v) { return v && !gone.has(String(v.bookId)); });
+    if (x.mergedInto && !a.some(function (y) { return String(y.id) === String(x.mergedInto); })) delete x.mergedInto;
+  });
+  return a;
+};
+BF.library.attachVariant = function (main, sub, fmt) {
+  if (!main || !sub || main.id === sub.id) return Promise.resolve(false);
+  const f0 = BF.library.formatOf(main), f1 = String(fmt || 'txt').toLowerCase();
+  const q = BF.library.FORMAT_QUALITY[f1] || 60;
+  return BF.store.mutate(BF.store.K.BOOKS_META, function (arr) {
+    const a = arr || [];
+    const m = a.find(function (x) { return x && x.id === main.id; });
+    const s = a.find(function (x) { return x && x.id === sub.id; });
+    if (!m || !s) return false;
+    const v = Array.isArray(m.variants) ? m.variants.slice()
+      : [{ format: f0, size: m.size || 0, quality: BF.library.FORMAT_QUALITY[f0] || 60, bookId: m.id }];
+    if (!v.some(function (x) { return x && x.bookId === sub.id; })) {
+      v.push({ format: f1, size: sub.size || 0, quality: q, bookId: sub.id });
+    }
+    m.variants = v;
+    s.mergedInto = main.id;
+    return a;
   });
 };
 BF.library.importFile = async function (file, opts) {
@@ -365,6 +419,7 @@ BF.library.importFile = async function (file, opts) {
        importFiles 已对单文件场景在 openImport 之前确认过；这里覆盖直接调用 importFile 的情况。 */
     const _goOn = await BF.library._askDup(name, dupBook);
     if (!_goOn) { BF.noti.info('已取消导入《' + name + '》'); return { status: 'dup' }; }
+    if (_goOn === 'merge') opts.dupPolicy = 'merge';
   }
   /* 重复书确认后检查中止 */
   if (_aborted()) return { status: 'aborted' };
@@ -540,6 +595,12 @@ BF.library.importFile = async function (file, opts) {
         if (ok) { BF.library._refreshShelves(true, 'render.afterEnrich'); }
       }).catch(function (e) { BF.err.report('import.enrich', e); });
     });
+  }
+  /* 作为另一格式并入：正文照常入库，chapter 与标注仍按各自 bookId 独立；
+     只在 books_meta 上建立 variants / mergedInto 关联，书架只出一张卡。 */
+  if (dupBook && opts.dupPolicy === 'merge') {
+    const ext = String(rawName).split('.').pop().toLowerCase();
+    try { await BF.library.attachVariant(dupBook, book, ext); } catch (e) { BF.err.report('import.attachVariant', e); }
   }
   return { status: 'ok', book: book };
 };

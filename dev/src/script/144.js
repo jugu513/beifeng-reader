@@ -449,10 +449,110 @@ BF.bk = (function () {
         /* 否则保留 bk（内含内联 data 的极端兼容场景），继续走内联恢复 */
       }
     }
-    BF.ask.confirm({ title: '恢复备份', body: '确定恢复这份备份？当前数据将被覆盖。', confirmText: '恢复', danger: 2, op: 'backup.restore' })
+    BF.ask.confirm({ title: '替换全部数据', body: '用这份备份替换当前全部数据？当前数据会被覆盖；想保留本机内容请选「合并」。', confirmText: '替换全部', danger: 2, op: 'backup.restore' })
       .then(async function (ok) {
         if (ok) { const r = await _apply(bk); if (r !== false) BF.noti.success('已恢复备份'); }
       });
+  }
+  /* 合并恢复的数据规则：只并 UGC 白名单，设置与安全键一律跟机器走。
+     同 id 的书保留本机、笔记/书签/生词取新、日账取大、进度取 lastRead 新者；
+     同一备份导两次结果不变（幂等）。 */
+  const MERGE_ARR_LOCAL = [BF.store.K.BOOKS_META, BF.store.K.TRASH];
+  const MERGE_ARR_NEW = [BF.store.K.BOOKMARKS, BF.store.K.HIGHLIGHTS, BF.store.K.NOTES, BF.store.K.VOCAB];
+  const MERGE_ARR_UNION = [BF.store.K.AI_SESSIONS, BF.store.K.AI_ASK_SESSIONS];
+  const MERGE_MAX = [BF.store.K.DAILY, BF.store.K.FOCUS_DAILY, BF.store.K.BOOK_TIME];
+  function mergeData(cur, inc) {
+    const out = Object.assign({}, cur || {});
+    const ts = (x) => Number(x && (x.updatedAt || x.createdAt || x.at || x.time)) || 0;
+    const byId = (a, b, mode) => {
+      if (!Array.isArray(a)) a = [];
+      if (!Array.isArray(b)) b = [];
+      const map = new Map();
+      for (const x of a) if (x && x.id != null) map.set(x.id, x);
+      for (const x of b) {
+        if (!x || x.id == null) continue;
+        const old = map.get(x.id);
+        if (!old) map.set(x.id, x);
+        else if (mode === 'new' && ts(x) > ts(old)) map.set(x.id, x);
+      }
+      return [...map.values()];
+    };
+    for (const k of MERGE_ARR_LOCAL) if (Array.isArray(inc[k])) out[k] = byId(out[k], inc[k], 'local');
+    for (const k of MERGE_ARR_NEW) if (Array.isArray(inc[k])) out[k] = byId(out[k], inc[k], 'new');
+    for (const k of MERGE_ARR_UNION) if (Array.isArray(inc[k])) out[k] = byId(out[k], inc[k], 'local');
+    for (const k of MERGE_MAX) {
+      if (!inc[k] || typeof inc[k] !== 'object') continue;
+      const dst = (out[k] && typeof out[k] === 'object') ? Object.assign({}, out[k]) : {};
+      for (const d in inc[k]) dst[d] = Math.max(Number(dst[d]) || 0, Number(inc[k][d]) || 0);
+      out[k] = dst;
+    }
+    const rs = inc[BF.store.K.READING_STATE];
+    if (rs && typeof rs === 'object') {
+      const dst = (out[BF.store.K.READING_STATE] && typeof out[BF.store.K.READING_STATE] === 'object')
+        ? Object.assign({}, out[BF.store.K.READING_STATE]) : {};
+      for (const id in rs) {
+        const a = dst[id], b = rs[id];
+        if (!a || (Number(b && b.lastRead) || 0) > (Number(a.lastRead) || 0)) dst[id] = b;
+      }
+      out[BF.store.K.READING_STATE] = dst;
+    }
+    return out;
+  }
+  async function mergeApply(bk) {
+    if (typeof bk === 'string') { try { bk = JSON.parse(bk); } catch (e) { BF.noti.error('备份不是可解析的 JSON，已取消合并'); return false; } }
+    if (!bk || typeof bk !== 'object' || !bk.data || typeof bk.data !== 'object') {
+      BF.noti.error('备份形状不对，已取消合并'); return false;
+    }
+    if (bk.version != null && bk.version > 2) { BF.noti.error('备份版本过新，已取消合并'); return false; }
+    if (!bk.checksum || _ckSum(bk.data) !== bk.checksum) { BF.noti.error('备份校验和不匹配，已取消合并'); return false; }
+    if (bk.sha256 && _hasCrypto()) {
+      const h = await _sha256(bk.data);
+      if (h && h !== bk.sha256) { BF.noti.error('备份 SHA-256 不匹配，已取消合并'); return false; }
+    }
+    /* 导入前留底：合并只增不删，但留一份可回退的快照仍是底线 */
+    try { await autoNow('合并前'); } catch (e) { BF.err.report('bk.merge.preBackup', e); }
+    const cur = {};
+    for (const k of BF.store.lsKeys()) cur[k] = BF.store.lsGet(k, null);
+    const merged = mergeData(cur, bk.data);
+    /* 逐键写合并后的白名单键，不动设置/密钥/安全键 */
+    const keys = MERGE_ARR_LOCAL.concat(MERGE_ARR_NEW, MERGE_ARR_UNION, MERGE_MAX, [BF.store.K.READING_STATE]);
+    let failed = [];
+    for (const k of keys) {
+      if (merged[k] === undefined) continue;
+      if (!BF.store.lsSet(k, merged[k], { force: true })) failed.push(k);
+    }
+    if (failed.length) { BF.noti.error('合并不完整：写入失败 ' + failed.slice(0, 3).join('、')); return false; }
+    /* IDB 章节正文只补本机没有的书，不覆盖 */
+    if (bk.idb && bk.idb.chapters && bk.idb.chapters.length) {
+      try {
+        /* 按 bk 索引逐书查有无正文，不搬整张 chapters 表 */
+        const ids = new Set();
+        const books = Array.isArray(merged[BF.store.K.BOOKS_META]) ? merged[BF.store.K.BOOKS_META] : [];
+        for (const b of books) {
+          const ks = await BF.store.idbIndexKeys(BF.store.K.CHAPTERS, 'bk', IDBKeyRange.only(String(b.id))) || [];
+          if (ks.length) ids.add(String(b.id));
+        }
+        const add = bk.idb.chapters.filter((x) => x && !ids.has(String(x.bookId)));
+        if (add.length) await BF.store.idbPutAll(BF.store.K.CHAPTERS, add);
+      } catch (e) { BF.err.report('bk.merge.idb', e); }
+    }
+    BF.settings.load(); BF.theme.apply(); BF.app.renderHome(); BF.app.renderBookshelf();
+    BF.noti.success('已合并备份：本机数据保留，缺失内容与新笔记已补入');
+    return true;
+  }
+  async function mergeAt(i) {
+    const list = BF.store.lsGet(AUTO_KEY, []);
+    let bk = list[i];
+    if (!bk) { BF.noti.warn('备份不存在'); return; }
+    if (bk.file) {
+      try {
+        const _txt = await BF.snap.read('auto', 'full', bk.file);
+        if (_txt == null) throw new Error('snap.read null');
+        bk = JSON.parse(_txt);
+      } catch (e) { BF.noti.error('备份文件读取失败'); return; }
+    }
+    BF.ask.confirm({ title: '合并备份', body: '把这份备份并进当前数据？本机已有的书与笔记保留，只补缺失的和更新的，设置与密钥不变。', confirmText: '合并进来', danger: 1, op: 'backup.merge' })
+      .then(function (ok) { if (ok) mergeApply(bk); });
   }
   function delAt(i) {
     const list = BF.store.lsGet(AUTO_KEY, []);
@@ -782,6 +882,19 @@ BF.bk = (function () {
     /* _snapshot 已默认剥离密钥；withSecrets=true 时保留（迁移场景）。 */
     const bk = await _snapshot({ withSecrets: !!withSecrets, label: label });
     bk.type = 'export';
+    /* 备份包自带说明与清单，收包的人不用问发件人怎么恢复 */
+    bk.manifest = {
+      formatVersion: 2,
+      appVersion: 'V0.1.0-Preview',
+      createdAt: bk.at,
+      counts: { books: (bk.data && Array.isArray(bk.data[BF.store.K.BOOKS_META]) ? bk.data[BF.store.K.BOOKS_META].length : 0) },
+      includeBooks: !!(bk.idb && bk.idb.chapters && bk.idb.chapters.length),
+      withSecrets: !!withSecrets,
+    };
+    bk.readme = '北风备份说明\n' +
+      '一、包里有什么：书架、进度、划线、笔记、生词与日账；默认不含 AI 密钥与 PIN，章节正文随包时一并带上。\n' +
+      '二、怎么恢复：设置 → 数据 → 导入备份。想保留本机内容选「合并」，要整份替换选「替换全部」。\n' +
+      '三、恢复不了：先确认文件完整、口令正确；校验和不匹配说明文件损坏或改过，当前数据不会被写入。';
     if (label != null) {
       const _lb = String(label).replace(/[<>\r\n]/g, '').trim().slice(0, 24);
       if (_lb) bk.label = _lb;
@@ -962,6 +1075,6 @@ BF.bk = (function () {
      applySilent   —— 静默恢复（跳过交互确认，保留校验和/形状/回滚/渲染）。 */
   const snapshotObject = function (withSecrets) { return _snapshot({ withSecrets: withSecrets !== false }); };
   const applySilent = function (bk) { return _apply(bk, { silent: true }); };
-  return { autoNow, list, listAsync, restoreAt, delAt, exportFull, exportWithAsk, importFile, resetAll, startAuto, _apply, _ckSum, _sha256, snapshotObject, applySilent, PRIV_KEYS, hasCrypto: _hasCrypto, isSecureCtx: isSecureCtx, cryptoDiagnosis: cryptoDiagnosis };
+  return { autoNow, list, listAsync, restoreAt, mergeAt, mergeApply, mergeData, delAt, exportFull, exportWithAsk, importFile, resetAll, startAuto, _apply, _ckSum, _sha256, snapshotObject, applySilent, PRIV_KEYS, hasCrypto: _hasCrypto, isSecureCtx: isSecureCtx, cryptoDiagnosis: cryptoDiagnosis };
 })();
 

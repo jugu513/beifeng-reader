@@ -335,6 +335,7 @@ const DESTRUCTIVE = {
   'book.delete': 2, 'book.deleteBatch': 2, 'book.resplit': 2, 'note.delete': 2,
   'ai.session.delete': 2, 'ai.resetPrompts': 2, 'cache.clearTransients': 2, 'cache.clearBackups': 2,
   'backup.restore': 2, 'backup.import': 2, 'opfs.restore': 2, 'bk.migrate': 2, 'bk.apply.security': 3,
+  'backup.merge': 1,   /* 只补不覆盖，导入前留底，不抹本机数据 */
   'data.resetAll': 3, 'secret-access': 3, 'pin.forget': 2,
   'book.purge': 3, 'trash.empty': 3,
   'shelf.groupDelete': 2,   /* 删分组：只摘归属、有快照撤销，与 note.delete 同档 */

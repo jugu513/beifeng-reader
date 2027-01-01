@@ -256,7 +256,7 @@ BF.reader.loadChapter = async function (noFade) {
     /* 快路径 */
     const _meta = BF.reader.chapMeta(paras);
     rm.innerHTML = '<h2>' + BF.dom.esc(BF.reader.state.title) + '</h2>' + _meta +
-      paras.map(p => '<p>' + BF.dom.esc(p) + '</p>').join('') + ec;
+      paras.map((p, i) => '<p data-vi="' + i + '">' + BF.dom.esc(p) + '</p>').join('') + ec;
     BF.reader.applyHighlights();
   } else if (paras.length <= 2000) {
     /* 分片渲染：300 段/批 rAF */

@@ -312,7 +312,7 @@ BF.trash = (function () {
     });
     if (inHouse === false) { BF.noti.error('回收站写入失败，本次一本书都没动'); return 0; }
     const off = await BF.store.mutate(BF.store.K.BOOKS_META, function (arr) {
-      return (arr || []).filter(function (b) { return b && uniq.indexOf(String(b.id)) < 0; });
+      return BF.library.detachVariants(arr, uniq);
     });
     if (off === false) BF.log.warn('回收站：已入站但书架记录未摘除（写入失败），刷新后会同时出现在两处');
     if (uniq.indexOf(String(BF.store.lsGet(BF.store.K.LAST_BOOK, ''))) >= 0) BF.store.lsSet(BF.store.K.LAST_BOOK, null);

@@ -121,6 +121,20 @@
   });
   d.onClick('[data-clipboard-import]', function () { BF.library.importClipboard(); });
   d.onClick('[data-url-import]', function () { BF.library.promptImportURL(); });
+  d.onClick('[data-switch-variant]', function (e) {
+    const id = e.target.closest('[data-switch-variant]').dataset.switchVariant;
+    if (id) BF.app.switchVariant(id);
+  });
+  BF.app.switchVariant = function (id) {
+    const books = BF.store.lsGetArray(BF.store.K.BOOKS_META, []) || [];
+    const b = books.find(function (x) { return x && x.id === id; });
+    if (!b) { BF.noti.warn('该格式已不存在'); return; }
+    if (!BF.appState.__variantWarned) {
+      BF.appState.__variantWarned = true;
+      BF.noti.info('换格式后旧标注按章对齐，可能错位');
+    }
+    BF.app.openBook(id);
+  };
   d.onClick('[data-open-book]', function (e) { BF.app.openBook(e.target.closest('[data-open-book]').dataset.openBook); });
   d.onClick('[data-toggle-select]', function (e) { BF.app.toggleSelect(e.target.closest('[data-toggle-select]').dataset.toggleSelect); });
   d.onClick('[data-book-menu]', function (e) {

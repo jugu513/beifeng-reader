@@ -1,5 +1,5 @@
 /* ================= R2. 打开书籍 ================= */
-BF.reader.openBook = async function (id) {
+BF.reader.openBook = async function (id, opts) {
   /* 记下打开前的显示状态（书 + 章），供下方防闪清除判定——
      换书/换章时阅读器 DOM 里留着的是旧内容，见下方防闪说明。 */
   const _prevBook = BF.appState.currentBookId;
@@ -118,14 +118,39 @@ BF.reader.openBook = async function (id) {
      失败不阻断开书：catch 里留 warn 并置空表，渲染退回纯章号定位。 */
   BF.library.getSidIndex(id).then(function (m) { BF.reader.state.sidIndex = m || {}; })
     .catch(function (e) { BF.reader.state.sidIndex = {}; BF.log && BF.log.warn('章节 sid 索引预取失败，划线将按原章号定位：' + (e && e.message)); });
-  await BF.reader.loadChapter(true);
+  try {
+    await BF.reader.loadChapter(true);
+  } catch (e) {
+    /* 主格式正文读失败自动换下一个可用格式，通知里说清换了什么 */
+    const _v = (b.variants || []).find(function (x) { return x && x.bookId && x.bookId !== id; });
+    if (_v && !(opts && opts.__variantFallback)) {
+      BF.noti.info('《' + (b.title || '') + '》' + String(BF.library.formatOf(b)).toUpperCase() + ' 打不开，已改用 ' + String(_v.format || '').toUpperCase());
+      return BF.reader.openBook(_v.bookId, Object.assign({}, opts, { __variantFallback: true }));
+    }
+    throw e;
+  }
   /* 这里只认「期间有没有新的开卷」：章渲染的 gen 在上面已经被 loadChapter
      自己推进过，拿它当开卷令牌会把每一次正常开卷都判成过期。 */
   if (_myOpen !== BF.reader.state.openSeq) return;
   if (!BF.reader.pageModeActive()) {
     const sv = BF.store.lsGet(BF.store.K.SCROLL_ + id, 0);
     const wrap = document.getElementById('reader-wrap');
-    if (wrap) wrap.scrollTop = (typeof sv === 'number' && sv >= 0 && sv < 1e7) ? sv : 0;
+    if (wrap) {
+      /* 滚动模式也认段+字符锚点：像素 scrollTop 字号一变就漂，
+         拿不到锚点段落（虚拟化窗口外、老数据）才退回旧像素值。 */
+      const a = _st.anchor;
+      let placed = false;
+      if (a && a.ch === BF.appState.currentChapterIdx && typeof a.vi === 'number') {
+        const el = document.querySelector('#reader-main p[data-vi="' + a.vi + '"]');
+        if (el) {
+          const h = el.offsetHeight || 0;
+          const cut = h > 0 && el.textContent ? Math.min(1, Math.max(0, (a.vo || 0) / el.textContent.length)) : 0;
+          wrap.scrollTop = Math.max(0, el.getBoundingClientRect().top - wrap.getBoundingClientRect().top + wrap.scrollTop + Math.round(h * cut));
+          placed = true;
+        }
+      }
+      if (!placed) wrap.scrollTop = (typeof sv === 'number' && sv >= 0 && sv < 1e7) ? sv : 0;
+    }
   }
   /* F-08b：存取消句柄——切章时撤掉尚未触发的续读提示，
      否则开卷 400ms 内用户就切章，旧提示会在切章后才冒出来。 */

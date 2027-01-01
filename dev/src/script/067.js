@@ -135,6 +135,8 @@ BF.reader.saveProgress = async function (force) {
      隐藏态（offsetParent === null）取 null，沿用 _currentFrac 同一判据。 */
   const _wrapNow = document.getElementById('reader-wrap');
   const _scrollNow = (_wrapNow && _wrapNow.offsetParent !== null) ? _wrapNow.scrollTop : null;
+  /* 续读锚点：段+段内字符，和老字段并存，老数据照退 chapterFrac */
+  const _anchorNow = BF.reader._currentAnchor ? BF.reader._currentAnchor() : null;
   let _payload = null;
   try {
     const _ok = await BF.store.mutate(BF.store.K.READING_STATE, function (rs) {
@@ -143,7 +145,11 @@ BF.reader.saveProgress = async function (force) {
       /* 换章了但没取到滚动：旧分数属于上一章，不能搬过来 */
       const _frac = (_fracNow !== null) ? _fracNow
         : ((_prev.currentChapter === _curCh && typeof _prev.chapterFrac === 'number') ? _prev.chapterFrac : 0);
-      rs[b.id] = { currentChapter: _curCh, lastRead: Date.now(), chapterFrac: _frac };
+      const _anchor = (_anchorNow !== null) ? _anchorNow
+        : ((_prev.currentChapter === _curCh && _prev.anchor) ? _prev.anchor : null);
+      const _rec = { currentChapter: _curCh, lastRead: Date.now(), chapterFrac: _frac };
+      if (_anchor) _rec.anchor = _anchor;
+      rs[b.id] = _rec;
       _payload = rs;
       return rs;
     });

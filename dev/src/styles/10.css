@@ -3138,4 +3138,7 @@ body[data-ui="gazette"] #settings[data-tts-engine="mimo"] [data-tts-group="edge"
 body[data-ui="gazette"] #settings-body.set-searching .tts-cgroup__body, body[data-ui="gazette"] #settings-body.set-searching .tts-cgroup[data-tts-group] { display:block !important; }@media print {
 body[data-ui="gazette"] #settings-body .tts-cgroup__body, body[data-ui="gazette"] #settings-body .settings-section .tts-cgroup[data-tts-group] { display:block !important; }}
 body[data-ui="gazette"] [hidden] { display: none !important; }
+.variant-pills{display:flex;gap:4px;flex-wrap:wrap;padding:4px 10px 0}
+.variant-pill{font-size:10px;line-height:1.4;padding:1px 6px;border-radius:4px;border:1px solid var(--border);background:transparent;color:var(--text-weak);cursor:pointer}
+.variant-pill.on{border-color:var(--accent);color:var(--accent)}
 </style>

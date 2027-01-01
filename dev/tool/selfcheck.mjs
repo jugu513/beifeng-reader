@@ -13,7 +13,7 @@
            ⑤ build-check  ⑤b repo-boundary(存储库与发布资产边界)  ⑥ src-gate
            ⑥b layer-gate(方案B分层清单)  ⑦ parity(G21,--strict)
            ⑦b regress(行为回归汇总闸，纯逻辑套组)
-           —— 以上闸门（13 道）；⑧ L4 报告工具（不卡）。
+           —— 以上闸门（14 道）；⑧ L4 报告工具（不卡）。
            注：能力声明↔代码事实对账不单设闸，已强化进 acceptance 硬闸（新增一条红线判据）。
    退出码：任一【闸门】硬失败 → 1；仅报告红 → 0（签字通过 + 高亮提示）。
 
@@ -45,7 +45,7 @@ const run = (script, args = []) => {
    只有下列 id 的失败会写进 failures[]、导致签字失败。
    摘掉任一 id = 把该检查降级为报告（须显式评审 + 留痕 + 先证红）。 */
 const GATE_WHITELIST = Object.freeze([
-  'build', 'deploy', 'fingerprint', 'gate-v2', 'acceptance', 'dup-scan', 'build-check', 'src-gate', 'layer', 'service-sync', 'parity', 'regress', 'boundary',
+  'build', 'deploy', 'fingerprint', 'gate-v2', 'acceptance', 'dup-scan', 'build-check', 'src-gate', 'layer', 'service-sync', 'parity', 'regress', 'boundary', 'release',
 ]);
 const isGate = (id) => GATE_WHITELIST.includes(id);
 
@@ -215,6 +215,13 @@ say('[GATE] 【⑦b 行为回归 regress（' + (QUICK ? '快组' : '完整档') 
 const rg = run('regress-gate.mjs', QUICK ? ['--quick'] : []);
 rg.out.split('\n').filter((l) => /^(行为回归|  (PASS|FAIL)|══)/.test(l)).forEach((l) => say('  ' + l.trim()));
 if (rg.code !== 0) gateFail('regress', '行为回归有 fail（纯逻辑内核语义退化）');
+say('');
+
+/* ⑦c 发版一致性（指纹/版本/文档引用/资产清单） */
+say('[GATE] 【⑦c 发版一致性 check-release】');
+const cr = run('check-release.mjs');
+cr.out.split('\n').filter((l) => /^(  (ok|FAIL)|结果：|北风 ·)/.test(l)).forEach((l) => say('  ' + l.trim()));
+if (cr.code !== 0) gateFail('release', '发版一致性有漏同步（见 check-release.mjs 输出）');
 say('');
 
 /* ⑧ L4 报告层 —— 只渲染，退出码非 0 不写 failures */

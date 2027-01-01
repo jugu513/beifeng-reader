@@ -154,7 +154,8 @@ BF.base = (function () {
         return '<div class="base-bk">' + dot('ok') +
           '<span class="base-bk__t">' + esc(t) + (b.label ? ' <b class="bk-tag">' + esc(b.label) + '</b>' : '') +
           '<small>' + esc(b.type === 'export' ? '手动导出' : '自动') + bkBooks + ' · ' + size + (_isFile ? ' · 含章节正文(OPFS)' : (chN ? ' · 含 ' + chN + ' 章正文' : (b.idb === null ? ' · 正文没读到（别用它恢复全书）' : ' · 无章节正文'))) + (b.sha256 ? ' · SHA ' + esc(String(b.sha256).slice(0, 8)) : '') + '</small></span>' +
-          '<button class="btn btn-xs" data-base-restore="' + i + '">恢复</button>' +
+          '<button class="btn btn-xs" data-base-merge="' + i + '">合并</button>' +
+          '<button class="btn btn-xs" data-base-restore="' + i + '">替换全部</button>' +
           '<button class="btn btn-xs danger" data-base-delbk="' + i + '">删除</button></div>';
       }).join('') + '</div>';
       h += '<div class="pane-hint">最新一份在最上。恢复会<b>覆盖当前全部数据</b>，点「恢复」后仍需二次确认。' +
@@ -583,6 +584,11 @@ BF.base = (function () {
     if (!t.closest) return;
     const tab = t.closest('[data-base-tab]');
     if (tab) { BF.base.state.tab = tab.dataset.baseTab; BF.base.render(); return; }
+    if (t.closest('[data-base-merge]')) {
+      BF.bk.mergeAt(parseInt(t.closest('[data-base-merge]').dataset.baseMerge, 10));
+      setTimeout(function () { BF.base.render(); }, 300);
+      return;
+    }
     if (t.closest('[data-base-restore]')) {
       BF.bk.restoreAt(parseInt(t.closest('[data-base-restore]').dataset.baseRestore, 10));
       /* restoreAt 内部走 BF.ask 异步回调，恢复完成后自动 onChanged 触发重画；
