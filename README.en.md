@@ -33,7 +33,7 @@ Select text to highlight, annotate, bookmark or save to the vocabulary list, or 
 |---|---|
 | ![QR handoff](docs/screenshots/14-transfer.webp) | ![Recipe library](docs/screenshots/15-recipes.webp) |
 
-The "我的" page exports yearly / monthly reading reports and shelf-list posters from local records. "生成 AI 寄语" asks the built-in model to add one sentence based on aggregate numbers only (time, days, streaks, highlights, book count); skip it and nothing goes online. Read-aloud uses browser voices by default; online voices need a forwarder and your own credentials. The AI assistant and study panel can find books, summarise and answer questions; write operations ask first.
+The "我的" page exports yearly / monthly reading reports and shelf-list posters from local records. "生成 AI 寄语" asks the built-in model to add one sentence based on aggregate numbers only (time, days, streaks, highlights, book count); skip it and nothing goes online. Read-aloud uses browser voices by default; online voices need a forwarder and your own credentials. Settings → Reading has text replacement rules applied per paragraph to display and read-aloud text, with regex and preview; the stored book is untouched. The AI assistant and study panel can find books, summarise and answer questions; write operations ask first.
 
 ![Feature tour](docs/screenshots/demo.gif)
 
@@ -84,9 +84,9 @@ The lightweight zip has `一键启动北风.bat` and `诊断北风.bat` next to 
 
 ```bash
 md5sum 北风V0.1.0-Preview.html
-# expected: 1eb2d67b7745194b1ac5cb1e29903905
+# expected: 822c3431fb6bb9cd26557efceb4c527a
 wc -lc 北风V0.1.0-Preview.html
-# expected: 60885 lines / 3729947 bytes
+# expected: 61105 lines / 3740685 bytes
 ```
 
 The repository-root `北风V0.1.0-Preview.html` and `index.html` are byte-identical.

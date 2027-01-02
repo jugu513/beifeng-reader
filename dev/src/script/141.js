@@ -6,6 +6,36 @@
   const REBUILD_TTS_ROWS = new Set(['paraSpacing', 'ttsPitch', 'ttsVolume']);
   document.addEventListener('change', function (e) {
     const t = e.target;
+    /* 正文替换：开关与规则行直接落 readerReplace，不走设置面板重建 */
+    if (t.closest('.rr-box') && BF.reader.replace) {
+      const box = t.closest('.rr-box');
+      const R = BF.reader.replace;
+      const c = R.get();
+      if (t.matches('[data-rr-toggle]')) {
+        c.enabled = t.checked;
+        R.set(c);
+      } else if (t.matches('[data-rr-field]')) {
+        const row = t.closest('[data-rr-row]');
+        if (row) {
+          const idx = Number(row.getAttribute('data-rr-row'));
+          if (c.rules[idx]) {
+            const f = function (k) { return row.querySelector('[data-rr-field="' + k + '"]'); };
+            c.rules[idx] = Object.assign({}, c.rules[idx], {
+              pattern: f('pattern') ? f('pattern').value : '',
+              replacement: f('replacement') ? f('replacement').value : '',
+              regex: !!(f('regex') && f('regex').checked),
+              ignoreCase: !!(f('ignoreCase') && f('ignoreCase').checked),
+              enabled: !!(f('enabled') && f('enabled').checked),
+            });
+            R.set(c);
+          }
+        }
+      }
+      const sm = box.querySelector('[data-rr-summary]');
+      const nc = R.get();
+      if (sm) sm.textContent = '正文替换（' + nc.rules.length + ' 条' + (nc.enabled ? '，已开启' : '，未开启') + '）';
+      return;
+    }
     const ovEl = t.closest('[data-offline-voice]');
     if (ovEl) {
       /* 离线主音色：选了就立刻生效并记住（loadVoices 下次按名字找回；找不到自动回落） */
@@ -159,6 +189,37 @@
   });
   document.addEventListener('click', function (e) {
     const t = e.target;
+    /* 正文替换：增删规则就地重绘这一块，预览直接出结果 */
+    if (t.closest('.rr-box') && BF.reader.replace) {
+      const box = t.closest('.rr-box');
+      const R = BF.reader.replace;
+      const c = R.get();
+      const redraw = function () {
+        const holder = document.createElement('div');
+        holder.innerHTML = R.formHTML();
+        box.replaceWith(holder.firstElementChild);
+      };
+      if (t.closest('[data-rr-add]')) {
+        c.rules.push({ pattern: '', replacement: '', regex: false, ignoreCase: false, enabled: true });
+        R.set(c);
+        redraw();
+        return;
+      }
+      const del = t.closest('[data-rr-del]');
+      if (del) {
+        c.rules.splice(Number(del.getAttribute('data-rr-del')), 1);
+        R.set(c);
+        redraw();
+        return;
+      }
+      if (t.closest('[data-rr-preview]')) {
+        const sample = box.querySelector('[data-rr-sample]');
+        const out = box.querySelector('[data-rr-out]');
+        const p = R.preview(c.rules, sample ? sample.value : '');
+        if (out) out.textContent = p.errors.length ? p.errors.join('；') : (p.output || '（空）');
+      }
+      return;
+    }
     /* T2 强调色色块：写入同一个 accent 键——下方 change/deep 总线会 theme.apply；
        就地更新四块的 aria-pressed，不重渲染面板（保住滚动位置与自绘下拉状态）。 */
     const acc = t.closest('[data-accent]');

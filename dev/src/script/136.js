@@ -340,6 +340,7 @@ BF.settingsUI.register('reading', 2, function () {
       BF.settingsUI._row('英文断词', BF.settingsUI._sel('enHyphen', [['false', '关闭（默认）'], ['true', '开启（只作用于英文段落）']])) +
       BF.settingsUI._row('文首信息块面板', BF.settingsUI._sel('bookInfoPanel', [['false', '关闭（按章节显示）'], ['true', '开启（目录顶部显示原文信息）']]))
     ) +
+    (BF.reader.replace ? BF.reader.replace.formHTML() : '') +
     BF.settingsUI._sub('阅读流程',
       BF.settingsUI._row('章末下一章', BF.settingsUI._sel('chapterEndContinue', [['true', '开启'], ['false', '关闭']])) +
       BF.settingsUI._row('章节预取', BF.settingsUI._sel('chapterPrefetch', [['true', '开启'], ['false', '关闭']])) +

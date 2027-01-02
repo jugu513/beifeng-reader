@@ -126,6 +126,9 @@ BF.tts.start = function (opts) {
       });
       return;
     }
+    /* 正文替换对阅读与朗读同一套：这里换的是送进分句器的原文，
+       读法纠正（BF.tts.pron）在其后照旧叠加，段内替换不换行，坐标不错位。 */
+    if (BF.reader && BF.reader.replace) text = BF.reader.replace.applyActive(text.split('\n')).join('\n');
     BF.tts.state.playing = true;
     BF.tts._setPhase('playing');
     BF.tts.state.bookId = BF.appState.currentBookId;
