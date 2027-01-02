@@ -3141,11 +3141,4 @@ body[data-ui="gazette"] [hidden] { display: none !important; }
 .variant-pills{display:flex;gap:4px;flex-wrap:wrap;padding:4px 10px 0}
 .variant-pill{font-size:10px;line-height:1.4;padding:1px 6px;border-radius:4px;border:1px solid var(--border);background:transparent;color:var(--text-weak);cursor:pointer}
 .variant-pill.on{border-color:var(--accent);color:var(--accent)}
-.rr-box{margin:8px 0;padding:8px 10px;border:1px solid var(--border);border-radius:var(--r-xs)}
-.rr-box>summary{cursor:pointer;font-size:var(--fs-sm);color:var(--text)}
-.rr-toggle{display:flex;gap:6px;align-items:center;margin:6px 0}
-.rr-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
-.rr-field{flex:2;min-width:120px}
-.rr-sample{width:100%;margin-top:8px}
-.rr-preview{margin-top:6px}
 </style>

@@ -9504,13 +9504,6 @@ body[data-ui="gazette"] [hidden] { display: none !important; }
 .variant-pills{display:flex;gap:4px;flex-wrap:wrap;padding:4px 10px 0}
 .variant-pill{font-size:10px;line-height:1.4;padding:1px 6px;border-radius:4px;border:1px solid var(--border);background:transparent;color:var(--text-weak);cursor:pointer}
 .variant-pill.on{border-color:var(--accent);color:var(--accent)}
-.rr-box{margin:8px 0;padding:8px 10px;border:1px solid var(--border);border-radius:var(--r-xs)}
-.rr-box>summary{cursor:pointer;font-size:var(--fs-sm);color:var(--text)}
-.rr-toggle{display:flex;gap:6px;align-items:center;margin:6px 0}
-.rr-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
-.rr-field{flex:2;min-width:120px}
-.rr-sample{width:100%;margin-top:8px}
-.rr-preview{margin-top:6px}
 </style>
   <!-- 任务38-A：左侧分区导航 + 内容两栏。导航是 #settings-body 的**兄弟**而非后代 ——
        #settings-body 必须继续是自己滚动的那一个容器（IntersectionObserver 的 root: b
@@ -21937,153 +21930,6 @@ BF.reader.stripCopyright = function (paras) {
   return paras.slice(last + 1);
 };
 
-/* 正文替换规则：段内替换，结果不带换行，段落序号与划线/段评坐标不错位。
-   正则先拦嵌套重复与空串匹配，避免同步回溯冻住整个页面；单条耗时超 50ms
-   当次运行停用。配置存本机 readerReplace，与多音字纠正同口径。 */
-BF.reader.replace = (function () {
-  const K = 'readerReplace';
-  const MAX_RULES = 50, MAX_PATTERN = 512, MAX_REPLACEMENT = 512, SLOW_RULE_MS = 50;
-  let _cfg = null, _compiled = null, _slow = null;
-
-  function escapeRegExp(s) {
-    return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  }
-  /* (a+)+、(\w*)* 这类嵌套量词在不匹配时会指数级回溯，浏览器正则没法中途打断。 */
-  function hasNestedQuantifier(p) {
-    return /\((?:[^()\\]|\\.)*[+*](?:[^()\\]|\\.)*\)\s*(?:[+*]|\{\d*,?\d*\})/.test(p);
-  }
-  function validateRule(input) {
-    const r = input && typeof input === 'object' ? input : {};
-    const pattern = typeof r.pattern === 'string' ? r.pattern : '';
-    const replacement = typeof r.replacement === 'string' ? r.replacement : '';
-    if (!pattern) return { ok: false, error: '查找内容不能为空' };
-    if (pattern.length > MAX_PATTERN || replacement.length > MAX_REPLACEMENT) return { ok: false, error: '内容太长' };
-    if (/[\r\n]/.test(replacement)) return { ok: false, error: '替换为不能包含换行' };
-    if (r.regex) {
-      let re;
-      try { re = new RegExp(pattern, r.ignoreCase ? 'giu' : 'gu'); }
-      catch (e) { return { ok: false, error: '正则表达式有误' }; }
-      if (hasNestedQuantifier(pattern)) return { ok: false, error: '正则里有嵌套重复，可能卡住' };
-      re.lastIndex = 0;
-      if (re.test('')) return { ok: false, error: '正则会匹配空内容' };
-    }
-    return { ok: true, error: '' };
-  }
-  function normalizeRule(input, index) {
-    const r = input && typeof input === 'object' ? input : {};
-    return {
-      id: typeof r.id === 'string' && r.id ? r.id.slice(0, 64) : 'r' + Date.now().toString(36) + index,
-      pattern: typeof r.pattern === 'string' ? r.pattern : '',
-      replacement: typeof r.replacement === 'string' ? r.replacement : '',
-      regex: r.regex === true,
-      ignoreCase: r.ignoreCase === true,
-      enabled: r.enabled !== false,
-    };
-  }
-  function normalizeConfig(input) {
-    const s = input && typeof input === 'object' ? input : {};
-    const rules = (Array.isArray(s.rules) ? s.rules : [])
-      .map(normalizeRule)
-      .filter(function (r) { return validateRule(r).ok; })
-      .slice(0, MAX_RULES);
-    return { enabled: s.enabled === true, rules: rules };
-  }
-  function compileRules(rules) {
-    const out = [];
-    for (let i = 0; i < (rules || []).length; i++) {
-      const r = rules[i];
-      if (!r || r.enabled === false || !validateRule(r).ok) continue;
-      const flags = r.ignoreCase ? 'giu' : 'gu';
-      out.push({
-        id: r.id,
-        regex: new RegExp(r.regex ? r.pattern : escapeRegExp(r.pattern), flags),
-        replacement: r.replacement,
-        literal: !r.regex,
-      });
-    }
-    return out;
-  }
-  function applyRules(text, compiled, skip) {
-    if (typeof text !== 'string' || !text) return typeof text === 'string' ? text : '';
-    let out = text;
-    for (let i = 0; i < compiled.length; i++) {
-      const rule = compiled[i];
-      if (skip && skip.has(rule.id)) continue;
-      const t0 = Date.now();
-      rule.regex.lastIndex = 0;
-      out = rule.literal
-        ? out.replace(rule.regex, function () { return rule.replacement; })
-        : out.replace(rule.regex, rule.replacement);
-      if (Date.now() - t0 > SLOW_RULE_MS && skip) skip.add(rule.id);
-    }
-    return out.replace(/[\r\n]+/g, ' ');
-  }
-  function load() {
-    if (_cfg) return _cfg;
-    try { _cfg = normalizeConfig(BF.store.lsGet(K, null)); }
-    catch (e) { _cfg = normalizeConfig(null); }
-    return _cfg;
-  }
-  function commit(next) {
-    _cfg = normalizeConfig(next);
-    _compiled = compileRules(_cfg.rules);
-    _slow = new Set();
-    try { BF.store.lsSet(K, _cfg); } catch (e) {}
-    return get();
-  }
-  function get() {
-    const c = load();
-    return { enabled: c.enabled, rules: c.rules.map(function (r) { return Object.assign({}, r); }) };
-  }
-  function active() {
-    const c = load();
-    if (!c.enabled) return null;
-    if (!_compiled) { _compiled = compileRules(c.rules); _slow = new Set(); }
-    return _compiled.length ? _compiled : null;
-  }
-  function applyActive(text) {
-    const rules = active();
-    if (!rules) return text;
-    if (Array.isArray(text)) return text.map(function (p) { return applyRules(p, rules, _slow); });
-    return applyRules(text, rules, _slow);
-  }
-  function preview(rules, text) {
-    const clean = normalizeConfig({ enabled: true, rules: rules || [] });
-    const errors = (rules || []).map(function (r, i) {
-      const v = validateRule(r);
-      return v.ok ? '' : '第 ' + (i + 1) + ' 条：' + v.error;
-    }).filter(Boolean);
-    return { output: applyRules(String(text == null ? '' : text), compileRules(clean.rules)), errors: errors };
-  }
-  function formHTML() {
-    const c = get();
-    const esc = BF.dom.escAttr || function (s) { return String(s == null ? '' : s).replace(/"/g, '&quot;'); };
-    const rows = c.rules.map(function (r, i) {
-      return '<div class="rr-row" data-rr-row="' + i + '">' +
-        '<input class="input rr-field" data-rr-field="pattern" value="' + esc(r.pattern) + '" placeholder="查找"/>' +
-        '<input class="input rr-field" data-rr-field="replacement" value="' + esc(r.replacement) + '" placeholder="替换为"/>' +
-        '<label><input type="checkbox" data-rr-field="regex"' + (r.regex ? ' checked' : '') + '>正则</label>' +
-        '<label><input type="checkbox" data-rr-field="ignoreCase"' + (r.ignoreCase ? ' checked' : '') + '>忽略大小写</label>' +
-        '<label><input type="checkbox" data-rr-field="enabled"' + (r.enabled !== false ? ' checked' : '') + '>启用</label>' +
-        '<button type="button" class="btn btn-xs" data-rr-del="' + i + '">删</button></div>';
-    }).join('');
-    return '<details class="rr-box"><summary data-rr-summary>正文替换（' + c.rules.length + ' 条' + (c.enabled ? '，已开启' : '，未开启') + '）</summary>' +
-      '<div class="taste-note">按段替换，只改显示与朗读送词，不动书中原文；正则会拦住可能卡住页面的写法。</div>' +
-      '<label class="rr-toggle"><input type="checkbox" data-rr-toggle' + (c.enabled ? ' checked' : '') + '>开启正文替换</label>' +
-      '<div data-rr-list>' + rows + '</div>' +
-      '<button type="button" class="btn btn-xs" data-rr-add>加一条</button>' +
-      '<textarea class="input rr-sample" data-rr-sample rows="2" placeholder="输入一段文字查看替换结果"></textarea>' +
-      '<button type="button" class="btn btn-xs rr-preview" data-rr-preview>预览</button>' +
-      '<div class="taste-note" data-rr-out></div></details>';
-  }
-  return {
-    MAX_RULES: MAX_RULES, MAX_PATTERN: MAX_PATTERN, MAX_REPLACEMENT: MAX_REPLACEMENT,
-    escapeRegExp: escapeRegExp, hasNestedQuantifier: hasNestedQuantifier,
-    validateRule: validateRule, normalizeConfig: normalizeConfig, compileRules: compileRules, applyRules: applyRules,
-    get: get, set: commit, active: active, applyActive: applyActive, preview: preview, formHTML: formHTML,
-  };
-})();
-
 /* 章节元信息条（字数 / 约略阅读时长）。纯本地计算，零外部依赖。
    标注数需跨库查询，留待下一微步；此处先给「字数 + 时长」两信号。 */
 BF.reader.chapMeta = function (paras) {
@@ -22177,7 +22023,6 @@ BF.reader.loadChapter = async function (noFade) {
     });
     if (!_hasAnn) paras = BF.reader.stripCopyright(paras);
   }
-  if (BF.reader.replace) paras = BF.reader.replace.applyActive(paras);
   BF.reader.state.paras = paras;
   /* 整章字符数开章算一次存缓存：进度/剩余时间两处若每帧 join('') 会重造数 MB 串 */
   /* 空章/异常分章会得到 paras=[]，reduce 无元素时返回初值 -1，下游 !=null 判空会采信负值。空章应为 0。 */
@@ -31147,9 +30992,6 @@ BF.tts.start = function (opts) {
       });
       return;
     }
-    /* 正文替换对阅读与朗读同一套：这里换的是送进分句器的原文，
-       读法纠正（BF.tts.pron）在其后照旧叠加，段内替换不换行，坐标不错位。 */
-    if (BF.reader && BF.reader.replace) text = BF.reader.replace.applyActive(text.split('\n')).join('\n');
     BF.tts.state.playing = true;
     BF.tts._setPhase('playing');
     BF.tts.state.bookId = BF.appState.currentBookId;
@@ -45551,7 +45393,6 @@ BF.settingsUI.register('reading', 2, function () {
       BF.settingsUI._row('英文断词', BF.settingsUI._sel('enHyphen', [['false', '关闭（默认）'], ['true', '开启（只作用于英文段落）']])) +
       BF.settingsUI._row('文首信息块面板', BF.settingsUI._sel('bookInfoPanel', [['false', '关闭（按章节显示）'], ['true', '开启（目录顶部显示原文信息）']]))
     ) +
-    (BF.reader.replace ? BF.reader.replace.formHTML() : '') +
     BF.settingsUI._sub('阅读流程',
       BF.settingsUI._row('章末下一章', BF.settingsUI._sel('chapterEndContinue', [['true', '开启'], ['false', '关闭']])) +
       BF.settingsUI._row('章节预取', BF.settingsUI._sel('chapterPrefetch', [['true', '开启'], ['false', '关闭']])) +
@@ -46597,36 +46438,6 @@ BF.settingsUI.updateLogBlock = function () {
   const REBUILD_TTS_ROWS = new Set(['paraSpacing', 'ttsPitch', 'ttsVolume']);
   document.addEventListener('change', function (e) {
     const t = e.target;
-    /* 正文替换：开关与规则行直接落 readerReplace，不走设置面板重建 */
-    if (t.closest('.rr-box') && BF.reader.replace) {
-      const box = t.closest('.rr-box');
-      const R = BF.reader.replace;
-      const c = R.get();
-      if (t.matches('[data-rr-toggle]')) {
-        c.enabled = t.checked;
-        R.set(c);
-      } else if (t.matches('[data-rr-field]')) {
-        const row = t.closest('[data-rr-row]');
-        if (row) {
-          const idx = Number(row.getAttribute('data-rr-row'));
-          if (c.rules[idx]) {
-            const f = function (k) { return row.querySelector('[data-rr-field="' + k + '"]'); };
-            c.rules[idx] = Object.assign({}, c.rules[idx], {
-              pattern: f('pattern') ? f('pattern').value : '',
-              replacement: f('replacement') ? f('replacement').value : '',
-              regex: !!(f('regex') && f('regex').checked),
-              ignoreCase: !!(f('ignoreCase') && f('ignoreCase').checked),
-              enabled: !!(f('enabled') && f('enabled').checked),
-            });
-            R.set(c);
-          }
-        }
-      }
-      const sm = box.querySelector('[data-rr-summary]');
-      const nc = R.get();
-      if (sm) sm.textContent = '正文替换（' + nc.rules.length + ' 条' + (nc.enabled ? '，已开启' : '，未开启') + '）';
-      return;
-    }
     const ovEl = t.closest('[data-offline-voice]');
     if (ovEl) {
       /* 离线主音色：选了就立刻生效并记住（loadVoices 下次按名字找回；找不到自动回落） */
@@ -46780,37 +46591,6 @@ BF.settingsUI.updateLogBlock = function () {
   });
   document.addEventListener('click', function (e) {
     const t = e.target;
-    /* 正文替换：增删规则就地重绘这一块，预览直接出结果 */
-    if (t.closest('.rr-box') && BF.reader.replace) {
-      const box = t.closest('.rr-box');
-      const R = BF.reader.replace;
-      const c = R.get();
-      const redraw = function () {
-        const holder = document.createElement('div');
-        holder.innerHTML = R.formHTML();
-        box.replaceWith(holder.firstElementChild);
-      };
-      if (t.closest('[data-rr-add]')) {
-        c.rules.push({ pattern: '', replacement: '', regex: false, ignoreCase: false, enabled: true });
-        R.set(c);
-        redraw();
-        return;
-      }
-      const del = t.closest('[data-rr-del]');
-      if (del) {
-        c.rules.splice(Number(del.getAttribute('data-rr-del')), 1);
-        R.set(c);
-        redraw();
-        return;
-      }
-      if (t.closest('[data-rr-preview]')) {
-        const sample = box.querySelector('[data-rr-sample]');
-        const out = box.querySelector('[data-rr-out]');
-        const p = R.preview(c.rules, sample ? sample.value : '');
-        if (out) out.textContent = p.errors.length ? p.errors.join('；') : (p.output || '（空）');
-      }
-      return;
-    }
     /* T2 强调色色块：写入同一个 accent 键——下方 change/deep 总线会 theme.apply；
        就地更新四块的 aria-pressed，不重渲染面板（保住滚动位置与自绘下拉状态）。 */
     const acc = t.closest('[data-accent]');
